@@ -25,6 +25,12 @@
 @media (prefers-color-scheme:light){:root:not([data-theme="dark"]){color-scheme:light;--t-bg:#F4F1EA;--t-panel:#FFFFFF;--t-panel2:#F7F4EE;--t-line:#E2DCCF;--t-text:#1C1A16;--t-muted:#6A6357;--t-acc:#B3261E;--t-accText:#FFFFFF;--t-ok:#2F855A;--t-bad:#C0392B;--t-warn:#9A5B00;--t-shadow:0 6px 24px rgba(28,26,22,.22)}}
 :root{--bg:var(--t-bg);--panel:var(--t-panel);--panel2:var(--t-panel2);--line:var(--t-line);--ink:var(--t-text);--mut:var(--t-muted);--acc:var(--t-acc);--accText:var(--t-accText);--ok:var(--t-ok);--bad:var(--t-bad);--paper:#f3ead8;--paperInk:#2b2418}
 *{box-sizing:border-box;min-width:0}
+/* iPhone: 16 px alatti mezőnél fókuszkor ránagyít, és utána nem áll vissza. A hosszú, törhetetlen szöveg (pl. URL egy hibaüzenetben)
+   kilógna a képernyőből, amitől a Safari kicsinyítené az oldalt: ezt is tiltjuk, így nem ugrál a méret. */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html,body{max-width:100%;overflow-x:hidden}
+.mut,.paper,.fb,p,li{overflow-wrap:anywhere}
+
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;padding-bottom:env(safe-area-inset-bottom)}
 header{position:sticky;top:var(--mbH,0px);z-index:20;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}

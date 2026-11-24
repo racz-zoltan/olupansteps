@@ -24,6 +24,13 @@
 :root{--bg:var(--t-bg);--ink:var(--t-text);--mut:var(--t-muted);--line:var(--t-line);--acc:var(--t-acc);--accText:var(--t-accText);--route:#1c64f2;--ok:var(--t-ok);--warn:var(--t-warn);--bad:var(--t-bad);--card:var(--t-panel2)}
 body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
 *{box-sizing:border-box;min-width:0}
+/* iPhone: 16 px alatti mezőnél fókuszkor ránagyít, és utána nem áll vissza. A hosszú, törhetetlen szöveg (pl. URL egy hibaüzenetben)
+   kilógna a képernyőből, amitől a Safari kicsinyítené az oldalt: ezt is tiltjuk, így nem ugrál a méret. */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html,body{max-width:100%;overflow-x:hidden}
+input,select,textarea{font-size:16px!important}
+.hint,.err,.okm,#verMsg,#mapMsg,#sum,.desc,.meta,p,li{overflow-wrap:anywhere}
+
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
 header{padding:14px 16px 0;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
 h1{font-size:22px;margin:0}
@@ -129,9 +136,9 @@ dialog#swap::backdrop{background:#0008}
   <label for="area">Hol?</label>
   <input id="area" value="Budapest, Budai Vár">
   <label for="start">Kiindulópont (opcionális)</label>
-  <input id="start" placeholder="pl. Clark Ádám tér, vagy a saját címed">
+  <input id="start" autocomplete="off" placeholder="pl. Clark Ádám tér, vagy a saját címed">
   <label for="ret">Hol érjen véget?</label>
-  <select id="ret"><option value="back">Vissza a kiindulópontra (körtúra)</option><option value="any">Máshol is végződhet, onnan tömegközlekedéssel jutok haza</option></select>
+  <select id="ret" autocomplete="off"><option value="any" selected>Máshol is végződhet, onnan tömegközlekedéssel jutok haza</option><option value="back">Vissza a kiindulópontra (körtúra)</option></select>
   <p class="hint" style="margin:4px 0 0">Ha megadsz kiindulópontot, az app maga teszi be első (körtúránál utolsó) megállónak, és a gyalogos útvonal onnan számol. A cím a saját AI-odhoz és a címkereséshez (OpenStreetMap) jut el, ha ezt nem szeretnéd, adj meg egy közeli ismert pontot.</p>
   <div class="row">
     <div><label for="mode">Mód</label>
@@ -275,7 +282,6 @@ function startTxt(){const st=$('#start').value.trim(),back=$('#ret').value==='ba
 ${back?'A túra végén vissza kell érni a kiindulópontra (körtúra), az utolsó megállótól legyen ésszerű a visszaút.':'A túra máshol is végződhet, de a végpont közelében legyen vasút vagy busz.'}
 `}
 function genPrompt(){
-  try{localStorage.setItem('tt_lastReq',JSON.stringify({start:$('#start').value.trim(),ret:$('#ret').value,mode:$('#mode').value,at:Date.now()}))}catch(e){}
   const ints=[...document.querySelectorAll('#ints input:checked')].map(i=>i.value);
   const m=$('#mode').value, lang=$('#lang').value==='en'?'angolul':'magyarul';
   return `Tervezz egy ${MODES[m].n} útvonalat ide: ${$('#area').value.trim()}.
@@ -332,16 +338,16 @@ function showMsgs(errs,raw){
 }
 /* A kiindulópontot nem bízzuk az AI-ra: ha a kérésben volt, az app maga teszi be első (és körtúránál utolsó) megállónak */
 function addStartStops(d){
-  let lr={};try{lr=JSON.parse(localStorage.getItem('tt_lastReq'))||{}}catch(e){}
-  const fresh=lr.at&&Date.now()-lr.at<3*864e5;
-  const st=(typeof d.start==='string'&&d.start.trim())||(fresh&&lr.start)||'';
+  // Kiindulópont és körtúra CSAK a betöltött terv JSON-jából jöhet (start, returnToStart). Korábban egy régebbi kérés
+  // adataiból is pótoltuk, emiatt egy más chatben kért terv is megkapta pl. a régi kiindulópontot és a körtúrát.
+  const st=(typeof d.start==='string'&&d.start.trim())||'';
   if(!st||d.mode==='car'||d.noStart)return;
-  const back=typeof d.returnToStart==='boolean'?d.returnToStart:(fresh?lr.ret==='back':false);
+  const back=d.returnToStart===true;
   const mk=(name)=>({name,address:st,kind:'start',category:'kiindulópont',stayMinutes:0,description:'',ai:null,ver:null,vst:'unk'});
   const isStart=s=>s.kind==='start'||norm(s.category)==='kiindulopont'||norm(s.address||'')===norm(st);
   if(!isStart(d.stops[0]))d.stops.unshift(mk('Kiindulópont'));else Object.assign(d.stops[0],{kind:'start'});
   if(back&&!isStart(d.stops.at(-1)))d.stops.push(mk('Vissza a kiindulópontra'));
-  d.start=st;d.returnToStart=back}
+  d.start=st;d.returnToStart=back;d.startSrc='json'}
 function load(raw){
   let d;
   try{d=parse(raw)}catch(err){showMsgs(['JSON hiba: '+err.message],raw);return}
@@ -1161,6 +1167,12 @@ $('#libImp').onchange=async e=>{const f=e.target.files[0];if(!f)return;
   catch(err){libMsg('Az importálás nem sikerült: '+err.message)}e.target.value=''};
 try{const t=JSON.parse(localStorage.getItem('turaterv'));if(t&&t.stops){tour=t;render()}}catch(e){}
 // Nyomozós pálya átvétele: a pontok koordinátái ellenőrzöttek, csak útvonal, szint és idő kell
+// régi hiba takarítása: a korábbi kérésből pótolt kiindulópont (és körtúra) kivétele a betöltött túrából
+try{const lr=JSON.parse(localStorage.getItem('tt_lastReq')||'null');
+  if(tour&&tour.start&&tour.startSrc!=='json'&&lr&&lr.start&&tour.start===lr.start&&tour.stops.some(s=>s.kind==='start')){
+    tour.stops=tour.stops.filter(s=>s.kind!=='start');delete tour.start;delete tour.returnToStart;tour.route=null;tour.routeAlts=null;save();render();
+    $('#verMsg').textContent=`A korábbi kérésből tévesen hozzáadott kiindulópontot (${lr.start}) és a körtúrát kivettük. Nyomd meg a „Gyalogos útvonal” gombot az újraszámoláshoz.`}
+  localStorage.removeItem('tt_lastReq')}catch(e){}
 if(tour?.fix?.asked&&tour.fix.items?.some(x=>!x.skip)){tab('mapv');setTimeout(()=>$('#fixBox')?.scrollIntoView({block:'start'}),500)}
 try{const h=localStorage.getItem('tt_handoff');if(h&&location.hash==='#nyomozas'){localStorage.removeItem('tt_handoff');history.replaceState(null,'',location.pathname);load(h)}}catch(e){}
 }

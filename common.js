@@ -98,7 +98,7 @@
 #modeBar .steps.live{border-color:var(--t-ok)}
 #stepDlg{border:1px solid var(--t-line);border-radius:14px;background:var(--t-panel);color:var(--t-text);padding:18px;width:min(420px,92vw);font:15px/1.5 Inter,system-ui,sans-serif}
 #stepDlg::backdrop{background:rgba(0,0,0,.55)}
-#stepDlg button,#stepDlg input{min-height:42px;border-radius:10px;border:1px solid var(--t-line);background:var(--t-panel2);color:var(--t-text);font:600 15px system-ui;padding:0 12px}
+#stepDlg button,#stepDlg input{min-height:42px;border-radius:10px;border:1px solid var(--t-line);background:var(--t-panel2);color:var(--t-text);font:600 16px system-ui;padding:0 12px}
 #stepDlg .mt{color:var(--t-muted)}
 #stepDlg .bars{display:flex;align-items:flex-end;gap:4px;height:90px;margin:10px 0}
 #stepDlg .bars div{flex:1;background:var(--t-acc);border-radius:3px 3px 0 0;min-height:2px;position:relative}
