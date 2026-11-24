@@ -1,0 +1,47 @@
+/* Közös animációk: induló képernyő (túrázó lábnyomokkal) és várakozó réteg (túrázó vagy mezei nyúl).
+   Színek a közös témából (--t-*), így sötét és világos módban is jól mutatnak. */
+#splash,#waitOv{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center;
+  font:16px/1.45 Inter,system-ui,-apple-system,sans-serif;color:var(--t-text,#D7DEE5)}
+#splash{z-index:5000;background:var(--t-bg,#0B0D0F);transition:opacity .35s}
+#splash.out{opacity:0;pointer-events:none}
+#splash h1{font-size:22px;margin:4px 0 0;font-weight:700}
+#splash p{margin:0;color:var(--t-muted,#7D8895);font-size:14px}
+#waitOv{z-index:4000;background:color-mix(in srgb,var(--t-bg,#0B0D0F) 72%,transparent);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);opacity:0;pointer-events:none;transition:opacity .25s}
+#waitOv.on{opacity:1;pointer-events:auto}
+#waitOv .wcard{background:var(--t-panel,#111417);border:1px solid var(--t-line,#262C33);border-radius:20px;padding:18px 18px 16px;width:min(360px,92vw);box-shadow:var(--t-shadow,0 8px 30px #0008)}
+#waitOv h2{margin:4px 0 2px;font-size:18px}
+#waitOv .wstep{min-height:44px;color:var(--t-text,#D7DEE5);font-size:15px}
+#waitOv .wtech{margin-top:6px;font:12px/1.4 ui-monospace,Menlo,monospace;color:var(--t-muted,#7D8895);overflow-wrap:anywhere;max-height:5.6em;overflow:auto}
+#waitOv .wbtns{display:flex;gap:8px;justify-content:center;margin-top:12px}
+#waitOv .wbtns button{min-height:44px;padding:0 18px;border-radius:11px;border:1px solid var(--t-line,#262C33);background:var(--t-panel2,#171B1F);color:var(--t-text,#D7DEE5);font:600 15px Inter,system-ui;cursor:pointer}
+#waitOv .wbtns button.p{background:var(--t-acc,#3DDCFF);border-color:var(--t-acc,#3DDCFF);color:var(--t-accText,#04171D)}
+#waitOv .wres{font-size:44px;line-height:1;margin:6px 0}
+#waitOv .wres.ok{color:var(--t-ok,#4BE39A)}#waitOv .wres.bad{color:var(--t-bad,#FF4D4D)}
+.anim{width:240px;max-width:80vw;height:auto;display:block;margin:0 auto;overflow:hidden}
+
+/* --- túrázó --- */
+.hk-hills{animation:hills 14s linear infinite}
+@keyframes hills{to{transform:translateX(-240px)}}
+.hk-body{animation:bob .5s ease-in-out infinite alternate}
+@keyframes bob{to{transform:translateY(-2px)}}
+.hk-leg{transform-box:view-box;transform-origin:120px 88px;animation:swing 1s ease-in-out infinite alternate}
+.hk-leg.b{animation-delay:-1s}
+.hk-arm{transform-box:view-box;transform-origin:121px 65px;animation:swing 1s ease-in-out infinite alternate-reverse}
+.hk-arm.b{animation-delay:-1s}
+@keyframes swing{from{transform:rotate(24deg)}to{transform:rotate(-24deg)}}
+.hk-fp{animation:fp 4s linear infinite;opacity:0}
+@keyframes fp{0%{transform:translateX(0);opacity:0}4%{opacity:.85}70%{opacity:.5}100%{transform:translateX(-150px);opacity:0}}
+
+/* --- mezei nyúl --- */
+.hr-x{animation:hrx 7s linear infinite}
+@keyframes hrx{0%{transform:translateX(40px)}48%{transform:translateX(200px)}50%{transform:translateX(200px)}98%{transform:translateX(40px)}100%{transform:translateX(40px)}}
+.hr-flip{animation:hrflip 7s steps(1) infinite}
+@keyframes hrflip{0%{transform:scaleX(1)}49%{transform:scaleX(-1)}99%{transform:scaleX(1)}}
+.hr-hop{animation:hop .58s cubic-bezier(.3,0,.7,1) infinite}
+@keyframes hop{0%,100%{transform:translateY(0)}45%{transform:translateY(-24px)}55%{transform:translateY(-24px)}}
+.hr-ear{transform-box:fill-box;transform-origin:50% 100%;animation:ear 1.16s ease-in-out infinite}
+@keyframes ear{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(14deg)}}
+.hr-grass{transform-box:fill-box;transform-origin:50% 100%;animation:sway 2.4s ease-in-out infinite alternate}
+@keyframes sway{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
+
+@media (prefers-reduced-motion:reduce){.anim *{animation:none!important}.hk-fp{opacity:.6}}
