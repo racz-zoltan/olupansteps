@@ -1,0 +1,56 @@
+// Túraterv + Nyomozós séta – közös service worker
+// Az app héját (HTML, ikonok, MapLibre) gyorsítótárazza, így gyenge térerőnél is indul.
+// A térképcsempék és betűk is cache-be kerülnek, amikor egyszer letöltődtek.
+const V = 'turaterv-nyomozas-v13';
+const SHELL = ['./', './index.html', './turaterv.html', './nyomozas.html', './common.js', './manifest.webmanifest',
+  './icons/icon-192.png', './icons/icon-512.png', './icons/badge-96.png',
+  'https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js',
+  'https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.css',
+  'https://unpkg.com/pmtiles@4.5.0/dist/pmtiles.js',
+  'https://unpkg.com/@protomaps/basemaps@5.7.2/dist/basemaps.js',
+  'https://unpkg.com/maplibre-contour@0.1.1/dist/index.min.js'];
+
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(V).then(c => Promise.allSettled(SHELL.map(u => c.add(u)))).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', e => {
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V && k !== 'nyomozas-tiles').map(k => caches.delete(k)))).then(() => self.clients.claim()));
+});
+self.addEventListener('fetch', e => {
+  const r = e.request; if (r.method !== 'GET') return;
+  const u = new URL(r.url);
+  // PMTiles: tartománykérések (Range), ezeket nem tesszük cache-be, mennek egyenesen a tárhelyre
+  if (r.headers.has('range') || /\.pmtiles(\?|$)/.test(u.pathname)) return;
+  // élő adatforrások (Nominatim, Overpass, Open-Meteo, domborzat): mindig hálózatról
+  if (/nominatim|overpass|open-meteo|elevation-tiles|amazonaws/.test(u.host)) return;
+  // HTML: előbb hálózat (hogy a frissítés megérkezzen), ha nincs net, a cache
+  if (r.mode === 'navigate') {
+    const key = new URL(u.pathname, self.location).href;
+    e.respondWith(fetch(r).then(res => { const cp = res.clone(); caches.open(V).then(c => c.put(key, cp)); return res; })
+      .catch(() => caches.match(key, { ignoreSearch: true }).then(h => h || caches.match('./turaterv.html'))));
+    return;
+  }
+  // könyvtárak (unpkg): cache-first, első letöltéskor eltesszük
+  if (u.host === 'unpkg.com') {
+    e.respondWith(caches.match(r).then(hit => hit || fetch(r).then(res => { if (res.ok) { const cp = res.clone(); caches.open(V).then(c => c.put(r, cp)); } return res; })));
+    return;
+  }
+  // térkép (CARTO csempe, stílus, betűk): cache, mellette frissítés
+  if (/cartocdn\.com|protomaps\.github\.io|fonts\.(gstatic|googleapis)\.com/.test(u.host)) {
+    e.respondWith(caches.open('nyomozas-tiles').then(async c => {
+      const hit = await c.match(r);
+      const net = fetch(r).then(res => { if (res.ok) c.put(r, res.clone()); return res; }).catch(() => hit);
+      return hit || net;
+    }));
+    return;
+  }
+  e.respondWith(caches.match(r).then(hit => hit || fetch(r)));
+});
+// értesítésre koppintva vissza a játékba
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cs => {
+    const c = cs.find(x => 'focus' in x);
+    return c ? c.focus() : self.clients.openWindow(e.notification.data?.url || './nyomozas.html');
+  }));
+});

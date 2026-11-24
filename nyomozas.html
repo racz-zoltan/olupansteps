@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="hu" data-mode="nyomozas">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Nyomozós séta</title>
+<meta name="theme-color" content="#0b0e12">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Nyomozás">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#14171c;--panel:#1d222a;--line:#2e3540;--ink:#eef1f4;--mut:#9aa6b2;--acc:#e0a526;--ok:#3fb26b;--bad:#e5534b;--paper:#f3ead8;--paperInk:#2b2418}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;padding-bottom:env(safe-area-inset-bottom)}
+header{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line);padding:calc(10px + env(safe-area-inset-top)) 14px 10px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header h1{font:20px 'Special Elite',monospace;margin:0;flex:1 1 200px}
+.stat{font-size:13px;color:var(--mut)}.stat b{color:var(--ink);font-size:15px}
+#map{height:42vh;min-height:260px}
+main{max-width:760px;margin:0 auto;padding:12px 14px 90px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0}
+.card h2{margin:0 0 4px;font-size:18px}
+.mut{color:var(--mut);font-size:14px}
+.btn{min-height:46px;padding:0 16px;border-radius:11px;border:1px solid var(--line);background:#262c35;color:var(--ink);font:600 15px Inter,system-ui;cursor:pointer}
+.btn.p{background:var(--acc);border-color:var(--acc);color:#1a1405}
+.btn:disabled{opacity:.45}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+input.ans{flex:1 1 160px;min-height:46px;font:18px Inter,system-ui;padding:0 12px;border-radius:11px;border:1px solid var(--line);background:#0f1216;color:var(--ink)}
+.paper{background:var(--paper);color:var(--paperInk);font:16px/1.55 'Special Elite',monospace;border-radius:6px;padding:14px;box-shadow:0 2px 0 #0004;white-space:pre-wrap}
+.cipher{letter-spacing:.12em;word-break:break-word}
+.cipher.mirror{transform:scaleX(-1);letter-spacing:.06em}
+.cipher.flip{animation:flip .7s ease-in-out forwards}
+@keyframes flip{0%{transform:scaleX(-1)}50%{transform:scaleX(0)}100%{transform:scaleX(1)}}
+.usepick{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.usepick button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:#262c35;color:var(--ink);font:600 14px Inter,system-ui;padding:0 12px;cursor:pointer}
+.hint{background:#2a2414;border-left:4px solid var(--acc);padding:8px 10px;border-radius:6px;margin-top:8px;font-size:14px}
+.fb{margin-top:8px;font-weight:600}.fb.ok{color:var(--ok)}.fb.bad{color:var(--bad)}
+nav.tabs{position:fixed;inset:auto 0 0 0;z-index:15;display:flex;background:var(--panel);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs button{flex:1;min-height:56px;border:0;background:none;color:var(--mut);font:600 13px Inter,system-ui;position:relative}
+nav.tabs button.on{color:var(--acc)}
+nav.tabs .dot{position:absolute;top:8px;left:calc(50% + 14px);min-width:18px;height:18px;border-radius:9px;background:var(--bad);color:#fff;font-size:11px;line-height:18px;padding:0 5px}
+.view{display:none}.view.on{display:block}
+.inbox li{list-style:none;border-bottom:1px solid var(--line);padding:10px 0}
+.inbox{padding:0;margin:0}
+.inbox .from{font-weight:700}.inbox .t{color:var(--mut);font-size:12px;margin-left:6px}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.item{background:#262c35;border:1px solid var(--line);border-radius:12px;padding:12px;text-align:left;color:var(--ink);font:inherit;cursor:pointer}
+.item .ic{font-size:26px;line-height:1}
+.item.sel{outline:2px solid var(--acc)}
+.lock{display:flex;gap:8px;justify-content:center;margin:12px 0}
+.lock input{width:52px;height:64px;text-align:center;font:28px 'Special Elite',monospace;border-radius:10px;border:2px solid var(--acc);background:#0f1216;color:var(--ink)}
+.slots{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.slot{font-size:13px;color:var(--mut);border:1px dashed var(--line);border-radius:8px;padding:6px 8px}
+.slot.got{color:var(--ink);border-style:solid;border-color:var(--acc)}
+/* bejövő hívás */
+#call{position:fixed;inset:0;z-index:50;background:linear-gradient(#0b0d10,#1b2230);display:none;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(50px + env(safe-area-inset-top)) 24px calc(40px + env(safe-area-inset-bottom));text-align:center}
+#call.on{display:flex}
+#call .who{font-size:30px;font-weight:700}#call .sub{color:var(--mut)}
+#call .avatar{width:110px;height:110px;border-radius:50%;background:#2e3a4d;display:grid;place-items:center;font-size:48px;margin:24px auto;animation:pulse 1.4s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 #e0a52666}100%{box-shadow:0 0 0 28px #e0a52600}}
+@media (prefers-reduced-motion:reduce){#call .avatar{animation:none}}
+#call .acts{display:flex;gap:60px}
+#call .acts button{width:74px;height:74px;border-radius:50%;border:0;font-size:30px;color:#fff;cursor:pointer}
+#call .dec{background:#e5534b}#call .acc{background:#3fb26b}
+#call .transcript{max-width:520px;text-align:left;font-size:17px;line-height:1.6;white-space:pre-wrap;overflow:auto;flex:1;margin:10px 0}
+#toast{position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));z-index:45;background:#f7f7f7;color:#111;border-radius:16px;padding:12px 14px;box-shadow:0 8px 30px #0008;transform:translateY(-140%);transition:transform .35s;cursor:pointer;max-width:520px;margin:0 auto}
+#toast.on{transform:none}
+#toast .app{font-size:12px;color:#666}
+#dlg{border:0;border-radius:14px;background:var(--panel);color:var(--ink);padding:18px;width:min(460px,92vw)}
+#dlg::backdrop{background:#000a}
+.maplibregl-ctrl-attrib{font-size:10px}
+html{-webkit-text-size-adjust:100%;overscroll-behavior-y:none}
+body{-webkit-tap-highlight-color:transparent;padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+button{touch-action:manipulation}
+#call .hang{width:74px;height:74px;border-radius:50%;border:0;background:#e5534b;color:#fff;font-size:30px;cursor:pointer;flex:none}
+#call .hang svg{width:34px;height:34px;transform:rotate(135deg)}
+.hbtn{min-height:36px;padding:0 10px;font-size:13px}
+.hbtn.on{border-color:var(--acc);color:var(--acc)}
+#pocket{position:fixed;inset:0;z-index:60;background:#000;display:none;color:#333;text-align:center;align-items:center;justify-content:center;font-size:14px;user-select:none}
+#pocket.on{display:flex}
+@media (max-width:520px){
+  header{gap:6px 10px;padding:calc(6px + env(safe-area-inset-top)) 10px 6px}
+  header h1{font-size:17px;flex-basis:100%}
+  #map{height:34vh;min-height:200px}
+  main{padding:8px 10px calc(80px + env(safe-area-inset-bottom))}
+  .card{padding:12px;margin:10px 0}
+}
+/* iránytű */
+.cmp{display:flex;flex-direction:column;align-items:center;gap:8px;margin:8px 0}
+.rose{width:150px;height:150px;border-radius:50%;border:3px solid var(--line);position:relative;background:radial-gradient(#262c35,#1a1e25);transition:transform .15s linear}
+.rose span{position:absolute;font:700 15px Inter,system-ui;color:var(--mut)}
+.rose .n{top:6px;left:50%;transform:translateX(-50%);color:var(--bad)}.rose .s{bottom:6px;left:50%;transform:translateX(-50%)}
+.rose .e{right:8px;top:50%;transform:translateY(-50%)}.rose .w{left:8px;top:50%;transform:translateY(-50%)}
+.cmpwrap{position:relative}.cmpwrap::after{content:'';position:absolute;left:50%;top:-12px;transform:translateX(-50%);border:9px solid transparent;border-top:14px solid var(--acc)}
+.bar{width:180px;height:8px;border-radius:4px;background:#0f1216;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--ok);transition:width .1s}
+/* széttépett levél */
+.puz{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0}
+.pc{background:var(--paper);color:var(--paperInk);font:15px/1.35 'Special Elite',monospace;border:0;padding:16px 12px;min-height:72px;text-align:left;cursor:pointer;box-shadow:0 2px 0 #0005}
+.pc.c0{clip-path:polygon(0 4%,12% 0,30% 5%,52% 1%,74% 6%,100% 2%,97% 30%,100% 58%,96% 100%,70% 95%,45% 100%,22% 96%,0 100%,3% 60%,0 30%)}
+.pc.c1{clip-path:polygon(2% 0,25% 6%,50% 0,78% 4%,100% 0,98% 40%,100% 70%,97% 97%,72% 100%,48% 94%,20% 100%,0 96%,4% 70%,0 35%)}
+.pc.c2{clip-path:polygon(0 0,20% 3%,44% 0,66% 5%,90% 0,100% 6%,96% 50%,100% 96%,80% 100%,55% 95%,30% 100%,4% 97%,0 64%,3% 28%)}
+.pc.sel{outline:3px solid var(--acc);outline-offset:-3px;filter:brightness(.92)}
+/* morzekopogás */
+.tapout{font:26px/1.2 'Special Elite',monospace;letter-spacing:.15em;min-height:34px;text-align:center;margin-top:8px}
+.tapcur{font:22px monospace;color:var(--acc);min-height:28px;text-align:center}
+.tapbtn{display:block;margin:10px auto;width:120px;height:120px;border-radius:50%;border:4px solid #5a4b33;background:radial-gradient(#e0a526,#8a6716);color:#1a1405;font:700 16px Inter,system-ui;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer}
+.tapbtn.down{transform:scale(.94);filter:brightness(1.2)}
+.mtab{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:2px 10px;font:14px monospace;color:var(--mut);margin-top:6px}
+/* forgatós számzár */
+.padlock{display:block;margin:6px auto 0;width:92px;height:104px}
+.padlock .shackle{transition:transform .5s cubic-bezier(.3,1.6,.5,1);transform-origin:70% 100%}
+.padlock.open .shackle{transform:translateY(-16px) rotate(-18deg)}
+.padlock.shake{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.wheels{display:flex;gap:10px;justify-content:center;margin:10px 0 4px;padding:10px 12px;background:linear-gradient(#3a3226,#241f17);border-radius:14px;box-shadow:inset 0 2px 6px #0009;width:max-content;max-width:100%;margin-inline:auto}
+.wh{display:flex;flex-direction:column;align-items:center;gap:4px}
+.wh button{width:52px;height:34px;border-radius:8px;border:1px solid #5a4b33;background:#2e2619;color:var(--acc);font-size:16px;cursor:pointer}
+.win{width:52px;height:96px;border-radius:9px;overflow:hidden;position:relative;touch-action:none;cursor:ns-resize;user-select:none;
+  background:linear-gradient(#0d0b08 0%,#c9b48a 30%,#f3e4bf 50%,#c9b48a 70%,#0d0b08 100%);box-shadow:inset 0 0 0 2px #0006}
+.win span{position:absolute;left:0;right:0;text-align:center;font:30px/32px 'Special Elite',monospace;color:#2b2418}
+.win .wp{top:0;opacity:.45}.win .wc{top:32px;font-weight:700}.win .wn{top:64px;opacity:.45}
+.win::after{content:'';position:absolute;left:0;right:0;top:31px;height:34px;border-top:1px solid #0005;border-bottom:1px solid #0005}
+.win.tick span{animation:tick .12s}
+@keyframes tick{from{transform:translateY(var(--dy,8px))}to{transform:none}}
+@media (prefers-reduced-motion:reduce){.win.tick span,.padlock .shackle,.padlock.shake{animation:none;transition:none}}
+@media (display-mode:standalone){#installBtn{display:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="ttl">Czigler elveszett terve</h1>
+  <span class="stat">Pont <b id="score">0</b></span>
+  <span class="stat">Idő <b id="clock">0:00</b></span>
+  <span class="stat">Állomás <b id="prog">0</b></span>
+  <button class="btn hbtn" id="pauseBtn" hidden>Szünet</button>
+  <button class="btn hbtn" id="wakeBtn" hidden title="Képernyő ébren tartása">☀ Ébren</button>
+  <button class="btn hbtn" id="pocketBtn" hidden title="Fekete képernyő zsebben, a játék fut tovább">Zsebmód</button>
+</header>
+<div id="map"></div>
+
+<main>
+  <section id="vPlay" class="view on">
+    <div id="startCard" class="card">
+      <h2>Kitalált történet, valós helyszíneken</h2>
+      <div class="row" id="scenPick" style="margin:0 0 8px"></div>
+      <p class="mut"><span id="introTx"></span> A válaszokhoz figyelj a helyszínre, és használd, amit útközben kapsz. Ha elakadsz, kérj segítséget, de az pontba kerül.</p>
+      <p class="mut">A helyzetedet csak a telefonod használja, sehova nem küldjük el. Hangot is ad: kapcsold fel a csengőt.</p>
+      <p class="mut">Indításkor a képernyő ébren marad, így a GPS és a hívások folyamatosan mennek. Zsebmódban a kijelző fekete, de a játék fut, és rezeg, ha jön valami. Ha lezárod a telefont, értesítést küldünk (telepített appként, Androidon a legmegbízhatóbb).</p>
+      <p class="mut" id="iosHint" hidden>iPhone-on: Safari → Megosztás → „Főképernyőhöz adás”, és onnan indítsd. Csak így kaphatsz értesítést.</p>
+      <p class="mut" id="estTx"></p>
+      <div class="row"><button class="btn p" id="startBtn">Indulás</button><button class="btn" id="resumeBtn" hidden>Folytatás</button><button class="btn" id="installBtn" hidden>Telepítés appként</button><button class="btn" id="ttBtn">Útvonal és szint a Túratervben</button></div>
+    </div>
+    <div id="cur"></div>
+  </section>
+  <section id="vMsg" class="view"><div class="card"><h2>Üzenetek és hívások</h2><ul class="inbox" id="inbox"></ul></div></section>
+  <section id="vInv" class="view"><div class="card"><h2>Eszköztár</h2><p class="mut">Koppints egy tárgyra a részletekért. Némelyiket egy üzenetre vagy feladatra lehet használni.</p><div class="items" id="items"></div><div id="itemDet"></div></div></section>
+  <section id="vLog" class="view"><div class="card"><h2>Napló</h2><div id="bgStat" class="hint" hidden></div><div id="log" class="mut"></div>
+    <div class="row"><button class="btn" id="ttBtn2">Útvonal a Túratervben</button><button class="btn" id="resetBtn">Játék újrakezdése</button><button class="btn" id="otherBtn">Másik pálya</button></div>
+    <p class="mut">A játék állapota eseménysorként ezen az eszközön van. Ugyanezek az események mennek majd szét a többjátékos módban.</p></div></section>
+</main>
+
+<nav class="tabs">
+  <button data-v="vPlay" class="on">Nyomozás</button>
+  <button data-v="vMsg">Üzenetek<span class="dot" id="dMsg" hidden></span></button>
+  <button data-v="vInv">Eszköztár<span class="dot" id="dInv" hidden></span></button>
+  <button data-v="vLog">Napló</button>
+</nav>
+
+<div id="call" role="dialog" aria-modal="true" aria-labelledby="callWho">
+  <div><div class="sub" id="callSub">Bejövő hívás…</div><div class="who" id="callWho"></div><div class="avatar" id="callAv">☎</div></div>
+  <div class="transcript" id="callTx" hidden></div>
+  <div class="acts" id="callActs"><button class="dec" id="callDec" aria-label="Elutasítás">✕</button><button class="acc" id="callAcc" aria-label="Fogadás">✆</button></div>
+  <button class="hang" id="callEnd" hidden aria-label="Letevés"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg></button>
+</div>
+<div id="pocket" role="button" aria-label="Zsebmód, koppints kétszer a kilépéshez">Zsebmód · koppints kétszer a kilépéshez</div>
+<div id="toast" role="status"><div class="app">Üzenetek · most</div><div id="toastTx"></div></div>
+<dialog id="dlg"><p id="dlgTx"></p><div class="row"><button class="btn p" id="dlgOk">Igen</button><button class="btn" id="dlgNo">Mégse</button></div></dialog>
+
+<script src="common.js"></script>
+<script src="https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js"></script>
+<script src="https://unpkg.com/pmtiles@4.5.0/dist/pmtiles.js"></script>
+<script src="https://unpkg.com/@protomaps/basemaps@5.7.2/dist/basemaps.js"></script>
+<script>
+{
+/* ================= PÁLYA (kézzel írt, helyszínen ellenőrizendő) =================
+   A válaszok nyilvánosan dokumentált tényekre épülnek. Indulás előtt egyszer érdemes végigjárni. */
+const SCENS={
+czigler:{
+  id:'czigler-v1',title:'Czigler elveszett terve',
+  intro:'Budapest belvárosa, Deák tértől a Klauzál téren át a Rumbach Sebestyén utcáig, kb. 2,5 km, 7 állomás, ebédszünettel együtt kb. 1,5–2 óra.',
+  fiction:'A történet és a szereplők kitaláltak, a helyszínek és az évszámok valósak. A Gozsdu-udvart valóban Czigler Győző tervezte, a fedett bazár terve viszont a játék kitalációja.',
+  items:{
+    notes:{name:'Vera jegyzetfüzete',ic:'📓',desc:'Az első bejegyzés: „Az első nyom a föld alatt van, ahol egy régi végállomás neve ma is ragyog a csempéken.”'},
+    ticket:{name:'Régi villamosjegy',ic:'🎫',desc:'Megsárgult jegy, rajta: „Földalatti villamos vasút, 1896”. A hátoldalán ceruzával: „Minden betűt léptess hármat vissza.”',decoder:3},
+    coin:{name:'Danubius-érme',ic:'🪙',desc:'Emlékérme a kút felavatására, a peremén: 1883. A hátoldalon négy hullámvonal: a Duna és három mellékfolyója.'},
+    medal:{name:'Horgony-medál',ic:'⚓',desc:'Az Anker-palota emlékérme, rajta: 1910. A hátoldalán: „I. = ahány nőalak a palota tetején kitárt karral áll.”',code:1},
+    plan:{name:'Tervrajz-töredék',ic:'🗺️',desc:'Czigler kézírása: „II. = ahány udvar köti össze a Király utcát a Dob utcával.” Alatta: „Gozsdu, 1902”. A rajzon egy nyolcszögletű épület alaprajza, a Rumbach Sebestyén utcában.',code:2,reveals:'rumbach'},
+    hall:{name:'Csarnokjegy',ic:'🧾',desc:'„III. számú vásárcsarnok, megnyitva 1897.” A hátoldalán Vera kézírása: „Rendezd a dossziét, mielőtt továbbmész!”'},
+  },
+  stations:[
+    {id:'templom',name:'Deák tér, az evangélikus templom előtt',pos:[47.497222,19.054722],r:40,
+      arrive:[{type:'call',from:'Vera (levéltár)',text:'Halló? Végre! Vera vagyok a levéltárból. Figyelj, nincs sok időnk.\n\nCzigler Győző, a Gozsdu-udvar építésze 1902-ben elrejtett egy tervet. Ma reggel valaki kilopta a levéltárból a Czigler-dossziét. Benne volt Czigler útmutatója, de maga a terv nem: a nyomok a városban vannak, és ha mi érünk előbb a végére, a terv a levéltárban marad.\n\nKüldtem neked a jegyzeteimet. Az első nyom a föld alatt van. Siess!'}],
+      reward:['notes']},
+    {id:'muzeum',name:'Földalatti Vasúti Múzeum (Deák téri aluljáró)',pos:[47.49750,19.05500],r:25,
+      note:'Az aluljáróban gyenge a GPS: ha lent vagy, nyomd meg az „Itt vagyok” gombot. A múzeum keddtől vasárnapig 10 és 17 óra között van nyitva.',
+      task:{type:'text',q:'Melyik egykori állomás neve olvasható a múzeum bejárati csarnokában, Zsolnay-csempéből kirakva?',answers:['gizella ter','gizella'],
+        hints:['A mai Vörösmarty tér régi neve.','Egy hercegnőről nevezték el. Két szó, a második: tér.','Gizella tér']},
+      reward:['ticket']},
+    {id:'danubius',name:'Danubius-kút, Erzsébet tér',pos:[47.498317,19.052533],r:40,
+      arrive:[{type:'sms',from:'Vera (levéltár)',text:'Ezt a kutat Ybl Miklós tervezte, és eredetileg nem itt állt, hanem a Kálvin téren. Czigler fiatal építészként sokat rajzolta. A jegyzetei szerint a „négy víz” a következő nyom. Nézd meg, kik ülnek Danubius alatt!'}],
+      task:{type:'choice',q:'A kút tetején Danubius, a Duna alakja áll. Melyik három mellékfolyót jelképezi az alatta ülő három nőalak?',
+        options:['Tisza, Maros, Körös','Rába, Mura, Dráva','Tisza, Dráva, Száva','Tisza, Ipoly, Sajó'],answers:['2'],
+        hints:['A történelmi Magyarország négy legnagyobb folyója a Duna mellett.','Az egyik ma Horvátországon és Szerbián folyik át, Belgrádnál ömlik a Dunába.','Tisza, Dráva, Száva']},
+      reward:['coin']},
+    {id:'anker',name:'Anker-palota',pos:[47.49786,19.05536],r:35,
+      arrive:[{type:'sms',from:'Ismeretlen szám',enc:3,text:'NEZZ FEL A PALOTA TETEJERE. HANY NOALAK TARTJA KITART KARRAL AZ EGET?'}],
+      task:{type:'number',q:'Hány nőalak áll kitárt karral az Anker-palota tetején?',answers:['2'],locked:'Előbb fejtsd meg az ismeretlen SMS-t (Üzenetek). Valami az eszköztáradban segít.',
+        hints:['Állj a Deák tér felőli oldalra, és nézd a tető két szélét.','Szimmetrikusan, a tetőszélen állnak.','2']},
+      reward:['medal']},
+    {id:'gozsdu',name:'Gozsdu-udvar, Király utca 13.',pos:[47.49934,19.05869],r:90,
+      arrive:[{type:'sms',from:'Vera (levéltár)',text:'Láttalak az Ankernél! Figyelj: az a titkosított SMS nem tőlem jött. Valaki más is a terv nyomában van, és pont azzal a kóddal ír, ami a Czigler-dossziéban volt. Ne válaszolj neki.\n\nCzigler hét házat tervezett, de a titok a köztük lévő terekben van. Számold meg őket, amíg a Király utcától a Dob utcáig érsz.'}],
+      task:{type:'number',q:'Hány udvaron haladsz át a Király utcától a Dob utcáig?',answers:['6'],
+        hints:['Hét épület áll egymás után. Mi van két ház között?','Két szomszédos épület között mindig egy udvar van.','6']},
+      reward:['plan']},
+    {id:'klauzal',name:'Klauzál téri vásárcsarnok',pos:[47.5002,19.0646],r:60,give:['hall'],pause:true,
+      note:'Ebédszünet: a csarnokban van hol enni és inni (a tér déli részéhez a második világháború fájdalmas emlékei kötődnek, a játék a csarnok épületében folyik). A szünet idejére megállíthatod az órát.',
+      arrive:[{type:'sms',from:'Vera (levéltár)',text:'Megvagy! Itt egy kicsit megpihenhetsz, de baj van: a tolvaj összekeverte a dossziém lapjait. Nézd meg a tárgyaidat, mindegyiken van egy évszám. Tedd őket időrendbe, és csak utána menj tovább!'}],
+      task:{type:'order',q:'Tedd időrendbe, a legkorábbival kezdve! (Az évszámokat a tárgyaidon találod.)',
+        items:['A Gozsdu-udvar megnyitása','A Danubius-kút felavatása','Az Anker-palota elkészülte','A földalatti megnyitása','A Klauzál téri csarnok megnyitása'],answers:['1,3,4,0,2'],
+        hints:['Nézd meg az Eszköztárban: érme, jegy, csarnokjegy, tervrajz, medál.','A legkorábbi a kút (1883), a legkésőbbi az Anker-palota (1910).','Kút 1883, földalatti 1896, csarnok 1897, Gozsdu 1902, Anker 1910']},
+      reward:[]},
+    {id:'rumbach',name:'Rumbach Sebestyén utcai zsinagóga (csak kívülről)',pos:[47.497806,19.058833],r:60,hidden:true,
+      note:'A zsinagóga ma is működő imahely és kulturális központ: az utcáról játssz, ne zavard a látogatókat.',
+      arrive:[{type:'call',from:'Vera (levéltár)',text:'Megvan a nyolcszög! Ez Otto Wagner zsinagógája, Czigler fiatalon őt csodálta. A terv utolsó sora ez: „A kulcs az ő kora, amikor ezt a pályázatot megnyerte.”\n\nHa megvan, rakd össze a kódot: medál, tervrajz, és a végére Wagner kora. A kódot senkinek ne küldd el, csak írd be a zárba!'}],
+      task:{type:'number',q:'Hány éves volt Otto Wagner, amikor megnyerte a Rumbach utcai zsinagóga tervpályázatát?',answers:['27'],
+        hints:['1841-ben született, a pályázat néhány évvel a zsinagóga 1872-es elkészülte előtt volt.','A pályázat 1868-ban volt.','27']},
+      reward:[]},
+  ],
+  final:{code:'2627',slots:[{label:'⚓ I. Horgony-medál',item:'medal'},{label:'🗺️ II. Tervrajz-töredék',item:'plan'},{label:'Wagner kora',st:'rumbach'}],wrong:'Nézd meg újra a medált és a tervrajzot az Eszköztárban.',q:'1. jegy: amit a horgony-medál (I.) mond. 2. jegy: amit a tervrajz-töredék (II.) mond. 3–4. jegy: Wagner kora. Az Eszköztárban a tárgyakra koppintva elolvashatod, mire utalnak.',
+    call:{from:'Vera (levéltár)',text:'Kinyílt! A kód Czigler letéti dobozát nyitja itt a levéltárban. 1902-ben ő maga helyezte el, és úgy rendelkezett, hogy csak az nyithassa ki, aki végigjárja a nyomait. Benne van a terv: egy üvegtetővel fedett bazár, ami mind a hat udvaron végigfutott volna. Az alapítvány a költségek miatt végül nem építtette meg.\n\nÉs a tolvaj? Az ismeretlen szám, aki az Ankernél írt neked. Ő vitte el a Czigler-dossziét, de a helyszínek nélkül Czigler nyomait nem tudta megfejteni, ezért rád bízta a munkát, és a nyomodban járt. Ugyanazzal a villamosjegy-kóddal írt, ami a dossziéban volt, ebből tudtam, hogy nála van. A végső kódot viszont nem kapta meg, így a terv a levéltárban marad.\n\nKöszönöm. Nélküled nem ment volna.'},
+    epilogue:{from:'Ismeretlen szám',text:'Ügyes voltál. Ezúttal.'}},
+},
+steindl:{
+  id:'steindl-v1',title:'Steindl utolsó levele',
+  intro:'Lipótváros, a Szent István-bazilikától a Hold utcán és a Szabadság téren át az Országházig, kitérővel Columbóhoz. Kb. 2,6 km, 7 állomás, ebédszünettel együtt kb. 1,5–2 óra. A Czigler-pálya folytatása, de önállóan is játszható.',
+  fiction:'A történet és a szereplők kitaláltak, a helyszínek és az évszámok valósak. Steindl Imre valóban az Országház tervezője volt, és 1902. augusztus 31-én, néhány héttel az átadás előtt halt meg, a levél és az ezüst körző viszont a játék kitalációja.',
+  items:{
+    letter:{name:'Steindl levele',ic:'✉️',desc:'Kelt: Budapest, 1902. augusztus. „A két kupola egyforma magas. Magasságuk egy évszám vége. Az évszám eleje ott van, ahonnan a nemzet ezredik születésnapját számolták.”'},
+    dome:{name:'Kupola-vázlat',ic:'⛪',desc:'Ceruzarajz két kupoláról, mindkettő mellett ugyanaz: 96 m. Alul: „A bazilikát 1905-ben szentelték fel.”'},
+    whistle:{name:'Rendőrsíp',ic:'🚨',desc:'A szobor talapzatánál találtad. Az oldalán: „2008”. A dobozában egy cetli: „Rövid sípszó = pont, hosszú = vonás. Ha sípjeles üzenetet kapsz, ez lefordítja.”',decoder:'morse'},
+    bee:{name:'Méhecske-jelvény',ic:'🐝',desc:'Kis kerámia méhecske, a hátoldalán: „Lechner Ödön, 1901. A takarékos méh mindig a saját kaptárába hordja a mézet.”'},
+    receipt:{name:'Piaci blokk',ic:'🧾',desc:'„Belvárosi Piac, Hold utca 13.” A hátoldalán Vera kézírása: „Ezt a csarnokot is Czigler Győző tervezte!”'},
+    card:{name:'Kertész névjegye',ic:'📇',desc:'„Kertész Gábor, Országház, biztonsági szolgálat.” Furcsa: a névjegyen nincs logó, csak egy mobilszám.'},
+    notebook:{name:'Columbo jegyzetfüzete',ic:'🗒️',desc:'Az első oldalon: „A gyanúsítottat mindig a saját kérése árulja el.”'},
+  },
+  stations:[
+    {id:'bazilika',name:'Szent István-bazilika, a főbejárat előtti téren',pos:[47.50085,19.05300],r:50,
+      arrive:[{type:'call',from:'Vera (levéltár)',text:'Szia, Vera vagyok a levéltárból. Emlékszel a Czigler-dobozra? Az alján volt még egy boríték. Steindl Imre, az Országház építésze írta 1902 augusztusában, pár héttel a halála előtt.\n\nAzt írja, hogy a legkedvesebb rajzeszközét, egy ezüst körzőt elrejtette, és a nyomokat a két nagy kupola között hagyta. A boríték pecsétjén egy háromjegyű számzár van.\n\nEgyet kérek: a kódról csak velem beszélj. Ha bárki más kéri tőled, az nem tőlünk jön.'}],
+      task:{type:'number',q:'Ennek a templomnak az építését egymás után több építész vezette, mire 1905-ben elkészült. Hányan voltak?',answers:['3','harom'],
+        hints:['Az első 1867-ben halt meg, a második 1891-ben.','Hild József kezdte, Ybl Miklós folytatta, és egy harmadik fejezte be.','3 (Hild József, Ybl Miklós, Kauser József)']},
+      reward:['letter','dome']},
+    {id:'rendor',name:'A pocakos rendőr, Zrínyi utca és Október 6. utca sarka',pos:[47.50054,19.05094],r:30,
+      arrive:[{type:'sms',from:'Vera (levéltár)',text:'Indulj le a Zrínyi utcán a Duna felé! Az első sarkon egy pocakos rendőr vár. Azt mondják, aki megsimogatja a hasát, szerencsés lesz. Ránk fér.'}],
+      task:{type:'choice',q:'Milyen sisakot visel a pocakos rendőr szobra?',options:['Csákót','Zrínyi-sisakot','Rohamsisakot','Tányérsapkát'],answers:['1'],
+        hints:['A sisak neve egy híres hadvezérre utal.','Ugyanaz a név, mint az utcáé, ahol a szobor áll.','Zrínyi-sisakot']},
+      reward:['whistle']},
+    {id:'posta',name:'Postatakarékpénztár, Hold utca 4.',pos:[47.5044,19.0521],r:35,
+      arrive:[{type:'sms',from:'Ismeretlen szám',enc:'morse',text:'NEZZ FEL A TETORE ES A PILLEREKRE'}],
+      task:{type:'tap',q:'Válaszolj sípjelekkel! Kopogd le, milyen állat díszíti a Postatakarékpénztár tetejét és pilléreit, a takarékosság jelképeként. (Egyes szám, három betű, ékezet nélkül.)',answers:['meh','mehek','mehecske'],locked:'Előbb fejtsd meg a sípjeles üzenetet (Üzenetek). Valami az eszköztáradban segít.',
+        hints:['Szorgalmasan gyűjtenek, és kaptárban laknak.','Kerámia rovarok, a pilléreken és a tető felé másznak.','Méhek']},
+      reward:['bee']},
+    {id:'piac',name:'Belvárosi Piac (Hold utcai vásárcsarnok)',pos:[47.50470,19.05135],r:40,give:['receipt'],pause:true,
+      note:'Ebédszünet: a csarnok emeletén kifőzdék és bisztrók vannak. Vasárnap rövidebben vagy egyáltalán nincs nyitva, indulás előtt nézd meg. A szünet idejére megállíthatod az órát.',
+      arrive:[{type:'sms',from:'Vera (levéltár)',text:'Pihenj meg a csarnokban! Közben segíts: Steindl lapjait összekevertem. Tedd időrendbe, amit eddig találtál, minden tárgyadon ott az évszám.'}],
+      task:{type:'order',q:'Tedd időrendbe, a legkorábbival kezdve! (Az évszámokat a tárgyaidon találod.)',
+        items:['A pocakos rendőr szobrának felállítása','A Postatakarékpénztár megnyitása','A bazilika felszentelése','Steindl levelének keltezése'],answers:['1,3,2,0'],
+        hints:['Nézd meg az Eszköztárban: levél, kupola-vázlat, síp, méhecske.','A legkorábbi a méhecske (1901), a legkésőbbi a síp (2008).','Postatakarék 1901, Steindl levele 1902, bazilika 1905, rendőrszobor 2008']},
+      reward:[]},
+    {id:'szabadsag',name:'Szabadság tér, a két Alpár-palota között',pos:[47.5030,19.0502],r:80,
+      note:'A téren több, közéleti vitákat kiváltó emlékmű is áll: a játék feladatai csak a két palotához kapcsolódnak.',
+      arrive:[{type:'call',from:'Kertész úr (Országház, biztonsági szolgálat)',text:'Jó napot kívánok! Kertész vagyok, az Országház biztonsági szolgálatától. Vera kolléganője megkért, hogy segítsek.\n\nA Steindl-boríték zárját én is ki tudom nyitni a látogatóközpontban. Ha meglesz a háromjegyű kód, küldje el nekem, és a többit elintézem. Jó nyomozást!'}],
+      task:{type:'choice',q:'A tér két szemközti nagy palotáját, a mai Nemzeti Bankot és a Tőzsdepalotát ugyanaz az építész tervezte, és mindkettő 1905-ben készült el. Ki volt?',options:['Lechner Ödön','Steindl Imre','Alpár Ignác','Ybl Miklós'],answers:['2'],
+        hints:['Ő tervezte a városligeti Vajdahunyad várát is.','A Deák téri Anker-palota is az ő műve.','Alpár Ignác']},
+      reward:['card']},
+    {id:'columbo',name:'Columbo-szobor, Falk Miksa utca és Szent István körút sarka',pos:[47.512647,19.048922],r:40,
+      arrive:[{type:'sms',from:'Vera (levéltár)',text:'Columbónál vagy? Akkor jöjjön, ahogy ő mondaná, még egy utolsó kérdés: honnan tudja Kertész úr a számodat? Én senkinek nem adtam meg. A sípjeles üzenetet sem én küldtem.\n\nÉs még valami: az Országház biztonsági vezetője egy nő, Ildikó. Vele beszéltem ma reggel, egy Kertészt sem említett.'}],
+      task:{type:'text',q:'Columbo lábánál ül hűséges társa, egy basset hound. Mi a kutya neve a sorozatban?',answers:['kutya','dog'],
+        hints:['A forgatókönyvírók nem erőltették meg magukat a névvel.','A neve egyszerűen az, ami.','Kutya (angolul: Dog)']},
+      reward:['notebook']},
+    {id:'kossuth',name:'Kossuth tér, az Országház előtt',pos:[47.5069,19.0472],r:90,
+      note:'A téren 1956-os emlékhelyek is vannak: ezekhez a játék nem kapcsol feladatot.',
+      arrive:[{type:'call',from:'Vera (levéltár)',text:'Megérkeztél az Országházhoz! Steindl 1902. augusztus 31-én halt meg, néhány héttel az átadás előtt, így már nem érte meg, hogy beköltözzön a képviselőház.\n\nA boríték zárja háromjegyű. Nézd meg a levelét és a kupola-vázlatot, abban van a válasz. És kérlek, a kódot csak a zárba írd be!'}],
+      task:{type:'compass',toward:[47.50085,19.05300],tol:30,q:'Steindl levele szerint a két kupola egyforma magas. Fordulj a másik nagy kupola, a Szent István-bazilika felé, és tartsd úgy a telefont két másodpercig!',answers:['ok'],
+        hints:['Arra, amerről a Bazilikától indultál, a belváros felé.','Nagyjából délkelet felé, a Duna-parttal szinte párhuzamosan, de befelé.','Délkelet (kb. 147°)']},
+      reward:[]},
+  ],
+  final:{code:'896',wheel:true,slots:[{label:'✉️ Steindl levele',item:'letter'},{label:'⛪ Kupola-vázlat',item:'dome'}],
+    q:'A háromjegyű zár a boríték pecsétjén. Steindl levele és a kupola-vázlat együtt elárulja a számot.',
+    wrong:'Olvasd el újra Steindl levelét: a kupolák magassága csak az évszám vége.',
+    hints:['A 96 egy évszám utolsó két jegye.','1896-ban ünnepelték a honfoglalás ezredik évfordulóját.','896'],
+    call:{from:'Vera (levéltár)',text:'Kinyílt a pecsét! A borítékban egy kis rézkulcs és Steindl utolsó sorai: „A körzőt ott hagytam, ahol a két 96 méter találkozik a nemzet ezer évével.” A kulcsot és a levelet a levéltár hivatalosan átadja az Országház munkatársainak.\n\nÉs Kertész úr? Ő küldte a sípjeles SMS-t, hogy megbízz benne. A névjegyén nem volt logó, csak egy mobilszám, és Ildikó szerint ilyen nevű kollégájuk nincs. Ha elküldöd neki a kódot, ő ér oda előbb.\n\nKöszönöm. Ez megint a te érdemed.'},
+    epilogue:{from:'Kertész úr',text:'Kár. Pedig olyan jól indult.'},
+    betray:{label:'Elküldöm Kertész úrnak',
+      call:{from:'Vera (levéltár)',text:'Elküldted neki? Most hívott Ildikó, az Országház biztonsági vezetője: Kertész Gábor nevű munkatársuk nincs. Valaki a pecsét kódjával már jelentkezett a levéltárban, és mire odaértem, a boríték eltűnt.\n\nNézd vissza a nyomokat: a sípjeles üzenet egy ismeretlen számról, a logó nélküli névjegy, és hogy honnan tudta a számodat. Columbo már a Szabadság téren gyanakodott volna. Legközelebb jobban figyelünk, igaz?'},
+      epilogue:{from:'Kertész úr',text:'Köszönöm a segítséget!'}}},
+},
+dunakeszi:{
+  id:'dunakeszi-v1',title:'Az aranykocsi rozettája',
+  intro:'Dunakeszi, a gyártelepi József Attila Művelődési Központtól a Járműjavítón és a MÁV-lakótelepen át az Attila-emlékhelyig, onnan a szabadstrandon és a Horányi réven át a római erődig, a végén a Csurgó étterem. Kb. 5–5,5 km, 8 állomás, kb. 2–2,5 óra. Önálló történet, Vera harmadik esete.',
+  fiction:'A történet és a szereplők (Bodnár Imre és unokája) kitaláltak, a helyszínek és az évszámok valósak. Az 1938-as Szent Jobb-körút díszkocsiját, az „aranykocsit” valóban a dunakeszi főműhelyben készítették, a rozetta és a levél viszont a játék kitalációja. A játéknak nincs köze a Csurgó étteremhez, az csak a túra végpontja.',
+  items:{
+    letter:{name:'Bodnár Imre levele',ic:'✉️',desc:'Kelt: Dunakeszi, 1944 ősze. „Az aranykocsi egyik aranyozott rozettáját elhoztam a műhelyből, hogy ne essen baja. A Duna mellett rejtettem el, a régi rómaiak falánál, egy számzáras dobozban. A négy számot az úton hagytam. A sorrendjük az az év, amikor a kocsi elkészült.”'},
+    mirror:{name:'Zsebtükör',ic:'🪞',desc:'Kopott kis zsebtükör, a levél mellett volt. A hátulján karcolt monogram: B. I.',decoder:'mirror'},
+    tag1:{name:'Műhelybiléta',ic:'🏷️',desc:'Rézbiléta, a dunakeszi főműhely szerszámkiadójából. Beütött szám: 1'},
+    photo:{name:'Megsárgult fénykép',ic:'🖼️',desc:'Díszes vasúti kocsi egy műhelycsarnok előtt. A hátulján: „Aranykocsi – Dunakeszi Főműhely.” Az évszám elmosódott.'},
+    tag2:{name:'Szentkép',ic:'🕯️',desc:'Kis nyomtatott Fekete Madonna-kép. A hátulján ceruzával egy szám: 9. Alatta: „A Bodnárok ma is a telepen laknak.”'},
+    tag3:{name:'Lapos kavics',ic:'🪨',desc:'Simára koptatott dunai kavics, filccel ráírva: 3'},
+    tag4:{name:'Révjegy',ic:'🎟️',desc:'Régi révjegy, a sarkán lyukasztott szám: 8'},
+  },
+  stations:[
+    {id:'jamk',name:'VOKE József Attila Művelődési Központ, Állomás sétány 17.',pos:[47.645545,19.132588],r:60,
+      arrive:[{type:'call',from:'Vera (levéltár)',text:'Szia, Vera vagyok! Új ügyünk van, és ez most Dunakeszin.\n\nA gyártelepi művelődési ház könyvtárában egy régi vasutas egyesületi kötet lapjai között találtak egy levelet. Bodnár Imre írta, aki a főműhelyben volt lakatos, 1944 őszén. Azt írja, hogy a háború elől megmentett egy darabot a híres aranykocsiból.\n\nEz a ház egyébként 1914-re épült vasutas munkásotthonnak, Bodnár is ide járt.\n\nA levél sajnos hat darabra szakadt, lefotóztam a darabokat. Rakd össze, és utána átküldöm a teljes levelet, meg a kis tükröt, ami mellette volt!'}],
+      task:{type:'puzzle',q:'Rakd sorba a széttépett levél darabjait! Koppints két darabra, és helyet cserélnek.',
+        pieces:['Kedves Megtaláló!','Az aranykocsi egyik rozettáját','elhoztam a műhelyből,','hogy ne essen baja.','A Duna mellett rejtettem el, a régi rómaiak falánál.','Bodnár Imre, 1944 ősze'],answers:['ok'],
+        hints:['Balról jobbra, fentről lefelé olvasd: a megszólítás az első, az aláírás az utolsó.','A második darab: „Az aranykocsi egyik rozettáját”, a harmadik: „elhoztam a műhelyből,”.','Megszólítás → rozetta → műhely → baja → Duna → aláírás']},
+      reward:['letter','mirror']},
+    {id:'mav',name:'Járműjavító, a Dunakeszi-Gyártelep megálló felől',pos:[47.64284,19.13464],r:80,
+      note:'Az üzem területére nem lehet bemenni, a feladat a kerítésen kívülről is megoldható.',
+      arrive:[{type:'sms',from:'Ismeretlen szám',enc:'mirror',text:'A NAGYAPAM ITT DOLGOZOTT. A KOCSI SZENT ISTVAN HALALANAK KILENCSZAZADIK EVFORDULOJARA KESZULT. – B.'}],
+      task:{type:'choice',q:'Melyik évben helyezték üzembe a Dunakeszi Főműhelyt, a mai Járműjavító elődjét?',options:['1911','1914','1926','1950'],answers:['2'],locked:'Előbb olvasd el a fordítva érkezett SMS-t (Üzenetek). Valami az eszköztáradban segít.',
+        hints:['Az építkezés 1911-ben kezdődött, de az első világháború miatt sokáig elhúzódott.','A húszas években, egy május 23-án indult el az üzem.','1926']},
+      reward:['tag1','photo']},
+    {id:'telep',name:'MÁV-lakótelep, a Jézus Szíve-templomnál (Béke út)',pos:[47.64411,19.13052],r:70,
+      note:'A templom működő templom: a feladat kívülről, csendben is megoldható.',
+      arrive:[{type:'sms',from:'Vera (levéltár)',text:'A lakótelepet a főműhely mellé építették a vasutasoknak, a két háború között. Utánanéztem: a telep templomának van egy különleges Mária-képe, amelyet 1934-ben Lengyelországból kaptak ajándékba. Bodnár unokája állítólag még itt él, de a nevét nem tudom.'}],
+      task:{type:'choice',q:'Melyik lengyel kegyhely Fekete Madonnájának másolata került 1934-ben a telepre?',options:['Krakkó','Częstochowa','Wadowice','Gdańsk'],answers:['1'],
+        hints:['Lengyelország leghíresebb Mária-kegyhelye.','A Jasna Góra-i pálos kolostor városa.','Częstochowa']},
+      reward:['tag2']},
+    {id:'attila',name:'Attila-emlékhely, Felsőtabán utca (a Kegyeleti park mellett)',pos:[47.635473,19.127516],r:60,
+      note:'Az emlékhely a régi temető, a Kegyeleti park szomszédságában van, ott csendben légy.',
+      arrive:[{type:'sms',from:'Ismeretlen szám',enc:'mirror',text:'NAGYAPAM MINDIG ERRE JART LE A DUNAHOZ. A SZOBOR UJ, DE A HELY REGI. – B.'}],
+      task:{type:'choice',q:'Melyik évben avatták Attila hun király szobrát és emlékhelyét?',options:['2007','2012','2017','2022'],answers:['2'],locked:'Előbb olvasd el a fordítva érkezett SMS-t (Üzenetek).',
+        hints:['Egészen új: a 2010-es évek második felében készült.','Pontosan egy évtizeddel 2007 után.','2017']},
+      reward:[]},
+    {id:'strand',name:'Dunakeszi szabadstrand, Duna sor',pos:[47.651002,19.120023],r:80,
+      note:'Fürdeni csak a nyári szezonban, a bójákkal jelölt részen szabad.',
+      arrive:[{type:'sms',from:'Vera (levéltár)',text:'A Duna-parton vagy? Bodnár azt írta egy másik lapon, hogy „a víz a köveket koptatja”. Nézd meg, milyen itt a part!'}],
+      task:{type:'choice',q:'Milyen a dunakeszi szabadstrand partja?',options:['Homokos','Kavicsos','Füves','Betonos'],answers:['1'],
+        hints:['Mezítláb kicsit kellemetlen lehet.','Apró, lekerekedett kövek.','Kavicsos']},
+      reward:['tag3']},
+    {id:'rev',name:'Horányi rév, a Rév utca és a Duna sor sarkán',pos:[47.65770,19.11922],r:70,
+      arrive:[{type:'sms',from:'Ismeretlen szám',enc:'mirror',text:'ITT ULT NAGYAPAM ESTENKENT ES A KOMPOT NEZTE. MAR CSAK EGY LEPES. – B.'}],
+      task:{type:'map',target:[47.658433,19.112387],r:200,q:'A komp innen a Szentendrei-szigetre, Horányba visz át. A rómaiak korában a túlparton, a mai horányi rév mellett is állt egy erőd. Koppints a térképen oda, ahol állt!',answers:['ok'],locked:'Előbb olvasd el a fordítva érkezett SMS-t (Üzenetek).',
+        hints:['A komp egyenesen átvisz oda.','A Duna túlsó partján, a kompkikötőnél, nagyjából veled szemben.','A horányi kompkikötő, szemben a dunakeszi révvel']},
+      reward:['tag4']},
+    {id:'erod',name:'Késő római kikötőerőd, Duna sor 28.',pos:[47.65820,19.11976],r:60,
+      note:'A kiállítás magánház alatt van, nyitvatartását indulás előtt nézd meg. A feladat kívülről is megoldható.',
+      arrive:[{type:'call',from:'Vera (levéltár)',text:'Ez az, „a régi rómaiak fala”! Késő római kikötőerőd volt, a birodalom határán, a Duna túlsó, „barbár” partján. A túlparti horányi erőd, amit a térképen megmutattál, ezzel szemben állt: a kettő egymásra vigyázott.\n\nDe baj van. Bodnár rajzán pontosan látszik, hol volt a doboz, és ott most csak egy üres mélyedés van, friss nyomokkal. Valaki megelőzött minket. Gondold végig: ki tudhatott még a levélről?'}],
+      task:{type:'choice',q:'Hogyan került elő ennek a kikötőerődnek a fala?',options:['Kotrás közben a Dunából','Egy lakóház építésekor','Egy árvíz mosta ki','Szántás közben'],answers:['1'],
+        hints:['A kiállítás egy magánház alatt van.','A tulajdonos építkezés közben bukkant rá.','Egy lakóház építésekor']},
+      reward:[]},
+    {id:'csurgo',name:'Csurgó étterem, Duna sor 31.',pos:[47.659057,19.119908],r:50,
+      note:'A túra végpontja. Nyitvatartást, asztalfoglalást érdemes előre ellenőrizni.',
+      arrive:[{type:'sms',from:'Ismeretlen szám',text:'Nálam van a doboz, de nem tudom kinyitni. A Csurgóban, a sarokasztalnál ülök. Hozd a négy számot! – B.'}]},
+  ],
+  final:{code:'1938',wheel:true,slots:[{label:'🏷️ Biléta',item:'tag1'},{label:'🕯️ Szentkép',item:'tag2'},{label:'🪨 Kavics',item:'tag3'},{label:'🎟️ Révjegy',item:'tag4'}],
+    q:'A doboz négyjegyű zárja. A biléta, a szentkép, a kavics és a révjegy egy-egy számot ad. Bodnár levele szerint a sorrendjük az az év, amikor az aranykocsi elkészült.',
+    wrong:'Olvasd el újra a Járműjavítónál kapott fordított SMS-t: abban benne van, mikor készült a kocsi.',
+    hints:['Szent István 1038-ban halt meg.','1038 + 900','1938'],
+    call:{from:'Vera (levéltár)',text:'Kinyílt? Mondd, mi van benne! … Egy aranyozott fa rozetta, kicsit repedt, de egyben van. Bodnár levele szerint az 1938-as aranykocsi oldaldíszéből való. Azt a kocsit Szent István halálának 900. évfordulójára, a Szent Jobb országjárására készítették, itt, a dunakeszi főműhelyben.\n\nÉs „B.”? Bodnár Kata, Imre unokája. A szentkép hátulján ott volt, hogy a család ma is a telepen lakik. Kata a nagyapja hagyatékában megtalálta a levél másolatát, a dobozt meg is lelte az erődnél, de a számokat egyedül nem tudta összeszedni. Ezért írt neked tükörírással, ahogy a nagyapja szokta, és mindig „B.”-vel írt alá.\n\nA rozettát a helytörténeti gyűjteménynek ajánlja fel. Te meg most ülj le vele vacsorázni, megérdemled!'},
+    epilogue:{from:'Bodnár Kata',text:'Köszönöm, hogy végigjártad nagyapám útját. A vacsora az enyém. – B.'}},
+},
+
+};
+const CUR=(location.hash.slice(1)&&SCENS[location.hash.slice(1)]?location.hash.slice(1):null)||(()=>{try{return localStorage.getItem('nyomozas_cur')}catch(e){return null}})()||'czigler';
+const SCEN=SCENS[CUR]||SCENS.czigler;
+const TASK_PTS=100,HINT_COST=[20,40,100];
+
+/* ================= ESEMÉNYEK ÉS ÁLLAPOT =================
+   Minden lépés egy esemény. Az állapotot mindig az eseménysorból számoljuk újra,
+   így később a többjátékos módban elég az eseményeket szétküldeni. */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KEY='nyomozas_'+SCEN.id;
+let EV=[];try{EV=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
+function emit(type,data={}){const e={type,t:Date.now(),...data};EV.push(e);try{localStorage.setItem(KEY,JSON.stringify(EV))}catch(x){}apply(e);return e}
+function state(){
+  const S={paused:null,pausedMs:0,started:null,idx:0,arrived:{},solved:{},hints:{},items:[],msgs:[],decoded:{},wrong:{},score:0,finished:null,seenMsg:0,seenInv:0};
+  for(const e of EV){
+    if(e.type==='start')S.started=e.t;
+    if(e.type==='arrive')S.arrived[e.st]=e.t;
+    if(e.type==='msg')S.msgs.push(e);
+    if(e.type==='item'&&!S.items.includes(e.id))S.items.push(e.id);
+    if(e.type==='decode')S.decoded[e.mid]=true;
+    if(e.type==='hint'){S.hints[e.st]=(S.hints[e.st]||0)+1}
+    if(e.type==='wrong')S.wrong[e.st]=(S.wrong[e.st]||0)+1;
+    if(e.type==='solve'){S.solved[e.st]=e.t;const h=S.hints[e.st]||0;S.score+=Math.max(0,TASK_PTS-(h?HINT_COST[Math.min(h,3)-1]:0))}
+    if(e.type==='next')S.idx=e.idx;
+    if(e.type==='finish'){S.finished=e.t;S.bad=!!e.bad;if(!e.bad)S.score+=200}
+    if(e.type==='seen')S[e.what]=e.n;
+    if(e.type==='pause'&&!S.paused)S.paused=e.t;
+    if(e.type==='resume'&&S.paused){S.pausedMs+=e.t-S.paused;S.paused=null}
+  }
+  return S}
+let S=state();
+function apply(){S=state();render()}
+
+/* ================= TÉRKÉP ================= */
+// CARTO Dark Matter vektoros stílus: kulcs nélkül tölthető (a raszteres CARTO-csempék 2026 ősze óta API-kulcsot kérnek)
+// Ha a Túratervben be van állítva saját PMTiles-térkép (pl. R2-ről), itt is azt használjuk, sötét változatban
+const MAPSTYLE=(()=>{try{const o=JSON.parse(localStorage.getItem('tt_opt'))||{};
+  if(o.pmUrl&&window.pmtiles&&window.basemaps){const pr=new pmtiles.Protocol();maplibregl.addProtocol('pmtiles',pr.tile);
+    return{version:8,glyphs:'https://protomaps.github.io/basemaps-assets/fonts/{fontstack}/{range}.pbf',sprite:'https://protomaps.github.io/basemaps-assets/sprites/v4/dark',
+      sources:{pm:{type:'vector',url:'pmtiles://'+o.pmUrl,attribution:'<a href="https://openstreetmap.org/copyright">© OpenStreetMap</a> · Protomaps'}},
+      layers:basemaps.layers('pm',basemaps.namedFlavor('dark'),{lang:'hu'})}}}catch(e){}
+  return 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json'})();
+const map=new maplibregl.Map({container:'map',center:[19.0565,47.4982],zoom:15.6,attributionControl:{compact:true},style:MAPSTYLE});
+function addOverlays(){
+  const font=map.getStyle().layers.map(l=>l.layout?.['text-font']).find(f=>Array.isArray(f))||['Open Sans Regular'];
+  const E={type:'FeatureCollection',features:[]};
+  for(const id of['st','me','ln','pick'])if(!map.getSource(id))map.addSource(id,{type:'geojson',data:E});
+  [{id:'ln',type:'line',source:'ln',paint:{'line-color':'#e0a526','line-width':2,'line-dasharray':[2,2]}},
+   {id:'st-halo',type:'circle',source:'st',filter:['==',['get','s'],'cur'],paint:{'circle-radius':22,'circle-color':'#e0a526','circle-opacity':.25}},
+   {id:'st',type:'circle',source:'st',paint:{'circle-radius':11,'circle-color':['match',['get','s'],'done','#3fb26b','cur','#e0a526','#55606e'],'circle-stroke-color':'#fff','circle-stroke-width':2}},
+   {id:'st-t',type:'symbol',source:'st',layout:{'text-field':['get','n'],'text-font':font,'text-size':12,'text-allow-overlap':true},paint:{'text-color':'#111'}},
+   {id:'pick',type:'circle',source:'pick',paint:{'circle-radius':10,'circle-color':'#e5534b','circle-stroke-color':'#fff','circle-stroke-width':3}},
+   {id:'me-h',type:'circle',source:'me',paint:{'circle-radius':16,'circle-color':'#4ea1ff','circle-opacity':.25}},
+   {id:'me',type:'circle',source:'me',paint:{'circle-radius':7,'circle-color':'#4ea1ff','circle-stroke-color':'#fff','circle-stroke-width':2}}].forEach(l=>{if(!map.getLayer(l.id))map.addLayer(l)})}
+map.addControl(new maplibregl.NavigationControl({showCompass:false}));
+map.on('click',e=>{const st=curSt();if(!st||!S.arrived[st.id]||st.task?.type!=='map'||S.solved[st.id])return;
+  pickPos=[e.lngLat.lat,e.lngLat.lng];setSrc('pick',fc([pt(pickPos)]));tone(1200,.05);const b=$('#mapOk');if(b)b.disabled=false;const mi=$('#mapInfo');if(mi)mi.textContent='Jelölés kész. Ha jó, nyomd meg: Ide jelölöm.'});
+const pt=p=>({type:'Feature',properties:{},geometry:{type:'Point',coordinates:[p[1],p[0]]}});
+const fc=f=>({type:'FeatureCollection',features:f});
+const setSrc=(id,d)=>map.getSource(id)?.setData(d);
+let ready=false;
+map.on('style.load',()=>{addOverlays();
+  if(!ready){ready=true;const la=SCEN.stations.map(s=>s.pos[0]),lo=SCEN.stations.map(s=>s.pos[1]);
+    map.fitBounds([[Math.min(...lo),Math.min(...la)],[Math.max(...lo),Math.max(...la)]],{padding:40,duration:0})}
+  render()});
+// ha az online stílus nem jön le (nincs net, blokkolt), sima háttérrel megy tovább a játék
+setTimeout(()=>{if(!ready){map.setStyle({version:8,glyphs:'https://protomaps.github.io/basemaps-assets/fonts/{fontstack}/{range}.pbf',sources:{},layers:[{id:'bg',type:'background',paint:{'background-color':'#1b2027'}}]})}},6000);
+
+/* ================= HELYZET ================= */
+let me=null,watchId=null;
+const hav=(a,b)=>{const R=6371e3,r=x=>x*Math.PI/180,dl=r(b[0]-a[0]),dn=r(b[1]-a[1]);const h=Math.sin(dl/2)**2+Math.cos(r(a[0]))*Math.cos(r(b[0]))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))};
+const fmtD=m=>m<1000?Math.round(m)+' m':(m/1000).toFixed(1).replace('.',',')+' km';
+function watch(){if(watchId!=null||!navigator.geolocation)return;
+  watchId=navigator.geolocation.watchPosition(p=>{me=[p.coords.latitude,p.coords.longitude];if(document.visibilityState==='hidden')bgFix();checkArrive();render()},()=>{},{enableHighAccuracy:true,maximumAge:4000})}
+function curSt(){return SCEN.stations[S.idx]}
+// Közeli állomásoknál (pl. templom és aluljáró 40 m-re) ne ugorjon tovább azonnal: 20 mp szünet az előző lezárása után
+function checkArrive(){const st=curSt();if(!st||!S.started||S.arrived[st.id]||!me||busy)return;
+  const last=[...EV].reverse().find(e=>e.type==='next');if(last&&Date.now()-last.t<20000){setTimeout(checkArrive,20500-(Date.now()-last.t));return}
+  if(hav(me,st.pos)<=st.r)arrive(st)}
+
+/* ================= HANG, HÍVÁS, SMS ================= */
+let actx=null,ring=null;
+function tone(f,d,when=0,vol=.15){if(!actx)return;const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f;o.connect(g);g.connect(actx.destination);const t=actx.currentTime+when;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.start(t);o.stop(t+d)}
+function startRing(){stopRing();const once=()=>{tone(880,.35);tone(660,.35,.4);navigator.vibrate?.([300,150,300])};once();ring=setInterval(once,1800)}
+function stopRing(){clearInterval(ring);ring=null}
+function smsSound(){tone(1320,.12);tone(1760,.18,.14)}
+const queue=[];let busy=false;
+function present(m){queue.push(m);notify(m);if(!busy)next()}
+function next(){const m=queue.shift();if(!m){busy=false;render();checkArrive();return}busy=true;m.kind==='call'?showCall(m):showSms(m)}
+function showCall(m){$('#pocket').classList.remove('on');$('#callWho').textContent=m.from;$('#callSub').textContent='Bejövő hívás…';$('#callTx').hidden=true;$('#callActs').hidden=false;$('#callEnd').hidden=true;$('#call').classList.add('on');startRing();
+  $('#callAcc').onclick=()=>{stopRing();$('#callSub').textContent='Hívásban';$('#callActs').hidden=true;$('#callTx').hidden=false;$('#callEnd').hidden=false;typeOut($('#callTx'),m.text)};
+  $('#callDec').onclick=()=>{stopRing();$('#call').classList.remove('on');toast(`Nem fogadott hívás: ${m.from}. A hangüzenetet az Üzenetek között találod.`);setTimeout(next,600)};
+  $('#callEnd').onclick=()=>{tone(480,.15);$('#call').classList.remove('on');next()}}
+function typeOut(el,txt){el.textContent='';let i=0;const step=()=>{if(i>=txt.length)return;el.textContent+=txt.slice(i,i+3);i+=3;el.scrollTop=el.scrollHeight;tt=setTimeout(step,18)};let tt;step();
+  el.onclick=()=>{clearTimeout(tt);el.textContent=txt}}
+let toastT;function toast(t){$('#toastTx').textContent=t;$('#toast').classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>$('#toast').classList.remove('on'),4500)}
+$('#toast').onclick=()=>{$('#toast').classList.remove('on');tab('vMsg')};
+function showSms(m){smsSound();navigator.vibrate?.(200);toast(`${m.from}: ${m.enc?'(titkosított üzenet)':m.text}`);setTimeout(next,1200)}
+
+/* ================= JÁTÉKLOGIKA ================= */
+function arrive(st){if(S.arrived[st.id])return;emit('arrive',{st:st.id});
+  for(const id of st.give||[])if(!S.items.includes(id)){emit('item',{id});toast(`Új tárgy az eszköztárban: ${SCEN.items[id].ic} ${SCEN.items[id].name}`)}
+  (st.arrive||[]).forEach((a,i)=>{const e=emit('msg',{mid:st.id+'-'+i,kind:a.type,from:a.from,text:a.text,enc:a.enc||0});present(e)});
+  if(!st.task)finishStation(st)}
+function finishStation(st){
+  for(const id of st.reward||[])if(!S.items.includes(id)){emit('item',{id});toast(`Új tárgy az eszköztárban: ${SCEN.items[id].ic} ${SCEN.items[id].name}`)}
+  const n=S.idx+1;if(n<SCEN.stations.length)emit('next',{idx:n});else emit('next',{idx:n})}
+const norm=t=>String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+function answer(st,val){const ok=st.task.answers.some(a=>st.task.type==='order'?a===val:norm(a)===norm(val));
+  if(ok){try{cmpStop?.();cmpStop=null}catch(e){}tone(660,.12);tone(990,.25,.12);emit('solve',{st:st.id});finishStation(st)}else{tone(200,.25);emit('wrong',{st:st.id,val})}}
+const caesar=(t,k)=>t.replace(/[A-Z]/g,c=>String.fromCharCode((c.charCodeAt(0)-65-k+26*10)%26+65));
+const MORSE={A:'.-',B:'-...',C:'-.-.',D:'-..',E:'.',F:'..-.',G:'--.',H:'....',I:'..',J:'.---',K:'-.-',L:'.-..',M:'--',N:'-.',O:'---',P:'.--.',Q:'--.-',R:'.-.',S:'...',T:'-',U:'..-',V:'...-',W:'.--',X:'-..-',Y:'-.--',Z:'--..'};
+const encode=(t,k)=>k==='mirror'?t:k==='morse'?t.split(' ').map(w=>[...w].map(c=>(MORSE[c]||'').replace(/\./g,'·').replace(/-/g,'–')).join(' ')).join('  /  '):caesar(t,-k);
+function ask(txt){return new Promise(ok=>{$('#dlgTx').textContent=txt;const d=$('#dlg');d.showModal();$('#dlgOk').onclick=()=>{d.close();ok(true)};$('#dlgNo').onclick=()=>{d.close();ok(false)}})}
+
+/* ================= ÚJ FELADATTÍPUSOK: IRÁNYTŰ, TÉRKÉP, SZÉTTÉPETT LEVÉL, KOPOGÁS ================= */
+const bearing=(a,b)=>{const r=x=>x*Math.PI/180,y=Math.sin(r(b[1]-a[1]))*Math.cos(r(b[0])),x=Math.cos(r(a[0]))*Math.sin(r(b[0]))-Math.sin(r(a[0]))*Math.cos(r(b[0]))*Math.cos(r(b[1]-a[1]));return(Math.atan2(y,x)*180/Math.PI+360)%360};
+const DIRS=['É','ÉK','K','DK','D','DNY','NY','ÉNY'];
+let cmpStop=null,pickPos=null;const cmpMode={};const puzState={},tapState={};
+const REVM=Object.fromEntries(Object.entries(MORSE).map(([k,v])=>[v,k]));
+function bindCompass(box,st){const t=st.task,from=me||st.pos,B=bearing(from,t.toward),tol=t.tol||30;let hold=0,lastT=0,got=false,done=false;
+  const rose=box.querySelector('#rose'),deg=box.querySelector('#cmpDeg'),bar=box.querySelector('#cmpBar');
+  const on=h=>{got=true;rose.style.transform=`rotate(${-h}deg)`;deg.textContent=`Irányod: ${Math.round(h)}° (${DIRS[Math.round(h/45)%8]})`;
+    const n=Date.now(),dt=lastT?Math.min(n-lastT,300):0;lastT=n;const diff=Math.abs(((h-B+540)%360)-180);
+    hold=diff<=tol?hold+dt:Math.max(0,hold-dt*2);bar.style.width=Math.min(100,hold/20)+'%';
+    if(hold>=2000&&!done){done=true;stop();tone(660,.12);tone(990,.25,.12);answer(st,'ok')}};
+  const ev=e=>{let h=null;if(e.webkitCompassHeading!=null)h=e.webkitCompassHeading;else if(e.absolute&&e.alpha!=null)h=(360-e.alpha+(screen.orientation?.angle||0))%360;if(h!=null)on(h)};
+  const stop=()=>{removeEventListener('deviceorientationabsolute',ev);removeEventListener('deviceorientation',ev)};cmpStop=stop;
+  const start=async()=>{try{if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission&&await DeviceOrientationEvent.requestPermission()!=='granted')throw 0}catch(e){showAlt();return}
+    cmpMode[st.id]=cmpMode[st.id]||'on';addEventListener('deviceorientationabsolute',ev);addEventListener('deviceorientation',ev);box.querySelector('#cmpOn').hidden=true;deg.textContent='Iránytű keresése… tartsd vízszintesen a telefont.';
+    setTimeout(()=>{if(!got)showAlt()},4000)};
+  const showAlt=()=>{cmpMode[st.id]='alt';box.querySelector('#cmpAlt').hidden=false;deg.textContent='Ezen a telefonon nincs iránytű-adat: válaszd ki az égtájat!'};
+  box.querySelector('#cmpOn').onclick=start;box.querySelector('#cmpAltBtn').onclick=showAlt;if(cmpMode[st.id]==='alt')showAlt();else if(cmpMode[st.id]==='on')start();
+  const right=Math.round(B/45)%8;box.querySelectorAll('[data-dir]').forEach(b=>b.onclick=()=>answer(st,+b.dataset.dir===right?'ok':'irany-'+b.dataset.dir))}
+function bindPuzzle(box,st){const t=st.task,a=puzState[st.id];let sel=null;
+  box.querySelectorAll('[data-pc]').forEach(b=>b.onclick=()=>{const i=+b.dataset.pc;tone(1500,.03,0,.05);
+    if(sel==null){sel=i;b.classList.add('sel');return}
+    if(sel!==i){[a[sel],a[i]]=[a[i],a[sel]]}sel=null;
+    if(a.every((k,j)=>k===j)){answer(st,'ok');return}renderCur(true)})}
+function bindTap(box,st){const S2=tapState[st.id],btn=box.querySelector('#tapBtn');let t0=0,osc=null,lt=null;
+  const show=()=>{box.querySelector('#tapOut').textContent=S2.txt||'·';box.querySelector('#tapCur').textContent=S2.cur.replace(/\./g,'·').replace(/-/g,'–')};
+  const fin=()=>{if(S2.cur){S2.txt+=REVM[S2.cur]||'?';S2.cur='';show()}};
+  btn.onpointerdown=e=>{e.preventDefault();btn.setPointerCapture(e.pointerId);clearTimeout(lt);t0=performance.now();btn.classList.add('down');
+    if(actx){osc=actx.createOscillator();const g=actx.createGain();g.gain.value=.12;osc.frequency.value=700;osc.connect(g);g.connect(actx.destination);osc.start()}};
+  btn.onpointerup=btn.onpointercancel=()=>{if(!t0)return;const d=performance.now()-t0;t0=0;btn.classList.remove('down');try{osc?.stop()}catch(e){}osc=null;navigator.vibrate?.(d<230?30:120);
+    S2.cur+=d<230?'.':'-';show();lt=setTimeout(fin,900)};
+  box.querySelector('#tapDel').onclick=()=>{clearTimeout(lt);if(S2.cur)S2.cur='';else S2.txt=S2.txt.slice(0,-1);show()};
+  box.querySelector('#tapSend').onclick=()=>{clearTimeout(lt);fin();if(S2.txt)answer(st,S2.txt)};show()}
+
+/* ================= FORGATÓS SZÁMZÁR ================= */
+const wheelVals={};let wheelDrag=false;
+const PADLOCK=`<svg class="padlock" viewBox="0 0 92 104" aria-hidden="true"><path class="shackle" d="M24 48V30a22 22 0 0 1 44 0v18" fill="none" stroke="#b9bfc7" stroke-width="9" stroke-linecap="round"/><rect x="10" y="46" width="72" height="54" rx="10" fill="#c99a2e"/><rect x="10" y="46" width="72" height="54" rx="10" fill="none" stroke="#8a6716" stroke-width="3"/><circle cx="46" cy="70" r="7" fill="#5c4410"/><rect x="43" y="72" width="6" height="14" rx="3" fill="#5c4410"/></svg>`;
+function wheelHTML(key,n){const v=wheelVals[key]||(wheelVals[key]=Array(n).fill(0));
+  return PADLOCK+`<div class="wheels">${v.map((d,i)=>`<div class="wh"><button data-wu="${i}" aria-label="${i+1}. tárcsa fel">▲</button><div class="win" data-wi="${i}" role="spinbutton" tabindex="0" aria-valuemin="0" aria-valuemax="9" aria-valuenow="${d}" aria-label="${i+1}. tárcsa"><span class="wp">${(d+9)%10}</span><span class="wc">${d}</span><span class="wn">${(d+1)%10}</span></div><button data-wd="${i}" aria-label="${i+1}. tárcsa le">▼</button></div>`).join('')}</div>`}
+function bindWheels(root,key){const v=wheelVals[key];
+  const step=(i,dir)=>{v[i]=(v[i]+dir+10)%10;const w=root.querySelector(`[data-wi="${i}"]`);if(!w)return;
+    w.querySelector('.wp').textContent=(v[i]+9)%10;w.querySelector('.wc').textContent=v[i];w.querySelector('.wn').textContent=(v[i]+1)%10;w.setAttribute('aria-valuenow',v[i]);
+    w.style.setProperty('--dy',dir>0?'10px':'-10px');w.classList.remove('tick');void w.offsetWidth;w.classList.add('tick');tone(2400,.025,0,.06);navigator.vibrate?.(8)};
+  root.querySelectorAll('[data-wu]').forEach(b=>b.onclick=()=>step(+b.dataset.wu,1));
+  root.querySelectorAll('[data-wd]').forEach(b=>b.onclick=()=>step(+b.dataset.wd,-1));
+  root.querySelectorAll('[data-wi]').forEach(w=>{const i=+w.dataset.wi;let y0=null;
+    w.onpointerdown=e=>{y0=e.clientY;wheelDrag=true;w.setPointerCapture(e.pointerId)};
+    w.onpointermove=e=>{if(y0==null)return;const dy=e.clientY-y0;if(Math.abs(dy)>=26){step(i,dy<0?1:-1);y0=e.clientY}};
+    w.onpointerup=w.onpointercancel=()=>{y0=null;wheelDrag=false};
+    w.onwheel=e=>{e.preventDefault();step(i,e.deltaY<0?1:-1)};
+    w.onkeydown=e=>{if(e.key==='ArrowUp'){e.preventDefault();step(i,1)}if(e.key==='ArrowDown'){e.preventDefault();step(i,-1)}}})}
+function lockAnim(root,ok){const pl=root.querySelector('.padlock');if(!pl)return;pl.classList.remove('shake');void pl.getBBox?.();
+  if(ok){pl.classList.add('open');tone(520,.08);tone(780,.12,.09)}else{void pl.offsetWidth;pl.classList.add('shake')}}
+
+/* ================= MEGJELENÍTÉS ================= */
+const fmtClock=ms=>{const s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0')};
+function visible(st,i){return !st.hidden||S.items.some(id=>SCEN.items[id].reveals===st.id)||i<=S.idx&&S.arrived[st.id]}
+function render(){
+  const st=curSt(),n=SCEN.stations.length;
+  $('#score').textContent=S.score;$('#prog').textContent=`${Math.min(SCEN.stations.filter(x=>x.task?S.solved[x.id]:S.arrived[x.id]).length,n)}/${n}`;
+  $('#startCard').hidden=!!S.started;$('#resumeBtn').hidden=true;
+  $('#pauseBtn').hidden=!S.started||!!S.finished;$('#pocketBtn').hidden=!S.started||!!S.finished;if(typeof wakeUi==='function')try{wakeUi()}catch(e){}$('#pauseBtn').textContent=S.paused?'Folytatás':'Szünet';
+  if(ready){
+    setSrc('st',fc(SCEN.stations.map((s,i)=>visible(s,i)?{...pt(s.pos),properties:{n:String(i+1),s:i<S.idx||S.finished?'done':i===S.idx&&S.started?'cur':'todo'}}:null).filter(Boolean)));
+    setSrc('me',fc(me?[pt(me)]:[]));
+    setSrc('ln',fc(me&&st&&S.started&&!S.finished&&visible(st,S.idx)?[{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:[[me[1],me[0]],[st.pos[1],st.pos[0]]]}}]:[]));
+  }
+  renderCur();renderInbox();renderItems();renderLog();if(typeof mediaMeta==='function')try{mediaMeta()}catch(e){}
+  const unseenM=S.msgs.length-S.seenMsg,unseenI=S.items.length-S.seenInv;
+  $('#dMsg').hidden=unseenM<=0;$('#dMsg').textContent=unseenM;$('#dInv').hidden=unseenI<=0;$('#dInv').textContent=unseenI}
+function renderCur(force){
+  if(typeof wheelDrag!=='undefined'&&wheelDrag)return;
+  const box=$('#cur');const _sig=box.dataset.sig;box.dataset.sig='';if(!S.started){box.innerHTML='';return}
+  if(S.finished){const F=S.bad?SCEN.final.betray:SCEN.final;box.innerHTML=`<div class="card"><h2>${S.bad?'Rossz döntés…':'Megoldva!'}</h2><p>Pontszám: <b>${S.score}</b> · idő: <b>${fmtClock(elapsed())}</b> · segítség: <b>${Object.values(S.hints).reduce((a,b)=>a+b,0)}</b>${typeof Steps!=='undefined'&&Steps.keyMeters(STEPKEY)>50?` · 👣 <b>${Steps.fromMeters(Steps.keyMeters(STEPKEY)).toLocaleString('hu-HU')}</b> lépés (${fmtD(Steps.keyMeters(STEPKEY))})`:''}</p><div class="paper">${esc(F.call.text)}</div>
+      <p class="mut" style="margin-top:12px">${esc(SCEN.fiction)}</p>${S.bad?'<div class="row"><button class="btn" data-retry="1">Vissza a döntés elé</button></div>':''}</div>`;
+    box.querySelector('[data-retry]')?.addEventListener('click',()=>{EV=EV.filter(e=>!(e.type==='finish'||String(e.mid||'').startsWith('final')));try{localStorage.setItem(KEY,JSON.stringify(EV))}catch(x){}S=state();render()});return}
+  const st=curSt();
+  if(!st){ // minden állomás kész: kódzár
+    const have=SCEN.final.code.split(''),WH=!!SCEN.final.wheel;
+    const sig='lock:'+(S.hints.lock||0)+':'+S.items.length;box.dataset.sig=sig;if(_sig===sig)return; // GPS-frissítés ne törölje a beírt számokat
+    box.innerHTML=`<div class="card"><h2>${SCEN.final.betray?'A boríték zárja':'A kódzár'}</h2><p class="mut">${esc(SCEN.final.q)}</p>
+      <div class="slots">${SCEN.final.slots.map(x=>`<span class="slot ${(x.item?S.items.includes(x.item):S.solved[x.st])?'got':''}">${esc(x.label)}</span>`).join('')}</div>
+      ${WH?wheelHTML('final',have.length):`<div class="lock">${have.map((_,i)=>`<input inputmode="numeric" maxlength="1" data-i="${i}" aria-label="${i+1}. számjegy">`).join('')}</div>`}
+      <div class="row" style="justify-content:center"><button class="btn p" id="lockBtn">${WH?'Kinyitom':'Beírom a zárba'}</button>${SCEN.final.betray?`<button class="btn" id="betrayBtn">${esc(SCEN.final.betray.label)}</button>`:''}</div><div id="lockFb" class="fb"></div>
+      ${(()=>{const L=SCEN.final.hints||[],hc=S.hints.lock||0;return L.slice(0,hc).map((t,i)=>`<div class="hint"><b>${i+1}. segítség:</b> ${esc(t)}</div>`).join('')+(hc<L.length?`<div class="row"><button class="btn" id="lockHint">${hc+1}. segítség</button></div>`:'')})()}</div>`;
+    $('#lockHint')&&($('#lockHint').onclick=()=>emit('hint',{st:'lock'}));
+    const ins=[...box.querySelectorAll('.lock input')];
+    ins.forEach((el,i)=>{el.oninput=()=>{el.value=el.value.replace(/\D/g,'');if(el.value&&ins[i+1])ins[i+1].focus()}});
+    const end=bad=>{const F=bad?SCEN.final.betray:SCEN.final;emit('finish',{bad});wakeOff();keepOff();try{Steps.stop()}catch(e){}present(emit('msg',{mid:'final',kind:'call',from:F.call.from,text:F.call.text}));if(F.epilogue)present(emit('msg',{mid:'final-2',kind:'sms',from:F.epilogue.from,text:F.epilogue.text}))};
+    if(WH)bindWheels(box,'final');
+    const tryCode=bad=>{const v=WH?wheelVals.final.join(''):ins.map(x=>x.value).join('');
+      if(v===SCEN.final.code){if(WH&&!bad){lockAnim(box,true);setTimeout(()=>end(bad),900)}else end(bad);return}
+      if(WH&&!bad)lockAnim(box,false);tone(200,.3);$('#lockFb').className='fb bad';const good=[...v].filter((c,i)=>c===SCEN.final.code[i]).length;
+      $('#lockFb').textContent=bad?'Ez még nem a jó kód, ne küldj el semmit, amíg nem vagy biztos benne.':`Nem nyílik. ${good} számjegy van jó helyen. ${SCEN.final.wrong||''}`};
+    $('#lockBtn').onclick=()=>tryCode(false);
+    $('#betrayBtn')&&($('#betrayBtn').onclick=async()=>{if(await ask('Biztosan elküldöd a kódot SMS-ben Kertész úrnak?'))tryCode(true)});
+    return}
+  const arrived=!!S.arrived[st.id],d=me?hav(me,st.pos):null,shown=visible(st,S.idx);
+  let h=`<div class="card"><div class="mut">${S.idx+1}. állomás</div><h2>${shown?esc(st.name):'Ismeretlen helyszín'}</h2>`;
+  if(!arrived){
+    h+=shown?`<p class="mut">${d!=null?`Távolság: <b style="color:var(--ink)">${fmtD(d)}</b>`:'Helyzet keresése… (engedélyezd a helymeghatározást)'}</p>`:`<p class="mut">Ehhez a helyszínhez még hiányzik egy nyom.</p>`;
+    if(st.note)h+=`<p class="mut">${esc(st.note)}</p>`;
+    h+=`<div class="row"><button class="btn p" id="hereBtn">Itt vagyok</button></div>`;
+  }else if(st.task){
+    const t=st.task,hc=S.hints[st.id]||0,locked=t.locked&&!S.msgs.filter(m=>m.mid.startsWith(st.id)&&m.enc).every(m=>S.decoded[m.mid]);
+    const sg=['st',st.id,hc,S.wrong[st.id]||0,locked,!!S.paused].join(':');box.dataset.sig=sg;if(!force&&_sig===sg)return; // GPS-frissítés ne zavarja a feladatot
+    if(cmpStop){cmpStop();cmpStop=null}
+    if(st.note)h+=`<p class="mut">${esc(st.note)}</p>`;
+    if(locked)h+=`<div class="hint">${esc(t.locked)}</div><div class="row"><button class="btn" data-go="vMsg">Üzenetek megnyitása</button></div>`;
+    else{
+      if(st.pause&&!S.paused)h+=`<div class="row"><button class="btn" id="pause2">Ebédszünet: óra megállítása</button></div>`;
+      h+=`<p style="font-size:17px">${esc(t.q)}</p>`;
+      if(t.type==='choice')h+=`<div class="row" style="flex-direction:column">${t.options.map((o,i)=>`<button class="btn" data-ch="${i}" style="text-align:left">${esc(o)}</button>`).join('')}</div>`;
+      else if(t.type==='order'){if(!ordState[st.id])ordState[st.id]=t.items.map((_,i)=>i);
+        h+=`<ol style="padding-left:22px;margin:8px 0">${ordState[st.id].map((k,pos)=>`<li style="margin:6px 0"><span style="display:flex;gap:6px;align-items:center"><span style="flex:1">${esc(t.items[k])}</span><button class="btn" data-up="${pos}" aria-label="Fel" style="min-height:40px;padding:0 12px">↑</button><button class="btn" data-dn="${pos}" aria-label="Le" style="min-height:40px;padding:0 12px">↓</button></span></li>`).join('')}</ol><div class="row"><button class="btn p" id="ordBtn">Ellenőrzés</button></div>`}
+      else if(t.type==='compass')h+=`<div class="cmp"><div class="cmpwrap"><div class="rose" id="rose"><span class="n">É</span><span class="e">K</span><span class="s">D</span><span class="w">NY</span></div></div><div id="cmpDeg" class="mut">Kapcsold be az iránytűt, aztán fordulj!</div><div class="bar"><i id="cmpBar"></i></div></div>
+        <div class="row" style="justify-content:center"><button class="btn p" id="cmpOn">Iránytű bekapcsolása</button><button class="btn" id="cmpAltBtn">Nincs iránytű</button></div>
+        <div id="cmpAlt" hidden><div class="row">${DIRS.map((d,i)=>`<button class="btn" data-dir="${i}" style="flex:1 1 60px">${d}</button>`).join('')}</div></div>`;
+      else if(t.type==='map')h+=`<p class="mut">Koppints a fenti térképen a helyre (egy újabb koppintással áthelyezheted), aztán erősítsd meg.</p><div class="row"><button class="btn" id="mapTop">Térkép mutatása</button><button class="btn p" id="mapOk" ${pickPos?'':'disabled'}>Ide jelölöm</button></div><div id="mapInfo" class="mut"></div>`;
+      else if(t.type==='puzzle'){if(!puzState[st.id]){const a=t.pieces.map((_,i)=>i);do{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}}while(a.every((k,j)=>k===j));puzState[st.id]=a}
+        h+=`<div class="puz">${puzState[st.id].map((k,i)=>`<button class="pc c${k%3}" data-pc="${i}">${esc(t.pieces[k])}</button>`).join('')}</div>`}
+      else if(t.type==='tap'){tapState[st.id]=tapState[st.id]||{txt:'',cur:''};
+        h+=`<div class="tapout" id="tapOut"></div><div class="tapcur" id="tapCur"></div><button class="tapbtn" id="tapBtn" aria-label="Kopogó gomb">nyomd</button><p class="mut" style="text-align:center">Rövid nyomás = pont, hosszú = vonás. Kis szünet után a betű magától lezárul.</p>
+          <div class="row" style="justify-content:center"><button class="btn" id="tapDel">Törlés</button><button class="btn p" id="tapSend">Beküldés</button></div>
+          <details style="margin-top:8px"><summary class="mut">Morzetábla</summary><div class="mtab">${Object.entries(MORSE).map(([k,v])=>`<span><b style="color:var(--ink)">${k}</b> ${v.replace(/\./g,'·').replace(/-/g,'–')}</span>`).join('')}</div></details>`}
+      else if(t.type==='wheel')h+=wheelHTML(st.id,t.answers[0].length)+`<div class="row" style="justify-content:center"><button class="btn p" id="wheelBtn">Kinyitom</button></div>`;
+      else h+=`<div class="row"><input class="ans" id="ans" ${t.type==='number'?'inputmode="numeric"':''} autocomplete="off" placeholder="Válasz"><button class="btn p" id="ansBtn">Beküldés</button></div>`;
+      h+=`
+        <div id="fb" class="fb ${S.wrong[st.id]?'bad':''}">${S.wrong[st.id]?`Nem ez. (${S.wrong[st.id]} próbálkozás)${(()=>{const w=[...EV].reverse().find(e=>e.type==='wrong'&&e.st===st.id);const m=/^map-(\d+)$/.exec(w?.val||'');return m?` Kb. ${fmtD(+m[1])}-re jelölted a helytől.`:''})()}`:''}</div>`;
+      for(let i=0;i<hc;i++)h+=`<div class="hint"><b>${i+1}. segítség:</b> ${esc(t.hints[i])}</div>`;
+      if(hc>=t.hints.length&&['puzzle','compass','map','tap','wheel'].includes(t.type))h+=`<div class="row"><button class="btn" id="skipBtn">Továbblépés (0 pont)</button></div>`;
+      if(hc<t.hints.length)h+=`<div class="row"><button class="btn" id="hintBtn">${hc+1}. segítség (${hc+1===t.hints.length?'megoldás, 0 pont':'−'+HINT_COST[hc]+' pont'})</button></div>`;
+    }
+  }
+  box.innerHTML=h+'</div>';
+  $('#hereBtn')&&($('#hereBtn').onclick=async()=>{if(d!=null&&d<=st.r){arrive(st);return}
+    if(await ask(d!=null?`A GPS szerint még ${fmtD(d)}-re vagy. Biztosan ott vagy? (Aluljáróban, épületek között a GPS pontatlan.)`:'Nincs helyadat. Biztosan ott vagy?'))arrive(st)});
+  $('#ansBtn')&&($('#ansBtn').onclick=()=>{const v=$('#ans').value;if(v.trim())answer(st,v)});
+  $('#ans')&&($('#ans').onkeydown=e=>{if(e.key==='Enter')$('#ansBtn').click()});
+  $('#hintBtn')&&($('#hintBtn').onclick=()=>emit('hint',{st:st.id}));
+  $('#pause2')&&($('#pause2').onclick=()=>emit('pause'));
+  box.querySelectorAll('[data-ch]').forEach(b=>b.onclick=()=>answer(st,b.dataset.ch));
+  box.querySelectorAll('[data-up],[data-dn]').forEach(b=>b.onclick=()=>{const a=ordState[st.id],i=+(b.dataset.up??b.dataset.dn),j=b.dataset.up!=null?i-1:i+1;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];renderCur(true)});
+  if(st.task&&S.arrived[st.id]){const t=st.task;
+    if(box.querySelector('#rose'))bindCompass(box,st);
+    if(box.querySelector('.puz'))bindPuzzle(box,st);
+    if(box.querySelector('#tapBtn'))bindTap(box,st);
+    $('#skipBtn')&&($('#skipBtn').onclick=()=>answer(st,t.answers[0]));
+    if(t.type==='map'&&$('#mapTop')){$('#mapTop').onclick=()=>{window.scrollTo({top:0,behavior:'smooth'});map.easeTo({center:[st.pos[1],st.pos[0]],zoom:15})};
+      $('#mapOk')&&($('#mapOk').onclick=()=>{if(!pickPos)return;const d=hav(pickPos,t.target);if(d<=t.r){pickPos=null;setSrc('pick',fc([]));answer(st,'ok')}else{answer(st,'map-'+Math.round(d));const mi=$('#mapInfo');mi&&(mi.textContent=`Nem ott. Kb. ${fmtD(d)}-re vagy a helytől.`)}})}}
+  if(box.querySelector('.wheels'))bindWheels(box,st.id);
+  $('#wheelBtn')&&($('#wheelBtn').onclick=()=>{const v=wheelVals[st.id].join(''),ok=st.task.answers.includes(v);lockAnim(box,ok);setTimeout(()=>answer(st,v),ok?700:0)});
+  $('#ordBtn')&&($('#ordBtn').onclick=()=>answer(st,ordState[st.id].join(',')));
+  box.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>tab(b.dataset.go));
+}
+let selItem=null;const ordState={};
+function renderInbox(){
+  $('#inbox').innerHTML=S.msgs.slice().reverse().map(m=>{const dec=!m.enc||S.decoded[m.mid];
+    const body=m.kind==='call'?`<div class="paper">${esc(m.text)}</div>`:dec?`<div class="paper">${esc(m.text)}</div>`:`<div class="paper cipher ${m.enc==='mirror'?'mirror':''}" id="ciph-${esc(m.mid)}">${esc(encode(m.text,m.enc))}</div>
+      <div class="row"><button class="btn" data-dec="${esc(m.mid)}">Megfejtés egy tárggyal…</button></div><div class="usepick" id="pick-${esc(m.mid)}" hidden></div><div class="fb" id="decFb-${esc(m.mid)}"></div>`;
+    return `<li><span class="from">${m.kind==='call'?'☎ ':'✉ '}${esc(m.from)}</span><span class="t">${new Date(m.t).toLocaleTimeString('hu-HU',{hour:'2-digit',minute:'2-digit'})}</span>${body}</li>`}).join('')||'<li class="mut">Még nincs üzenet.</li>';
+  // A megfejtéshez az üzenetnél kell kiválasztani a tárgyat: nem számít, mit nézett meg utoljára a játékos az Eszköztárban
+  $('#inbox').querySelectorAll('[data-dec]').forEach(b=>b.onclick=()=>{const m=S.msgs.find(x=>x.mid===b.dataset.dec),pk=document.getElementById('pick-'+m.mid),fbEl=document.getElementById('decFb-'+m.mid);
+    if(!pk.hidden){pk.hidden=true;return}
+    pk.innerHTML=S.items.map(id=>`<button data-use="${id}">${SCEN.items[id].ic} ${esc(SCEN.items[id].name)}</button>`).join('')||'<span class="mut">Még nincs tárgyad.</span>';pk.hidden=false;fbEl.textContent='Melyik tárgy segíthet?';fbEl.className='fb';
+    pk.querySelectorAll('[data-use]').forEach(u=>u.onclick=()=>{const it=SCEN.items[u.dataset.use];
+      if(it.decoder===m.enc){pk.hidden=true;fbEl.textContent='';tone(990,.2);
+        const c=document.getElementById('ciph-'+m.mid);if(m.enc==='mirror'&&c){c.classList.add('flip');setTimeout(()=>emit('decode',{mid:m.mid}),700)}else emit('decode',{mid:m.mid})}
+      else{tone(200,.2);fbEl.className='fb bad';fbEl.textContent=`${it.ic} ${it.name}: ez nem segít ennél az üzenetnél.`}})})}
+function renderItems(){
+  $('#items').innerHTML=S.items.map(id=>{const it=SCEN.items[id];return `<button class="item ${selItem===id?'sel':''}" data-it="${id}"><div class="ic">${it.ic}</div><b>${esc(it.name)}</b></button>`}).join('')||'<p class="mut">Még üres.</p>';
+  $('#items').querySelectorAll('[data-it]').forEach(b=>b.onclick=()=>{selItem=b.dataset.it;renderItems()});
+  const it=selItem&&SCEN.items[selItem];
+  $('#itemDet').innerHTML=it?`<div class="paper" style="margin-top:12px">${esc(it.desc)}</div>`:''}
+function renderLog(){
+  const lab={start:'Indulás',arrive:'Megérkezés',msg:'Üzenet',item:'Tárgy',decode:'Megfejtés',hint:'Segítség',wrong:'Rossz válasz',solve:'Megoldás',next:'Következő állomás',finish:'Vége'};
+  $('#log').innerHTML=EV.filter(e=>e.type!=='seen').map(e=>`<div>${new Date(e.t).toLocaleTimeString('hu-HU')} · ${lab[e.type]||e.type}${e.st?' · '+esc(e.st):''}${e.id?' · '+esc(SCEN.items[e.id]?.name):''}</div>`).join('')}
+function tab(v){document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id===v));
+  if(v==='vMsg'&&S.seenMsg!==S.msgs.length)emit('seen',{what:'seenMsg',n:S.msgs.length});
+  if(v==='vInv'&&S.seenInv!==S.items.length)emit('seen',{what:'seenInv',n:S.items.length});
+  window.scrollTo({top:0})}
+document.querySelectorAll('nav.tabs button').forEach(b=>b.onclick=()=>tab(b.dataset.v));
+
+/* ================= PWA: ÉBREN TARTÁS, ZSEBMÓD, ÉRTESÍTÉS ================= */
+let wakeWant=false,wakeLock=null;
+async function wakeOn(){wakeWant=true;try{if('wakeLock' in navigator&&document.visibilityState==='visible'&&!wakeLock){wakeLock=await navigator.wakeLock.request('screen');wakeLock.addEventListener('release',()=>{wakeLock=null;wakeUi()})}}catch(e){wakeLock=null}wakeUi()}
+async function wakeOff(){wakeWant=false;try{await wakeLock?.release()}catch(e){}wakeLock=null;wakeUi()}
+function wakeUi(){const b=$('#wakeBtn');if(!b)return;b.hidden=!S.started||!!S.finished||!('wakeLock' in navigator);b.classList.toggle('on',!!wakeLock);b.textContent=wakeLock?'☀ Ébren':'☾ Alvó'}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&wakeWant)wakeOn()});
+$('#wakeBtn').onclick=()=>wakeLock?wakeOff():wakeOn();
+let pocketTap=0;
+$('#pocketBtn').onclick=()=>{wakeOn();$('#pocket').classList.add('on')};
+$('#pocket').onclick=()=>{const n=Date.now();if(n-pocketTap<450)$('#pocket').classList.remove('on');pocketTap=n};
+let swReg=null;
+if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').then(r=>swReg=r).catch(()=>{});
+async function askNotify(){try{if('Notification' in window&&Notification.permission==='default')await Notification.requestPermission()}catch(e){}}
+function notify(m){
+  if(!m||!('Notification' in window)||Notification.permission!=='granted')return;
+  if(document.visibilityState==='visible'&&!$('#pocket').classList.contains('on'))return; // előtérben a saját hívás/SMS felület szól
+  const title=m.kind==='call'?`Bejövő hívás: ${m.from}`:m.from,body=m.kind==='call'?'Nyisd meg a játékot a fogadáshoz.':m.enc?'(titkosított üzenet)':m.text;
+  const opt={body,tag:m.kind==='call'?'call':'sms-'+m.mid,renotify:true,requireInteraction:m.kind==='call',vibrate:m.kind==='call'?[400,200,400,200,400]:[200],icon:'icons/icon-192.png',badge:'icons/badge-96.png',data:{url:location.href}};
+  if(swReg?.showNotification)swReg.showNotification(title,opt).catch(()=>{});else try{new Notification(title,opt)}catch(e){}
+  if($('#pocket').classList.contains('on'))navigator.vibrate?.(opt.vibrate)}
+let deferredInstall=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;$('#installBtn').hidden=false});
+$('#installBtn').onclick=async()=>{if(!deferredInstall)return;deferredInstall.prompt();await deferredInstall.userChoice.catch(()=>{});deferredInstall=null;$('#installBtn').hidden=true};
+if(/iphone|ipad|ipod/i.test(navigator.userAgent)&&!navigator.standalone)$('#iosHint').hidden=false;
+
+/* ================= HÁTTÉRBEN TARTÁS: HALLHATATLAN HANG =================
+   Mint az Olupan pihenőidőzítőjében: amíg szól egy (gyakorlatilag néma) hang, a rendszer
+   lejátszó appnak tekinti, és lezárt képernyőnél sem fagyasztja le azonnal. Nem tiszta
+   digitális csend, hanem ±1-es zaj, mert a tiszta csendet egyes böngészők „néma fülnek” veszik. */
+let keepEl=null,keepWant=false,bgN=0,bgLast=0,hidAt=0,hidMax=0;
+function silentWav(sec=2,rate=8000){const n=sec*rate,b=new ArrayBuffer(44+n*2),v=new DataView(b);let o=0;const w=s=>{for(const c of s)v.setUint8(o++,c.charCodeAt(0))},u32=x=>{v.setUint32(o,x,true);o+=4},u16=x=>{v.setUint16(o,x,true);o+=2};
+  w('RIFF');u32(36+n*2);w('WAVE');w('fmt ');u32(16);u16(1);u16(1);u32(rate);u32(rate*2);u16(2);u16(16);w('data');u32(n*2);
+  for(let i=0;i<n;i++){v.setInt16(o,Math.random()<.5?-1:1,true);o+=2}return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
+function keepOn(){keepWant=true;try{if(!keepEl){keepEl=new Audio(silentWav());keepEl.loop=true;keepEl.setAttribute('playsinline','');
+    keepEl.addEventListener('pause',()=>{if(keepWant&&!S.finished)setTimeout(()=>keepEl.play().catch(()=>{}),800)})}
+  keepEl.play().catch(()=>{});mediaMeta()}catch(e){}}
+function keepOff(){keepWant=false;try{keepEl?.pause()}catch(e){}try{navigator.mediaSession&&(navigator.mediaSession.playbackState='none')}catch(e){}}
+// lezárt képernyőn a „most szól” kártyán látszik a következő állomás és a távolság
+let metaT=0;function mediaMeta(force){if(!('mediaSession' in navigator)||!keepWant)return;const n=Date.now();if(!force&&n-metaT<5000)return;metaT=n;
+  const st=curSt(),d=me&&st?hav(me,st.pos):null;
+  try{navigator.mediaSession.metadata=new MediaMetadata({title:S.finished?'Megoldva!':st?`${S.idx+1}. állomás${d!=null?' · '+fmtD(d):''}`:'A kódzár vár',artist:SCEN.title,album:'Nyomozós séta',artwork:[{src:'icons/icon-512.png',sizes:'512x512',type:'image/png'}]});
+    navigator.mediaSession.playbackState='playing';
+    for(const a of['pause','stop'])try{navigator.mediaSession.setActionHandler(a,()=>{})}catch(e){} // ne lehessen véletlenül leállítani
+  }catch(e){}}
+// mérés: tényleg él-e a GPS a háttérben ezen a telefonon (a Naplóban látszik)
+function bgFix(){bgN++;bgLast=Date.now();bgShow()}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')hidAt=Date.now();else if(hidAt){hidMax=Math.max(hidMax,Date.now()-hidAt);hidAt=0;bgShow();if(keepWant)keepEl?.play().catch(()=>{})}});
+function bgShow(){const el=$('#bgStat');if(!el||!hidMax&&!bgN)return;el.hidden=false;
+  el.textContent=`Háttérteszt: leghosszabb háttérben töltött idő ${fmtClock(hidMax)}, ez alatt ${bgN} GPS-jel érkezett${bgLast?' (utolsó: '+new Date(bgLast).toLocaleTimeString('hu-HU')+')':''}. Ha 0, ez a telefon lezárva nem ad helyet a böngészőnek: használd a zsebmódot.`}
+
+/* ================= KAPCSOLAT A TÚRATERVVEL ================= */
+const STEPKEY='nyomozas:'+SCEN.id;
+(()=>{let m=0;for(let i=1;i<SCEN.stations.length;i++)m+=hav(SCEN.stations[i-1].pos,SCEN.stations[i].pos);m*=1.3; // utcahálózat ≈ légvonal × 1,3
+  $('#estTx').textContent=`Becsült gyalogtáv kb. ${fmtD(Math.round(m/100)*100)}${typeof Steps!=='undefined'?`, kb. ${(Math.round(Steps.fromMeters(m)/500)*500).toLocaleString('hu-HU')} lépés`:''}. Pontos útvonal, szintemelkedés és idő: Túraterv.`})();
+function toTuraterv(){const fin=!!S.finished;
+  const stops=SCEN.stations.filter(s=>!s.hidden||fin).map((s,i)=>({name:fin||S.arrived[s.id]?s.name.split(',')[0]:`${i+1}. állomás`,lat:s.pos[0],lon:s.pos[1],fixed:true,category:'nyomozás',stayMinutes:s.pause?40:10,description:fin?(s.note||''):''}));
+  const d={title:SCEN.title+' (nyomozós séta)',area:SCEN.intro.split(',')[0],mode:'walk',noStart:true,stops};
+  try{localStorage.setItem('tt_handoff',JSON.stringify(d))}catch(e){}location.href='turaterv.html#nyomozas'}
+$('#ttBtn').onclick=toTuraterv;$('#ttBtn2').onclick=toTuraterv;
+
+/* ================= INDÍTÁS ================= */
+function unlockAudio(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume()}catch(e){}}
+document.title=SCEN.title+' – nyomozós séta';$('#ttl').textContent=SCEN.title;$('#introTx').textContent=SCEN.intro;
+$('#scenPick').innerHTML=Object.entries(SCENS).map(([k,v])=>`<button class="btn ${k===CUR?'p':''}" data-sc="${k}">${esc(v.title)}</button>`).join('');
+$('#scenPick').querySelectorAll('[data-sc]').forEach(b=>b.onclick=()=>{if(b.dataset.sc===CUR)return;try{localStorage.setItem('nyomozas_cur',b.dataset.sc)}catch(e){}location.hash=b.dataset.sc;location.reload()});
+$('#startBtn').onclick=()=>{unlockAudio();askNotify();wakeOn();keepOn();try{Steps.start(STEPKEY)}catch(e){}if(!S.started)emit('start');watch();checkArrive();render()};
+$('#resetBtn').onclick=async()=>{if(await ask('Biztosan újrakezded? Minden előrehaladás elvész.')){EV=[];try{localStorage.removeItem(KEY)}catch(e){}selItem=null;S=state();render();tab('vPlay')}};
+document.addEventListener('click',unlockAudio,{once:true});
+$('#otherBtn').onclick=()=>{const ks=Object.keys(SCENS),nx=ks[(ks.indexOf(CUR)+1)%ks.length];try{localStorage.setItem('nyomozas_cur',nx)}catch(e){}location.hash=nx;location.reload()};
+const elapsed=()=>((S.finished||S.paused||Date.now())-S.started-S.pausedMs);
+setInterval(()=>{if(S.started)$('#clock').textContent=fmtClock(elapsed())+(S.paused?' (szünet)':'')},1000);
+$('#pauseBtn').onclick=()=>emit(S.paused?'resume':'pause');
+if(S.started){watch();if(!S.finished){wakeOn();try{Steps.start(STEPKEY)}catch(e){}document.addEventListener('click',()=>{if(!S.finished)keepOn()},{once:true})}}
+render();
+}
+</script>
+</body>
+</html>
