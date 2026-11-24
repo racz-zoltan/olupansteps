@@ -85,6 +85,11 @@ dialog#swap::backdrop{background:#0008}
 .altbtn{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:14px/1.35 system-ui;cursor:pointer}
 .altbtn b{font-size:15px}.altbtn small{color:var(--mut);font-size:12.5px}
 .altbtn.on{border:2px solid #566f8c;box-shadow:inset 4px 0 0 #566f8c}
+.fixbox{margin:0 0 12px;padding:12px 14px;border-radius:12px;border:2px solid var(--warn);background:color-mix(in srgb,var(--warn) 10%,var(--bg))}
+.fixbox .fxh{display:block;font-size:16px;margin-bottom:4px}.fixbox p{margin:4px 0 8px;font-size:14px}
+.fxl{list-style:none;padding:0;margin:6px 0}.fxl li{display:grid;grid-template-columns:1fr auto;gap:4px 8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.fxl .fxn{font-weight:600;grid-column:1/-1}.fxl select{min-height:40px;padding:6px}.fxx{min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 12px;font:600 14px system-ui}
+.fxwait{background:var(--card);border-radius:8px;padding:8px 10px}
 #safety{margin:12px 0;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
 #safety summary{font-weight:700;cursor:pointer;min-height:32px;display:flex;align-items:center}
 #safetyList{list-style:none;padding:0;margin:6px 0}
@@ -170,6 +175,7 @@ dialog#swap::backdrop{background:#0008}
 
 <section id="mapv">
   <h2 id="ttl" style="font-size:20px;margin:0 0 8px">Még nincs betöltött túra</h2>
+  <div id="fixBox" class="fixbox" hidden></div>
   <div id="map"></div>
   <div class="ctl">
     <div><label for="base" style="font-weight:600">Alaptérkép</label>
@@ -586,8 +592,9 @@ let busy='';
 const fmtD=m=>m<1000?Math.round(m)+' m':(m/1000).toFixed(1).replace('.',',')+' km';
 const ST={ok:'✓ OSM-ben megtalálva',warn:'⚠ eltérés',bad:'✗ nem található OSM-ben',unk:'? ellenőrizetlen'};
 function render(){
-  if(!tour){setOV('route',FC());setOV('stops',FC());return}
+  if(!tour){setOV('route',FC());setOV('stops',FC());$('#fixBox').hidden=true;return}
   $('#ttl').textContent=tour.name||tour.title;
+  try{renderFix()}catch(e){}
   const pts=tour.stops.map(pos).filter(Boolean);
   setOV('stops',FC(tour.stops.map((s,i)=>pos(s)&&{type:'Feature',properties:{n:i+1,i,ok:s.vst==='ok',ic:catIcon(s)},geometry:{type:'Point',coordinates:ll(pos(s))}}).filter(Boolean)));
   if(tour.trails&&OV.trails!==tour.trails)setOV('trails',tour.trails);
@@ -961,7 +968,87 @@ Szabályok:
 - A válaszod KIZÁRÓLAG egy JSON objektum legyen, magyarázat nélkül, ebben a formában:
 
 ${STOP_SCHEMA}`}
-function openSwap(i){swapIdx=i;$('#swapTtl').textContent=`${i+1}. ${tour.stops[i].name} cseréje`;$('#swapIn').value='';$('#swapErr').innerHTML='';$('#swapMsg').textContent='';$('#swap').showModal()}
+/* --- Javítások egyben: hiányzó, bezárt vagy cserélendő megállók egy közös kérésben, egy közös válasszal ---
+   A kérés a túrával együtt mentődik (tour.fix), így az AI-hoz átnavigálás, sőt újraindítás után is várja a választ. */
+const FIXR=['nem található az OSM-ben (lehet, hogy bezárt, vagy más a neve)','véglegesen bezárt','zárva lesz, amikor odaérek','rossz helyen van','mást szeretnék helyette'];
+let fixMsg='';
+function fixItems(){if(!tour)return[];const F=tour.fix||(tour.fix={items:[]}),verifying=/^Helyek/.test(busy||'');
+  if(!verifying)tour.stops.forEach(s=>{if(s.vst==='bad'&&!F.items.some(x=>x.name===s.name))F.items.push({name:s.name,reason:FIXR[0],auto:true})});
+  F.items=F.items.filter(x=>tour.stops.some(s=>s.name===x.name));
+  return F.items.filter(x=>!x.skip)}
+function addFix(i,reason){const s=tour.stops[i];if(!s)return;const F=tour.fix||(tour.fix={items:[]});let it=F.items.find(x=>x.name===s.name);
+  if(it){it.skip=false;it.reason=reason||it.reason}else F.items.push({name:s.name,reason:reason||FIXR[4]});
+  save();render();tab('mapv');setTimeout(()=>$('#fixBox').scrollIntoView({behavior:'smooth',block:'start'}),60)}
+let fixSig='';
+function renderFix(){const box=$('#fixBox');if(!box)return;const its=fixItems();
+  // ne rajzoljuk újra, ha nem változott (különben a félig beillesztett válasz elveszne egy térképfrissítéskor)
+  const sig=JSON.stringify([its,tour?.fix?.asked,fixMsg,tour?.stops.map(s=>s.name)]);if(sig===fixSig&&!box.hidden===!!its.length)return;fixSig=sig;
+  const keepIn=$('#fixIn')?.value||'';
+  if(!its.length){box.hidden=true;box.innerHTML='';if(tour&&tour.fix&&!tour.fix.asked)tour.fix.items=tour.fix.items.filter(x=>x.skip);return}
+  const F=tour.fix,idx=n=>tour.stops.findIndex(s=>s.name===n),bad=its.filter(x=>x.auto).length;
+  box.hidden=false;
+  box.innerHTML=`<b class="fxh">⚠ ${its.length} megállót érdemes javítani vagy cserélni</b>
+    ${bad?`<p>${bad===its.length?'Ezeket':'Ezek közül '+bad+' helyet'} nem találtuk meg az OpenStreetMapen: lehet, hogy bezárt, megszűnt vagy más a neve. A saját AI-odtól egyszerre kérhetsz rájuk javítást.</p>`:''}
+    <ul class="fxl">${its.map(x=>`<li><span class="fxn">${idx(x.name)+1}. ${esc(x.name)}</span>
+      <select data-fr="${esc(x.name)}" aria-label="Ok">${FIXR.map(r=>`<option ${r===x.reason?'selected':''}>${esc(r)}</option>`).join('')}</select>
+      <button class="fxx" data-fs="${esc(x.name)}" title="Mégis marad">Marad</button></li>`).join('')}</ul>
+    <label for="fixExtra">Kívánság (opcionális)</label><input id="fixExtra" value="${esc(F.extra||'')}" placeholder="pl. legyen meleg étel, közel a vasúthoz">
+    <div class="btns"><button class="b p" id="fixCopy">${F.asked?'Kérés újramásolása':'Javítás kérése: prompt másolása'}</button></div>
+    ${F.asked?`<p class="fxwait">⏳ Várjuk az AI válaszát (kérve: ${new Date(F.asked).toLocaleString('hu-HU',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})}). Ha megjött, másold ki, és gyere vissza ide: a kérés megmarad, akkor is, ha közben bezárod az appot.</p>`:''}
+    <label for="fixIn">Az AI válasza (az összes javítás egy JSON-ban)</label>
+    <textarea id="fixIn" style="min-height:110px" placeholder='{"replacements":[ … ]}'></textarea>
+    <div class="btns"><button class="b p" id="fixDo">Javítások beépítése</button><button class="b" id="fixPaste">Beillesztés a vágólapról</button></div>
+    <div id="fixErr" class="hint">${esc(fixMsg)}</div>`;
+  if(keepIn)$('#fixIn').value=keepIn;
+  box.querySelectorAll('[data-fr]').forEach(e=>e.onchange=()=>{const it=F.items.find(x=>x.name===e.dataset.fr);if(it){it.reason=e.value;save()}});
+  box.querySelectorAll('[data-fs]').forEach(e=>e.onclick=()=>{const it=F.items.find(x=>x.name===e.dataset.fs);if(it){it.skip=true;save();render()}});
+  $('#fixExtra').onchange=()=>{F.extra=$('#fixExtra').value.trim();save()};
+  $('#fixCopy').onclick=()=>{F.extra=$('#fixExtra').value.trim();F.asked=Date.now();save();copy(fixPrompt(fixItems()),$('#fixErr'));setTimeout(renderFix,900)};
+  $('#fixDo').onclick=()=>applyFix($('#fixIn').value);
+  $('#fixPaste').onclick=async()=>{try{const t=await navigator.clipboard.readText();$('#fixIn').value=t;applyFix(t)}catch(e){$('#fixErr').textContent='A vágólapot nem tudtuk olvasni: illeszd be kézzel a mezőbe.'}}}
+function fixPrompt(its){const ex=tour.fix?.extra||'';
+  return `Ehhez a túrához több megállót kell javítani vagy kicserélni: „${tour.title}” (${tour.area||''}, ${MODES[tour.mode]?.n||'gyalog'}).
+A túra megállói sorrendben: ${tour.stops.map((s,i)=>`${i+1}. ${s.name}`).join('; ')}.
+
+Javítandó megállók:
+${its.map(x=>{const i=tour.stops.findIndex(s=>s.name===x.name),s=tour.stops[i];return`- ${i+1}. ${s.name} (${s.category||'kategória nélkül'}), ok: ${x.reason}`}).join('\n')}
+${ex?`Kívánság: ${ex}\n`:''}
+Szabályok:
+- Csak valóban létező, ma is működő helyet adj meg, és ne ugyanazt a helyet, kivéve ha csak a neve vagy a helye volt rossz: akkor a javított nevet és koordinátát add meg.
+- Hasonló szerepű legyen, és illeszkedjen az útvonalba, a szomszédos megállók között vagy közelében.
+- A nevet úgy add meg, ahogy az OpenStreetMapen szerepel, a koordinátát 5 tizedesjeggyel.
+- A category mező értéke kötelezően egy legyen ezek közül: ${CATLIST}.
+- Ha egy megállóhoz nincs jó csere, töröld így: {"order": 8, "replaces": "a régi név", "remove": true}
+- Minden javítandó megállóra adj választ. A válaszod KIZÁRÓLAG egy JSON objektum legyen, magyarázat nélkül, ebben a formában:
+
+{"replacements": [
+  {"order": 8, "replaces": "a régi megálló neve", "stop": ${STOP_SCHEMA.replace(/\n/g,'\n    ')}}
+]}`}
+async function applyFix(raw){const err=m=>{fixMsg=m;const e=$('#fixErr');if(e){e.className='err';e.textContent=m}};
+  let o;try{o=parse(raw)}catch(e){err('JSON hiba: '+e.message+'. Másold ki újra az AI teljes válaszát.');return}
+  const arr=Array.isArray(o)?o:o.replacements||o.fixes||(o.stop||o.name?[o]:null);
+  if(!arr||!arr.length){err('Nem találtunk benne javítást (replacements lista).');return}
+  const okN=v=>typeof v==='number'&&isFinite(v),plan=[],bad=[];
+  for(const r of arr){const nm=r.replaces||r.old||'';let i=nm?tour.stops.findIndex(s=>norm(s.name)===norm(nm)):-1;if(i<0&&okN(+r.order))i=+r.order-1;
+    if(i<0||i>=tour.stops.length){bad.push(`ismeretlen megálló: ${nm||r.order}`);continue}
+    if(r.remove){plan.push({i,remove:true});continue}
+    const st=r.stop||r;if(!st.name){bad.push(`${i+1}.: hiányzik a név`);continue}
+    if((st.lat!=null||st.lon!=null)&&!(okN(st.lat)&&okN(st.lon)&&Math.abs(st.lat)<=90&&Math.abs(st.lon)<=180)){bad.push(`${i+1}.: érvénytelen koordináta`);continue}
+    if(st.lat==null&&!st.address){bad.push(`${i+1}.: se koordináta, se cím`);continue}
+    plan.push({i,st})}
+  if(!plan.length){err('Egyik javítás sem volt használható: '+bad.join('; '));return}
+  const fresh=[],removed=[],done=[];
+  for(const p of plan.filter(p=>!p.remove)){const old=tour.stops[p.i],st=p.st;
+    const n={name:String(st.name),address:st.address||'',lat:st.lat,lon:st.lon,category:st.category||old.category||'',description:st.description||'',stayMinutes:okN(st.stayMinutes)?st.stayMinutes:old.stayMinutes,tips:st.tips||'',
+      ai:st.lat!=null?[st.lat,st.lon]:null,ver:null,vst:'unk',match:null,rej:null};
+    tour.stops[p.i]=n;fresh.push(n);done.push(`${old.name} → ${n.name}`)}
+  for(const p of plan.filter(p=>p.remove).sort((a,b)=>b.i-a.i)){removed.push(tour.stops[p.i].name);tour.stops.splice(p.i,1)}
+  tour.fix=null;tour.route=null;tour.routeAlts=null;lastNet=null;fixMsg='';save();render();
+  W.open('Javítások beépítése');
+  try{for(let k=0;k<fresh.length;k++){W.step(`Megkeressük az új helyeket a térképen (${k+1}/${fresh.length})`);try{await verifyOne(fresh[k])}catch(e){fresh[k].vst='unk';fresh[k].err=e.message}save();render();if(k<fresh.length-1)await sleep(1100)}
+    await computeRoute()}finally{W.close(`Kész! ${done.length} csere${removed.length?`, ${removed.length} törlés`:''}${bad.length?`, ${bad.length} hibás tétel kimaradt`:''}.`)}
+  $('#verMsg').textContent=`Javítások: ${done.join('; ')||'–'}${removed.length?'. Törölve: '+removed.join(', '):''}${bad.length?'. Kimaradt: '+bad.join('; '):''}.${tour.stops.some(s=>s.vst==='bad')?' Van még nem található megálló, lásd fent.':''}`}
+function openSwap(i){addFix(i);return;swapIdx=i;$('#swapTtl').textContent=`${i+1}. ${tour.stops[i].name} cseréje`;$('#swapIn').value='';$('#swapErr').innerHTML='';$('#swapMsg').textContent='';$('#swap').showModal()}
 $('#swapCopy').onclick=()=>copy(swapPrompt(),$('#swapMsg'));
 $('#swapCancel').onclick=()=>$('#swap').close();
 $('#swapDo').onclick=async()=>{
@@ -1074,6 +1161,7 @@ $('#libImp').onchange=async e=>{const f=e.target.files[0];if(!f)return;
   catch(err){libMsg('Az importálás nem sikerült: '+err.message)}e.target.value=''};
 try{const t=JSON.parse(localStorage.getItem('turaterv'));if(t&&t.stops){tour=t;render()}}catch(e){}
 // Nyomozós pálya átvétele: a pontok koordinátái ellenőrzöttek, csak útvonal, szint és idő kell
+if(tour?.fix?.asked&&tour.fix.items?.some(x=>!x.skip)){tab('mapv');setTimeout(()=>$('#fixBox')?.scrollIntoView({block:'start'}),500)}
 try{const h=localStorage.getItem('tt_handoff');if(h&&location.hash==='#nyomozas'){localStorage.removeItem('tt_handoff');history.replaceState(null,'',location.pathname);load(h)}}catch(e){}
 }
 </script>
