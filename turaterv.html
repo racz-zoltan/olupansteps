@@ -569,10 +569,28 @@ let rcT=null;
 function changed(){tour.route=null;save();render();clearTimeout(rcT);rcT=setTimeout(()=>computeRoute(),700)}
 
 /* --- gyalogos útvonal: Overpass + A* --- */
-const OVERPASS=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter'];
-async function overpass(q){let last;
-  for(const u of OVERPASS){try{const r=await fetch(u,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'}});if(r.ok)return r.json();last=new Error('HTTP '+r.status)}catch(e){last=e}}
-  throw last}
+// Több nyilvános Overpass-szerver: ha az egyik túlterhelt (429/504) vagy nem válaszol, jön a következő.
+// Túlterheléskor a szerver CORS-fejléc nélkül válaszol, ezt a Safari csak „Load failed”-ként mutatja.
+const OVERPASS=['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter','https://overpass.kumi.systems/api/interpreter'];
+async function overpass(q,tmo=30000){let last;const tried=[];
+  for(const u of OVERPASS){const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),tmo);const host=new URL(u).host;
+    try{const r=await fetch(u,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'},signal:ac.signal});
+      if(r.ok){const j=await r.json();clearTimeout(tm);return j}last=new Error('HTTP '+r.status);tried.push(host+': HTTP '+r.status)}
+    catch(e){last=e;tried.push(host+': '+(e.name==='AbortError'?'nem válaszolt időben':'nem elérhető'))}
+    finally{clearTimeout(tm)}
+    if($('#verMsg')&&busy)$('#verMsg').textContent=`Úthálózat letöltése… (${host} nem sikerült, próbálom a következőt)`}
+  const err=new Error('egyik Overpass-szerver sem válaszolt ('+tried.join('; ')+')');err.cause=last;throw err}
+// Tartalék: kész gyalogos/kerékpáros útvonal a FOSSGIS OSRM-szerveréről (ugyanez fut az openstreetmap.org útvonaltervezőjében).
+// Ilyenkor nincs saját gráf: a turistaút-arányt és a lépcsőt nem tudjuk, de táv, vonal és szint van.
+async function osrmLegs(P,mode){const prof=mode==='bike'?'bike':'foot';
+  const u=`https://routing.openstreetmap.de/routed-${prof}/route/v1/${prof==='bike'?'bike':'foot'}/${P.map(p=>p[1].toFixed(6)+','+p[0].toFixed(6)).join(';')}?overview=full&geometries=geojson&steps=false`;
+  const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),30000);
+  try{const r=await fetch(u,{signal:ac.signal});if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();if(j.code!=='Ok'||!j.routes?.[0])throw new Error(j.message||j.code||'nincs útvonal');
+    const C=j.routes[0].geometry.coordinates.map(([lo,la])=>[+la.toFixed(5),+lo.toFixed(5)]),W=j.waypoints.map(w=>[w.location[1],w.location[0]]);
+    // a teljes vonalat a megállóknál szakaszokra vágjuk (a legközelebbi pont, sorban előre haladva)
+    const cut=[0];let k=0;for(let i=1;i<W.length-1;i++){let bi=k,bd=Infinity;for(let n=k;n<C.length;n++){const d=hav(C[n],W[i]);if(d<bd){bd=d;bi=n}}cut.push(bi);k=bi}cut.push(C.length-1);
+    return j.routes[0].legs.map((lg,i)=>{const c=C.slice(cut[i],cut[i+1]+1);c.unshift(P[i]);c.push(P[i+1]);let d=0;for(let n=1;n<c.length;n++)d+=hav(c[n-1],c[n]);return{c,d,steps:false,trail:0,src:'osrm'}})}
+  finally{clearTimeout(tm)}}
 function cost(hw,mode,noSteps){
   if(hw==='steps')return(noSteps||mode==='bike')?Infinity:1.5;
   if(/^(trunk|primary|secondary)/.test(hw))return mode==='bike'?1.3:1.2;
@@ -617,9 +635,19 @@ async function computeRoute(){
   const hw=tour.mode==='bike'?'cycleway|path|track|residential|living_street|service|unclassified|tertiary|secondary|pedestrian|footway'
     :'footway|path|pedestrian|living_street|residential|service|steps|track|unclassified|tertiary|secondary|primary|cycleway|bridleway|corridor';
   const q=`[out:json][timeout:40];way["highway"~"^(${hw})$"]["access"!~"^(private|no)$"]["${tour.mode==='bike'?'bicycle':'foot'}"!="no"](${bb});out body;>;out skel qt;`;
+  let viaOsrm=false;
   try{
     const L0=lastNet,reuse=L0&&L0.mode===tour.mode&&L0.b[0]<=bA[0]&&L0.b[1]<=bA[1]&&L0.b[2]>=bA[2]&&L0.b[3]>=bA[3];
-    const j=reuse?L0.j:await overpass(q);if(!reuse)lastNet={b:bA,mode:tour.mode,j};
+    let j=reuse?L0.j:null,ovErr=null;
+    if(!j){try{j=await overpass(q);lastNet={b:bA,mode:tour.mode,j}}catch(e){ovErr=e}}
+    if(!j){ // az Overpass nem elérhető: kész útvonal az OSRM-től
+      $('#verMsg').textContent='Az Overpass-szerverek most nem válaszolnak, tartalék útvonaltervező (OSRM)…';
+      let legs;try{legs=await osrmLegs(P,tour.mode)}catch(e2){throw new Error(ovErr.message+'; a tartalék útvonaltervező sem: '+e2.message)}
+      viaOsrm=true;tour.route={legs,at:Date.now(),src:'osrm'};save();render();
+      $('#verMsg').textContent='Szintprofil lekérése…';let em='';try{await elevation();save();render()}catch(e){em=' A szintprofilt nem sikerült lekérni ('+e.message+').'}
+      if(!tour.trails)try{await loadTrails(bb)}catch(e){}
+      $('#verMsg').textContent=`Kész (tartalék útvonaltervezővel: lépcsőt és turistaút-arányt most nem tudtunk nézni).${em}`;
+      throw 'done'}
     $('#verMsg').textContent='Útvonal számítása…';await sleep(20);
     const G=buildGraph(j.elements,tour.mode,$('#noSteps').checked);if(!G.main.length)throw new Error('Nincs használható úthálózat a területen.');
     const sn=P.map(p=>snap(G,p)),legs=[],warn=[];
@@ -631,7 +659,8 @@ async function computeRoute(){
     let em='';try{await elevation();save();render()}catch(e){em=' A szintprofilt nem sikerült lekérni ('+e.message+').'}
     if(!tour.trails)await loadTrails(bb);
     $('#verMsg').textContent=`Kész, az útvonal offline is megmarad.${em}${warn.length?' Messze esik az úthálózattól: '+warn.join(', ')+'.':''}`;
-  }catch(e){$('#verMsg').textContent='Útvonal hiba: '+e.message;busy='Az útvonalat nem sikerült kiszámolni, próbáld újra a „Gyalogos útvonal” gombbal.'}
+  }catch(e){if(e!=='done'){$('#verMsg').textContent='Útvonal hiba: '+(e.message==='Load failed'||e.message==='Failed to fetch'?'nincs kapcsolat a szerverrel':e.message);
+    busy=navigator.onLine===false?'Nincs internetkapcsolat. Ha lesz, nyomd meg újra a „Gyalogos útvonal” gombot.':'Az útvonaltervező szerverek most túlterheltek. Pár perc múlva próbáld újra a „Gyalogos útvonal” gombbal; addig a megállók légvonalban látszanak.'}}
   if(busy==='Útvonal számítása…')busy='';b.disabled=false;render()}
 
 /* --- szintprofil: Open-Meteo Elevation (Copernicus DEM 90 m) + Tobler --- */
