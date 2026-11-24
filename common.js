@@ -43,37 +43,63 @@
   };
   window.Steps=Steps;
 
+  /* ---------- sötét / világos mód (Világesemények színei) ---------- */
+  const mq=matchMedia('(prefers-color-scheme: light)');
+  const AppTheme={
+    get(){try{return localStorage.getItem('app_theme')||'auto'}catch(e){return'auto'}},
+    isDark(){const t=this.get();return t==='dark'||(t==='auto'&&!mq.matches)},
+    set(t){try{t==='auto'?localStorage.removeItem('app_theme'):localStorage.setItem('app_theme',t)}catch(e){}this.apply();dispatchEvent(new CustomEvent('apptheme'))},
+    apply(){const t=this.get(),r=document.documentElement;if(t==='auto')delete r.dataset.theme;else r.dataset.theme=t;
+      const c=this.isDark()?'#0B0D0F':'#F4F1EA';document.querySelectorAll('meta[name=theme-color]').forEach(m=>{if(t==='auto'){m.content=m.media.includes('dark')?'#0B0D0F':'#F4F1EA'}else m.content=c});
+      const b=document.getElementById('themeBtn');if(b){const I={auto:'<circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/>',
+          light:'<circle cx="12" cy="12" r="4.2" fill="currentColor"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></g>',
+          dark:'<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" fill="currentColor"/>'};
+        const L={auto:'Automatikus (rendszer szerint)',light:'Világos',dark:'Sötét'}[t];b.innerHTML=`<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" style="display:block;margin:auto">${I[t]}</svg>`;b.title='Megjelenés: '+L;b.setAttribute('aria-label','Megjelenés: '+L)}}
+  };
+  window.AppTheme=AppTheme;
+  mq.addEventListener?.('change',()=>{if(AppTheme.get()==='auto'){AppTheme.apply();dispatchEvent(new CustomEvent('apptheme'))}});
+
   /* ---------- módválasztó sáv ---------- */
-  const css=`#modeBar{display:flex;align-items:center;gap:6px;padding:6px 10px;background:#0b0e12;border-bottom:1px solid #2a313b;font:600 14px Inter,system-ui,sans-serif;position:relative;z-index:1001}
-#modeBar .seg{display:flex;background:#1b2028;border-radius:10px;padding:3px;gap:3px}
-#modeBar .seg a{color:#9aa6b2;text-decoration:none;padding:7px 12px;border-radius:8px;min-height:34px;display:flex;align-items:center;gap:6px;white-space:nowrap}
-#modeBar .seg a.on{background:#e0a526;color:#1a1405}
-#modeBar .steps{margin-left:auto;color:#cfd6dd;background:none;border:1px solid #2a313b;border-radius:9px;padding:6px 10px;font:inherit;cursor:pointer;white-space:nowrap}
-#modeBar .steps.live{border-color:#3fb26b}
-#stepDlg{border:0;border-radius:14px;background:#1d222a;color:#eef1f4;padding:18px;width:min(420px,92vw);font:15px/1.5 Inter,system-ui,sans-serif}
-#stepDlg::backdrop{background:#000a}
-#stepDlg button,#stepDlg input{min-height:42px;border-radius:10px;border:1px solid #2e3540;background:#262c35;color:#eef1f4;font:600 15px system-ui;padding:0 12px}
+  // A sáv ragadós, és a kijelző tetején (iPhone állapotsor, Safari elmosott felső sávja) saját, átlátszatlan háttérrel indul
+  const css=`#modeBar{display:flex;align-items:center;gap:6px;padding:calc(6px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) 6px calc(10px + env(safe-area-inset-left));
+  background:var(--t-panel);color:var(--t-text);border-bottom:1px solid var(--t-line);font:600 14px Inter,system-ui,sans-serif;position:sticky;top:0;z-index:1001}
+#modeBar .seg{display:flex;background:var(--t-panel2);border:1px solid var(--t-line);border-radius:10px;padding:3px;gap:3px}
+#modeBar .seg a{color:var(--t-muted);text-decoration:none;padding:7px 11px;border-radius:8px;min-height:34px;display:flex;align-items:center;gap:6px;white-space:nowrap}
+#modeBar .seg a.on{background:var(--t-acc);color:var(--t-accText)}
+#modeBar .tb{background:var(--t-panel2);color:var(--t-text);border:1px solid var(--t-line);border-radius:9px;min-width:38px;min-height:38px;font:inherit;cursor:pointer;white-space:nowrap;padding:0 9px}
+#modeBar .steps{margin-left:auto}
+#modeBar .steps.live{border-color:var(--t-ok)}
+#stepDlg{border:1px solid var(--t-line);border-radius:14px;background:var(--t-panel);color:var(--t-text);padding:18px;width:min(420px,92vw);font:15px/1.5 Inter,system-ui,sans-serif}
+#stepDlg::backdrop{background:rgba(0,0,0,.55)}
+#stepDlg button,#stepDlg input{min-height:42px;border-radius:10px;border:1px solid var(--t-line);background:var(--t-panel2);color:var(--t-text);font:600 15px system-ui;padding:0 12px}
+#stepDlg .mt{color:var(--t-muted)}
 #stepDlg .bars{display:flex;align-items:flex-end;gap:4px;height:90px;margin:10px 0}
-#stepDlg .bars div{flex:1;background:#e0a526;border-radius:3px 3px 0 0;min-height:2px;position:relative}
-#stepDlg .bars span{position:absolute;bottom:-18px;left:0;right:0;text-align:center;font-size:11px;color:#9aa6b2}`;
+#stepDlg .bars div{flex:1;background:var(--t-acc);border-radius:3px 3px 0 0;min-height:2px;position:relative}
+#stepDlg .bars span{position:absolute;bottom:-18px;left:0;right:0;text-align:center;font-size:11px;color:var(--t-muted)}
+@media (max-width:370px){#modeBar .seg a{padding:7px 8px}}`;
   function mount(){
     const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
     const bar=document.createElement('div');bar.id='modeBar';
-    bar.innerHTML=`<nav class="seg" aria-label="Mód"><a href="turaterv.html" class="${MODE==='turaterv'?'on':''}">🥾 Túraterv</a><a href="nyomozas.html" class="${MODE==='nyomozas'?'on':''}">🔍 Nyomozás</a></nav><button class="steps" id="stepChip" aria-label="Mai lépések">👣 0</button>`;
+    bar.innerHTML=`<nav class="seg" aria-label="Mód"><a href="turaterv.html" class="${MODE==='turaterv'?'on':''}">🥾 Túraterv</a><a href="nyomozas.html" class="${MODE==='nyomozas'?'on':''}">🔍 Nyomozás</a></nav><button class="tb steps" id="stepChip" aria-label="Mai lépések">👣 0</button><button class="tb" id="themeBtn">◐</button>`;
     document.body.prepend(bar);
     const dlg=document.createElement('dialog');dlg.id='stepDlg';document.body.appendChild(dlg);
     bar.querySelector('#stepChip').onclick=()=>{renderDlg();dlg.showModal()};
+    bar.querySelector('#themeBtn').onclick=()=>{const o=['auto','light','dark'];AppTheme.set(o[(o.indexOf(AppTheme.get())+1)%3])};
+    AppTheme.apply();
+    // a sáv magassága: az oldal saját ragadós fejléce/menüje alatta álljon meg
+    const setH=()=>document.documentElement.style.setProperty('--mbH',bar.offsetHeight+'px');setH();
+    if(window.ResizeObserver)new ResizeObserver(setH).observe(bar);else addEventListener('resize',setH);
     ui()}
   function renderDlg(){const dlg=document.getElementById('stepDlg'),all=get('lepes_nap',{}),days=[];
     for(let i=6;i>=0;i--){const d=new Date(Date.now()-i*864e5),k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');days.push([k,Steps.fromMeters(all[k]?.m||0),'VHKSCPS'[d.getDay()]])}
     const mx=Math.max(1,...days.map(d=>d[1])),t=Steps.day();
     dlg.innerHTML=`<h3 style="margin:0 0 4px">👣 Ma ${Steps.todaySteps().toLocaleString('hu-HU')} lépés</h3>
-      <div style="color:#9aa6b2;font-size:14px">${(t.m/1000).toFixed(2).replace('.',',')} km gyalog · túrán ${Steps.fromMeters(t.src.turaterv||0).toLocaleString('hu-HU')}, nyomozáson ${Steps.fromMeters(t.src.nyomozas||0).toLocaleString('hu-HU')} lépés</div>
+      <div style="color:var(--t-muted);font-size:14px">${(t.m/1000).toFixed(2).replace('.',',')} km gyalog · túrán ${Steps.fromMeters(t.src.turaterv||0).toLocaleString('hu-HU')}, nyomozáson ${Steps.fromMeters(t.src.nyomozas||0).toLocaleString('hu-HU')} lépés</div>
       <div class="bars">${days.map(d=>`<div style="height:${Math.round(d[1]/mx*100)}%" title="${d[0]}: ${d[1]}"><span>${d[2]}</span></div>`).join('')}</div>
-      <p style="color:#9aa6b2;font-size:13px;margin-top:26px">GPS-ből számolva: csak akkor gyűlik, amikor egy túra vagy nyomozás fut, és gyaloglási sebességnél (járművön nem). A pontos számot a telefon lépésszámlálója adja, ez becslés.</p>
+      <p style="color:var(--t-muted);font-size:13px;margin-top:26px">GPS-ből számolva: csak akkor gyűlik, amikor egy túra vagy nyomozás fut, és gyaloglási sebességnél (járművön nem). A pontos számot a telefon lépésszámlálója adja, ez becslés.</p>
       <label style="display:block;font-size:14px;margin:8px 0 4px">Lépéshossz (méter)</label>
       <div style="display:flex;gap:8px"><input id="strideIn" type="number" step="0.01" min="0.4" max="1.2" value="${Steps.stride()}" style="width:110px"><button id="strideOk">Mentés</button></div>
-      <p style="color:#9aa6b2;font-size:12px;margin:4px 0 0">Ökölszabály: testmagasság × 0,415 (pl. 180 cm → 0,75 m).</p>
+      <p style="color:var(--t-muted);font-size:12px;margin:4px 0 0">Ökölszabály: testmagasság × 0,415 (pl. 180 cm → 0,75 m).</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button id="stepExp">Exportálás (JSON)</button><button id="stepClose" style="margin-left:auto">Bezárás</button></div>`;
     dlg.querySelector('#strideOk').onclick=()=>{Steps.setStride(dlg.querySelector('#strideIn').value);renderDlg()};
     dlg.querySelector('#stepClose').onclick=()=>dlg.close();

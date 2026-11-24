@@ -4,10 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Nyomozós séta</title>
-<meta name="theme-color" content="#0b0e12">
+<meta name="theme-color" content="#0B0D0F" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F4F1EA" media="(prefers-color-scheme: light)">
+<script>try{var t=localStorage.getItem("app_theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Nyomozás">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
@@ -16,11 +18,15 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#14171c;--panel:#1d222a;--line:#2e3540;--ink:#eef1f4;--mut:#9aa6b2;--acc:#e0a526;--ok:#3fb26b;--bad:#e5534b;--paper:#f3ead8;--paperInk:#2b2418}
+/* Közös színvilág (Világesemények): sötét = „Helyzetterem”, világos = „Hírszoba”. Rendszer szerint, kézzel felülírható. */
+:root{color-scheme:dark;--t-bg:#0B0D0F;--t-panel:#111417;--t-panel2:#171B1F;--t-line:#262C33;--t-text:#D7DEE5;--t-muted:#7D8895;--t-acc:#3DDCFF;--t-accText:#04171D;--t-ok:#4BE39A;--t-bad:#FF4D4D;--t-warn:#F2C14E;--t-shadow:0 8px 30px rgba(0,0,0,.55)}
+:root[data-theme="light"]{color-scheme:light;--t-bg:#F4F1EA;--t-panel:#FFFFFF;--t-panel2:#F7F4EE;--t-line:#E2DCCF;--t-text:#1C1A16;--t-muted:#6A6357;--t-acc:#B3261E;--t-accText:#FFFFFF;--t-ok:#2F855A;--t-bad:#C0392B;--t-warn:#9A5B00;--t-shadow:0 6px 24px rgba(28,26,22,.22)}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){color-scheme:light;--t-bg:#F4F1EA;--t-panel:#FFFFFF;--t-panel2:#F7F4EE;--t-line:#E2DCCF;--t-text:#1C1A16;--t-muted:#6A6357;--t-acc:#B3261E;--t-accText:#FFFFFF;--t-ok:#2F855A;--t-bad:#C0392B;--t-warn:#9A5B00;--t-shadow:0 6px 24px rgba(28,26,22,.22)}}
+:root{--bg:var(--t-bg);--panel:var(--t-panel);--panel2:var(--t-panel2);--line:var(--t-line);--ink:var(--t-text);--mut:var(--t-muted);--acc:var(--t-acc);--accText:var(--t-accText);--ok:var(--t-ok);--bad:var(--t-bad);--paper:#f3ead8;--paperInk:#2b2418}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;padding-bottom:env(safe-area-inset-bottom)}
-header{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line);padding:calc(10px + env(safe-area-inset-top)) 14px 10px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header{position:sticky;top:var(--mbH,0px);z-index:20;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 header h1{font:20px 'Special Elite',monospace;margin:0;flex:1 1 200px}
 .stat{font-size:13px;color:var(--mut)}.stat b{color:var(--ink);font-size:15px}
 #map{height:42vh;min-height:260px}
@@ -28,19 +34,29 @@ main{max-width:760px;margin:0 auto;padding:12px 14px 90px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0}
 .card h2{margin:0 0 4px;font-size:18px}
 .mut{color:var(--mut);font-size:14px}
-.btn{min-height:46px;padding:0 16px;border-radius:11px;border:1px solid var(--line);background:#262c35;color:var(--ink);font:600 15px Inter,system-ui;cursor:pointer}
-.btn.p{background:var(--acc);border-color:var(--acc);color:#1a1405}
+.btn{min-height:46px;padding:0 16px;border-radius:11px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);font:600 15px Inter,system-ui;cursor:pointer}
+.btn.p{background:var(--acc);border-color:var(--acc);color:var(--accText)}
 .btn:disabled{opacity:.45}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-input.ans{flex:1 1 160px;min-height:46px;font:18px Inter,system-ui;padding:0 12px;border-radius:11px;border:1px solid var(--line);background:#0f1216;color:var(--ink)}
+input.ans{flex:1 1 160px;min-height:46px;font:18px Inter,system-ui;padding:0 12px;border-radius:11px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 .paper{background:var(--paper);color:var(--paperInk);font:16px/1.55 'Special Elite',monospace;border-radius:6px;padding:14px;box-shadow:0 2px 0 #0004;white-space:pre-wrap}
 .cipher{letter-spacing:.12em;word-break:break-word}
 .cipher.mirror{transform:scaleX(-1);letter-spacing:.06em}
+@font-face{font-family:'Rovas';src:url(fonts/rovas.woff2) format('woff2');font-display:swap}
+.rovas{font-family:'Rovas','Noto Sans Old Hungarian',serif}
+.cipher.rovas{font-size:28px;line-height:1.6;letter-spacing:.08em;text-align:right;white-space:normal}
+.rtab{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px;margin-top:10px;white-space:normal}
+.rtab span{display:flex;align-items:center;gap:6px;border:1px solid #0002;border-radius:6px;padding:4px 6px;font:14px Inter,system-ui}
+.rtab b{font-size:24px;font-weight:400;min-width:22px;text-align:center}
+.ltiles{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:10px 0}
+.ltiles button{width:48px;height:54px;border-radius:10px;border:1px solid var(--line);background:var(--paper);color:var(--paperInk);font:26px 'Special Elite',monospace;cursor:pointer;box-shadow:0 2px 0 #0004}
+.ltiles button:disabled{opacity:.25}
+.lword{min-height:46px;text-align:center;font:30px 'Special Elite',monospace;letter-spacing:.2em;border-bottom:2px dashed var(--line);margin:6px auto;max-width:360px}
 .cipher.flip{animation:flip .7s ease-in-out forwards}
 @keyframes flip{0%{transform:scaleX(-1)}50%{transform:scaleX(0)}100%{transform:scaleX(1)}}
 .usepick{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
-.usepick button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:#262c35;color:var(--ink);font:600 14px Inter,system-ui;padding:0 12px;cursor:pointer}
-.hint{background:#2a2414;border-left:4px solid var(--acc);padding:8px 10px;border-radius:6px;margin-top:8px;font-size:14px}
+.usepick button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);font:600 14px Inter,system-ui;padding:0 12px;cursor:pointer}
+.hint{background:color-mix(in srgb,var(--acc) 12%,var(--panel));border-left:4px solid var(--acc);padding:8px 10px;border-radius:6px;margin-top:8px;font-size:14px}
 .fb{margin-top:8px;font-weight:600}.fb.ok{color:var(--ok)}.fb.bad{color:var(--bad)}
 nav.tabs{position:fixed;inset:auto 0 0 0;z-index:15;display:flex;background:var(--panel);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 nav.tabs button{flex:1;min-height:56px;border:0;background:none;color:var(--mut);font:600 13px Inter,system-ui;position:relative}
@@ -51,16 +67,16 @@ nav.tabs .dot{position:absolute;top:8px;left:calc(50% + 14px);min-width:18px;hei
 .inbox{padding:0;margin:0}
 .inbox .from{font-weight:700}.inbox .t{color:var(--mut);font-size:12px;margin-left:6px}
 .items{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
-.item{background:#262c35;border:1px solid var(--line);border-radius:12px;padding:12px;text-align:left;color:var(--ink);font:inherit;cursor:pointer}
+.item{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px;text-align:left;color:var(--ink);font:inherit;cursor:pointer}
 .item .ic{font-size:26px;line-height:1}
 .item.sel{outline:2px solid var(--acc)}
 .lock{display:flex;gap:8px;justify-content:center;margin:12px 0}
-.lock input{width:52px;height:64px;text-align:center;font:28px 'Special Elite',monospace;border-radius:10px;border:2px solid var(--acc);background:#0f1216;color:var(--ink)}
+.lock input{width:52px;height:64px;text-align:center;font:28px 'Special Elite',monospace;border-radius:10px;border:2px solid var(--acc);background:var(--bg);color:var(--ink)}
 .slots{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 .slot{font-size:13px;color:var(--mut);border:1px dashed var(--line);border-radius:8px;padding:6px 8px}
 .slot.got{color:var(--ink);border-style:solid;border-color:var(--acc)}
 /* bejövő hívás */
-#call{position:fixed;inset:0;z-index:50;background:linear-gradient(#0b0d10,#1b2230);display:none;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(50px + env(safe-area-inset-top)) 24px calc(40px + env(safe-area-inset-bottom));text-align:center}
+#call{position:fixed;inset:0;z-index:2500;color:#eef1f4;background:linear-gradient(#0b0d10,#1b2230);display:none;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(50px + env(safe-area-inset-top)) 24px calc(40px + env(safe-area-inset-bottom));text-align:center}
 #call.on{display:flex}
 #call .who{font-size:30px;font-weight:700}#call .sub{color:var(--mut)}
 #call .avatar{width:110px;height:110px;border-radius:50%;background:#2e3a4d;display:grid;place-items:center;font-size:48px;margin:24px auto;animation:pulse 1.4s infinite}
@@ -70,9 +86,9 @@ nav.tabs .dot{position:absolute;top:8px;left:calc(50% + 14px);min-width:18px;hei
 #call .acts button{width:74px;height:74px;border-radius:50%;border:0;font-size:30px;color:#fff;cursor:pointer}
 #call .dec{background:#e5534b}#call .acc{background:#3fb26b}
 #call .transcript{max-width:520px;text-align:left;font-size:17px;line-height:1.6;white-space:pre-wrap;overflow:auto;flex:1;margin:10px 0}
-#toast{position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));z-index:45;background:#f7f7f7;color:#111;border-radius:16px;padding:12px 14px;box-shadow:0 8px 30px #0008;transform:translateY(-140%);transition:transform .35s;cursor:pointer;max-width:520px;margin:0 auto}
+#toast{position:fixed;left:10px;right:10px;max-width:520px;margin:0 auto;top:calc(8px + env(safe-area-inset-top));z-index:3000;background:color-mix(in srgb,var(--panel) 94%,transparent);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:12px 14px;box-shadow:var(--t-shadow);transform:translateY(calc(-100% - 20px - env(safe-area-inset-top)));transition:transform .35s;cursor:pointer;max-width:520px;margin:0 auto}
 #toast.on{transform:none}
-#toast .app{font-size:12px;color:#666}
+#toast .app{font-size:12px;color:var(--mut);font-weight:600}
 #dlg{border:0;border-radius:14px;background:var(--panel);color:var(--ink);padding:18px;width:min(460px,92vw)}
 #dlg::backdrop{background:#000a}
 .maplibregl-ctrl-attrib{font-size:10px}
@@ -83,10 +99,10 @@ button{touch-action:manipulation}
 #call .hang svg{width:34px;height:34px;transform:rotate(135deg)}
 .hbtn{min-height:36px;padding:0 10px;font-size:13px}
 .hbtn.on{border-color:var(--acc);color:var(--acc)}
-#pocket{position:fixed;inset:0;z-index:60;background:#000;display:none;color:#333;text-align:center;align-items:center;justify-content:center;font-size:14px;user-select:none}
+#pocket{position:fixed;inset:0;z-index:2600;background:#000;display:none;color:#333;text-align:center;align-items:center;justify-content:center;font-size:14px;user-select:none}
 #pocket.on{display:flex}
 @media (max-width:520px){
-  header{gap:6px 10px;padding:calc(6px + env(safe-area-inset-top)) 10px 6px}
+  header{gap:6px 10px;padding:6px 10px}
   header h1{font-size:17px;flex-basis:100%}
   #map{height:34vh;min-height:200px}
   main{padding:8px 10px calc(80px + env(safe-area-inset-bottom))}
@@ -94,12 +110,12 @@ button{touch-action:manipulation}
 }
 /* iránytű */
 .cmp{display:flex;flex-direction:column;align-items:center;gap:8px;margin:8px 0}
-.rose{width:150px;height:150px;border-radius:50%;border:3px solid var(--line);position:relative;background:radial-gradient(#262c35,#1a1e25);transition:transform .15s linear}
+.rose{width:150px;height:150px;border-radius:50%;border:3px solid var(--line);position:relative;background:radial-gradient(var(--panel2),var(--bg));transition:transform .15s linear}
 .rose span{position:absolute;font:700 15px Inter,system-ui;color:var(--mut)}
 .rose .n{top:6px;left:50%;transform:translateX(-50%);color:var(--bad)}.rose .s{bottom:6px;left:50%;transform:translateX(-50%)}
 .rose .e{right:8px;top:50%;transform:translateY(-50%)}.rose .w{left:8px;top:50%;transform:translateY(-50%)}
 .cmpwrap{position:relative}.cmpwrap::after{content:'';position:absolute;left:50%;top:-12px;transform:translateX(-50%);border:9px solid transparent;border-top:14px solid var(--acc)}
-.bar{width:180px;height:8px;border-radius:4px;background:#0f1216;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--ok);transition:width .1s}
+.bar{width:180px;height:8px;border-radius:4px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--ok);transition:width .1s}
 /* széttépett levél */
 .puz{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0}
 .pc{background:var(--paper);color:var(--paperInk);font:15px/1.35 'Special Elite',monospace;border:0;padding:16px 12px;min-height:72px;text-align:left;cursor:pointer;box-shadow:0 2px 0 #0005}
@@ -321,6 +337,7 @@ dunakeszi:{
     tag1:{name:'Műhelybiléta',ic:'🏷️',desc:'Rézbiléta, a dunakeszi főműhely szerszámkiadójából. Beütött szám: 1'},
     photo:{name:'Megsárgult fénykép',ic:'🖼️',desc:'Díszes vasúti kocsi egy műhelycsarnok előtt. A hátulján: „Aranykocsi – Dunakeszi Főműhely.” Az évszám elmosódott.'},
     tag2:{name:'Szentkép',ic:'🕯️',desc:'Kis nyomtatott Fekete Madonna-kép. A hátulján ceruzával egy szám: 9. Alatta: „A Bodnárok ma is a telepen laknak.”'},
+    rovas:{name:'Rovásábécé',ic:'📜',desc:'Vera küldte a levéltárból. A székely-magyar rovást jobbról balra írják és olvassák. Néhány hangnak (pl. CS, GY, NY, SZ, ZS) saját jele van.',table:'rovas'},
     tag3:{name:'Lapos kavics',ic:'🪨',desc:'Simára koptatott dunai kavics, filccel ráírva: 3'},
     tag4:{name:'Révjegy',ic:'🎟️',desc:'Régi révjegy, a sarkán lyukasztott szám: 8'},
   },
@@ -339,21 +356,23 @@ dunakeszi:{
       reward:['tag1','photo']},
     {id:'telep',name:'MÁV-lakótelep, a Jézus Szíve-templomnál (Béke út)',pos:[47.64411,19.13052],r:70,
       note:'A templom működő templom: a feladat kívülről, csendben is megoldható.',
-      arrive:[{type:'sms',from:'Vera (levéltár)',text:'A lakótelepet a főműhely mellé építették a vasutasoknak, a két háború között. Utánanéztem: a telep templomának van egy különleges Mária-képe, amelyet 1934-ben Lengyelországból kaptak ajándékba. Bodnár unokája állítólag még itt él, de a nevét nem tudom.'}],
+      arrive:[{type:'sms',from:'Vera (levéltár)',text:'A lakótelepet a főműhely mellé építették a vasutasoknak, a két háború között. Utánanéztem: a telep templomának van egy különleges Mária-képe, amelyet 1934-ben Lengyelországból kaptak ajándékba. Bodnár unokája állítólag még itt él, de a nevét nem tudom.'},
+        {type:'sms',from:'Vera (levéltár)',text:'Még valami: a levéltárban kiderült, hogy Bodnár Imre a jegyzeteit sokszor rovással írta, hogy a műhelyben ne olvassa el akárki. Átküldtem a rovásábécét, nézd meg az Eszköztárban, még jól jöhet!'}],
       task:{type:'choice',q:'Melyik lengyel kegyhely Fekete Madonnájának másolata került 1934-ben a telepre?',options:['Krakkó','Częstochowa','Wadowice','Gdańsk'],answers:['1'],
         hints:['Lengyelország leghíresebb Mária-kegyhelye.','A Jasna Góra-i pálos kolostor városa.','Częstochowa']},
-      reward:['tag2']},
+      reward:['tag2','rovas']},
     {id:'attila',name:'Attila-emlékhely, Felsőtabán utca (a Kegyeleti park mellett)',pos:[47.635473,19.127516],r:60,
       note:'Az emlékhely a régi temető, a Kegyeleti park szomszédságában van, ott csendben légy.',
-      arrive:[{type:'sms',from:'Ismeretlen szám',enc:'mirror',text:'NAGYAPAM MINDIG ERRE JART LE A DUNAHOZ. A SZOBOR UJ, DE A HELY REGI. – B.'}],
-      task:{type:'choice',q:'Melyik évben avatták Attila hun király szobrát és emlékhelyét?',options:['2007','2012','2017','2022'],answers:['2'],locked:'Előbb olvasd el a fordítva érkezett SMS-t (Üzenetek).',
-        hints:['Egészen új: a 2010-es évek második felében készült.','Pontosan egy évtizeddel 2007 után.','2017']},
+      arrive:[{type:'call',from:'Vera (levéltár)',text:'Az emlékhelynél vagy? A szobrot 2017-ben állították. Nézd meg a talapzatot: elöl a név latin betűkkel és rovással is ott van, hátul pedig Zrínyi Miklós 1651-es sorai.\n\nÉs figyelj: most nekem is írt az ismeretlen szám, de én nem tudom elolvasni, rovással jött. Továbbküldtem neked. Neked ott a rovásábécé, próbáld meg!'},
+        {type:'sms',from:'Ismeretlen szám',enc:'rovas',text:'HÁNY T VAN A NÉVBEN A TALAPZATON'}],
+      task:{type:'text',q:'Fejtsd meg a rovásírásos SMS-t (az ábécé az Eszköztárban van), aztán nézd meg a talapzatot, és írd be a választ számmal!',answers:['1','egy','egyet'],
+        hints:['A rovást jobbról balra olvassuk, a szavakat szóköz választja el. Az első szó: HÁNY.','Az üzenet: „HÁNY T VAN A NÉVBEN A TALAPZATON”. Nézd meg, hogyan írták a nevet a talapzaton!','A talapzaton „ATILLA” áll, egy T-vel: 1']},
       reward:[]},
     {id:'strand',name:'Dunakeszi szabadstrand, Duna sor',pos:[47.651002,19.120023],r:80,
       note:'Fürdeni csak a nyári szezonban, a bójákkal jelölt részen szabad.',
-      arrive:[{type:'sms',from:'Vera (levéltár)',text:'A Duna-parton vagy? Bodnár azt írta egy másik lapon, hogy „a víz a köveket koptatja”. Nézd meg, milyen itt a part!'}],
-      task:{type:'choice',q:'Milyen a dunakeszi szabadstrand partja?',options:['Homokos','Kavicsos','Füves','Betonos'],answers:['1'],
-        hints:['Mezítláb kicsit kellemetlen lehet.','Apró, lekerekedett kövek.','Kavicsos']},
+      arrive:[{type:'sms',from:'Vera (levéltár)',text:'A Duna-parton vagy? Bodnár egyik cetlijén csak összekevert betűk vannak, alatta: „a víz koptatja, a parton megtalálod”. Rakd ki a szót, és nézz körül a lábad alatt!'}],
+      task:{type:'letters',letters:'KAVICS',q:'Rakd ki Bodnár összekevert szavát! Koppints a betűkre a helyes sorrendben.',answers:['kavics'],
+        hints:['A strandon a lábad alatt van, a víz kerekre koptatja.','K-val kezdődik, és ilyen ennek a strandnak a partja.','KAVICS']},
       reward:['tag3']},
     {id:'rev',name:'Horányi rév, a Rév utca és a Duna sor sarkán',pos:[47.65770,19.11922],r:70,
       arrive:[{type:'sms',from:'Ismeretlen szám',enc:'mirror',text:'ITT ULT NAGYAPAM ESTENKENT ES A KOMPOT NEZTE. MAR CSAK EGY LEPES. – B.'}],
@@ -415,20 +434,25 @@ function apply(){S=state();render()}
 /* ================= TÉRKÉP ================= */
 // CARTO Dark Matter vektoros stílus: kulcs nélkül tölthető (a raszteres CARTO-csempék 2026 ősze óta API-kulcsot kérnek)
 // Ha a Túratervben be van állítva saját PMTiles-térkép (pl. R2-ről), itt is azt használjuk, sötét változatban
-const MAPSTYLE=(()=>{try{const o=JSON.parse(localStorage.getItem('tt_opt'))||{};
-  if(o.pmUrl&&window.pmtiles&&window.basemaps){const pr=new pmtiles.Protocol();maplibregl.addProtocol('pmtiles',pr.tile);
-    return{version:8,glyphs:'https://protomaps.github.io/basemaps-assets/fonts/{fontstack}/{range}.pbf',sprite:'https://protomaps.github.io/basemaps-assets/sprites/v4/dark',
+// A térkép követi a sötét/világos módot (sötét: Dark Matter, világos: Voyager)
+let pmReg=false;
+function mapStyle(){const dk=window.AppTheme?AppTheme.isDark():!matchMedia('(prefers-color-scheme: light)').matches,fl=dk?'dark':'light';
+  try{const o=JSON.parse(localStorage.getItem('tt_opt'))||{};
+  if(o.pmUrl&&window.pmtiles&&window.basemaps){if(!pmReg){const pr=new pmtiles.Protocol();maplibregl.addProtocol('pmtiles',pr.tile);pmReg=true}
+    return{version:8,glyphs:'https://protomaps.github.io/basemaps-assets/fonts/{fontstack}/{range}.pbf',sprite:'https://protomaps.github.io/basemaps-assets/sprites/v4/'+fl,
       sources:{pm:{type:'vector',url:'pmtiles://'+o.pmUrl,attribution:'<a href="https://openstreetmap.org/copyright">© OpenStreetMap</a> · Protomaps'}},
-      layers:basemaps.layers('pm',basemaps.namedFlavor('dark'),{lang:'hu'})}}}catch(e){}
-  return 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json'})();
-const map=new maplibregl.Map({container:'map',center:[19.0565,47.4982],zoom:15.6,attributionControl:{compact:true},style:MAPSTYLE});
+      layers:basemaps.layers('pm',basemaps.namedFlavor(fl),{lang:'hu'})}}}catch(e){}
+  return `https://basemaps.cartocdn.com/gl/${dk?'dark-matter':'voyager'}-gl-style/style.json`}
+const map=new maplibregl.Map({container:'map',center:[19.0565,47.4982],zoom:15.6,attributionControl:{compact:true},style:mapStyle()});
+addEventListener('apptheme',()=>{try{map.setStyle(mapStyle())}catch(e){}});
 function addOverlays(){
+  const ACC=getComputedStyle(document.documentElement).getPropertyValue('--t-acc').trim()||'#e0a526';
   const font=map.getStyle().layers.map(l=>l.layout?.['text-font']).find(f=>Array.isArray(f))||['Open Sans Regular'];
   const E={type:'FeatureCollection',features:[]};
   for(const id of['st','me','ln','pick'])if(!map.getSource(id))map.addSource(id,{type:'geojson',data:E});
-  [{id:'ln',type:'line',source:'ln',paint:{'line-color':'#e0a526','line-width':2,'line-dasharray':[2,2]}},
-   {id:'st-halo',type:'circle',source:'st',filter:['==',['get','s'],'cur'],paint:{'circle-radius':22,'circle-color':'#e0a526','circle-opacity':.25}},
-   {id:'st',type:'circle',source:'st',paint:{'circle-radius':11,'circle-color':['match',['get','s'],'done','#3fb26b','cur','#e0a526','#55606e'],'circle-stroke-color':'#fff','circle-stroke-width':2}},
+  [{id:'ln',type:'line',source:'ln',paint:{'line-color':ACC,'line-width':2,'line-dasharray':[2,2]}},
+   {id:'st-halo',type:'circle',source:'st',filter:['==',['get','s'],'cur'],paint:{'circle-radius':22,'circle-color':ACC,'circle-opacity':.25}},
+   {id:'st',type:'circle',source:'st',paint:{'circle-radius':11,'circle-color':['match',['get','s'],'done','#3fb26b','cur',ACC,'#55606e'],'circle-stroke-color':'#fff','circle-stroke-width':2}},
    {id:'st-t',type:'symbol',source:'st',layout:{'text-field':['get','n'],'text-font':font,'text-size':12,'text-allow-overlap':true},paint:{'text-color':'#111'}},
    {id:'pick',type:'circle',source:'pick',paint:{'circle-radius':10,'circle-color':'#e5534b','circle-stroke-color':'#fff','circle-stroke-width':3}},
    {id:'me-h',type:'circle',source:'me',paint:{'circle-radius':16,'circle-color':'#4ea1ff','circle-opacity':.25}},
@@ -491,13 +515,15 @@ function answer(st,val){const ok=st.task.answers.some(a=>st.task.type==='order'?
   if(ok){try{cmpStop?.();cmpStop=null}catch(e){}tone(660,.12);tone(990,.25,.12);emit('solve',{st:st.id});finishStation(st)}else{tone(200,.25);emit('wrong',{st:st.id,val})}}
 const caesar=(t,k)=>t.replace(/[A-Z]/g,c=>String.fromCharCode((c.charCodeAt(0)-65-k+26*10)%26+65));
 const MORSE={A:'.-',B:'-...',C:'-.-.',D:'-..',E:'.',F:'..-.',G:'--.',H:'....',I:'..',J:'.---',K:'-.-',L:'.-..',M:'--',N:'-.',O:'---',P:'.--.',Q:'--.-',R:'.-.',S:'...',T:'-',U:'..-',V:'...-',W:'.--',X:'-..-',Y:'-.--',Z:'--..'};
-const encode=(t,k)=>k==='mirror'?t:k==='morse'?t.split(' ').map(w=>[...w].map(c=>(MORSE[c]||'').replace(/\./g,'·').replace(/-/g,'–')).join(' ')).join('  /  '):caesar(t,-k);
+const ROVAS={A:0x10C80,'Á':0x10C81,B:0x10C82,C:0x10C84,CS:0x10C86,D:0x10C87,E:0x10C89,'É':0x10C8B,F:0x10C8C,G:0x10C8D,GY:0x10C8E,H:0x10C8F,I:0x10C90,'Í':0x10C91,J:0x10C92,K:0x10C93,L:0x10C96,LY:0x10C97,M:0x10C98,N:0x10C99,NY:0x10C9A,O:0x10C9B,'Ó':0x10C9C,'Ö':0x10C9E,'Ő':0x10C9F,P:0x10CA0,R:0x10CA2,S:0x10CA4,SZ:0x10CA5,T:0x10CA6,TY:0x10CA8,U:0x10CAA,'Ú':0x10CAB,'Ü':0x10CAD,'Ű':0x10CAD,V:0x10CAE,Z:0x10CAF,ZS:0x10CB0};
+const toRovas=t=>{let o='',u=t.toUpperCase();for(let i=0;i<u.length;){const d=u.slice(i,i+2);if(d.length===2&&ROVAS[d]){o+=String.fromCodePoint(ROVAS[d]);i+=2}else{const c=u[i];o+=ROVAS[c]?String.fromCodePoint(ROVAS[c]):c;i++}}return o};
+const encode=(t,k)=>k==='rovas'?toRovas(t):k==='mirror'?t:k==='morse'?t.split(' ').map(w=>[...w].map(c=>(MORSE[c]||'').replace(/\./g,'·').replace(/-/g,'–')).join(' ')).join('  /  '):caesar(t,-k);
 function ask(txt){return new Promise(ok=>{$('#dlgTx').textContent=txt;const d=$('#dlg');d.showModal();$('#dlgOk').onclick=()=>{d.close();ok(true)};$('#dlgNo').onclick=()=>{d.close();ok(false)}})}
 
 /* ================= ÚJ FELADATTÍPUSOK: IRÁNYTŰ, TÉRKÉP, SZÉTTÉPETT LEVÉL, KOPOGÁS ================= */
 const bearing=(a,b)=>{const r=x=>x*Math.PI/180,y=Math.sin(r(b[1]-a[1]))*Math.cos(r(b[0])),x=Math.cos(r(a[0]))*Math.sin(r(b[0]))-Math.sin(r(a[0]))*Math.cos(r(b[0]))*Math.cos(r(b[1]-a[1]));return(Math.atan2(y,x)*180/Math.PI+360)%360};
 const DIRS=['É','ÉK','K','DK','D','DNY','NY','ÉNY'];
-let cmpStop=null,pickPos=null;const cmpMode={};const puzState={},tapState={};
+let cmpStop=null,pickPos=null;const cmpMode={},ltrState={};const puzState={},tapState={};
 const REVM=Object.fromEntries(Object.entries(MORSE).map(([k,v])=>[v,k]));
 function bindCompass(box,st){const t=st.task,from=me||st.pos,B=bearing(from,t.toward),tol=t.tol||30;let hold=0,lastT=0,got=false,done=false;
   const rose=box.querySelector('#rose'),deg=box.querySelector('#cmpDeg'),bar=box.querySelector('#cmpBar');
@@ -619,12 +645,14 @@ function renderCur(force){
         h+=`<div class="tapout" id="tapOut"></div><div class="tapcur" id="tapCur"></div><button class="tapbtn" id="tapBtn" aria-label="Kopogó gomb">nyomd</button><p class="mut" style="text-align:center">Rövid nyomás = pont, hosszú = vonás. Kis szünet után a betű magától lezárul.</p>
           <div class="row" style="justify-content:center"><button class="btn" id="tapDel">Törlés</button><button class="btn p" id="tapSend">Beküldés</button></div>
           <details style="margin-top:8px"><summary class="mut">Morzetábla</summary><div class="mtab">${Object.entries(MORSE).map(([k,v])=>`<span><b style="color:var(--ink)">${k}</b> ${v.replace(/\./g,'·').replace(/-/g,'–')}</span>`).join('')}</div></details>`}
+      else if(t.type==='letters'){if(!ltrState[st.id]){const a=[...t.letters.toUpperCase()];do{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}}while(a.join('')===t.letters.toUpperCase());ltrState[st.id]={pool:a,used:[]}}
+        const L=ltrState[st.id];h+=`<div class="lword" id="lword">${L.used.map(i=>L.pool[i]).join('')||'&nbsp;'}</div><div class="ltiles">${L.pool.map((c,i)=>`<button data-lt="${i}" ${L.used.includes(i)?'disabled':''}>${c}</button>`).join('')}</div><div class="row" style="justify-content:center"><button class="btn" id="ltBack">Vissza</button><button class="btn" id="ltClr">Újra</button></div>`}
       else if(t.type==='wheel')h+=wheelHTML(st.id,t.answers[0].length)+`<div class="row" style="justify-content:center"><button class="btn p" id="wheelBtn">Kinyitom</button></div>`;
       else h+=`<div class="row"><input class="ans" id="ans" ${t.type==='number'?'inputmode="numeric"':''} autocomplete="off" placeholder="Válasz"><button class="btn p" id="ansBtn">Beküldés</button></div>`;
       h+=`
         <div id="fb" class="fb ${S.wrong[st.id]?'bad':''}">${S.wrong[st.id]?`Nem ez. (${S.wrong[st.id]} próbálkozás)${(()=>{const w=[...EV].reverse().find(e=>e.type==='wrong'&&e.st===st.id);const m=/^map-(\d+)$/.exec(w?.val||'');return m?` Kb. ${fmtD(+m[1])}-re jelölted a helytől.`:''})()}`:''}</div>`;
       for(let i=0;i<hc;i++)h+=`<div class="hint"><b>${i+1}. segítség:</b> ${esc(t.hints[i])}</div>`;
-      if(hc>=t.hints.length&&['puzzle','compass','map','tap','wheel'].includes(t.type))h+=`<div class="row"><button class="btn" id="skipBtn">Továbblépés (0 pont)</button></div>`;
+      if(hc>=t.hints.length&&['puzzle','compass','map','tap','wheel','letters'].includes(t.type))h+=`<div class="row"><button class="btn" id="skipBtn">Továbblépés (0 pont)</button></div>`;
       if(hc<t.hints.length)h+=`<div class="row"><button class="btn" id="hintBtn">${hc+1}. segítség (${hc+1===t.hints.length?'megoldás, 0 pont':'−'+HINT_COST[hc]+' pont'})</button></div>`;
     }
   }
@@ -642,6 +670,10 @@ function renderCur(force){
     if(box.querySelector('.puz'))bindPuzzle(box,st);
     if(box.querySelector('#tapBtn'))bindTap(box,st);
     $('#skipBtn')&&($('#skipBtn').onclick=()=>answer(st,t.answers[0]));
+    if(t.type==='letters'&&ltrState[st.id]){const L=ltrState[st.id];
+      box.querySelectorAll('[data-lt]').forEach(b=>b.onclick=()=>{L.used.push(+b.dataset.lt);tone(1500,.03,0,.05);
+        if(L.used.length===L.pool.length){const w=L.used.map(i=>L.pool[i]).join('');if(norm(w)!==norm(t.answers[0]))L.used=[];answer(st,w);renderCur(true)}else renderCur(true)});
+      $('#ltBack').onclick=()=>{L.used.pop();renderCur(true)};$('#ltClr').onclick=()=>{L.used=[];renderCur(true)}}
     if(t.type==='map'&&$('#mapTop')){$('#mapTop').onclick=()=>{window.scrollTo({top:0,behavior:'smooth'});map.easeTo({center:[st.pos[1],st.pos[0]],zoom:15})};
       $('#mapOk')&&($('#mapOk').onclick=()=>{if(!pickPos)return;const d=hav(pickPos,t.target);if(d<=t.r){pickPos=null;setSrc('pick',fc([]));answer(st,'ok')}else{answer(st,'map-'+Math.round(d));const mi=$('#mapInfo');mi&&(mi.textContent=`Nem ott. Kb. ${fmtD(d)}-re vagy a helytől.`)}})}}
   if(box.querySelector('.wheels'))bindWheels(box,st.id);
@@ -651,7 +683,8 @@ function renderCur(force){
 }
 let selItem=null;const ordState={};
 function renderInbox(){
-  $('#inbox').innerHTML=S.msgs.slice().reverse().map(m=>{const dec=!m.enc||S.decoded[m.mid];
+  $('#inbox').innerHTML=S.msgs.slice().reverse().map(m=>{const dec=!m.enc||S.decoded[m.mid]||(m.enc==='rovas'&&SCEN.stations.some(x=>m.mid.startsWith(x.id)&&S.solved[x.id]));
+    if(!dec&&m.enc==='rovas')return `<li><span class="from">✉ ${esc(m.from)}</span><span class="t">${new Date(m.t).toLocaleTimeString('hu-HU',{hour:'2-digit',minute:'2-digit'})}</span><div class="paper cipher rovas" dir="rtl">${esc(encode(m.text,m.enc))}</div><p class="mut">Rovásírás: olvasd ki a rovásábécé segítségével (Eszköztár). A rovást jobbról balra olvassuk.</p></li>`;
     const body=m.kind==='call'?`<div class="paper">${esc(m.text)}</div>`:dec?`<div class="paper">${esc(m.text)}</div>`:`<div class="paper cipher ${m.enc==='mirror'?'mirror':''}" id="ciph-${esc(m.mid)}">${esc(encode(m.text,m.enc))}</div>
       <div class="row"><button class="btn" data-dec="${esc(m.mid)}">Megfejtés egy tárggyal…</button></div><div class="usepick" id="pick-${esc(m.mid)}" hidden></div><div class="fb" id="decFb-${esc(m.mid)}"></div>`;
     return `<li><span class="from">${m.kind==='call'?'☎ ':'✉ '}${esc(m.from)}</span><span class="t">${new Date(m.t).toLocaleTimeString('hu-HU',{hour:'2-digit',minute:'2-digit'})}</span>${body}</li>`}).join('')||'<li class="mut">Még nincs üzenet.</li>';
@@ -667,7 +700,7 @@ function renderItems(){
   $('#items').innerHTML=S.items.map(id=>{const it=SCEN.items[id];return `<button class="item ${selItem===id?'sel':''}" data-it="${id}"><div class="ic">${it.ic}</div><b>${esc(it.name)}</b></button>`}).join('')||'<p class="mut">Még üres.</p>';
   $('#items').querySelectorAll('[data-it]').forEach(b=>b.onclick=()=>{selItem=b.dataset.it;renderItems()});
   const it=selItem&&SCEN.items[selItem];
-  $('#itemDet').innerHTML=it?`<div class="paper" style="margin-top:12px">${esc(it.desc)}</div>`:''}
+  $('#itemDet').innerHTML=it?`<div class="paper" style="margin-top:12px">${esc(it.desc)}${it.table==='rovas'?`<div class="rtab">${Object.entries(ROVAS).filter(([k])=>k!=='Ű').map(([k,v])=>`<span><b class="rovas">${String.fromCodePoint(v)}</b>${k==='Ü'?'Ü/Ű':k}</span>`).join('')}</div>`:''}</div>`:''}
 function renderLog(){
   const lab={start:'Indulás',arrive:'Megérkezés',msg:'Üzenet',item:'Tárgy',decode:'Megfejtés',hint:'Segítség',wrong:'Rossz válasz',solve:'Megoldás',next:'Következő állomás',finish:'Vége'};
   $('#log').innerHTML=EV.filter(e=>e.type!=='seen').map(e=>`<div>${new Date(e.t).toLocaleTimeString('hu-HU')} · ${lab[e.type]||e.type}${e.st?' · '+esc(e.st):''}${e.id?' · '+esc(SCEN.items[e.id]?.name):''}</div>`).join('')}
