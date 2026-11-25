@@ -614,7 +614,7 @@ function trailsFC(els){
 async function loadTrails(bb){
   $('#mapMsg').textContent='Turistajelzések letöltése…';
   const q=`[out:json][timeout:40];relation["route"~"^(hiking|foot)$"](${bb});out geom(${bb});`;
-  try{const j=await overpass(q),fc=trailsFC(j.elements);setOV('trails',fc);if(tour){tour.trails=fc;save()}
+  try{const j=await overpass(q,12000,3),fc=trailsFC(j.elements);setOV('trails',fc);if(tour){tour.trails=fc;save()}
     if(useWMT){useWMT=false;try{restyle()}catch(_){}}
     $('#mapMsg').textContent=`${fc.features.length} jelzett útszakasz betöltve${tour?', a túrával együtt offline is megmarad':''}.`}
   catch(e){ // az útvonalhoz nem kell, csak a térkép-réteghez: tartalékként a Waymarked Trails csempéit mutatjuk
@@ -708,13 +708,16 @@ $('#logClear').onclick=()=>{RUNLOG.length=0;try{localStorage.removeItem('tt_runl
 renderLog();
 
 const OVERPASS=['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter','https://overpass.kumi.systems/api/interpreter'];
-async function overpass(q,tmo=30000){let last;const tried=[];
-  for(const u of OVERPASS){const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),tmo);const host=new URL(u).host;
+// a legutóbb működő szerver kerül előre; a hibázók hátra (a napló szerint a túlterhelt szerver gyakran percekig nem válaszol)
+function ovpOrder(){let m={};try{m=JSON.parse(localStorage.getItem('tt_ovp'))||{}}catch(e){}return[...OVERPASS].sort((a,b)=>((m[new URL(b).host]||0)-(m[new URL(a).host]||0)))}
+function ovpMark(u,ok){let m={};try{m=JSON.parse(localStorage.getItem('tt_ovp'))||{}}catch(e){}m[new URL(u).host]=ok?Date.now():-Date.now();try{localStorage.setItem('tt_ovp',JSON.stringify(m))}catch(e){}}
+async function overpass(q,tmo=15000,maxN=4){let last;const tried=[];
+  for(const u of ovpOrder().slice(0,maxN)){const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),tmo);const host=new URL(u).host;
     try{const r=await fetch(u,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'},signal:ac.signal});
-      if(r.ok){const j=await r.json();clearTimeout(tm);return j}last=new Error('HTTP '+r.status);tried.push(host+': HTTP '+r.status)}
-    catch(e){last=e;tried.push(host+': '+(e.name==='AbortError'?'nem válaszolt időben':'nem elérhető'))}
+      if(r.ok){const j=await r.json();clearTimeout(tm);ovpMark(u,true);return j}ovpMark(u,false);last=new Error('HTTP '+r.status);tried.push(host+': HTTP '+r.status)}
+    catch(e){ovpMark(u,false);last=e;tried.push(host+': '+(e.name==='AbortError'?'nem válaszolt időben':'nem elérhető (gyakran kéréskorlát/túlterhelés)'))}
     finally{clearTimeout(tm)}
-    if($('#verMsg')&&busy)$('#verMsg').textContent=`Úthálózat letöltése… (${host} nem sikerült, próbálom a következőt)`}
+    if($('#verMsg')&&busy)$('#verMsg').textContent=`Overpass: ${host} nem válaszolt, próbálom a következőt…`}
   const err=new Error('egyik Overpass-szerver sem válaszolt ('+tried.join('; ')+')');err.cause=last;throw err}
 // Tartalék: kész gyalogos/kerékpáros útvonal a FOSSGIS OSRM-szerveréről (ugyanez fut az openstreetmap.org útvonaltervezőjében).
 // Ilyenkor nincs saját gráf: a turistaút-arányt és a lépcsőt nem tudjuk, de táv, vonal és szint van.
@@ -787,6 +790,11 @@ const BR_RNAME=['utca, út','jelzett út','helyi jelzett út','regionális jelze
 function nearTrail(pt){const T=tour.trails?.features;if(!T?.length)return null;let best=null,bd=30;
   for(const f of T){const c=f.geometry.coordinates;for(let i=1;i<c.length;i++){const a=[c[i-1][1],c[i-1][0]],b=[c[i][1],c[i][0]];
     const d=Math.min(hav(pt,a),hav(pt,b),hav(pt,[(a[0]+b[0])/2,(a[1]+b[1])/2]));if(d<bd){bd=d;best=f}}}return best}
+// ha később megjön a turistajelzés-réteg, a csak ranggal ismert szakaszok („országos jelzett út”) színt és alakot kapnak
+function recolorMarks(){if(!tour?.trails?.features?.length)return;let ch=false;
+  for(const r of tour.routeAlts||[tour.route].filter(Boolean))for(const l of r.legs)for(const m of l.marks||[])if(m.k&&m.k[0]==='?'&&m.pt){const t=nearTrail(m.pt);
+    if(t&&t.properties.mk){const[col,...sh]=t.properties.mk.split('_'),shp=sh.join('_');Object.assign(m,{k:t.properties.mk,c:t.properties.c,sh:shp,name:`${TCW[col]||col} ${TSHW[shp]||shp}`,rel:t.properties.name||''});ch=true}}
+  if(ch){if(tour.routeAlts)tour.route=tour.routeAlts[tour.routeSel||0];save();render()}}
 async function brouterOnce(P,alt,pid){
   const u=`${brBase()}/brouter?lonlats=${P.map(p=>p[1].toFixed(6)+','+p[0].toFixed(6)).join('|')}&profile=${encodeURIComponent(pid)}&alternativeidx=${alt}&format=geojson`;
   const r=await fetchT(u);const tx=await r.text();if(!r.ok||tx[0]!=='{')throw new Error(tx.slice(0,200)||('HTTP '+r.status));
@@ -806,7 +814,7 @@ function brLegs(f,P){
     for(const r of mine){const len=Math.min(r.at,s1)-Math.max(r.at-r.d,s0);if(len<=0)continue;if(/highway=steps/.test(r.w))steps=true;const rk=BR_RANK(r.w);if(rk)mk+=len;
       let m;if(rk){const t=nearTrail(r.pt);if(t&&t.properties.mk){const[col,...sh]=t.properties.mk.split('_'),shp=sh.join('_');m={k:t.properties.mk,c:t.properties.c,sh:shp,lab:'',name:`${TCW[col]||col} ${TSHW[shp]||shp}`,rel:t.properties.name||''}}
         else m={k:'?r'+rk,c:'#566f8c',sh:'',lab:'',name:BR_RNAME[rk],rel:''}}else m={k:'',c:'#8a97a6',sh:'',lab:'',name:BR_RNAME[0],rel:''};
-      const last=out.at(-1);if(last&&last.k===m.k)last.d+=len;else out.push(Object.assign(m,{d:len}))}
+      const last=out.at(-1);if(last&&last.k===m.k)last.d+=len;else out.push(Object.assign(m,{d:len,pt:r.pt.map(v=>+v.toFixed(5))}))}
     for(let i=1;i<out.length-1;i++)if(out[i].d<60&&out[i-1].k===out[i+1].k){out[i-1].d+=out[i].d+out[i+1].d;out.splice(i,2);i--}
     for(let i=out.length-1;i>0;i--)if(out[i].d<40){out[i-1].d+=out[i].d;out.splice(i,1)}
     return{c,h,d,steps,trail:d?+(mk/d).toFixed(2):0,marks:out.map(x=>Object.assign(x,{d:Math.round(x.d)})),src:'brouter'}})}
@@ -838,7 +846,8 @@ async function computeRoute(){
   try{
     if(opt.brOn!==false){let brErr=null;
       try{await brouterCompute(P)}catch(e){brErr=e}
-      if(!brErr){if(!tour.trails){$('#verMsg').textContent='Turistajelzések letöltése…';try{await loadTrails(bb)}catch(e){}}
+      if(!brErr){// a turistajelzés-réteg a háttérben töltődik: az útvonal már kész, nem várunk rá
+        if(!tour.trails)setTimeout(()=>loadTrails(bb).then(recolorMarks).catch(()=>{}),50);
         const st=tour.route.legs.some(l=>l.steps);$('#verMsg').textContent=`Kész (BRouter), az útvonal offline is megmarad.${st?' Lépcső is van rajta.':''}`;throw 'done'}
       $('#verMsg').textContent=`A BRouter most nem válaszolt (${brErr.message}), saját útkereséssel számolunk… Úthálózat letöltése (Overpass)…`}
     const L0=lastNet,reuse=L0&&L0.mode===tour.mode&&L0.b[0]<=bA[0]&&L0.b[1]<=bA[1]&&L0.b[2]>=bA[2]&&L0.b[3]>=bA[3];
@@ -949,7 +958,7 @@ async function fuzzyNear(s){
   const qt=toksOf(s.name);if(!qt.length)return null;
   // a környék elnevezett látnivalói, vendéglátóhelyei, épületei; a pontozás a böngészőben történik
   const q=`[out:json][timeout:25];nwr["name"][~"^(tourism|historic|man_made|amenity|leisure|natural|building|railway)$"~"."](around:1500,${s.ai[0]},${s.ai[1]});out tags center 400;`;
-  const j=await overpass(q);let best=null;
+  const j=await overpass(q,10000,2);let best=null; // csak kiegészítő keresés: ne tartson fel percekig
   for(const e of j.elements||[]){const n=e.tags?.name;const p=e.type==='node'?[e.lat,e.lon]:e.center?[e.center.lat,e.center.lon]:null;if(!n||!p)continue;
     const ct=new Set(toksOf(n)),hit=qt.filter(t=>ct.has(t)).length/qt.length,score=hit-hav(s.ai,p)/15000;
     if(hit>=.5&&(!best||score>best.score))best={score,name:n,p}}
@@ -1006,7 +1015,7 @@ function routeSummary(){const R=tour?.route;if(!R?.legs?.length)return 'Kész!';
   return `Kész! ${fmtD(d)}${up?` · ↑ ${Math.round(up)} m`:''}${t?` · kb. ${fmtT(t)} gyaloglás`:''}`}
 function friendly(t){let m;
   if((m=/^Ellenőrzés: (\d+)\/(\d+)/.exec(t)))return`Megkeressük a helyeket a térképen (${m[1]}/${m[2]})`;
-  if(/nem sikerült, próbálom/.test(t))return'Kicsit lassú most a szerver, egy másikkal próbáljuk…';
+  if(/próbálom a következőt/.test(t))return'Kicsit lassú most a szerver, egy másikkal próbáljuk…';
   if(/Úthálózat letöltése/.test(t))return'Letöltjük a környék útjait és ösvényeit';
   if(/tartalék útvonaltervező/.test(t))return'Egy másik útvonaltervezővel számolunk';
   if(/^A BRouter most nem válaszolt/.test(t))return'A gyors útvonaltervező most nem érhető el, a lassabb, saját számítással folytatjuk';
