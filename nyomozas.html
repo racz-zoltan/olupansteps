@@ -179,14 +179,14 @@ button{touch-action:manipulation}
       <p class="mut">Indításkor a képernyő ébren marad, így a GPS és a hívások folyamatosan mennek. Zsebmódban a kijelző fekete, de a játék fut, és rezeg, ha jön valami. Ha lezárod a telefont, értesítést küldünk (telepített appként, Androidon a legmegbízhatóbb).</p>
       <p class="mut" id="iosHint" hidden>iPhone-on: Safari → Megosztás → „Főképernyőhöz adás”, és onnan indítsd. Csak így kaphatsz értesítést.</p>
       <p class="mut" id="estTx"></p>
-      <div class="row"><button class="btn p" id="startBtn">Indulás</button><button class="btn" id="resumeBtn" hidden>Folytatás</button><button class="btn" id="installBtn" hidden>Telepítés appként</button><button class="btn" id="ttBtn">Útvonal és szint a Túratervben</button></div>
+      <div class="row"><button class="btn p" id="startBtn">Indulás</button><button class="btn" id="resumeBtn" hidden>Folytatás</button><button class="btn" id="installBtn" hidden>Telepítés appként</button></div>
     </div>
     <div id="cur"></div>
   </section>
   <section id="vMsg" class="view"><div class="card"><h2>Üzenetek és hívások</h2><ul class="inbox" id="inbox"></ul></div></section>
   <section id="vInv" class="view"><div class="card"><h2>Eszköztár</h2><p class="mut">Koppints egy tárgyra a részletekért. Némelyiket egy üzenetre vagy feladatra lehet használni.</p><div class="items" id="items"></div><div id="itemDet"></div></div></section>
   <section id="vLog" class="view"><div class="card"><h2>Napló</h2><div id="bgStat" class="hint" hidden></div><div id="log" class="mut"></div>
-    <div class="row"><button class="btn" id="ttBtn2">Útvonal a Túratervben</button><button class="btn" id="resetBtn">Játék újrakezdése</button><button class="btn" id="otherBtn">Másik pálya</button></div>
+    <div class="row"><button class="btn" id="resetBtn">Játék újrakezdése</button><button class="btn" id="otherBtn">Másik pálya</button></div>
     <p class="mut">A játék állapota eseménysorként ezen az eszközön van. Ugyanezek az események mennek majd szét a többjátékos módban.</p></div></section>
 </main>
 
@@ -768,15 +768,11 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 function bgShow(){const el=$('#bgStat');if(!el||!hidMax&&!bgN)return;el.hidden=false;
   el.textContent=`Háttérteszt: leghosszabb háttérben töltött idő ${fmtClock(hidMax)}, ez alatt ${bgN} GPS-jel érkezett${bgLast?' (utolsó: '+new Date(bgLast).toLocaleTimeString('hu-HU')+')':''}. Ha 0, ez a telefon lezárva nem ad helyet a böngészőnek: használd a zsebmódot.`}
 
-/* ================= KAPCSOLAT A TÚRATERVVEL ================= */
+/* ================= LÉPÉSEK, BECSÜLT TÁV ================= */
 const STEPKEY='nyomozas:'+SCEN.id;
 (()=>{let m=0;for(let i=1;i<SCEN.stations.length;i++)m+=hav(SCEN.stations[i-1].pos,SCEN.stations[i].pos);m*=1.3; // utcahálózat ≈ légvonal × 1,3
-  $('#estTx').textContent=`Becsült gyalogtáv kb. ${fmtD(Math.round(m/100)*100)}${typeof Steps!=='undefined'?`, kb. ${(Math.round(Steps.fromMeters(m)/500)*500).toLocaleString('hu-HU')} lépés`:''}. Pontos útvonal, szintemelkedés és idő: Túraterv.`})();
-function toTuraterv(){const fin=!!S.finished;
-  const stops=SCEN.stations.filter(s=>!s.hidden||fin).map((s,i)=>({name:fin||S.arrived[s.id]?s.name.split(',')[0]:'Titkos állomás',lat:s.pos[0],lon:s.pos[1],fixed:true,category:'nyomozás',stayMinutes:s.pause?40:10,description:fin?(s.note||''):''}));
-  const d={title:SCEN.title+' (nyomozós séta)',area:SCEN.intro.split(',')[0],mode:'walk',noStart:true,stops};
-  try{localStorage.setItem('tt_handoff',JSON.stringify(d))}catch(e){}location.href='turaterv.html#nyomozas'}
-$('#ttBtn').onclick=toTuraterv;$('#ttBtn2').onclick=toTuraterv;
+  $('#estTx').textContent=`Becsült gyalogtáv kb. ${fmtD(Math.round(m/100)*100)}${typeof Steps!=='undefined'?`, kb. ${(Math.round(Steps.fromMeters(m)/500)*500).toLocaleString('hu-HU')} lépés`:''}.`})();
+
 
 /* ================= INDÍTÁS ================= */
 function unlockAudio(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume()}catch(e){}}

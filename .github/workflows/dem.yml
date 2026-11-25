@@ -1,0 +1,56 @@
+# Domborzat (szintvonalakhoz és árnyékoláshoz) az R2-re – Túraterv
+# Ritkán kell: kézzel indítsd (Actions → „Domborzat (R2)” → Run workflow).
+# Forrás: Mapterhorn nyílt domborzati PMTiles (Copernicus DEM és nemzeti adatok), Terrarium kódolás.
+name: Domborzat (R2)
+
+on:
+  workflow_dispatch:
+
+env:
+  BBOX: '15.9,45.6,23.1,48.7'
+  DEM_SRC: 'https://download.mapterhorn.com/planet.pmtiles'
+  DEM_MAXZOOM: '12'
+
+jobs:
+  dem:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Eszközök (pmtiles, Python-csomagok)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download --repo protomaps/go-pmtiles --pattern '*Linux_x86_64.tar.gz' -O pmtiles.tgz
+          tar xzf pmtiles.tgz pmtiles && sudo mv pmtiles /usr/local/bin/
+          pip install --quiet pmtiles pillow
+
+      - name: Magyarország kivágása
+        run: |
+          set -euo pipefail
+          pmtiles show "$DEM_SRC" | head -30 || true
+          pmtiles extract "$DEM_SRC" dem-hu.pmtiles --bbox="$BBOX" --maxzoom="$DEM_MAXZOOM"
+          ls -lh dem-hu.pmtiles
+
+      - name: Csempékre bontás
+        run: python3 tiles/export_dem.py dem-hu.pmtiles dem
+
+      - name: Feltöltés az R2-re (dem/ mappa)
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+        run: |
+          set -euo pipefail
+          EP="https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
+          aws s3 sync dem "s3://${R2_BUCKET}/dem" --endpoint-url "$EP" --exclude meta.json \
+            --content-type "$(cat dem_mime.txt)" --cache-control 'public, max-age=2592000' --only-show-errors
+          aws s3 cp dem/meta.json "s3://${R2_BUCKET}/dem/meta.json" --endpoint-url "$EP" \
+            --content-type application/json --cache-control 'public, max-age=3600'
+          echo "Kész: dem/meta.json és $(find dem -type f | wc -l) fájl"
