@@ -18,6 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       APP_DIR: .            # ha az app nem a repó gyökerében van, ide írd a mappát (pl. app)
+      TTS_PROVIDER: edge    # edge = regisztráció nélkül (Noémi/Tamás); piper = nyílt forrású tartalék; azure / elevenlabs = saját kulccsal
       AZURE_SPEECH_KEY: ${{ secrets.AZURE_SPEECH_KEY }}
       AZURE_SPEECH_REGION: ${{ secrets.AZURE_SPEECH_REGION }}
       ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
@@ -25,6 +26,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: Felolvasók telepítése
+        run: |
+          pip install -q edge-tts piper-tts
+          command -v ffmpeg >/dev/null || (sudo apt-get update -q && sudo apt-get install -y -q ffmpeg)
       - name: Hiányzó hangfájlok legyártása
         run: node tts/make_audio.mjs ${{ inputs.force && '--force' || '' }}
       - name: Visszaírás a repóba

@@ -1,5 +1,15 @@
 {
-  "_magyarazat": "Melyik hívó milyen hangon szóljon. A kulcs a hívó nevének egy része (pl. 'Vera'). Az első találat számít, a '*' az alapértelmezett. Ha hangot cserélsz, futtasd a munkafolyamatot 'force' kapcsolóval.",
+  "_magyarazat": "Melyik hívó milyen hangon szóljon. A kulcs a hívó nevének egy része (pl. 'Vera'), a '*' az alapértelmezett. Ha itt hangot cserélsz, a munkafolyamat magától újragyártja az érintett hívásokat.",
+  "edge": {
+    "Vera": {"voice": "hu-HU-NoemiNeural"},
+    "Kertész": {"voice": "hu-HU-TamasNeural"},
+    "*": {"voice": "hu-HU-NoemiNeural"}
+  },
+  "piper": {
+    "Vera": {"voice": "hu_HU-anna-medium"},
+    "Kertész": {"voice": "hu_HU-imre-medium"},
+    "*": {"voice": "hu_HU-anna-medium"}
+  },
   "azure": {
     "Vera": {"voice": "hu-HU-NoemiNeural"},
     "Kertész": {"voice": "hu-HU-TamasNeural"},
@@ -7,8 +17,8 @@
   },
   "elevenlabs": {
     "_model": "eleven_multilingual_v2",
-    "Vera": {"voice": "XrExE9yKIg1WjnnlVkGX"},
-    "Kertész": {"voice": "pNInz6obpgDQGcFmaJgB"},
-    "*": {"voice": "XrExE9yKIg1WjnnlVkGX"}
+    "Vera": {"voice": "IDE_EGY_MAGYAR_HANG_ID"},
+    "Kertész": {"voice": "IDE_EGY_MAGYAR_HANG_ID"},
+    "*": {"voice": "IDE_EGY_MAGYAR_HANG_ID"}
   }
 }
