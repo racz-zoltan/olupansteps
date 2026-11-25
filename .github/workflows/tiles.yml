@@ -1,0 +1,78 @@
+# Térképcsempék az R2-re (Túraterv)
+# Hetente egyszer magától lefut (és kézzel is indítható): alaptérkép-kivágat + turistajelzés-réteg,
+# mindkettő PMTiles, feltöltve a Cloudflare R2 bucketbe.
+name: Térképcsempék (R2)
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 2 * * 1'   # hétfőnként 02:17 UTC
+
+env:
+  # Magyarország, kis ráhagyással a határ menti túrákhoz (min. hossz, min. szél, max. hossz, max. szél)
+  BBOX: '15.9,45.6,23.1,48.7'
+  MAXZOOM: '15'
+  BASEMAP_NAME: 'basemap-hu.pmtiles'
+  TRAILS_NAME: 'trails-hu.pmtiles'
+  GEOFABRIK: 'https://download.geofabrik.de/europe/hungary-latest.osm.pbf'
+
+jobs:
+  tiles:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Eszközök telepítése (pmtiles, osmium, tippecanoe, pyosmium)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq osmium-tool build-essential libsqlite3-dev zlib1g-dev
+          gh release download --repo protomaps/go-pmtiles --pattern '*Linux_x86_64.tar.gz' -O pmtiles.tgz
+          tar xzf pmtiles.tgz pmtiles && sudo mv pmtiles /usr/local/bin/
+          git clone --depth 1 https://github.com/felt/tippecanoe.git /tmp/tippecanoe
+          make -C /tmp/tippecanoe -j"$(nproc)" >/dev/null && sudo make -C /tmp/tippecanoe install >/dev/null
+          pip install --quiet osmium
+          pmtiles version || true; tippecanoe --version; osmium --version | head -1
+
+      - name: Alaptérkép kivágása a Protomaps napi buildjéből
+        run: |
+          set -euo pipefail
+          for i in $(seq 0 10); do
+            D=$(date -u -d "-$i day" +%Y%m%d)
+            if curl -sfI "https://build.protomaps.com/$D.pmtiles" >/dev/null; then BUILD=$D; break; fi
+          done
+          echo "Protomaps build: $BUILD"
+          pmtiles extract "https://build.protomaps.com/$BUILD.pmtiles" "$BASEMAP_NAME" --bbox="$BBOX" --maxzoom="$MAXZOOM"
+          ls -lh "$BASEMAP_NAME"
+
+      - name: Turistajelzés-réteg az OSM-ből
+        run: |
+          set -euo pipefail
+          curl -sSfL -o hu.osm.pbf "$GEOFABRIK"
+          osmium tags-filter hu.osm.pbf r/route=hiking,foot -o routes.osm.pbf --overwrite
+          python3 tiles/build_trails.py routes.osm.pbf trails.geojsonseq
+          tippecanoe -o "$TRAILS_NAME" -l trails -Z7 -z14 --no-tile-size-limit --simplification=4 \
+            --attribution='© OpenStreetMap contributors' --force -P trails.geojsonseq
+          ls -lh "$TRAILS_NAME"
+
+      - name: Feltöltés az R2-re
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          # az R2 nem minden új AWS-ellenőrzőösszeget támogat: csak ha kötelező
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+        run: |
+          set -euo pipefail
+          EP="https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
+          for F in "$BASEMAP_NAME" "$TRAILS_NAME"; do
+            aws s3 cp "$F" "s3://${R2_BUCKET}/$F" --endpoint-url "$EP" \
+              --content-type application/octet-stream --cache-control 'public, max-age=86400'
+          done
+          aws s3 ls "s3://${R2_BUCKET}/" --endpoint-url "$EP"
