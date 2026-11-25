@@ -82,5 +82,40 @@
   "from": "Vera (levéltár)",
   "chars": 708,
   "voice": "edge:hu-HU-NoemiNeural"
+ },
+ "0a6a7364b9343065": {
+  "scen": "fehervar",
+  "where": "zichy",
+  "from": "Vera (levéltár)",
+  "chars": 517,
+  "voice": "edge:hu-HU-NoemiNeural"
+ },
+ "741c323d2991d19a": {
+  "scen": "fehervar",
+  "where": "istvanter",
+  "from": "Vera (levéltár)",
+  "chars": 438,
+  "voice": "edge:hu-HU-NoemiNeural"
+ },
+ "7472cae36a77574d": {
+  "scen": "fehervar",
+  "where": "anna",
+  "from": "Vera (levéltár)",
+  "chars": 383,
+  "voice": "edge:hu-HU-NoemiNeural"
+ },
+ "cd7aa71732a826e9": {
+  "scen": "fehervar",
+  "where": "palota",
+  "from": "Vera (levéltár)",
+  "chars": 553,
+  "voice": "edge:hu-HU-NoemiNeural"
+ },
+ "9db5552d3bd09e10": {
+  "scen": "fehervar",
+  "where": "final",
+  "from": "Vera (levéltár)",
+  "chars": 918,
+  "voice": "edge:hu-HU-NoemiNeural"
  }
 }
