@@ -59,6 +59,9 @@
   S.heading=()=>mode==='head';
 
   function mapParts(){const M=S.map;
+    // a térképforrások („i”) mindig becsukva induljanak
+    const shut=()=>document.querySelectorAll('.maplibregl-ctrl-attrib.maplibregl-compact-show').forEach(e=>{e.classList.remove('maplibregl-compact-show');e.removeAttribute('open')});
+    M.on('load',shut);M.on('styledata',()=>setTimeout(shut,0));setTimeout(shut,500);
     const nb=$('#northBtn');
     if(nb)nb.onclick=()=>{if(mode==='head'){stopHead();M.easeTo({bearing:0,pitch:0,duration:400});S.toast('Észak felül',1500)}
       else if(Math.abs(M.getBearing())>1||M.getPitch()>1){M.easeTo({bearing:0,pitch:0,duration:400})}

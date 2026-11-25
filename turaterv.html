@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Túraterv</title>
-<meta name="theme-color" content="#0B0D0F" media="(prefers-color-scheme: dark)">
-<meta name="theme-color" content="#F4F1EA" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111923" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F5F2EA" media="(prefers-color-scheme: light)">
 <script>try{var t=localStorage.getItem("app_theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -19,9 +19,9 @@
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.css">
 <style>
 /* Közös színvilág (Világesemények): sötét = „Helyzetterem”, világos = „Hírszoba”. Rendszer szerint, kézzel felülírható. */
-:root{color-scheme:dark;--t-bg:#0B0D0F;--t-panel:#111417;--t-panel2:#171B1F;--t-line:#262C33;--t-text:#D7DEE5;--t-muted:#7D8895;--t-acc:#3DDCFF;--t-accText:#04171D;--t-ok:#4BE39A;--t-bad:#FF4D4D;--t-warn:#F2C14E;--t-shadow:0 8px 30px rgba(0,0,0,.55)}
-:root[data-theme="light"]{color-scheme:light;--t-bg:#F4F1EA;--t-panel:#FFFFFF;--t-panel2:#F7F4EE;--t-line:#E2DCCF;--t-text:#1C1A16;--t-muted:#6A6357;--t-acc:#B3261E;--t-accText:#FFFFFF;--t-ok:#2F855A;--t-bad:#C0392B;--t-warn:#9A5B00;--t-shadow:0 6px 24px rgba(28,26,22,.22)}
-@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){color-scheme:light;--t-bg:#F4F1EA;--t-panel:#FFFFFF;--t-panel2:#F7F4EE;--t-line:#E2DCCF;--t-text:#1C1A16;--t-muted:#6A6357;--t-acc:#B3261E;--t-accText:#FFFFFF;--t-ok:#2F855A;--t-bad:#C0392B;--t-warn:#9A5B00;--t-shadow:0 6px 24px rgba(28,26,22,.22)}}
+:root{color-scheme:dark;--t-bg:#111923;--t-panel:#1B2733;--t-panel2:#223140;--t-line:#2E3D4B;--t-text:#F1F4F2;--t-muted:#AAB6BE;--t-acc:#43C6B5;--t-accText:#0B1A1D;--t-ok:#83C98A;--t-bad:#FF8175;--t-warn:#F2B84B;--t-shadow:0 8px 30px rgba(0,0,0,.45)}
+:root[data-theme="light"]{color-scheme:light;--t-bg:#F5F2EA;--t-panel:#FFFFFF;--t-panel2:#FAF8F3;--t-line:#E3DDD0;--t-text:#202B35;--t-muted:#66727A;--t-acc:#087F8C;--t-accText:#FFFFFF;--t-ok:#4C7A55;--t-bad:#B94D45;--t-warn:#C77B16;--t-shadow:0 6px 24px rgba(32,43,53,.16)}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){color-scheme:light;--t-bg:#F5F2EA;--t-panel:#FFFFFF;--t-panel2:#FAF8F3;--t-line:#E3DDD0;--t-text:#202B35;--t-muted:#66727A;--t-acc:#087F8C;--t-accText:#FFFFFF;--t-ok:#4C7A55;--t-bad:#B94D45;--t-warn:#C77B16;--t-shadow:0 6px 24px rgba(32,43,53,.16)}}
 :root{--bg:var(--t-bg);--ink:var(--t-text);--mut:var(--t-muted);--line:var(--t-line);--acc:var(--t-acc);--accText:var(--t-accText);--route:#6a1fb0;--ok:var(--t-ok);--warn:var(--t-warn);--bad:var(--t-bad);--card:var(--t-panel2)}
 body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
 *{box-sizing:border-box;min-width:0}
@@ -160,7 +160,6 @@ dialog#swap::backdrop{background:#0008}
 <div id="topbar" class="fl">
   <button class="rb" id="menuBtn" aria-label="Beállítások"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
   <form id="qForm" role="search"><input id="q" type="search" placeholder="Keresés…" autocomplete="off" enterkeyhint="search" aria-label="Hely keresése"></form>
-  <button class="rb" id="warnTop" aria-label="Figyelmeztetések"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/></svg><i class="bdg" id="warnN" hidden></i></button>
 </div>
 <ul id="qRes" class="fl" hidden></ul>
 <div id="tst" class="fl" role="status" hidden></div>
@@ -175,18 +174,18 @@ dialog#swap::backdrop{background:#0008}
 
 <div id="pills" class="fl">
   <button class="pill go" id="goBtn"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 22 2l-9 19-2-8-8-2z"/></svg></i>Indulás</button>
-  <button class="pill" data-sh="route"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/><path d="M8 17h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7"/></svg></i>Útvonalterv</button>
-  <button class="pill" data-sh="req"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></i>Kérés</button>
-  <button class="pill" data-sh="imp"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg></i>Beillesztés</button>
-  <button class="pill" data-sh="lib"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg></i>Túráim</button>
-  <button class="pill" id="offPill"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg></i>Offline mentés</button>
+  <button class="pill" data-sh="route" style="--c:var(--t-acc)"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/><path d="M8 17h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7"/></svg></i>Útvonalterv</button>
+  <button class="pill" data-sh="req" style="--c:var(--t-warn)"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></i>Kérés</button>
+  <button class="pill" data-sh="imp" style="--c:var(--t-acc)"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg></i>Beillesztés</button>
+  <button class="pill" data-sh="lib" style="--c:var(--t-ok)"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg></i>Túráim</button>
+  <button class="pill" id="offPill" style="--c:var(--t-ok)"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg></i>Offline mentés</button>
 </div>
 
 <div id="tabbar" class="fl">
   <button class="on" data-sh="" data-home aria-current="page"><span class="tic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.1 5.9 9 3 3 5.7v15l6-2.7 5 2.9 6-2.7V3.4z"/><path d="M9 3v15M15 6v15"/></svg></span>Túraterv</button>
   <a href="nyomozas.html"><span class="tic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></span>Nyomozás</a>
   <button data-sh="lib"><span class="tic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg></span>Túráim</button>
-  <button data-sh="warn"><span class="tic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/></svg></span>Figyelem</button>
+  <button data-sh="warn"><span class="tic"><i class="dotn" id="warnN" hidden></i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/></svg></span>Figyelem</button>
   <button data-sh="set"><span class="tic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg></span>Beállítások</button>
 </div>
 
@@ -203,7 +202,7 @@ dialog#swap::backdrop{background:#0008}
   <ol id="stops"></ol>
 </section>
 
-<section class="sheet" id="sh-req"><div class="grab"></div><div class="sh-h"><span class="shi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span><b class="sht">Kérés a saját AI-odnak</b><button class="rb" data-close aria-label="Bezárás"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+<section class="sheet" id="sh-req"><div class="grab"></div><div class="sh-h"><span class="shi" style="--c:var(--t-warn)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span><b class="sht">Kérés a saját AI-odnak</b><button class="rb" data-close aria-label="Bezárás"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
   <label for="area">Hol?</label>
   <input id="area" value="Budapest, Budai Vár">
   <label for="start">Kiindulópont (nem kötelező)</label>
@@ -237,7 +236,7 @@ dialog#swap::backdrop{background:#0008}
   </div>
   <div id="msgs"></div>
 </section>
-<section class="sheet" id="sh-lib"><div class="grab"></div><div class="sh-h"><span class="shi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg></span><b class="sht">Túráim</b><button class="rb" data-close aria-label="Bezárás"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+<section class="sheet" id="sh-lib"><div class="grab"></div><div class="sh-h"><span class="shi" style="--c:var(--t-ok)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg></span><b class="sht">Túráim</b><button class="rb" data-close aria-label="Bezárás"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
   <p class="hint" style="margin:0 0 8px">A mentett túrák ezen az eszközön vannak, offline is megnyithatók.</p>
   <input id="libQ" type="search" placeholder="Keresés név vagy terület szerint">
   <div class="btns">
@@ -248,14 +247,14 @@ dialog#swap::backdrop{background:#0008}
   <ul id="libList"></ul>
 </section>
 
-<section class="sheet" id="sh-warn"><div class="grab"></div><div class="sh-h"><span class="shi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/></svg></span><b class="sht">Figyelmeztetések</b><button class="rb" data-close aria-label="Bezárás"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+<section class="sheet" id="sh-warn"><div class="grab"></div><div class="sh-h"><span class="shi" style="--c:var(--t-warn)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/></svg></span><b class="sht">Figyelmeztetések</b><button class="rb" data-close aria-label="Bezárás"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
   <div id="fixBox" class="fixbox" hidden></div>
   <ul id="safetyList"></ul>
   <p class="hint" id="safetyNote" hidden>A tudnivalók a kiszámolt útvonalból, a szintprofilból és a mai dátumból készülnek. A helyszíni körülményeket mindig te mérlegeld. Vészhelyzetben hívd a 112-t.</p>
   <p class="hint" id="warnEmpty">Most nincs figyelmeztetés. Ha betöltesz egy túrát, itt jelennek meg a javítandó megállók és a biztonsági tudnivalók.</p>
 </section>
 
-<section class="sheet" id="sh-layers"><div class="grab"></div><div class="sh-h"><span class="shi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 10 5-10 5L2 7z"/><path d="m2 12 10 5 10-5M2 17l10 5 10-5"/></svg></span><b class="sht">Térképrétegek</b><button class="rb" data-close aria-label="Bezárás"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+<section class="sheet" id="sh-layers"><div class="grab"></div><div class="sh-h"><span class="shi" style="--c:var(--t-muted)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 10 5-10 5L2 7z"/><path d="m2 12 10 5 10-5M2 17l10 5 10-5"/></svg></span><b class="sht">Térképrétegek</b><button class="rb" data-close aria-label="Bezárás"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
   <div class="ctl">
     <div class="full" id="baseRow"><label for="base" style="font-weight:600">Alaptérkép</label>
       <select id="base"><option value="carto">Utcatérkép (online)</option><option value="pm">Turistatérkép (saját)</option></select></div>
@@ -266,9 +265,9 @@ dialog#swap::backdrop{background:#0008}
   </div>
 </section>
 
-<section class="sheet" id="sh-wx"><div class="grab"></div><div class="sh-h"><span class="shi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.1 5.9 9 3 3 5.7v15l6-2.7 5 2.9 6-2.7V3.4z"/><path d="M9 3v15M15 6v15"/></svg></span><b class="sht">Időjárás</b><button class="rb" data-close aria-label="Bezárás"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div><div id="wxBody"></div></section>
+<section class="sheet" id="sh-wx"><div class="grab"></div><div class="sh-h"><span class="shi" style="--c:var(--t-acc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.1 5.9 9 3 3 5.7v15l6-2.7 5 2.9 6-2.7V3.4z"/><path d="M9 3v15M15 6v15"/></svg></span><b class="sht">Időjárás</b><button class="rb" data-close aria-label="Bezárás"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div><div id="wxBody"></div></section>
 
-<section class="sheet" id="sh-set"><div class="grab"></div><div class="sh-h"><span class="shi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg></span><b class="sht">Beállítások</b><button class="rb" data-close aria-label="Bezárás"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+<section class="sheet" id="sh-set"><div class="grab"></div><div class="sh-h"><span class="shi" style="--c:var(--t-muted)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg></span><b class="sht">Beállítások</b><button class="rb" data-close aria-label="Bezárás"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
   <div class="ctl">
     <label><input type="checkbox" id="noSteps">Lépcsők kerülése</label>
     <label><input type="checkbox" id="brOn">Gyors útvonaltervező (BRouter)</label>
@@ -465,7 +464,7 @@ async function buildPins(){
   for(const k of Object.keys(ICONS))for(const ok of[1,0]){
     const R=2,c=document.createElement('canvas');c.width=34*R;c.height=42*R;const x=c.getContext('2d');x.scale(R,R);
     x.beginPath();x.moveTo(17,41);x.bezierCurveTo(13,33,2,27,2,16);x.arc(17,16,15,Math.PI,0);x.bezierCurveTo(32,27,21,33,17,41);x.closePath();
-    x.fillStyle=ok?'#e8590c':'#7a8790';x.shadowColor='rgba(0,0,0,.3)';x.shadowBlur=3;x.shadowOffsetY=1;x.fill();
+    x.fillStyle=ok?'#C77B16':'#7d8a93';x.shadowColor='rgba(0,0,0,.3)';x.shadowBlur=3;x.shadowOffsetY=1;x.fill();
     x.shadowColor='transparent';x.lineWidth=2;x.strokeStyle='#fff';x.stroke();
     const img=new Image();img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${ICONS[k]}</svg>`);
     try{await img.decode();x.drawImage(img,8,7,18,18)}catch(e){}
@@ -505,7 +504,7 @@ function setOV(id,fc){OV[id]=fc;const s=map.getSource(id);if(s&&s.setData)s.setD
 // Turista-színvilág a Protomaps "light" ízére építve
 function tourFlavor(){const f=Object.assign({},basemaps.namedFlavor('light'));
   // turistatérkép-hangulat: krémszínű alap, határozott zöld erdő, barnás település, szürke szegélyű fehér utak, sötét feliratok
-  Object.assign(f,{background:'#f6f3dc',earth:'#fbf8e6',wood_a:'#d3e5b8',wood_b:'#bcd99c',park_a:'#d9e9c2',park_b:'#c5dfa6',scrub_a:'#e2ecc8',scrub_b:'#d2e3b0',
+  Object.assign(f,{background:'#F5F2EA',earth:'#fbf8e6',wood_a:'#d3e5b8',wood_b:'#bcd99c',park_a:'#d9e9c2',park_b:'#c5dfa6',scrub_a:'#e2ecc8',scrub_b:'#d2e3b0',
     water:'#8dc6e3',buildings:'#c9b596',industrial:'#ddd3c3',school:'#efe3c9',hospital:'#efdad4',pedestrian:'#efe7d4',
     minor_casing:'#8f8f8f',minor_service_casing:'#a5a5a5',link_casing:'#8f8f8f',other:'#ffffff',minor_service:'#ffffff',minor_a:'#ffffff',minor_b:'#ffffff',link:'#ffffff',
     major:'#f7d48a',major_casing_early:'#b8883a',major_casing_late:'#b8883a',highway:'#f3b562',highway_casing_early:'#a8652a',highway_casing_late:'#a8652a',
@@ -514,14 +513,14 @@ function tourFlavor(){const f=Object.assign({},basemaps.namedFlavor('light'));
     city_label:'#151515',city_label_halo:'#ffffff',subplace_label:'#3a3a3a',subplace_label_halo:'#ffffff',address_label:'#555555',
     landcover:Object.assign({},f.landcover,{forest:'rgba(207,227,180,1)',grassland:'rgba(228,238,203,1)',farmland:'rgba(248,245,219,1)',scrub:'rgba(222,234,198,1)',urban_area:'rgba(214,196,160,1)',barren:'rgba(244,236,214,1)'})});return f}
 // éjszakai turistatérkép a Helyzetterem színeivel: zöldes fekete alap, sötétzöld erdő, halvány utak, világosszürke feliratok
-function nightFlavor(){const f=Object.assign({},basemaps.namedFlavor('dark'));
-  Object.assign(f,{background:'#0B0D0F',earth:'#101519',wood_a:'#12201A',wood_b:'#163024',park_a:'#132219',park_b:'#173022',scrub_a:'#121D18',scrub_b:'#152820',
-    water:'#0D2230',buildings:'#1D262C',industrial:'#161C20',school:'#171D1F',hospital:'#1C1A1C',pedestrian:'#161C1F',
-    minor_casing:'#0B0D0F',minor_service_casing:'#0B0D0F',link_casing:'#0B0D0F',other:'#2E383E',minor_service:'#2A3338',minor_a:'#34404A',minor_b:'#34404A',link:'#3A4650',
-    major:'#4C5A44',major_casing_early:'#0B0D0F',major_casing_late:'#0B0D0F',highway:'#5D6B4A',highway_casing_early:'#0B0D0F',highway_casing_late:'#0B0D0F',
-    railway:'#5A6670',boundaries:'#5B4B7A',roads_label_minor:'#9FB0BF',roads_label_major:'#B8C6D2',roads_label_minor_halo:'#0B0D0F',roads_label_major_halo:'#0B0D0F',
-    city_label:'#D7DEE5',city_label_halo:'#0B0D0F',subplace_label:'#9FB0BF',subplace_label_halo:'#0B0D0F',address_label:'#7D8895',
-    landcover:Object.assign({},f.landcover,{forest:'rgba(18,34,26,1)',grassland:'rgba(20,30,24,1)',farmland:'rgba(19,25,24,1)',scrub:'rgba(19,31,25,1)',urban_area:'rgba(28,32,34,1)',barren:'rgba(26,28,28,1)'})});return f}
+function nightFlavor(){const f=Object.assign({},basemaps.namedFlavor('dark')),BG='#111923';
+  Object.assign(f,{background:BG,earth:'#15202B',wood_a:'#18302B',wood_b:'#1C3A31',park_a:'#19332C',park_b:'#1D3B32',scrub_a:'#172A27',scrub_b:'#1A322D',
+    water:'#14354B',buildings:'#253442',industrial:'#1C2834',school:'#1D2A33',hospital:'#221F2A',pedestrian:'#1C2833',
+    minor_casing:BG,minor_service_casing:BG,link_casing:BG,other:'#2F3F4D',minor_service:'#2D3C49',minor_a:'#3A4B5A',minor_b:'#3A4B5A',link:'#43566A',
+    major:'#5E5A3E',major_casing_early:BG,major_casing_late:BG,highway:'#6E6440',highway_casing_early:BG,highway_casing_late:BG,
+    railway:'#6B7A86',boundaries:'#6A5A8A',roads_label_minor:'#AAB6BE',roads_label_major:'#C9D3D9',roads_label_minor_halo:BG,roads_label_major_halo:BG,
+    city_label:'#F1F4F2',city_label_halo:BG,subplace_label:'#AAB6BE',subplace_label_halo:BG,address_label:'#8A97A0',
+    landcover:Object.assign({},f.landcover,{forest:'rgba(24,48,43,1)',grassland:'rgba(25,40,38,1)',farmland:'rgba(23,33,40,1)',scrub:'rgba(24,42,39,1)',urban_area:'rgba(34,44,54,1)',barren:'rgba(32,38,44,1)'})});return f}
 function tourLayers(){
   const NIGHT=Shell.dark(),L=basemaps.layers('pm',NIGHT?nightFlavor():tourFlavor(),{lang:'hu'});
   // ösvények: barna szaggatott vonal, nagyobb nagyításon vastagabb, korábban megjelenik
@@ -537,7 +536,7 @@ function baseLayersAndSources(){
   // a vektoros stílusok kulcs nélkül tölthetők, ezért azt használjuk.
   if(CARTO_GL){const fs=CARTO_GL.layers.map(l=>l.layout?.['text-font']).find(f=>Array.isArray(f))||['Open Sans Regular'];
     return{sources:JSON.parse(JSON.stringify(CARTO_GL.sources)),layers:JSON.parse(JSON.stringify(CARTO_GL.layers)),glyphs:CARTO_GL.glyphs,sprite:CARTO_GL.sprite,fonts:[fs,fs]}}
-  return{sources:{},layers:[{id:'bg',type:'background',paint:{'background-color':Shell.dark()?'#0B0D0F':'#eef0e6'}}]}}
+  return{sources:{},layers:[{id:'bg',type:'background',paint:{'background-color':Shell.dark()?'#111923':'#F5F2EA'}}]}}
 let CARTO_GL=null,cartoFail=false;
 // a téma szerint: világosban Voyager, sötétben Dark Matter (mindkettő kulcs nélkül tölthető vektoros stílus)
 function loadCarto(){const want=Shell.dark()?'dark-matter':'voyager';if(CARTO_GL&&CARTO_GL._v===want)return;
@@ -556,9 +555,9 @@ function buildStyle(){
   // tartalék turistajelzés-réteg (Waymarked Trails csempék), ha az Overpass nem érhető el
   if(useWMT)sources.wmt={type:'raster',tiles:['https://tile.waymarkedtrails.org/hiking/{z}/{x}/{y}.png'],tileSize:256,maxzoom:17,attribution:'Jelzések: <a href="https://hiking.waymarkedtrails.org">Waymarked Trails</a> (CC BY-SA)'};
   const relief=[
-    {id:'hillshade',type:'hillshade',source:'dem',layout:vis(opt.hs),paint:N?{'hillshade-exaggeration':.6,'hillshade-shadow-color':'#000000','hillshade-highlight-color':'#3a4c52','hillshade-accent-color':'#0b0d0f'}:{'hillshade-exaggeration':.55,'hillshade-shadow-color':'#5b4b3a','hillshade-highlight-color':'#ffffff','hillshade-accent-color':'#6b5a48'}},
-    {id:'ct-line',type:'line',source:'contours','source-layer':'contours',minzoom:11,layout:vis(opt.ct),paint:{'line-color':N?'#5f7a68':'#a26f3f','line-opacity':['match',['get','level'],1,.85,.5],'line-width':['match',['get','level'],1,1.2,.6]}},
-    {id:'ct-lab',type:'symbol',source:'contours','source-layer':'contours',minzoom:13,filter:['>',['get','level'],0],layout:Object.assign(vis(opt.ct),{'symbol-placement':'line','text-field':['concat',['number-format',['get','ele'],{}],' m'],'text-font':FR,'text-size':10}),paint:{'text-color':N?'#8fa898':'#8a5a33','text-halo-color':N?'#0B0D0F':'#f4f3ec','text-halo-width':1.5}}];
+    {id:'hillshade',type:'hillshade',source:'dem',layout:vis(opt.hs),paint:N?{'hillshade-exaggeration':.6,'hillshade-shadow-color':'#000000','hillshade-highlight-color':'#3C5566','hillshade-accent-color':'#111923'}:{'hillshade-exaggeration':.55,'hillshade-shadow-color':'#5b4b3a','hillshade-highlight-color':'#ffffff','hillshade-accent-color':'#6b5a48'}},
+    {id:'ct-line',type:'line',source:'contours','source-layer':'contours',minzoom:11,layout:vis(opt.ct),paint:{'line-color':N?'#5E8478':'#a26f3f','line-opacity':['match',['get','level'],1,.85,.5],'line-width':['match',['get','level'],1,1.2,.6]}},
+    {id:'ct-lab',type:'symbol',source:'contours','source-layer':'contours',minzoom:13,filter:['>',['get','level'],0],layout:Object.assign(vis(opt.ct),{'symbol-placement':'line','text-field':['concat',['number-format',['get','ele'],{}],' m'],'text-font':FR,'text-size':10}),paint:{'text-color':N?'#8fa898':'#8a5a33','text-halo-color':N?'#111923':'#f4f3ec','text-halo-width':1.5}}];
   let layers=B.layers.slice();
   // domborzat az utak alá: Protomaps-stílusnál a roads_tunnels elé, CARTO-nál az első út- vagy feliratréteg elé
   let at=layers.findIndex(l=>l.id.startsWith('roads_tunnels'));
@@ -572,7 +571,7 @@ function buildStyle(){
   const RW=['interpolate',['linear'],['zoom'],10,4,13,7,16,10],RI=['interpolate',['linear'],['zoom'],10,2.56,13,4.48,16,6.4] /* mindig a külső 64%-a, hogy a szaggatás illeszkedjen */;
   if(useWMT)layers.push({id:'wmt',type:'raster',source:'wmt',layout:vis(opt.tr),paint:{'raster-opacity':.85}});
   layers.push(
-    {id:'tr-case',...TRSL,type:'line',source:'trails',layout:Object.assign(vis(opt.tr),{'line-cap':'round','line-join':'round'}),paint:{'line-color':N?'#0B0D0F':'#ffffff','line-width':['interpolate',['linear'],['zoom'],10,3,13,4,16,5.4],'line-offset':LO,'line-opacity':.9}},
+    {id:'tr-case',...TRSL,type:'line',source:'trails',layout:Object.assign(vis(opt.tr),{'line-cap':'round','line-join':'round'}),paint:{'line-color':N?'#111923':'#ffffff','line-width':['interpolate',['linear'],['zoom'],10,3,13,4,16,5.4],'line-offset':LO,'line-opacity':.9}},
     {id:'tr-solid',...TRSL,type:'line',source:'trails',filter:['==',['get','d'],0],layout:Object.assign(vis(opt.tr),{'line-cap':'round','line-join':'round'}),paint:{'line-color':['get','c'],'line-width':lw,'line-offset':LO}},
     {id:'tr-dash',...TRSL,type:'line',source:'trails',filter:['==',['get','d'],1],layout:Object.assign(vis(opt.tr),{'line-join':'round'}),paint:{'line-color':['get','c'],'line-width':lw,'line-offset':LO,'line-dasharray':[2.4,1.2]}},
     // alternatívák: szürke, vékonyabb, áttetsző pötty-sor; rákoppintva kiválasztható
@@ -600,11 +599,10 @@ map.addControl(new maplibregl.ScaleControl({unit:'metric'}));
 map.on('error',e=>{const m=e?.error?.message||'';if(/pmtiles|vector|tiles/i.test(m)&&navigator.onLine!==false)$('#mapMsg').textContent='Térkép hiba: '+m});
 const restyle=()=>{ls('opt',opt);map.setStyle(buildStyle(),{diff:false})};
 /* ===== lebegő vezérlők (a közös részeket a shell.js adja: lapok, iránytű, saját helyzet, időjárás, csak-térkép) ===== */
-Shell.init({map,onMe:(la,lo)=>setOV('me',FC([{type:'Feature',properties:{},geometry:{type:'Point',coordinates:[lo,la]}}])),onOpen:{lib:()=>renderLib()}});
+Shell.init({map,onMe:(la,lo)=>setOV('me',FC([{type:'Feature',properties:{},geometry:{type:'Point',coordinates:[lo,la]}}])),onOpen:{lib:()=>renderLib(),warn:()=>{ls('warnSeen',{k:warnKey(),n:warnN});$('#warnN').hidden=true}}});
 const toast=t=>Shell.toast(t);
 $('#layBtn').onclick=()=>Shell.toggle('layers');
 $('#menuBtn').onclick=()=>Shell.toggle('set');
-$('#warnTop').onclick=()=>Shell.toggle('warn');
 $('#fitBtn').onclick=()=>{if(!tour)return;const R=tour.route,pts=R?.legs?.length?R.legs.flatMap(l=>l.c):tour.stops.map(pos).filter(Boolean);fit(pts,true)};
 $('#offPill').onclick=()=>offSave();
 $('#goBtn2').onclick=()=>startGo(0);
@@ -1245,7 +1243,9 @@ function safety(){
   safetyW=out.filter(o=>o.lv!=='info').length;note.hidden=false}
 let safetyW=0;
 // jelvény a Figyelem gombon: javítandó megállók + komolyabb figyelmeztetések
-function badge(){const n=(tour?fixItems().length:0)+safetyW,b=$('#warnN');b.hidden=!n;b.textContent=n>9?'9+':n;$('#warnEmpty').hidden=!!(tour&&(fixItems().length||$('#safetyList').children.length))}
+let warnN=0;const warnKey=()=>tour?(tour.id||tour.title||''):'';
+function badge(){const n=(tour?fixItems().length:0)+safetyW,b=$('#warnN'),seen=ls('warnSeen')||{};warnN=n;
+  const show=n>0&&!(seen.k===warnKey()&&seen.n>=n);b.hidden=!show;b.textContent=n>9?'9+':n;$('#warnEmpty').hidden=!!(tour&&(fixItems().length||$('#safetyList').children.length))}
 
 /* --- egy megálló cseréje a saját AI-val --- */
 let swapIdx=-1;

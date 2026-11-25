@@ -33,7 +33,7 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 #pills{left:0;right:0;bottom:calc(var(--tabH) + 8px);display:flex;gap:8px;overflow-x:auto;overflow-y:hidden;padding:2px 12px 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch;touch-action:pan-x;overscroll-behavior-x:contain}
 #pills::-webkit-scrollbar{display:none}
 .pill{flex:none;display:flex;align-items:center;gap:8px;height:46px;padding:0 16px 0 8px;border-radius:23px;border:1px solid var(--chipLine);background:var(--chip);color:var(--t-text);font:600 15px system-ui;box-shadow:var(--fsh);cursor:pointer;position:relative;touch-action:pan-x}
-.pill i{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--accSoft);color:var(--t-acc)}
+.pill i{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--c,var(--t-acc)) 16%,transparent);color:var(--c,var(--t-acc))}
 .pill i svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .pill.go{background:var(--t-acc);border-color:var(--t-acc);color:var(--t-accText)}.pill.go i{background:rgba(0,0,0,.16);color:inherit}
 .pill.on{border-color:var(--t-acc)}
@@ -54,7 +54,7 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 @media (min-width:640px){.sheet{left:50%;right:auto;width:600px;margin-left:-300px;border:1px solid var(--t-line)}}
 .sheet .grab{width:42px;height:5px;border-radius:3px;background:var(--t-line);margin:8px auto 0}
 .sh-h{position:sticky;top:0;background:var(--t-panel);display:flex;align-items:center;gap:12px;padding:10px 0;z-index:3}
-.shi{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--accSoft);color:var(--t-acc);flex:none}
+.shi{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--c,var(--t-acc)) 16%,transparent);color:var(--c,var(--t-acc));flex:none}
 .shi svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .sht{flex:1;font-size:18px}
 

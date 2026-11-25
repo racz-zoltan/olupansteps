@@ -2,11 +2,11 @@
    Színek a közös témából (--t-*), így sötét és világos módban is jól mutatnak. */
 #splash,#waitOv{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center;
   font:16px/1.45 Inter,system-ui,-apple-system,sans-serif;color:var(--t-text,#D7DEE5)}
-#splash{z-index:5000;background:var(--t-bg,#0B0D0F);transition:opacity .35s}
+#splash{z-index:5000;background:var(--t-bg,#111923);transition:opacity .35s}
 #splash.out{opacity:0;pointer-events:none}
 #splash h1{font-size:22px;margin:4px 0 0;font-weight:700}
 #splash p{margin:0;color:var(--t-muted,#7D8895);font-size:14px}
-#waitOv{z-index:4000;background:color-mix(in srgb,var(--t-bg,#0B0D0F) 72%,transparent);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);opacity:0;pointer-events:none;transition:opacity .25s}
+#waitOv{z-index:4000;background:color-mix(in srgb,var(--t-bg,#111923) 72%,transparent);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);opacity:0;pointer-events:none;transition:opacity .25s}
 #waitOv.on{opacity:1;pointer-events:auto}
 #waitOv .wcard{background:var(--t-panel,#111417);border:1px solid var(--t-line,#262C33);border-radius:20px;padding:18px 18px 16px;width:min(360px,92vw);box-shadow:var(--t-shadow,0 8px 30px #0008)}
 #waitOv h2{margin:4px 0 2px;font-size:18px}
