@@ -1,0 +1,86 @@
+{
+ "1919b55be2a30285": {
+  "scen": "czigler",
+  "where": "templom",
+  "from": "Vera (levéltár)",
+  "chars": 403,
+  "voice": "elevenlabs:XrExE9yKIg1WjnnlVkGX"
+ },
+ "cbed36b298553edd": {
+  "scen": "czigler",
+  "where": "rumbach",
+  "from": "Vera (levéltár)",
+  "chars": 281,
+  "voice": "elevenlabs:XrExE9yKIg1WjnnlVkGX"
+ },
+ "144cb8ef0bd1e112": {
+  "scen": "czigler",
+  "where": "final",
+  "from": "Vera (levéltár)",
+  "chars": 708,
+  "voice": "elevenlabs:XrExE9yKIg1WjnnlVkGX"
+ },
+ "775e058f526bb2c9": {
+  "scen": "steindl",
+  "where": "bazilika",
+  "from": "Vera (levéltár)",
+  "chars": 436,
+  "voice": "elevenlabs:XrExE9yKIg1WjnnlVkGX"
+ },
+ "3408dcac42faa443": {
+  "scen": "steindl",
+  "where": "szabadsag",
+  "from": "Kertész úr (Országház, biztonsági szolgálat)",
+  "chars": 266,
+  "voice": "elevenlabs:pNInz6obpgDQGcFmaJgB"
+ },
+ "ee3dd6ffd3f1fa88": {
+  "scen": "steindl",
+  "where": "kossuth",
+  "from": "Vera (levéltár)",
+  "chars": 284,
+  "voice": "elevenlabs:XrExE9yKIg1WjnnlVkGX"
+ },
+ "b0cd8061e339cfde": {
+  "scen": "steindl",
+  "where": "final",
+  "from": "Vera (levéltár)",
+  "chars": 465,
+  "voice": "elevenlabs:XrExE9yKIg1WjnnlVkGX"
+ },
+ "577e1479f774fd0a": {
+  "scen": "steindl",
+  "where": "betray",
+  "from": "Vera (levéltár)",
+  "chars": 409,
+  "voice": "elevenlabs:XrExE9yKIg1WjnnlVkGX"
+ },
+ "211010a1f5cc60e1": {
+  "scen": "dunakeszi",
+  "where": "jamk",
+  "from": "Vera (levéltár)",
+  "chars": 530,
+  "voice": "elevenlabs:XrExE9yKIg1WjnnlVkGX"
+ },
+ "8a1f877a0ec46071": {
+  "scen": "dunakeszi",
+  "where": "attila",
+  "from": "Vera (levéltár)",
+  "chars": 317,
+  "voice": "elevenlabs:XrExE9yKIg1WjnnlVkGX"
+ },
+ "0c51d258a3be3b72": {
+  "scen": "dunakeszi",
+  "where": "erod",
+  "from": "Vera (levéltár)",
+  "chars": 402,
+  "voice": "elevenlabs:XrExE9yKIg1WjnnlVkGX"
+ },
+ "3818e85c85fcf202": {
+  "scen": "dunakeszi",
+  "where": "final",
+  "from": "Vera (levéltár)",
+  "chars": 708,
+  "voice": "elevenlabs:XrExE9yKIg1WjnnlVkGX"
+ }
+}
