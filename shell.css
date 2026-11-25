@@ -1,0 +1,74 @@
+/* Közös térképes keret a Túratervhez és a Nyomozáshoz.
+   Teljes képernyős térkép, lebegő gombok, alulról nyíló lapok. Színek: Helyzetterem (sötét) / Hírszoba (világos). */
+@view-transition{navigation:auto}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.18s}
+#topbar{view-transition-name:topbar}#tabbar{view-transition-name:tabbar}#wxChip{view-transition-name:wxchip}#rcol{view-transition-name:rcol}
+
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+#modeBar{display:none!important}
+#map{position:fixed!important;inset:0;height:auto!important;min-height:0!important;z-index:0}
+:root{--chip:var(--t-panel);--chipLine:var(--t-line);--tabH:calc(60px + env(safe-area-inset-bottom));--fsh:0 2px 10px rgba(0,0,0,.35);--accSoft:color-mix(in srgb,var(--t-acc) 16%,transparent)}
+:root[data-theme="light"]{--fsh:0 2px 10px rgba(28,26,22,.18)}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--fsh:0 2px 10px rgba(28,26,22,.18)}}
+.fl{position:fixed;z-index:900}
+.rb{width:44px;height:44px;border-radius:50%;border:0;background:transparent;color:var(--t-text);display:grid;place-items:center;flex:none;position:relative;cursor:pointer;padding:0}
+.rb svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.fab{width:48px;height:48px;background:var(--chip);border:1px solid var(--chipLine);box-shadow:var(--fsh)}
+.fab.on{color:var(--t-acc);border-color:var(--t-acc)}
+.bdg{position:absolute;top:3px;right:3px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--t-bad);color:#fff;font:700 11px/17px system-ui;font-style:normal}
+.dotn{position:absolute;top:-3px;right:6px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--t-bad);color:#fff;font:700 10px/16px system-ui;font-style:normal;text-align:center}
+
+#topbar{top:calc(10px + env(safe-area-inset-top));left:12px;right:12px;display:flex;align-items:center;gap:4px;height:52px;padding:0 4px;border-radius:26px;background:var(--chip);border:1px solid var(--chipLine);box-shadow:var(--fsh)}
+#topbar .mid{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;line-height:1.2;padding:0 4px}
+#topbar .mid b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#topbar .mid small{font-size:12.5px;color:var(--t-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#topbar .mid small b{font-size:12.5px;color:var(--t-text)}
+#tst{top:calc(70px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);max-width:min(92vw,520px);padding:9px 14px;border-radius:12px;background:var(--t-panel2);border:1px solid var(--t-line);color:var(--t-text);font:600 14px/1.35 system-ui;box-shadow:var(--fsh);z-index:960}
+#wxChip{top:calc(72px + env(safe-area-inset-top));left:12px;height:44px;padding:0 14px 0 10px;border-radius:22px;border:1px solid var(--chipLine);background:var(--chip);color:var(--t-text);display:flex;align-items:center;gap:6px;font:600 16px system-ui;box-shadow:var(--fsh);cursor:pointer}
+#wxIc{font-size:21px;line-height:1}
+#rcol{top:calc(72px + env(safe-area-inset-top));right:12px;display:flex;flex-direction:column;gap:10px}
+#northIc{transition:transform .2s}
+#locBtn{position:fixed;right:12px;bottom:calc(var(--tabH) + 64px);width:56px;height:56px}
+
+#pills{left:0;right:0;bottom:calc(var(--tabH) + 8px);display:flex;gap:8px;overflow-x:auto;overflow-y:hidden;padding:2px 12px 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch;touch-action:pan-x;overscroll-behavior-x:contain}
+#pills::-webkit-scrollbar{display:none}
+.pill{flex:none;display:flex;align-items:center;gap:8px;height:46px;padding:0 16px 0 8px;border-radius:23px;border:1px solid var(--chipLine);background:var(--chip);color:var(--t-text);font:600 15px system-ui;box-shadow:var(--fsh);cursor:pointer;position:relative;touch-action:pan-x}
+.pill i{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--accSoft);color:var(--t-acc)}
+.pill i svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.pill.go{background:var(--t-acc);border-color:var(--t-acc);color:var(--t-accText)}.pill.go i{background:rgba(0,0,0,.16);color:inherit}
+.pill.on{border-color:var(--t-acc)}
+
+#tabbar{left:0;right:0;bottom:0;height:var(--tabH);padding:0 4px env(safe-area-inset-bottom);display:flex;background:var(--t-bg);border-top:1px solid var(--t-line);z-index:1600}
+#tabbar>*{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--t-muted);font:600 11px system-ui;text-decoration:none;border:0;background:none;cursor:pointer;padding:0;position:relative}
+#tabbar .tic{width:56px;height:30px;border-radius:15px;display:grid;place-items:center;position:relative}
+#tabbar .tic svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#tabbar .on{color:var(--t-text)}#tabbar .on .tic{background:var(--accSoft);color:var(--t-acc)}
+#tabbar .busy .tic svg{opacity:.25}
+#tabbar .busy .tic::after{content:"";position:absolute;width:22px;height:22px;border-radius:50%;border:2.5px solid var(--t-acc);border-right-color:transparent;animation:shspin .7s linear infinite}
+@keyframes shspin{to{transform:rotate(360deg)}}
+
+
+#sheetBg{position:fixed;inset:0;background:rgba(0,0,0,.3);z-index:1400;opacity:0;pointer-events:none;transition:opacity .25s}#sheetBg.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:var(--tabH);z-index:1500;max-height:calc(90dvh - var(--tabH));overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;background:var(--t-panel);color:var(--t-text);border-top:1px solid var(--t-line);border-radius:20px 20px 0 0;padding:0 16px 18px;transform:translateY(calc(105% + var(--tabH)));transition:transform .28s cubic-bezier(.2,.8,.2,1);box-shadow:0 -8px 30px rgba(0,0,0,.35);visibility:hidden;display:block}
+.sheet.on{transform:none;visibility:visible}
+@media (min-width:640px){.sheet{left:50%;right:auto;width:600px;margin-left:-300px;border:1px solid var(--t-line)}}
+.sheet .grab{width:42px;height:5px;border-radius:3px;background:var(--t-line);margin:8px auto 0}
+.sh-h{position:sticky;top:0;background:var(--t-panel);display:flex;align-items:center;gap:12px;padding:10px 0;z-index:3}
+.shi{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--accSoft);color:var(--t-acc);flex:none}
+.shi svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.sht{flex:1;font-size:18px}
+
+/* csak a térkép: minden lebegő elem eltűnik, csak a visszaállító gomb marad */
+body.bare .fl:not(#rcol){display:none!important}
+body.bare #rcol>*:not(#fsBtn){display:none!important}
+body.bare #fsBtn{opacity:.75}
+body.bare .maplibregl-ctrl-bottom-left,body.bare .maplibregl-ctrl-bottom-right{bottom:10px}
+
+.maplibregl-ctrl-bottom-left{bottom:calc(var(--tabH) + 60px)}.maplibregl-ctrl-bottom-right{bottom:calc(var(--tabH) + 60px);right:76px}
+
+/* időjárás lap */
+.wxnow{display:flex;align-items:center;gap:14px;margin:4px 0 10px}.wxnow .big{font-size:44px;line-height:1}.wxnow b{font-size:30px}
+.wxh{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}
+.wxh div{flex:none;min-width:56px;text-align:center;padding:8px 4px;border-radius:12px;background:var(--t-panel2);border:1px solid var(--t-line);font-size:13px}.wxh div b{display:block;font-size:14px}.wxh span{display:block;font-size:20px}
+.wxd{list-style:none;padding:0;margin:10px 0 0}.wxd li{display:grid;grid-template-columns:96px 30px 1fr auto;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--t-line);font-size:15px}
+.wxd .mt,.wxnote{color:var(--t-muted);font-size:13px}
