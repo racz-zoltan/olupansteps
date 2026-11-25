@@ -1,0 +1,12 @@
+Túraterv – BRouter-profil
+
+turaterv-hike.brf: a gyalog és túra módban használt útvonal-szabályok.
+  - terepen (path, track, bridleway) csak jelzett turistaút (hiking/foot reláció tagja)
+  - rang szerinti elsőbbség: országos/nemzetközi > regionális > helyi > egyéb jelzett > jelöletlen utca
+  - autópálya, autóút tilos; főút, mellékút drágább
+
+Az app induláskor feltölti ezt a profilt a beállított BRouter-szerverre (alapból https://brouter.de),
+és azzal kér útvonalat. Kézi kipróbálás: https://brouter.de/brouter-web → Profil testreszabása →
+a fájl tartalmát beillesztve „Upload”.
+
+Saját szerver (2. lépés): a profil a szerver profiles2 mappájába másolva fix névvel is használható.
