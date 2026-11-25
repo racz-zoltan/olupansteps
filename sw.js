@@ -1,7 +1,7 @@
 // Túraterv + Nyomozós séta – közös service worker
 // Az app héját (HTML, ikonok, MapLibre) gyorsítótárazza, így gyenge térerőnél is indul.
 // A térképcsempék és betűk is cache-be kerülnek, amikor egyszer letöltődtek.
-const V = 'turaterv-nyomozas-v34';
+const V = 'turaterv-nyomozas-v35';
 const SHELL = ['./', './index.html', './turaterv.html', './nyomozas.html', './common.js', './anim.css', './fonts/rovas.woff2', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/badge-96.png',
   'https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js',
@@ -14,7 +14,7 @@ self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => Promise.allSettled(SHELL.map(u => c.add(u)))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V && k !== 'nyomozas-tiles' && k !== 'tt-offline').map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V && k !== 'nyomozas-tiles' && k !== 'tt-offline' && k !== 'nyomozas-audio').map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {
   const r = e.request; if (r.method !== 'GET') return;
@@ -24,6 +24,11 @@ self.addEventListener('fetch', e => {
   // offline mentett domborzati csempék (saját R2 dem/ mappa): előbb a mentett példány
   if (/\/dem\/\d+\/\d+\/\d+$/.test(u.pathname)) {
     e.respondWith(caches.open('tt-offline').then(c => c.match(r.url)).then(hit => hit || fetch(r)));
+    return;
+  }
+  // hívások hangfájljai: a nevük a szöveg ujjlenyomata, tehát sosem változnak, mehetnek cache-ből (offline is)
+  if (/\/audio\/[0-9a-f]{16}\.mp3$/.test(u.pathname)) {
+    e.respondWith(caches.open('nyomozas-audio').then(async c => (await c.match(r.url)) || fetch(r).then(res => { if (res.ok) c.put(r.url, res.clone()); return res; })));
     return;
   }
   // élő adatforrások (Nominatim, Overpass, Open-Meteo, domborzat): mindig hálózatról

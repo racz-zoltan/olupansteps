@@ -1,0 +1,14 @@
+{
+  "_magyarazat": "Melyik hívó milyen hangon szóljon. A kulcs a hívó nevének egy része (pl. 'Vera'). Az első találat számít, a '*' az alapértelmezett. Ha hangot cserélsz, futtasd a munkafolyamatot 'force' kapcsolóval.",
+  "azure": {
+    "Vera": {"voice": "hu-HU-NoemiNeural"},
+    "Kertész": {"voice": "hu-HU-TamasNeural"},
+    "*": {"voice": "hu-HU-NoemiNeural"}
+  },
+  "elevenlabs": {
+    "_model": "eleven_multilingual_v2",
+    "Vera": {"voice": "XrExE9yKIg1WjnnlVkGX"},
+    "Kertész": {"voice": "pNInz6obpgDQGcFmaJgB"},
+    "*": {"voice": "XrExE9yKIg1WjnnlVkGX"}
+  }
+}

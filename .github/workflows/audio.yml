@@ -1,0 +1,37 @@
+# Hívások hangfájljai: ha a nyomozas.html-ben változik egy hívás szövege (vagy a tts/voices.json), legyártja a hiányzó MP3-akat,
+# törli a régieket, és visszaírja őket a repóba (audio/ mappa). A Vercel ezután magától kiteszi őket.
+name: Hívások hangja
+on:
+  push:
+    paths: ['nyomozas.html', 'tts/**']
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 'Mindet újragyártja (pl. hangcsere után)'
+        type: boolean
+        default: false
+permissions:
+  contents: write
+concurrency: { group: audio, cancel-in-progress: false }
+jobs:
+  tts:
+    runs-on: ubuntu-latest
+    env:
+      APP_DIR: .            # ha az app nem a repó gyökerében van, ide írd a mappát (pl. app)
+      AZURE_SPEECH_KEY: ${{ secrets.AZURE_SPEECH_KEY }}
+      AZURE_SPEECH_REGION: ${{ secrets.AZURE_SPEECH_REGION }}
+      ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Hiányzó hangfájlok legyártása
+        run: node tts/make_audio.mjs ${{ inputs.force && '--force' || '' }}
+      - name: Visszaírás a repóba
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898315+github-actions[bot]@users.noreply.github.com"
+          git add -A "$APP_DIR/audio"
+          git diff --cached --quiet && { echo "Nincs változás."; exit 0; }
+          git commit -m "Hívások hangja frissítve"
+          git push
