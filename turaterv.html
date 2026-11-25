@@ -104,14 +104,15 @@ dialog#swap::backdrop{background:#0008}
 #logList .lg-start{font-weight:700;color:var(--ink);border-top:2px solid var(--line);margin-top:4px}#logList .lg-ok{color:var(--ok)}#logList .lg-bad{color:var(--bad)}#logList .lg-step{color:var(--ink)}
 .offbox{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card)}
 #libList{list-style:none;padding:0;margin:0}
-#libList li{padding:12px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:start}
+#libList li{padding:12px 0;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
 #libList .nm{font-weight:700;font-size:16px;line-height:1.3}
 #libList .facts{font-size:13px;color:var(--mut);display:flex;flex-wrap:wrap;gap:2px 12px}
 #libList .facts b{color:var(--ink);font-weight:600}
-#libList .act{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
-#libList .act button{min-height:40px;padding:0 12px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 14px system-ui}
+#libList .act{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+#libList .act button{min-height:36px;padding:0 12px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 14px system-ui}
 #libList .act .open{background:var(--acc);border-color:var(--acc);color:#fff}
-#libList .ren{grid-column:1/-1;display:flex;gap:6px}
+#libList .ren{display:flex;gap:6px}
+#libList .act [data-del]{margin-left:auto}
 .ci{width:16px;height:16px;vertical-align:-3px;margin-right:4px;stroke:var(--acc);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .hint{font-size:13px;color:var(--mut)}
 .leg{grid-column:1/-1;font-size:13px;color:var(--route);padding-left:42px;margin-bottom:-4px}
