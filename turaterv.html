@@ -477,14 +477,14 @@ function tourLayers(){
   }
   return L}
 function baseLayersAndSources(){
-  if(opt.base==='pm'&&pmSrc)return{sources:{pm:{type:'vector',url:pmSrc,attribution:OSM_ATTR}},layers:tourLayers()};
+  if((opt.base==='pm'||cartoFail||navigator.onLine===false)&&pmSrc)return{sources:{pm:{type:'vector',url:pmSrc,attribution:OSM_ATTR}},layers:tourLayers()};
   // A CARTO raszteres csempéi 2026 ősze óta API-kulcsot kérnek (különben "API KEY REQUIRED" vízjel),
   // a vektoros stílusok kulcs nélkül tölthetők, ezért azt használjuk.
   if(CARTO_GL){const fs=CARTO_GL.layers.map(l=>l.layout?.['text-font']).find(f=>Array.isArray(f))||['Open Sans Regular'];
     return{sources:JSON.parse(JSON.stringify(CARTO_GL.sources)),layers:JSON.parse(JSON.stringify(CARTO_GL.layers)),glyphs:CARTO_GL.glyphs,sprite:CARTO_GL.sprite,fonts:[fs,fs]}}
   return{sources:{},layers:[{id:'bg',type:'background',paint:{'background-color':'#eef0e6'}}]}}
-let CARTO_GL=null;
-fetch('https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.layers){CARTO_GL=j;if(opt.base!=='pm'||!pmSrc)restyle()}}).catch(()=>{$('#mapMsg').textContent='Az online alaptérkép nem töltődött be.'});
+let CARTO_GL=null,cartoFail=false;
+fetch('https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.layers){CARTO_GL=j;if(opt.base!=='pm'||!pmSrc)restyle()}}).catch(()=>{cartoFail=true;if(pmSrc){try{restyle()}catch(e){}$('#mapMsg').textContent='Nincs net: a saját, offline mentett térképet mutatjuk.'}else $('#mapMsg').textContent='Az online alaptérkép nem töltődött be. Offline térképhez add meg a saját térképszervert.'});
 let useWMT=false;
 let TRVT=!!opt.trUrl;const TRSL=TRVT?{'source-layer':'trails'}:{};
 function buildStyle(){
@@ -540,7 +540,7 @@ function buildStyle(){
 const map=new maplibregl.Map({container:'map',style:buildStyle(),center:[19.04,47.497],zoom:13,attributionControl:{compact:true}});
 map.addControl(new maplibregl.NavigationControl({visualizePitch:true}));
 map.addControl(new maplibregl.ScaleControl({unit:'metric'}));
-map.on('error',e=>{const m=e?.error?.message||'';if(/pmtiles|vector|tiles/i.test(m))$('#mapMsg').textContent='Térkép hiba: '+m});
+map.on('error',e=>{const m=e?.error?.message||'';if(/pmtiles|vector|tiles/i.test(m)&&navigator.onLine!==false)$('#mapMsg').textContent='Térkép hiba: '+m});
 const restyle=()=>{ls('opt',opt);map.setStyle(buildStyle(),{diff:false})};
 // stílusváltás után (és az első betöltéskor) a rétegadatok visszatöltése
 // jelzés-ikon képek igény szerint (mk-<szín>_<alak>): fehér négyzet szürke kerettel, rajta a színes jel
@@ -894,16 +894,16 @@ function tilesIn(b,z0,z1){const t=[];for(let z=z0;z<=z1;z++){const x0=lon2x(b[0]
 async function offRenderList(){const el=$('#offList');if(!el)return;try{const d=await offDB();const all=await new Promise(res=>{const q=d.transaction('areas').objectStore('areas').getAll();q.onsuccess=()=>res(q.result||[]);q.onerror=()=>res([])});
   let est='';try{const e=await navigator.storage?.estimate?.();if(e)est=` · tárhely: ${(e.usage/1e6).toFixed(0)} MB foglalt`}catch(e){}
   el.textContent=all.length?`Mentett területek: ${all.map(a=>`${a.name} (${(a.bytes/1e6).toFixed(1)} MB)`).join('; ')}${est}`:'Még nincs mentett terület.'}catch(e){el.textContent=''}}
-async function offSave(){const b=offBox();if(!b){$('#mapMsg').textContent='Előbb tölts be egy túrát.';return}
-  const jobs=[],pmU=[];if(opt.base==='pm'&&opt.pmUrl)pmU.push([opt.pmUrl,8,15]);if(opt.trUrl)pmU.push([opt.trUrl,8,14]);
-  if(!pmU.length&&!opt.demUrl){$('#mapMsg').textContent='Offline mentéshez saját PMTiles alaptérkép vagy jelzésréteg kell (R2).';return}
-  W.open('Környék mentése offline','hare');logRun('Offline mentés indul');
+async function offSave(){const b=offBox();if(!b){$('#mapMsg').textContent='Előbb tölts be egy túrát.';return false}
+  const jobs=[],pmU=[];if(opt.pmUrl)pmU.push([opt.pmUrl,8,15]);if(opt.trUrl)pmU.push([opt.trUrl,8,14]);
+  if(!pmU.length&&!opt.demUrl){$('#mapMsg').textContent='Offline térképhez add meg a saját térképszervert (R2) itt, a Beállításokban.';return false}
+  W.open('A térkép mentése offline használatra','hare');logRun('Offline mentés indul');
   try{try{await navigator.storage?.persist?.()}catch(e){}
     for(const[u,z0,z1]of pmU){const P=new pmtiles.PMTiles(u);let mz=z1;try{const h=await P.getHeader();mz=Math.min(z1,h.maxZoom)}catch(e){}
       try{const tj=await pmProto.tile({url:'pmtiles://'+u,type:'json'},new AbortController());if(tj?.data)await offPut([[`${u}|json`,tj.data]])}catch(e){}
       for(const t of tilesIn(b,z0,mz))jobs.push({k:'pm',P,u,t})}
     if(opt.demUrl)for(const t of tilesIn(b,8,DEM_MZ))jobs.push({k:'dem',url:DEM_T.replace('{z}',t[0]).replace('{x}',t[1]).replace('{y}',t[2])});
-    if(jobs.length>8000){W.fail(`Ez túl nagy terület (${jobs.length} csempe). Ments kisebb túrát, vagy szakaszonként.`);return}
+    if(jobs.length>8000){W.fail(`Ez túl nagy terület (${jobs.length} csempe). Ments kisebb túrát, vagy szakaszonként.`);return false}
     // feliratok betűkészletei és ikonok (a Protomaps-stílushoz), hogy offline is legyenek nevek
     const extra=[];for(const f of['Noto Sans Regular','Noto Sans Medium','Noto Sans Italic'])for(const r of['0-255','256-511','8192-8447'])extra.push(GLYPHS.replace('{fontstack}',encodeURIComponent(f)).replace('{range}',r));
     for(const x of['.json','.png','@2x.json','@2x.png'])extra.push(SPRITE+x);
@@ -916,9 +916,8 @@ async function offSave(){const b=offBox();if(!b){$('#mapMsg').textContent='Előb
     for(const u of extra)try{await fetch(u)}catch(e){}
     await offPut([{id:tour.title+'|'+Date.now(),name:tour.title,bbox:b,n:jobs.length,bytes,at:Date.now()}],'areas');
     logL('ok',`Offline mentés kész: ${jobs.length} csempe, ${(bytes/1e6).toFixed(1)} MB, hiányzó: ${miss}`);
-    W.close(`Kész! ${(bytes/1e6).toFixed(1)} MB mentve, a környék térerő nélkül is megjelenik.`)}
-  catch(e){W.fail('Az offline mentés megszakadt: '+e.message,()=>offSave())}
-  offRenderList()}
+    W.close(`Kész! ${(bytes/1e6).toFixed(1)} MB mentve, a térkép net nélkül is megjelenik.`);offRenderList();return true}
+  catch(e){W.fail('Az offline mentés megszakadt: '+e.message,()=>offSave());offRenderList();return false}}
 async function offClear(){if(!confirm('Törlöd az összes offline mentett térképet?'))return;try{const d=await offDB();await new Promise(res=>{const tx=d.transaction(['tiles','areas'],'readwrite');tx.objectStore('tiles').clear();tx.objectStore('areas').clear();tx.oncomplete=res;tx.onerror=res});await caches.delete('tt-offline')}catch(e){}offRenderList()}
 
 async function computeRoute(){
@@ -1352,7 +1351,10 @@ const libMsg=t=>{$('#libMsg').textContent=t};
 async function saveTour(){
   if(!tour)return;if(!tour.id)tour.id='t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
   tour.savedAt=new Date().toISOString();if(!tour.name)tour.name=tour.title;tour.savedSig=tourSig(tour);
-  try{await LIB.put(JSON.parse(JSON.stringify(tour)));save();$('#saveBtn').classList.add('done');$('#saveBtn span').textContent='Mentve';$('#verMsg').textContent=tour.route?'':'Elmentve, de útvonal még nincs benne: ha kiszámoltuk, mentsd újra.'}
+  try{await LIB.put(JSON.parse(JSON.stringify(tour)));save();$('#saveBtn').classList.add('done');$('#saveBtn span').textContent='Mentve';$('#verMsg').textContent=tour.route?'':'Elmentve, de útvonal még nincs benne: ha kiszámoltuk, mentsd újra.';
+    // a mentett túra térképe is kerüljön a telefonra, hogy repülőgép-módban is legyen alaptérkép
+    if(navigator.onLine!==false&&(opt.pmUrl||opt.trUrl||opt.demUrl)){if(await offSave()){tour.offAt=Date.now();save();await LIB.put(JSON.parse(JSON.stringify(tour)))}}
+    else if(!opt.pmUrl)$('#verMsg').textContent='Elmentve. A térkép offline használatához add meg a saját térképszervert a Beállításokban, és mentsd újra.'}
   catch(e){$('#verMsg').textContent='A mentés nem sikerült: '+e.message}}
 $('#saveBtn').onclick=saveTour;
 let libCache=[],libConfirm=null,libRename=null;
@@ -1365,7 +1367,7 @@ async function renderLib(){
     const act=libConfirm===t.id?`<span class="hint">Biztosan törlöd?</span><button data-yes="${esc(t.id)}" style="border-color:var(--bad);color:var(--bad)">Törlés</button><button data-no="1">Mégse</button>`
       :`<button class="open" data-open="${esc(t.id)}">Megnyitás</button><button data-ren="${esc(t.id)}">Átnevezés</button><button data-exp="${esc(t.id)}">Megosztás</button><button data-del="${esc(t.id)}" aria-label="Törlés">×</button>`;
     return `<li><div><div class="nm">${esc(t.name||t.title)}</div><div class="facts">${t.area?`<span>${esc(t.area)}</span>`:''}<span>${f.mode}</span><span><b>${f.n}</b> megálló</span>
-      ${f.km!=null?`<span><b>${fmtD(f.km)}</b></span>`:''}${f.up!=null?`<span>↑ <b>${Math.round(f.up)} m</b></span>`:''}${f.time!=null?`<span><b>${fmtT(f.time)}</b></span>`:''}${d?`<span>mentve: ${d}</span>`:''}</div></div>
+      ${f.km!=null?`<span><b>${fmtD(f.km)}</b></span>`:''}${f.up!=null?`<span>↑ <b>${Math.round(f.up)} m</b></span>`:''}${f.time!=null?`<span><b>${fmtT(f.time)}</b></span>`:''}${d?`<span>mentve: ${d}</span>`:''}${t.offAt?'<span>✓ offline térkép</span>':''}</div></div>
       <div class="act">${act}</div>${ren}</li>`}).join('')||'<li><span class="hint">Nincs találat.</span></li>';
   if(libRename)$('#renIn')?.focus()}
 $('#libQ').oninput=renderLib;

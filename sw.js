@@ -1,7 +1,7 @@
 // Túraterv + Nyomozós séta – közös service worker
 // Az app héját (HTML, ikonok, MapLibre) gyorsítótárazza, így gyenge térerőnél is indul.
 // A térképcsempék és betűk is cache-be kerülnek, amikor egyszer letöltődtek.
-const V = 'turaterv-nyomozas-v35';
+const V = 'turaterv-nyomozas-v37';
 const SHELL = ['./', './index.html', './turaterv.html', './nyomozas.html', './common.js', './anim.css', './fonts/rovas.woff2', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/badge-96.png',
   'https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js',
@@ -27,10 +27,14 @@ self.addEventListener('fetch', e => {
     return;
   }
   // hívások hangfájljai: a nevük a szöveg ujjlenyomata, tehát sosem változnak, mehetnek cache-ből (offline is)
+  // (a cím ?v= része a hang neve: hangcsere után új cím, a régi példányt töröljük)
   if (/\/audio\/[0-9a-f]{16}\.mp3$/.test(u.pathname)) {
-    e.respondWith(caches.open('nyomozas-audio').then(async c => (await c.match(r.url)) || fetch(r).then(res => { if (res.ok) c.put(r.url, res.clone()); return res; })));
+    e.respondWith(caches.open('nyomozas-audio').then(async c => (await c.match(r.url)) || fetch(r).then(async res => {
+      if (res.ok) { for (const k of await c.keys()) if (new URL(k.url).pathname === u.pathname && k.url !== r.url) c.delete(k); c.put(r.url, res.clone()); }
+      return res; })));
     return;
   }
+  if (/\/audio\/index\.json$/.test(u.pathname)) return; // mindig friss
   // élő adatforrások (Nominatim, Overpass, Open-Meteo, domborzat): mindig hálózatról
   if (/nominatim|overpass|open-meteo|elevation-tiles|amazonaws/.test(u.host)) return;
   // HTML: előbb hálózat (hogy a frissítés megérkezzen), ha nincs net, a cache

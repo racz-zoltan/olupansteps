@@ -513,7 +513,9 @@ const VOICE={on:localStorage.getItem('ny_tts')!=='0',url:new Map(),el:null,wired
   // a pálya összes hívásának hangja előre letöltve, blobként (így a lejátszás azonnal, koppintásra indul, és offline is megy)
   async prep(){if(!crypto?.subtle)return;const L=[];for(const st of SCEN.stations)for(const m of st.arrive||[])if(m.type==='call')L.push(m);
     const F=SCEN.final||{};if(F.call)L.push(F.call);if(F.betray?.call)L.push(F.betray.call);
-    for(const m of L){try{const h=await this.key(m.from,m.text),r=await fetch('audio/'+h+'.mp3');if(r.ok&&/audio|mpeg|octet/.test(r.headers.get('content-type')||'audio'))this.url.set(this.id(m.from,m.text),URL.createObjectURL(await r.blob()))}catch(e){}}},
+    // az index.json mondja meg, melyik hangon készült a fájl: hangcserénél új címet kap, így nem a régi, gyorsítótárazott hang szól
+    let idx={};try{const r=await fetch('audio/index.json',{cache:'no-store'});if(r.ok)idx=await r.json()}catch(e){}
+    for(const m of L){try{const h=await this.key(m.from,m.text),v=idx[h]?.voice;if(!v)continue;const r=await fetch(`audio/${h}.mp3?v=${encodeURIComponent(v)}`,{cache:'no-cache'});if(r.ok&&/audio|mpeg|octet/.test(r.headers.get('content-type')||'audio'))this.url.set(this.id(m.from,m.text),URL.createObjectURL(await r.blob()))}catch(e){}}},
   has(m){return this.url.has(this.id(m.from,m.text))},
   wire(){if(!this.el){this.el=new Audio();this.el.setAttribute('playsinline','');this.el.preload='auto'}
     if(this.wired||!actx)return;try{const src=actx.createMediaElementSource(this.el),hp=actx.createBiquadFilter(),lp=actx.createBiquadFilter(),pk=actx.createBiquadFilter(),cp=actx.createDynamicsCompressor(),g=actx.createGain();
