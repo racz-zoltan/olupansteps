@@ -97,6 +97,10 @@ dialog#swap::backdrop{background:#0008}
 .fxl{list-style:none;padding:0;margin:6px 0}.fxl li{display:grid;grid-template-columns:1fr auto;gap:4px 8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
 .fxl .fxn{font-weight:600;grid-column:1/-1}.fxl select{min-height:40px;padding:6px}.fxx{min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 12px;font:600 14px system-ui}
 .fxwait{background:var(--card);border-radius:8px;padding:8px 10px}
+.logbox{margin:6px 0 12px;font-size:13px}.logbox summary{cursor:pointer;color:var(--mut);font-weight:600;padding:6px 0}
+#logList{margin:4px 0;padding-left:0;list-style:none;max-height:340px;overflow:auto;font:12px/1.45 ui-monospace,Menlo,monospace;border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:var(--card)}
+#logList li{padding:2px 0;border-bottom:1px dashed var(--line);overflow-wrap:anywhere}#logList .lt{color:var(--mut)}
+#logList .lg-start{font-weight:700;color:var(--ink);border-top:2px solid var(--line);margin-top:4px}#logList .lg-ok{color:var(--ok)}#logList .lg-bad{color:var(--bad)}#logList .lg-step{color:var(--ink)}
 #safety{margin:12px 0;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
 #safety summary{font-weight:700;cursor:pointer;min-height:32px;display:flex;align-items:center}
 #safetyList{list-style:none;padding:0;margin:6px 0}
@@ -214,6 +218,9 @@ dialog#swap::backdrop{background:#0008}
   </div>
   <div class="chips"><label><input type="checkbox" id="noSteps">Lépcsők kerülése</label></div>
   <p class="hint" id="verMsg">Az AI által adott koordinátákat Nominatim (OpenStreetMap) kereséssel ellenőrizzük, legfeljebb 1 kérés másodpercenként.</p>
+  <details id="logBox" class="logbox"><summary>Mi történt? Lépésenkénti napló</summary>
+    <p class="hint" style="margin:6px 0">Minden lépés és minden hálózati kérés: hova ment, mit kért, mennyi ideig tartott, mekkora volt a válasz, és mi lett az eredménye.</p>
+    <ol id="logList"></ol><div class="btns"><button class="b" id="logCopy">Napló másolása</button><button class="b" id="logClear">Törlés</button></div></details>
   <details id="safety" open hidden><summary id="safetySum">Biztonság és felszerelés</summary><ul id="safetyList"></ul>
     <p class="hint">Az app a kiszámolt útvonalból, a szintprofilból és a mai dátumból ad tájékoztatást. A helyszíni körülményeket (időjárás, útviszonyok, saját erőnlét) mindig te mérlegeld. Vészhelyzetben hívd a 112-t.</p></details>
   <ol id="stops"></ol>
@@ -673,6 +680,33 @@ function changed(){tour.route=null;save();render();clearTimeout(rcT);rcT=setTime
 /* --- gyalogos útvonal: Overpass + A* --- */
 // Több nyilvános Overpass-szerver: ha az egyik túlterhelt (429/504) vagy nem válaszol, jön a következő.
 // Túlterheléskor a szerver CORS-fejléc nélkül válaszol, ezt a Safari csak „Load failed”-ként mutatja.
+/* ===== Tervezési napló (prototípus): minden lépés és minden külső kérés időbélyeggel, idővel, mérettel, eredménnyel ===== */
+const RUNLOG=(()=>{try{return JSON.parse(localStorage.getItem('tt_runlog'))||[]}catch(e){return[]}})();
+let logT=null,run0=0;
+function logL(kind,msg){const n=Date.now();RUNLOG.push({t:n,k:kind,m:msg,r:run0?n-run0:null});while(RUNLOG.length>300)RUNLOG.shift();
+  clearTimeout(logT);logT=setTimeout(()=>{try{localStorage.setItem('tt_runlog',JSON.stringify(RUNLOG))}catch(e){}renderLog()},150)}
+function logRun(title){run0=Date.now();logL('start',title)}
+function renderLog(){const ol=$('#logList');if(!ol)return;const last=RUNLOG.slice(-120);
+  ol.innerHTML=last.map(e=>`<li class="lg-${e.k}"><span class="lt">${new Date(e.t).toLocaleTimeString('hu-HU')}${e.r!=null&&e.k!=='start'?` +${(e.r/1000).toFixed(1)} s`:''}</span> ${esc(e.m)}</li>`).join('')}
+function purpose(u,o){const h=u.host,m=(o&&o.method)||'GET';
+  if(/nominatim/.test(h))return`Helykeresés (Nominatim): „${decodeURIComponent((u.searchParams.get('q')||u.searchParams.get('street')||'')).slice(0,50)}”`;
+  if(/overpass|mail\.ru|kumi|coffee/.test(h)){const b=o&&o.body?decodeURIComponent(String(o.body)):'';return`${/way\["highway"/.test(b)?'Úthálózat letöltése':/route/.test(b)?'Turistajelzések letöltése':/name/.test(b)?'Név szerinti keresés a közelben':'Overpass-lekérdezés'} (Overpass: ${h})`}
+  if(/brouter/.test(h))return/\/profile/.test(u.pathname)?`BRouter: szabályprofil feltöltése (${h})`:`BRouter: útvonal${u.searchParams.get('alternativeidx')>0?`, ${u.searchParams.get('alternativeidx')}. alternatíva`:''} (${h}, profil: ${u.searchParams.get('profile')})`;
+  if(/open-meteo/.test(h))return`Szintadatok (Open-Meteo), ${(u.searchParams.get('latitude')||'').split(',').length} pont`;
+  if(/routing\.openstreetmap/.test(h))return`Tartalék útvonaltervező (OSRM: ${h})`;
+  return null}
+{const _f=window.fetch.bind(window);
+  window.fetch=async(inp,o)=>{let u;try{u=new URL(typeof inp==='string'?inp:inp.url,location.href)}catch(e){return _f(inp,o)}
+    const what=purpose(u,o);if(!what)return _f(inp,o);const t0=performance.now();logL('req','→ '+what);
+    try{const r=await _f(inp,o),ms=Math.round(performance.now()-t0);
+      r.clone().arrayBuffer().then(b=>logL(r.ok?'ok':'bad',`← ${r.status}${r.ok?' OK':' HIBA'} · ${ms} ms · ${b.byteLength>1e6?(b.byteLength/1e6).toFixed(1)+' MB':Math.max(1,Math.round(b.byteLength/1024))+' kB'} · ${what}`)).catch(()=>logL(r.ok?'ok':'bad',`← ${r.status} · ${ms} ms · ${what}`));
+      return r}
+    catch(e){const ms=Math.round(performance.now()-t0);
+      logL('bad',`✕ ${e.name==='AbortError'?'időtúllépés (nem válaszolt)':(e.message==='Load failed'||e.message==='Failed to fetch')?'nem érhető el, vagy nem engedi a böngészős hívást (CORS)':e.message} · ${ms} ms · ${what}`);throw e}}}
+$('#logCopy').onclick=()=>copy(RUNLOG.slice(-150).map(e=>`${new Date(e.t).toLocaleTimeString('hu-HU')}${e.r!=null?` +${(e.r/1000).toFixed(1)}s`:''} ${e.m}`).join('\n'),$('#verMsg'));
+$('#logClear').onclick=()=>{RUNLOG.length=0;try{localStorage.removeItem('tt_runlog')}catch(e){}renderLog()};
+renderLog();
+
 const OVERPASS=['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter','https://overpass.kumi.systems/api/interpreter'];
 async function overpass(q,tmo=30000){let last;const tried=[];
   for(const u of OVERPASS){const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),tmo);const host=new URL(u).host;
@@ -793,7 +827,7 @@ async function computeRoute(){
   if(tour.mode==='car'){$('#verMsg').textContent='Autós útvonalhoz használd a Google Maps linket, ezt a böngészőben nem számoljuk.';return}
   const S=tour.stops.filter(pos),P=S.map(pos);if(P.length<2)return;
   if(S.length!==tour.stops.length){$('#verMsg').textContent='Néhány megállónak nincs pozíciója. Előbb futtasd az OSM-ellenőrzést, vagy töröld őket.';return}
-  const b=$('#routeBtn');b.disabled=true;busy='Útvonal számítása…';render();W.open('Útvonaltervezés');let failed=false;$('#verMsg').textContent='Úthálózat letöltése (Overpass)…';
+  const b=$('#routeBtn');b.disabled=true;busy='Útvonal számítása…';render();W.open('Útvonaltervezés');let failed=false;logRun(`Útvonaltervezés indul: ${P.length} megálló, mód: ${MODES[tour.mode]?.n||tour.mode}, BRouter: ${opt.brOn!==false?brBase():'kikapcsolva'}`);$('#verMsg').textContent='Úthálózat letöltése (Overpass)…';
   const pad=tour.mode==='hike'?.015:.006,la=P.map(p=>p[0]),lo=P.map(p=>p[1]); // túra módban szélesebb sáv: a jelzett út kanyarodhat a megállókon kívül is
   const bA=[Math.min(...la)-pad,Math.min(...lo)-pad,Math.max(...la)+pad,Math.max(...lo)+pad],bb=bA.map(x=>x.toFixed(5)).join(',');
   const hw=tour.mode==='bike'?'cycleway|path|track|residential|living_street|service|unclassified|tertiary|secondary|pedestrian|footway'
@@ -975,15 +1009,16 @@ function friendly(t){let m;
   if(/nem sikerült, próbálom/.test(t))return'Kicsit lassú most a szerver, egy másikkal próbáljuk…';
   if(/Úthálózat letöltése/.test(t))return'Letöltjük a környék útjait és ösvényeit';
   if(/tartalék útvonaltervező/.test(t))return'Egy másik útvonaltervezővel számolunk';
+  if(/^A BRouter most nem válaszolt/.test(t))return'A gyors útvonaltervező most nem érhető el, a lassabb, saját számítással folytatjuk';
   if(/^Útvonal számítása/.test(t))return'Kiszámoljuk a legjobb gyalogos útvonalat';
   if(/^BRouter: útvonal/.test(t))return'Kiszámoljuk a legjobb útvonalat a jelzett turistautakon';
   if(/^BRouter: alternatíva/.test(t))return'Alternatív útvonalakat keresünk';
   if(/Szintprofil/.test(t))return'Lekérjük a szinteket: mennyi lesz a fel és a le';
   if(/Turistajelzések letöltése/.test(t))return'Betöltjük a turistajelzéseket';
   return null}
-for(const id of['verMsg','mapMsg']){const n=document.getElementById(id);if(n)new MutationObserver(()=>{const t=n.textContent;if(id==='mapMsg'&&!/jelzés/i.test(t))return;W.tech(t);const f=friendly(t);if(f)W.step(f)}).observe(n,{childList:true,characterData:true,subtree:true})}
+for(const id of['verMsg','mapMsg']){const n=document.getElementById(id);if(n)new MutationObserver(()=>{const t=n.textContent;if(id==='mapMsg'&&!/jelzés/i.test(t))return;if(t&&W.active?.())logL('step','• '+t);W.tech(t);const f=friendly(t);if(f)W.step(f)}).observe(n,{childList:true,characterData:true,subtree:true})}
 async function verifyAll(){
-  if(!tour)return;const b=$('#verBtn');b.disabled=true;tour.route=null;busy='Helyek ellenőrzése az OSM-ben…';W.open('Helyek keresése');
+  if(!tour)return;const b=$('#verBtn');b.disabled=true;tour.route=null;busy='Helyek ellenőrzése az OSM-ben…';W.open('Helyek keresése');logRun(`Helyek ellenőrzése indul: ${tour.stops.length} megálló`);
   for(let i=0;i<tour.stops.length;i++){const s=tour.stops[i];
     $('#verMsg').textContent=`Ellenőrzés: ${i+1}/${tour.stops.length} – ${s.name}`;
     try{await verifyOne(s)}catch(e){s.vst='unk';s.err=e.message}
