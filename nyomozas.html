@@ -104,6 +104,9 @@ body{-webkit-tap-highlight-color:transparent;padding-left:env(safe-area-inset-le
 button{touch-action:manipulation}
 #call .hang{width:74px;height:74px;border-radius:50%;border:0;background:#e5534b;color:#fff;font-size:30px;cursor:pointer;flex:none}
 #call .hang svg{width:34px;height:34px;transform:rotate(135deg)}
+#call .spk{position:absolute;top:calc(14px + env(safe-area-inset-top));right:16px;min-height:40px;padding:0 14px;border-radius:20px;border:1px solid #3a4658;background:#1f2836;color:#eef1f4;font:600 14px system-ui;cursor:pointer}
+#call .spk[aria-pressed="false"]{opacity:.6}
+.say{margin-top:6px}
 .hbtn{min-height:36px;padding:0 10px;font-size:13px}
 .hbtn.on{border-color:var(--acc);color:var(--acc)}
 #pocket{position:fixed;inset:0;z-index:2600;background:#000;display:none;color:#333;text-align:center;align-items:center;justify-content:center;font-size:14px;user-select:none}
@@ -199,6 +202,7 @@ button{touch-action:manipulation}
 
 <div id="call" role="dialog" aria-modal="true" aria-labelledby="callWho">
   <div><div class="sub" id="callSub">Bejövő hívás…</div><div class="who" id="callWho"></div><div class="avatar" id="callAv">☎</div></div>
+  <button class="spk" id="callSpk" hidden aria-pressed="true">🔊 Hangosan</button>
   <div class="transcript" id="callTx" hidden></div>
   <div class="acts" id="callActs"><button class="dec" id="callDec" aria-label="Elutasítás">✕</button><button class="acc" id="callAcc" aria-label="Fogadás">✆</button></div>
   <button class="hang" id="callEnd" hidden aria-label="Letevés"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg></button>
@@ -500,10 +504,28 @@ function smsSound(){tone(1320,.12);tone(1760,.18,.14)}
 const queue=[];let busy=false;
 function present(m){queue.push(m);notify(m);if(!busy)next()}
 function next(){const m=queue.shift();if(!m){busy=false;render();checkArrive();return}busy=true;m.kind==='call'?showCall(m):showSms(m)}
+/* ===== Hívások felolvasása: a telefon saját beszédhangja (Web Speech API). Nincs hangfájl, így ha a szöveg változik, a hang is vele változik.
+   A felolvasás a készüléken történik, a szöveg nem megy ki szerverre (iPhone-on a letöltött magyar hang, pl. Tünde). ===== */
+const TTS={ok:'speechSynthesis' in window,on:localStorage.getItem('ny_tts')!=='0',hu:[],warned:false,
+  load(){if(this.ok)this.hu=speechSynthesis.getVoices().filter(v=>/^hu/i.test(v.lang))},
+  // hívónként más hang: férfi hívónál férfihang, ha van; ha nincs, ugyanaz a hang mélyebben
+  pick(from){const male=/Kertész|\búr\b|Bodnár|Imre|Győző/i.test(from||''),best=re=>this.hu.filter(v=>re.test(v.name)).sort((a,b)=>/enhanced|premium|prémium|natural|online/i.test(b.name)-/enhanced|premium|prémium|natural|online/i.test(a.name))[0];
+    const M=best(/Tamás|Tamas|Szabolcs|Gábor|Gabor|László|male/i),F=best(/Tünde|Noémi|Noemi|Mariska|Krisztina|Google|female/i)||this.hu[0];
+    return male?(M?{voice:M,pitch:1,rate:1}:{voice:F,pitch:.72,rate:.96}):{voice:F,pitch:1.05,rate:1.02}},
+  clean(t){return String(t).replace(/\bkb\./g,'körülbelül').replace(/\bpl\./g,'például').replace(/[„”"«»]/g,'').replace(/\s[–—]\s/g,', ').replace(/[–—]/g,' ').replace(/\s+/g,' ').trim()},
+  say(text,from,onEnd){if(!this.ok||!this.on)return false;this.stop();this.load();
+    if(!this.hu.length&&speechSynthesis.getVoices().length){if(!this.warned){this.warned=true;toast('Nincs magyar felolvasóhang a telefonon. iPhone-on: Beállítások › Kisegítő lehetőségek › Felolvasott tartalom › Hangok › Magyar.')}return false}
+    const v=this.pick(from),parts=this.clean(text).match(/[^.!?…]+[.!?…]*\s*/g)||[text]; // mondatonként: a hosszú szöveget egyes böngészők félbevágják
+    parts.forEach((c,i)=>{const u=new SpeechSynthesisUtterance(c);u.lang='hu-HU';if(v.voice)u.voice=v.voice;u.pitch=v.pitch;u.rate=v.rate;if(i===parts.length-1&&onEnd)u.onend=onEnd;speechSynthesis.speak(u)});return true},
+  stop(){if(this.ok)try{speechSynthesis.cancel()}catch(e){}}};
+if(TTS.ok){TTS.load();speechSynthesis.addEventListener?.('voiceschanged',()=>TTS.load())}
+function spkBtn(){const b=$('#callSpk');b.setAttribute('aria-pressed',String(TTS.on));b.textContent=TTS.on?'🔊 Hangosan':'🔇 Némítva'}
 function showCall(m){$('#pocket').classList.remove('on');$('#callWho').textContent=m.from;$('#callSub').textContent='Bejövő hívás…';$('#callTx').hidden=true;$('#callActs').hidden=false;$('#callEnd').hidden=true;$('#call').classList.add('on');startRing();
-  $('#callAcc').onclick=()=>{stopRing();$('#callSub').textContent='Hívásban';$('#callActs').hidden=true;$('#callTx').hidden=false;$('#callEnd').hidden=false;typeOut($('#callTx'),m.text)};
+  $('#callAcc').onclick=()=>{stopRing();$('#callSub').textContent='Hívásban';$('#callActs').hidden=true;$('#callTx').hidden=false;$('#callEnd').hidden=false;typeOut($('#callTx'),m.text);
+    $('#callSpk').hidden=!TTS.ok;spkBtn();TTS.say(m.text,m.from)}; // a fogadás koppintása engedélyezi a hangot (iPhone-on csak érintésre indulhat)
+  $('#callSpk').onclick=()=>{TTS.on=!TTS.on;try{localStorage.setItem('ny_tts',TTS.on?'1':'0')}catch(e){}spkBtn();if(TTS.on)TTS.say(m.text,m.from);else TTS.stop()};
   $('#callDec').onclick=()=>{stopRing();$('#call').classList.remove('on');toast(`Nem fogadott hívás: ${m.from}. A hangüzenetet az Üzenetek között találod.`);setTimeout(next,600)};
-  $('#callEnd').onclick=()=>{tone(480,.15);$('#call').classList.remove('on');next()}}
+  $('#callEnd').onclick=()=>{TTS.stop();$('#callSpk').hidden=true;tone(480,.15);$('#call').classList.remove('on');next()}}
 function typeOut(el,txt){el.textContent='';let i=0;const step=()=>{if(i>=txt.length)return;el.textContent+=txt.slice(i,i+3);i+=3;el.scrollTop=el.scrollHeight;tt=setTimeout(step,18)};let tt;step();
   el.onclick=()=>{clearTimeout(tt);el.textContent=txt}}
 let toastT;function toast(t){$('#toastTx').textContent=t;$('#toast').classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>$('#toast').classList.remove('on'),4500)}
@@ -693,9 +715,13 @@ let selItem=null;const ordState={};
 function renderInbox(){
   $('#inbox').innerHTML=S.msgs.slice().reverse().map(m=>{const dec=!m.enc||S.decoded[m.mid]||(m.enc==='rovas'&&SCEN.stations.some(x=>m.mid.startsWith(x.id)&&S.solved[x.id]));
     if(!dec&&m.enc==='rovas')return `<li><span class="from">✉ ${esc(m.from)}</span><span class="t">${new Date(m.t).toLocaleTimeString('hu-HU',{hour:'2-digit',minute:'2-digit'})}</span><div class="paper cipher rovas" dir="rtl">${esc(encode(m.text,m.enc))}</div><p class="mut">Rovásírás: olvasd ki a rovásábécé segítségével (Eszköztár). A rovást jobbról balra olvassuk.</p></li>`;
-    const body=m.kind==='call'?`<div class="paper">${esc(m.text)}</div>`:dec?`<div class="paper">${esc(m.text)}</div>`:`<div class="paper cipher ${m.enc==='mirror'?'mirror':''}" id="ciph-${esc(m.mid)}">${esc(encode(m.text,m.enc))}</div>
+    const body=m.kind==='call'?`<div class="paper">${esc(m.text)}</div>${TTS.ok?`<div class="row say"><button class="btn" data-say="${esc(m.mid)}">▶ Meghallgatás</button></div>`:''}`:dec?`<div class="paper">${esc(m.text)}</div>`:`<div class="paper cipher ${m.enc==='mirror'?'mirror':''}" id="ciph-${esc(m.mid)}">${esc(encode(m.text,m.enc))}</div>
       <div class="row"><button class="btn" data-dec="${esc(m.mid)}">Megfejtés egy tárggyal…</button></div><div class="usepick" id="pick-${esc(m.mid)}" hidden></div><div class="fb" id="decFb-${esc(m.mid)}"></div>`;
     return `<li><span class="from">${m.kind==='call'?'☎ ':'✉ '}${esc(m.from)}</span><span class="t">${new Date(m.t).toLocaleTimeString('hu-HU',{hour:'2-digit',minute:'2-digit'})}</span>${body}</li>`}).join('')||'<li class="mut">Még nincs üzenet.</li>';
+  $('#inbox').querySelectorAll('[data-say]').forEach(b=>b.onclick=()=>{const m=S.msgs.find(x=>x.mid===b.dataset.say);if(!m)return;
+    if(b.dataset.on){TTS.stop();delete b.dataset.on;b.textContent='▶ Meghallgatás';return}
+    $('#inbox').querySelectorAll('[data-say][data-on]').forEach(x=>{delete x.dataset.on;x.textContent='▶ Meghallgatás'});
+    const was=TTS.on;TTS.on=true;const ok=TTS.say(m.text,m.from,()=>{delete b.dataset.on;b.textContent='▶ Meghallgatás'});TTS.on=was;if(ok){b.dataset.on='1';b.textContent='■ Leállítás'}});
   // A megfejtéshez az üzenetnél kell kiválasztani a tárgyat: nem számít, mit nézett meg utoljára a játékos az Eszköztárban
   $('#inbox').querySelectorAll('[data-dec]').forEach(b=>b.onclick=()=>{const m=S.msgs.find(x=>x.mid===b.dataset.dec),pk=document.getElementById('pick-'+m.mid),fbEl=document.getElementById('decFb-'+m.mid);
     if(!pk.hidden){pk.hidden=true;return}
