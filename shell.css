@@ -79,3 +79,22 @@ body.bare .maplibregl-ctrl-bottom-left,body.bare .maplibregl-ctrl-bottom-right{b
 .wxh div{flex:none;min-width:56px;text-align:center;padding:8px 4px;border-radius:12px;background:var(--t-panel2);border:1px solid var(--t-line);font-size:13px}.wxh div b{display:block;font-size:14px}.wxh span{display:block;font-size:20px}
 .wxd{list-style:none;padding:0;margin:10px 0 0}.wxd li{display:grid;grid-template-columns:96px 30px 1fr auto;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--t-line);font-size:15px}
 .wxd .mt,.wxnote{color:var(--t-muted);font-size:13px}
+
+/* útvonallap: nem sötétíti el a térképet, alacsonyabb, hogy a túra a lap fölött látsszon */
+.sheet.peek{max-height:min(54dvh,calc(90dvh - var(--tabH)))}
+#northBtn{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+/* iránytű-ablak (hosszú nyomás az iránytű gombon) */
+.cmpm{position:fixed;inset:0;z-index:2600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:calc(20px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));
+  background:color-mix(in srgb,var(--t-bg) 52%,transparent);-webkit-backdrop-filter:blur(18px) saturate(1.2);backdrop-filter:blur(18px) saturate(1.2);color:var(--t-text);opacity:0;transition:opacity .2s}
+.cmpm.on{opacity:1}
+.cmp-x{position:absolute;top:calc(14px + env(safe-area-inset-top));right:14px}
+.cmp-deg{font-size:34px;font-weight:600;letter-spacing:.02em;min-height:42px;font-variant-numeric:tabular-nums}
+.cmp-dial{width:min(78vw,360px);aspect-ratio:1/1.03}.cmp-dial svg{width:100%;height:100%;color:var(--t-text)}
+#cmpRot{transition:transform .18s linear;transform-origin:0 0}
+.cmp-ll{font-size:22px;letter-spacing:.03em;font-variant-numeric:tabular-nums;margin-top:6px}
+.cmp-row{display:flex;gap:22px;flex-wrap:wrap;justify-content:center;font-size:18px}
+.cmp-row span{display:flex;align-items:center;gap:7px;position:relative}.cmp-row svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8}
+.cmp-row small{position:absolute;top:100%;left:27px;font-size:11px;color:var(--t-muted);white-space:nowrap}
+.cmp-me{margin-top:18px;display:flex;align-items:center;gap:10px;padding:13px 24px;border-radius:26px;border:1px solid var(--t-line);background:color-mix(in srgb,var(--t-panel) 70%,transparent);color:var(--t-text);font:600 17px system-ui;cursor:pointer}
+.cmp-me svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2}
+@media (prefers-reduced-motion:reduce){#cmpRot{transition:none}}

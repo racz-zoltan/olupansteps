@@ -544,8 +544,13 @@ function mapStyle(){const dk=window.AppTheme?AppTheme.isDark():!matchMedia('(pre
       sources:{pm:{type:'vector',url:'pmtiles://'+o.pmUrl,attribution:'<a href="https://openstreetmap.org/copyright">© OpenStreetMap</a> · Protomaps'}},
       layers:basemaps.layers('pm',basemaps.namedFlavor(fl),{lang:'hu'})}}}catch(e){}
   return `https://basemaps.cartocdn.com/gl/${dk?'dark-matter':'voyager'}-gl-style/style.json`}
-const map=new maplibregl.Map({container:'map',center:[19.0565,47.4982],zoom:15.6,attributionControl:{compact:true},style:mapStyle()});
-addEventListener('apptheme',()=>{try{map.setStyle(mapStyle())}catch(e){}});
+const map=new maplibregl.Map({container:'map',center:[19.0565,47.4982],zoom:15.6,attributionControl:{compact:true}});
+// erőteljesebb színek és vonalak (közös: shell.js), a Túraterv beállítását követve
+const mapDark=()=>window.AppTheme?AppTheme.isDark():!matchMedia('(prefers-color-scheme: light)').matches;
+function applyStyle(){let pu=true;try{pu=(JSON.parse(localStorage.getItem('tt_opt'))||{}).punch!==false}catch(e){}
+  map.setStyle(mapStyle(),pu&&window.Shell?.punch?{transformStyle:(p,n)=>Object.assign({},n,{layers:Shell.punch(n.layers,mapDark())})}:{})}
+applyStyle();
+addEventListener('apptheme',()=>{try{applyStyle()}catch(e){}});
 function addOverlays(){
   const ACC=getComputedStyle(document.documentElement).getPropertyValue('--t-acc').trim()||'#e0a526';
   const font=map.getStyle().layers.map(l=>l.layout?.['text-font']).find(f=>Array.isArray(f))||['Open Sans Regular'];

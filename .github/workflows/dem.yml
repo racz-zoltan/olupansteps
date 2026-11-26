@@ -7,14 +7,15 @@ on:
   workflow_dispatch:
 
 env:
-  BBOX: '15.9,45.6,23.1,48.7'
+  # Magyarország (a korábbi téglalap), Szlovénia, Ausztria, Szlovákia 6 km ráhagyással
+  REGION: 'tiles/region.geojson'
   DEM_SRC: 'https://download.mapterhorn.com/planet.pmtiles'
   DEM_MAXZOOM: '12'
 
 jobs:
   dem:
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
 
@@ -27,11 +28,11 @@ jobs:
           tar xzf pmtiles.tgz pmtiles && sudo mv pmtiles /usr/local/bin/
           pip install --quiet pmtiles pillow
 
-      - name: Magyarország kivágása
+      - name: A régió kivágása
         run: |
           set -euo pipefail
           pmtiles show "$DEM_SRC" | head -30 || true
-          pmtiles extract "$DEM_SRC" dem-hu.pmtiles --bbox="$BBOX" --maxzoom="$DEM_MAXZOOM"
+          pmtiles extract "$DEM_SRC" dem-hu.pmtiles --region="$REGION" --maxzoom="$DEM_MAXZOOM"
           ls -lh dem-hu.pmtiles
 
       - name: Csempékre bontás

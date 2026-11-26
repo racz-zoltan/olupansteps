@@ -9,17 +9,22 @@ on:
     - cron: '17 2 * * 1'   # hétfőnként 02:17 UTC
 
 env:
-  # Magyarország, kis ráhagyással a határ menti túrákhoz (min. hossz, min. szél, max. hossz, max. szél)
-  BBOX: '15.9,45.6,23.1,48.7'
+  # Teljes részletesség (turistatérkép): Magyarország (a korábbi téglalap a határ menti sávval), Szlovénia, Ausztria, Szlovákia
+  # 6 km ráhagyással. A sokszög: tiles/region.geojson (Natural Earth országhatárok alapján).
+  REGION: 'tiles/region.geojson'
   MAXZOOM: '15'
+  # Áttekintő térkép: Izlandtól Törökország keleti végéig, egész Norvégia (szárazföld, Északi-fok) és a teljes Földközi-tenger
+  EU_BBOX: '-25.0,30.0,45.0,71.5'
+  EU_MAXZOOM: '10'
   BASEMAP_NAME: 'basemap-hu.pmtiles'
   TRAILS_NAME: 'trails-hu.pmtiles'
-  GEOFABRIK: 'https://download.geofabrik.de/europe/hungary-latest.osm.pbf'
+  # a turistajelzésekhez: országonkénti OSM-kivonatok (sorrend nem számít)
+  COUNTRIES: 'hungary slovenia austria slovakia'
 
 jobs:
   tiles:
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
 
@@ -45,14 +50,27 @@ jobs:
             if curl -sfI "https://build.protomaps.com/$D.pmtiles" >/dev/null; then BUILD=$D; break; fi
           done
           echo "Protomaps build: $BUILD"
-          pmtiles extract "https://build.protomaps.com/$BUILD.pmtiles" "$BASEMAP_NAME" --bbox="$BBOX" --maxzoom="$MAXZOOM"
+          SRC="https://build.protomaps.com/$BUILD.pmtiles"
+          # 1) Európa áttekintő zoomokon (0–EU_MAXZOOM), 2) a részletes régió a további zoomokon; a két rész nem fedi egymást, így egy fájllá fűzhető
+          pmtiles extract "$SRC" eu.pmtiles --bbox="$EU_BBOX" --maxzoom="$EU_MAXZOOM"
+          pmtiles extract "$SRC" hu.pmtiles --region="$REGION" --minzoom="$((EU_MAXZOOM + 1))" --maxzoom="$MAXZOOM"
+          ls -lh eu.pmtiles hu.pmtiles
+          pmtiles merge eu.pmtiles hu.pmtiles "$BASEMAP_NAME"
+          pmtiles verify "$BASEMAP_NAME"
+          pmtiles show "$BASEMAP_NAME"
           ls -lh "$BASEMAP_NAME"
 
       - name: Turistajelzés-réteg az OSM-ből
         run: |
           set -euo pipefail
-          curl -sSfL -o hu.osm.pbf "$GEOFABRIK"
-          osmium tags-filter hu.osm.pbf r/route=hiking,foot,bicycle,mtb -o routes.osm.pbf --overwrite
+          PARTS=""
+          for C in $COUNTRIES; do
+            curl -sSfL -o "$C.osm.pbf" "https://download.geofabrik.de/europe/$C-latest.osm.pbf"
+            osmium tags-filter "$C.osm.pbf" r/route=hiking,foot,bicycle,mtb -o "r-$C.osm.pbf" --overwrite
+            rm "$C.osm.pbf"; PARTS="$PARTS r-$C.osm.pbf"
+          done
+          # a határon átnyúló útvonalak több kivonatban is szerepelnek: a merge az azonos objektumokat egyszer tartja meg
+          osmium merge $PARTS -o routes.osm.pbf --overwrite
           python3 tiles/build_trails.py routes.osm.pbf trails.geojsonseq bike.geojsonseq
           # két réteg egy fájlban: "trails" (turistajelzések) és "bike" (kerékpáros útvonalak)
           tippecanoe -o "$TRAILS_NAME" -L trails:trails.geojsonseq -L bike:bike.geojsonseq -Z7 -z14 --no-tile-size-limit --simplification=4 \

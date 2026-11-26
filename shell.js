@@ -5,7 +5,7 @@
   const hav=(a,b)=>{const R=6371e3,r=x=>x*Math.PI/180,dl=r(b[0]-a[0]),dn=r(b[1]-a[1]);const h=Math.sin(dl/2)**2+Math.cos(r(a[0]))*Math.cos(r(b[0]))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))};
   const S=window.Shell={cur:'',onOpen:{},onClose:null,map:null,
     open(k){if(!k){S.close();return}const el=document.getElementById('sh-'+k);if(!el)return;
-      $$('.sheet.on').forEach(x=>{if(x!==el)x.classList.remove('on')});el.classList.add('on');if(S.cur!==k)el.scrollTop=0;S.cur=k;$('#sheetBg')?.classList.add('on');
+      $$('.sheet.on').forEach(x=>{if(x!==el)x.classList.remove('on')});el.classList.add('on');if(S.cur!==k)el.scrollTop=0;S.cur=k;$('#sheetBg')?.classList.toggle('on',!el.classList.contains('peek'));
       const keys=$$('#tabbar [data-sh]:not([data-home])').map(b=>b.dataset.sh);
       $$('#tabbar [data-sh]').forEach(b=>b.classList.toggle('on',b.dataset.sh===k||(b.hasAttribute('data-home')&&!keys.includes(k))));
       $$('#pills [data-sh]').forEach(b=>b.classList.toggle('on',b.dataset.sh===k));
@@ -23,7 +23,7 @@
     $('#sheetBg')&&($('#sheetBg').onclick=()=>S.close());
     addEventListener('keydown',e=>{if(e.key==='Escape')S.close()});
     // lefelé húzással is bezárható, ha a lap tetején vagyunk
-    $$('.sheet').forEach(sh=>{let y0=null;sh.addEventListener('touchstart',e=>{y0=sh.scrollTop<=0?e.touches[0].clientY:null},{passive:true});
+    $$('.sheet').forEach(sh=>{let y0=null;sh.addEventListener('touchstart',e=>{y0=sh.scrollTop<=0&&!e.target.closest('.noswipe')?e.touches[0].clientY:null},{passive:true});
       sh.addEventListener('touchmove',e=>{if(y0==null)return;const dy=e.touches[0].clientY-y0;if(dy>0)sh.style.transform=`translateY(${dy}px)`},{passive:true});
       sh.addEventListener('touchend',e=>{if(y0==null)return;const dy=e.changedTouches[0].clientY-y0;sh.style.transform='';y0=null;if(dy>110)S.close()})});
     // módváltás a fülsávon: töltésjelző a megnyomott ikonon, amíg a másik mód betölt
@@ -36,6 +36,53 @@
     // a gombsor görgetése ne mozgassa a térképet
     const P=$('#pills');if(P)['touchstart','touchmove','wheel','pointerdown'].forEach(ev=>P.addEventListener(ev,e=>e.stopPropagation(),{passive:true}));
   }
+
+  /* ===== erőteljesebb térkép: az alaptérkép színeit telítettebbé, a vonalakat vastagabbá és sötétebbé, a feliratokat határozottabbá tesszük ===== */
+  S.punch=(()=>{
+  const re=/^(#[0-9a-f]{3,8}|rgba?\([^)]*\)|hsla?\([^)]*\))$/i;
+  function parse(s){s=s.trim();let r,g,b,a=1,m;
+    if(s[0]==='#'){let h=s.slice(1);if(h.length<=4)h=[...h].map(c=>c+c).join('');r=parseInt(h.slice(0,2),16);g=parseInt(h.slice(2,4),16);b=parseInt(h.slice(4,6),16);if(h.length===8)a=parseInt(h.slice(6,8),16)/255}
+    else if((m=s.match(/^rgba?\(([^)]*)\)/i))){const p=m[1].split(/[ ,\/]+/).filter(Boolean).map(parseFloat);[r,g,b]=p;if(p[3]!=null)a=p[3]}
+    else if((m=s.match(/^hsla?\(([^)]*)\)/i))){const p=m[1].split(/[ ,\/]+/).filter(Boolean).map(parseFloat);const[hh,ss,ll]=[p[0],p[1]/100,p[2]/100];if(p[3]!=null)a=p[3];
+      const k=n=>(n+hh/30)%12,q=ss*Math.min(ll,1-ll),f=n=>ll-q*Math.max(-1,Math.min(k(n)-3,9-k(n),1));[r,g,b]=[f(0)*255,f(8)*255,f(4)*255]}
+    else return null;if([r,g,b].some(x=>isNaN(x)))return null;return{r,g,b,a}}
+  function toHsl({r,g,b}){r/=255;g/=255;b/=255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2;let h=0,s=0;
+    if(mx!==mn){const d=mx-mn;s=l>.5?d/(2-mx-mn):d/(mx+mn);h=mx===r?((g-b)/d+(g<b?6:0)):mx===g?((b-r)/d+2):((r-g)/d+4);h*=60}return[h,s,l]}
+  const fmt=(h,s,l,a)=>`hsla(${h.toFixed(1)},${(Math.max(0,Math.min(1,s))*100).toFixed(1)}%,${(Math.max(0,Math.min(1,l))*100).toFixed(1)}%,${+a.toFixed(3)})`;
+  // a színtérképező függvény rétegtípus és téma szerint
+  // a színdússágot (krómát) szorozzuk, nem a HSL-telítettséget: így a sötétített halvány színekből sem lesz rikító neon
+  function mapper(kind,dark,id=''){return c=>{let[h,s,l]=toHsl(c);const C=s*(1-Math.abs(2*l-1));let k=1;
+    if(kind==='fill'){if(dark){if(l<.2)k=1.12;else{k=1.35;l=Math.min(1,l*1.08)}}else if(l>.93){k=1.25;l-=.012}else{k=1.5;l-=.045}}
+    else if(kind==='line'){if(dark){k=1.3;l=Math.min(.92,l+(1-l)*.18)}
+      else if(/case|casing|outline/i.test(id)){k=1.25;if(l<.98)l=l-(l-.35)*.32}   // útszegély: határozottan sötétebb
+      else if(/fill/i.test(id)||(l>.86&&!/rail|path|boundar|admin/i.test(id))){k=1.6;if(l<.98)l-=.035}                    // útkitöltés: világos marad, csak színesebb
+      else{k=1.35;l=l-(l-.35)*.25}}
+    else if(kind==='text'){if(dark){l=Math.min(1,l+(1-l)*.25)}else{k=1.1;if(l<=.85)l*=.6}}
+    const den=1-Math.abs(2*l-1);s=den>1e-3?Math.min(1,C*k/den):0;
+    return fmt(h,s,l,c.a)}}
+  const walk=(v,f)=>{if(typeof v==='string'){if(!re.test(v.trim()))return v;const c=parse(v);return c?f(c):v}
+    if(Array.isArray(v))return v.map(x=>walk(x,f));if(v&&typeof v==='object'){const o={};for(const k in v)o[k]=walk(v[k],f);return o}return v};
+  // számértékek szorzása (szélesség) vagy 1 felé húzása (átlátszatlanság): zoom-kifejezésnél csak a kimeneti értékeket módosítjuk
+  function num(v,f){if(typeof v==='number')return f(v);
+    if(Array.isArray(v)&&(v[0]==='interpolate'||v[0]==='interpolate-hcl'||v[0]==='interpolate-lab')){const o=v.slice(0,3);for(let i=3;i<v.length;i+=2)o.push(v[i],num(v[i+1],f));return o}
+    if(Array.isArray(v)&&v[0]==='step'){const o=v.slice(0,2);o.push(num(v[2],f));for(let i=3;i<v.length;i+=2)o.push(v[i],num(v[i+1],f));return o}
+    if(Array.isArray(v)&&v[0]==='match')return v.map((x,i)=>i>=3&&(i%2===1||i===v.length-1)?num(x,f):x);
+    if(Array.isArray(v)&&v[0]==='case')return v.map((x,i)=>i>=2&&(i%2===0||i===v.length-1)?num(x,f):x);
+    if(v&&typeof v==='object'&&Array.isArray(v.stops))return Object.assign({},v,{stops:v.stops.map(([z,x])=>[z,typeof x==='number'?f(x):x])});return v}
+  return function(layers,dark){return layers.map(L=>{if(!L.paint)return L;const l=JSON.parse(JSON.stringify(L)),p=l.paint,id=l.id||'';
+    const road=/road|street|highway|motorway|trunk|primary|secondary|tertiary|minor|service|path|track|rail|bridge|tunnel/i.test(id);
+    const water=/water|river|stream|canal/i.test(id);const bound=/boundar|admin/i.test(id);
+    if(l.type==='background')p['background-color']=walk(p['background-color'],mapper('fill',dark));
+    if(l.type==='fill'){for(const k of['fill-color','fill-outline-color'])if(p[k]!=null)p[k]=walk(p[k],mapper('fill',dark));
+      if(p['fill-opacity']!=null)p['fill-opacity']=num(p['fill-opacity'],o=>o+(1-o)*.45)}
+    if(l.type==='line'){if(p['line-color']!=null)p['line-color']=walk(p['line-color'],mapper('line',dark,id));
+      if(p['line-width']!=null&&(road||water||bound))p['line-width']=num(p['line-width'],w=>w*(water?1.2:1.3));
+      if(p['line-opacity']!=null)p['line-opacity']=num(p['line-opacity'],o=>o+(1-o)*.5)}
+    if(l.type==='symbol'){if(p['text-color']!=null)p['text-color']=walk(p['text-color'],mapper('text',dark));
+      if(p['text-halo-width']!=null)p['text-halo-width']=num(p['text-halo-width'],w=>Math.max(w,1.4));
+      if(l.layout?.['text-size']!=null&&/place|city|town|village|label_place|places/i.test(id))l.layout['text-size']=num(l.layout['text-size'],s=>s*1.08)}
+    return l})}
+})();
 
   /* ---------- iránytű: 1. koppintás észak felül, 2. koppintás menetirány felül (a térkép forog, előtted az út), 3. vissza ---------- */
   let mode='free',me=null,hd=null,wId=null,lastEase=0,gpsHd=null;
@@ -58,11 +105,71 @@
     if(wId!=null){navigator.geolocation.clearWatch(wId);wId=null}setMode('free')}
   S.heading=()=>mode==='head';
 
+  /* ---------- iránytű-ablak: az iránytű gomb hosszú nyomására áttetsző lapon nagy iránytű, koordináta, pontosság, magasság, napkelte/napnyugta ---------- */
+  const CARD=['É','ÉK','K','DK','D','DNY','NY','ÉNY'],card=h=>CARD[Math.round(h/45)%8];
+  function sunTimes(d,lat,lon){const rad=Math.PI/180,J0=Date.UTC(d.getFullYear(),d.getMonth(),d.getDate(),12)/864e5+2440587.5,n=Math.round(J0-2451545+.0008),Js=n-lon/360,
+      M=(357.5291+.98560028*Js)%360,C=1.9148*Math.sin(M*rad)+.02*Math.sin(2*M*rad)+.0003*Math.sin(3*M*rad),L=(M+C+282.9372)%360,
+      Jt=2451545+Js+.0053*Math.sin(M*rad)-.0069*Math.sin(2*L*rad),sd=Math.sin(L*rad)*Math.sin(23.4397*rad),cd=Math.cos(Math.asin(sd)),
+      cw=(Math.sin(-.833*rad)-Math.sin(lat*rad)*sd)/(Math.cos(lat*rad)*cd);if(cw<-1||cw>1)return null;const w=Math.acos(cw)/rad,dt=J=>new Date((J-2440587.5)*864e5);
+    return{rise:dt(Jt-w/360),set:dt(Jt+w/360)}}
+  const hm=t=>t.toLocaleTimeString('hu-HU',{hour:'numeric',minute:'2-digit'});
+  function dialSvg(){let t='';for(let a=0;a<360;a+=2){const L=a%30===0?12:a%10===0?8:4,r1=80,r2=80-L,s=Math.sin(a*Math.PI/180),c=-Math.cos(a*Math.PI/180);
+      t+=`<line x1="${(s*r1).toFixed(2)}" y1="${(c*r1).toFixed(2)}" x2="${(s*r2).toFixed(2)}" y2="${(c*r2).toFixed(2)}" stroke="#e9eef2" stroke-width="${a%10===0?1.4:.7}"/>`}
+    for(let a=0;a<360;a+=30)t+=`<text x="0" y="-88" transform="rotate(${a})" text-anchor="middle" dominant-baseline="middle" font-size="10.5" fill="#2a3138" font-weight="600">${a}</text>`;
+    const cl=[['É',0,'#1c86e8'],['K',90,'#e9eef2'],['D',180,'#e9eef2'],['NY',270,'#e9eef2']].map(([s,a,c])=>{const x=Math.sin(a*Math.PI/180)*56,y=-Math.cos(a*Math.PI/180)*56;
+      return`<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" transform="rotate(${a} ${x.toFixed(1)} ${y.toFixed(1)})" text-anchor="middle" dominant-baseline="middle" font-size="16" fill="${c}" font-weight="600">${s}</text>`}).join('');
+    return`<svg viewBox="-112 -118 224 230" aria-hidden="true"><circle r="109" fill="rgba(140,140,140,.55)"/><circle r="100" fill="#f3f6f8"/><circle r="81" fill="#262b31"/>
+      <g id="cmpRot">${t}${cl}<path d="M0 -44 L11 -2 L0 -6 Z" fill="#1c86e8"/><path d="M0 -44 L-11 -2 L0 -6 Z" fill="#1565b8"/><path d="M0 44 L11 -2 L0 -6 Z" fill="#dfe3e7"/><path d="M0 44 L-11 -2 L0 -6 Z" fill="#b9bfc5"/></g>
+      <line x1="0" y1="-116" x2="0" y2="-101" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>`}
+  let cm=null,cmW=null,cmRot=0,cmLast=null,cmPos=null;
+  function cmOri(e){let h=null;if(e.webkitCompassHeading!=null)h=e.webkitCompassHeading;else if(e.absolute&&e.alpha!=null)h=360-e.alpha;if(h==null||!cm)return;
+    h=(h+(screen.orientation?.angle||0)+360)%360;
+    // a legrövidebb úton forduljon (359° → 1° ne pörögjön körbe)
+    if(cmLast!=null){let d=h-cmLast;if(d>180)d-=360;if(d<-180)d+=360;cmRot-=d}else cmRot=-h;cmLast=h;
+    $('#cmpRot').style.transform=`rotate(${cmRot}deg)`;$('#cmpDeg').textContent=`${Math.round(h)}° ${card(h)}`}
+  function cmInfo(){if(!cmPos)return;const c=cmPos.coords;$('#cmpLL').textContent=`${c.latitude.toFixed(6)}, ${c.longitude.toFixed(6)}`;
+    $('#cmpAcc').textContent=Math.round(c.accuracy)+' m';$('#cmpAlt').textContent=c.altitude!=null&&!isNaN(c.altitude)?Math.round(c.altitude)+' m':'–';
+    const now=new Date(),t=sunTimes(now,c.latitude,c.longitude);
+    if(!t){$('#cmpSun').textContent='–';return}
+    const tm=sunTimes(new Date(now.getTime()+864e5),c.latitude,c.longitude);
+    const [ic,lab,at]=now<t.rise?['↑','Napkelte',t.rise]:now<t.set?['↓','Napnyugta',t.set]:['↑','Napkelte holnap',tm.rise];
+    $('#cmpSun').textContent=`${ic} ${hm(at)}`;$('#cmpSun').parentElement.title=lab;$('#cmpSunL').textContent=lab}
+  function cmBuild(){if(cm)return cm;cm=document.createElement('div');cm.id='cmpM';cm.className='cmpm';cm.hidden=true;cm.setAttribute('role','dialog');cm.setAttribute('aria-label','Iránytű');
+    cm.innerHTML=`<button class="rb cmp-x" aria-label="Bezárás"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+      <div class="cmp-deg" id="cmpDeg" aria-live="polite">–</div><div class="cmp-dial">${dialSvg()}</div>
+      <div class="cmp-ll" id="cmpLL">Helyzet keresése…</div>
+      <div class="cmp-row"><span title="GPS-pontosság"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg><b id="cmpAcc">–</b></span>
+        <span title="Tengerszint feletti magasság (GPS)"><svg viewBox="0 0 24 24"><path d="m3 18 6-9 4 6 3-4 5 7z"/></svg><b id="cmpAlt">–</b></span>
+        <span><svg viewBox="0 0 24 24"><path d="M4 18h16M7 14a5 5 0 0 1 10 0M12 4v3M5.6 7.6l1.4 1.4M18.4 7.6 17 9"/></svg><b id="cmpSun">–</b><small id="cmpSunL"></small></span></div>
+      <button class="cmp-me" id="cmpMe"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>Saját helyzet</button>`;
+    document.body.appendChild(cm);
+    cm.addEventListener('click',e=>{if(e.target===cm||e.target.closest('.cmp-x'))cmClose()});
+    cm.querySelector('#cmpMe').onclick=()=>{cmClose();$('#locBtn')?.click()};return cm}
+  function cmOpen(){cmBuild();cm.hidden=false;requestAnimationFrame(()=>cm.classList.add('on'));cmLast=null;
+    if(navigator.geolocation&&cmW==null)cmW=navigator.geolocation.watchPosition(p=>{cmPos=p;cmInfo()},e=>{$('#cmpLL').textContent='Nincs helyadat: '+e.message},{enableHighAccuracy:true,maximumAge:3000,timeout:20000})}
+  async function cmSensors(){try{if(window.DeviceOrientationEvent?.requestPermission){const r=await DeviceOrientationEvent.requestPermission();if(r!=='granted'){$('#cmpDeg').textContent='Nincs iránytű-engedély';return}}}catch(e){}
+    addEventListener('deviceorientationabsolute',cmOri);addEventListener('deviceorientation',cmOri);
+    setTimeout(()=>{if(cm&&!cm.hidden&&cmLast==null)$('#cmpDeg').textContent='Ez az eszköz nem ad iránytű-adatot'},2500)}
+  function cmClose(){if(!cm)return;cm.classList.remove('on');setTimeout(()=>cm.hidden=true,220);removeEventListener('deviceorientationabsolute',cmOri);removeEventListener('deviceorientation',cmOri);
+    if(cmW!=null){navigator.geolocation.clearWatch(cmW);cmW=null}}
+  addEventListener('keydown',e=>{if(e.key==='Escape'&&cm&&!cm.hidden)cmClose()});
+  // hosszú nyomás: 550 ms után nyílik; a felengedés (kattintás) már felhasználói mozdulat, ott kérjük az iOS iránytű-engedélyt
+  function longPress(nb){let t=0,fired=false,x0=0,y0=0;
+    nb.addEventListener('pointerdown',e=>{fired=false;x0=e.clientX;y0=e.clientY;clearTimeout(t);t=setTimeout(()=>{fired=true;navigator.vibrate?.(15);cmOpen();
+      // amíg az ujj lent van, az ablak átengedi az eseményeket: így a felengedéskor a gomb kapja a kattintást (ez kell az iOS iránytű-engedélyhez)
+      cm.style.pointerEvents='none';addEventListener('pointerup',()=>setTimeout(()=>{cm.style.pointerEvents=''},60),{once:true})},550)});
+    nb.addEventListener('pointermove',e=>{if(Math.hypot(e.clientX-x0,e.clientY-y0)>12)clearTimeout(t)});
+    ['pointerup','pointercancel','pointerleave'].forEach(ev=>nb.addEventListener(ev,()=>clearTimeout(t)));
+    nb.addEventListener('contextmenu',e=>e.preventDefault());
+    nb.addEventListener('click',e=>{if(!fired)return;fired=false;e.preventDefault();e.stopImmediatePropagation();cmSensors()},{capture:true})}
+  S.compass={open:()=>{cmOpen();cmSensors()},close:cmClose};
+
   function mapParts(){const M=S.map;
     // a térképforrások („i”) mindig becsukva induljanak
     const shut=()=>document.querySelectorAll('.maplibregl-ctrl-attrib.maplibregl-compact-show').forEach(e=>{e.classList.remove('maplibregl-compact-show');e.removeAttribute('open')});
     M.on('load',shut);M.on('styledata',()=>setTimeout(shut,0));setTimeout(shut,500);
     const nb=$('#northBtn');
+    if(nb)longPress(nb);
     if(nb)nb.onclick=()=>{if(mode==='head'){stopHead();M.easeTo({bearing:0,pitch:0,duration:400});S.toast('Észak felül',1500)}
       else if(Math.abs(M.getBearing())>1||M.getPitch()>1){M.easeTo({bearing:0,pitch:0,duration:400})}
       else startHead()};
