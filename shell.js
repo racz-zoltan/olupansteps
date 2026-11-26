@@ -27,10 +27,10 @@
       sh.addEventListener('touchmove',e=>{if(y0==null)return;const dy=e.touches[0].clientY-y0;if(dy>0)sh.style.transform=`translateY(${dy}px)`},{passive:true});
       sh.addEventListener('touchend',e=>{if(y0==null)return;const dy=e.changedTouches[0].clientY-y0;sh.style.transform='';y0=null;if(dy>110)S.close()})});
     // módváltás a fülsávon: töltésjelző a megnyomott ikonon, amíg a másik mód betölt
-    $$('#tabbar a[href]').forEach(a=>a.addEventListener('click',()=>a.classList.add('busy')));
-    addEventListener('pageshow',()=>$$('#tabbar .busy').forEach(a=>a.classList.remove('busy')));
+    $$('#tabbar a[href],#modeSw').forEach(a=>a.addEventListener('click',()=>a.classList.add('busy')));
+    addEventListener('pageshow',()=>$$('#tabbar .busy,#modeSw.busy').forEach(a=>a.classList.remove('busy')));
     // csak a térkép
-    const fs=$('#fsBtn');if(fs)fs.onclick=()=>{const on=document.body.classList.toggle('bare');fs.classList.toggle('on',on);fs.setAttribute('aria-label',on?'Gombok visszaállítása':'Csak a térkép');if(on)S.close();
+    const fs=$('#fsBtn');if(fs)fs.onclick=()=>{const on=document.body.classList.toggle('bare');fs.classList.toggle('on',on);fs.setAttribute('aria-label',on?'Funkciógombok visszaállítása':'Funkciógombok elrejtése');if(on)S.close();
       try{sessionStorage.setItem('bare',on?'1':'')}catch(e){}};
     try{if(sessionStorage.getItem('bare')){document.body.classList.add('bare');fs?.classList.add('on')}}catch(e){}
     // a gombsor görgetése ne mozgassa a térképet

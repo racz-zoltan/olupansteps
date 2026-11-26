@@ -1,7 +1,7 @@
 // Túraterv + Nyomozós séta – közös service worker
 // Az app héját (HTML, ikonok, MapLibre) gyorsítótárazza, így gyenge térerőnél is indul.
 // A térképcsempék és betűk is cache-be kerülnek, amikor egyszer letöltődtek.
-const V = 'turaterv-nyomozas-v45';
+const V = 'turaterv-nyomozas-v46';
 const SHELL = ['./', './index.html', './turaterv.html', './nyomozas.html', './common.js', './shell.js', './shell.css', './anim.css', './fonts/rovas.woff2', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/badge-96.png',
   'https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js',
@@ -36,7 +36,7 @@ self.addEventListener('fetch', e => {
   }
   if (/\/audio\/index\.json$/.test(u.pathname)) return; // mindig friss
   // élő adatforrások (Nominatim, Overpass, Open-Meteo, domborzat): mindig hálózatról
-  if (/nominatim|overpass|open-meteo|elevation-tiles|amazonaws/.test(u.host)) return;
+  if (/nominatim|photon|overpass|open-meteo|elevation-tiles|amazonaws/.test(u.host)) return;
   // HTML: előbb hálózat (hogy a frissítés megérkezzen), ha nincs net, a cache
   if (r.mode === 'navigate') {
     const key = new URL(u.pathname, self.location).href;

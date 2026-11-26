@@ -168,11 +168,12 @@ button{touch-action:manipulation}
   <div class="mid"><b id="ttl">Czigler elveszett terve</b><small>Pont <b id="score">0</b> · Idő <b id="clock">0:00</b> · Állomás <b id="prog">0</b></small></div>
   <button class="rb" data-sh="vMsg" aria-label="Üzenetek"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></button>
 </div>
+<a id="modeSw" class="rb fab fl" href="turaterv.html" aria-label="Váltás a túratervezőre" title="Túraterv"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 18h10"/><path d="M13.248 9.998A4.5 4.5 0 0 0 11.75 8.6V8a1 1 0 0 0-7.5 0 4.9 4.9 0 0 0 2.25 9H8"/><path d="m15 14-2 6"/><path d="m19 14 2 6"/><path d="M21 14h-8"/><path d="M8 20v-5.922a2 2 0 0 0-.586-1.414L6.5 11.75"/><path d="M9.205 12.795 8 14"/><circle cx="19" cy="6" r="2"/></svg></a>
 <div id="tst" class="fl" role="status" hidden></div>
 <button id="wxChip" class="fl" hidden aria-label="Időjárás"><span id="wxIc">☁️</span><span id="wxT">–</span></button>
 <div id="rcol" class="fl">
+  <button class="rb fab" id="fsBtn" aria-label="Funkciógombok elrejtése"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3a2 2 0 0 0-2 2"/><path d="M19 3a2 2 0 0 1 2 2"/><path d="M21 19a2 2 0 0 1-2 2"/><path d="M5 21a2 2 0 0 1-2-2"/><path d="M9 3h1"/><path d="M9 21h1"/><path d="M14 3h1"/><path d="M14 21h1"/><path d="M3 9v1"/><path d="M21 9v1"/><path d="M3 14v1"/><path d="M21 14v1"/></svg></button>
   <button class="rb fab" id="northBtn" aria-label="Észak felül"><svg viewBox="0 0 24 24" aria-hidden="true" id="northIc"><circle cx="12" cy="12" r="10"/><path d="m12 5 3 9h-6z" fill="currentColor"/></svg></button>
-  <button class="rb fab" id="fsBtn" aria-label="Csak a térkép"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6M21 9V3h-6M3 15v6h6M21 15v6h-6"/></svg></button>
 </div>
 <button class="rb fab fl" id="locBtn" aria-label="Saját helyzet"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
 <div id="pills" class="fl">
@@ -184,8 +185,7 @@ button{touch-action:manipulation}
   <button class="pill" id="pocketBtn" hidden title="Fekete képernyő zsebben, a játék fut tovább">Zsebmód</button>
 </div>
 <div id="tabbar" class="fl">
-  <a href="turaterv.html"><span class="tic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.1 5.9 9 3 3 5.7v15l6-2.7 5 2.9 6-2.7V3.4z"/><path d="M9 3v15M15 6v15"/></svg></span>Túraterv</a>
-  <button class="on" data-sh="vPlay" data-home aria-current="page"><span class="tic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></span>Nyomozás</button>
+  <button class="on" data-sh="vPlay" data-home aria-current="page"><span class="tic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></span>Feladat</button>
   <button data-sh="vMsg"><span class="tic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><i class="dotn" id="dMsg" hidden></i></span>Üzenetek</button>
   <button data-sh="vInv"><span class="tic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg><i class="dotn" id="dInv" hidden></i></span>Eszköztár</button>
   <button data-sh="vLog"><span class="tic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8"/></svg></span>Napló</button>
