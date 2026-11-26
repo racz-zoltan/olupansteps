@@ -1,6 +1,8 @@
 # Túraterv – gyalogos és túra profil BRouterhez
 # Szabályok:
-#  - terepen (ösvény, földút, lovaglóút) KIZÁRÓLAG jelzett turistaúton (OSM hiking/foot útvonal-reláció tagja)
+#  - terepen (ösvény, földút, lovaglóút) jelzett turistaúton (OSM hiking/foot útvonal-reláció tagja)
+#  - jelöletlen földút/ösvény csak végszükségben (hatszoros költség), pl. ha a megálló csak azon érhető el
+#  - úttalan terepen SOHA: a tervező csak térképen létező úton vezet
 #  - városban, faluban utcán, járdán, gyalogos utcán, lépcsőn
 #  - a jelzett utak rangja szerint előnyben: országos/nemzetközi > regionális > helyi > egyéb jelzett > jelöletlen utca
 #  - autópálya, autóút tilos; nagy forgalmú utak kerülendők
@@ -55,7 +57,7 @@ assign rankfactor
 
 assign costfactor
        if footdenied                    then 10000
-  else if and isterrain not ismarked    then 10000
+  else if and isterrain not ismarked    then multiply basecost 6
   else if greater basecost 9999         then 10000
   else multiply basecost rankfactor
 

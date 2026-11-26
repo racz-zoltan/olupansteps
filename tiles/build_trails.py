@@ -4,6 +4,8 @@
 Bemenet: OSM PBF, amiben a hiking/foot útvonal-relációk és a tagjaik (utak, pontok) vannak
          (osmium tags-filter ... r/route=hiking,foot).
 Kimenet: soronként egy GeoJSON Feature (GeoJSONSeq) a tippecanoe-nak.
+        Egy harmadik paraméterrel külön fájlba kerülnek a kerékpáros útvonalak (route=bicycle/mtb):
+        tulajdonságaik: name, rank (4 nemzetközi/országos … 1 helyi), mtb (1 = hegyikerékpáros).
 
 Minden út (way) annyiszor kerül ki, ahány jelzett útvonal fut rajta; az "o" tulajdonság az
 egymás melletti eltolás sorszáma (pl. kék és piros sáv ugyanazon az úton: -0.5 és +0.5).
@@ -43,9 +45,20 @@ class Rels(osmium.SimpleHandler):
         super().__init__()
         self.rels = {}          # rel id -> props
         self.way_rels = {}      # way id -> [rel id]
+        self.bike = {}          # rel id -> props (kerékpáros)
+        self.way_bike = {}      # way id -> [rel id]
 
     def relation(self, r):
         t = dict(r.tags)
+        if t.get('route') in ('bicycle', 'mtb'):
+            net = t.get('network', '')
+            self.bike[r.id] = {'name': t.get('name') or t.get('ref') or '',
+                               'rank': {'icn': 4, 'ncn': 4, 'rcn': 3, 'lcn': 2}.get(net, 1),
+                               'mtb': 1 if t.get('route') == 'mtb' else 0}
+            for mem in r.members:
+                if mem.type == 'w':
+                    self.way_bike.setdefault(mem.ref, []).append(r.id)
+            return
         if t.get('route') not in ('hiking', 'foot'):
             return
         m = mark(t)
@@ -60,19 +73,28 @@ class Rels(osmium.SimpleHandler):
 
 
 class Ways(osmium.SimpleHandler):
-    def __init__(self, rels, out):
+    def __init__(self, rels, out, bike_out=None):
         super().__init__()
-        self.rels, self.out, self.n = rels, out, 0
+        self.rels, self.out, self.bike_out, self.n, self.nb = rels, out, bike_out, 0, 0
 
     def way(self, w):
         ids = self.rels.way_rels.get(w.id)
-        if not ids:
+        bids = self.rels.way_bike.get(w.id) if self.bike_out else None
+        if not ids and not bids:
             return
         try:
             coords = [[round(n.lon, 6), round(n.lat, 6)] for n in w.nodes]
         except osmium.InvalidLocationError:
             return
         if len(coords) < 2:
+            return
+        if bids:
+            b = max((self.rels.bike[i] for i in bids), key=lambda m: m['rank'])
+            self.bike_out.write(json.dumps({'type': 'Feature', 'properties': b,
+                                            'geometry': {'type': 'LineString', 'coordinates': coords}},
+                                           ensure_ascii=False) + '\n')
+            self.nb += 1
+        if not ids:
             return
         # ugyanaz a jelzés kétszer (pl. két szakasz-reláció) csak egyszer kell
         uniq, seen = [], set()
@@ -96,13 +118,17 @@ class Ways(osmium.SimpleHandler):
 
 def main():
     src, dst = sys.argv[1], sys.argv[2]
+    bike_dst = sys.argv[3] if len(sys.argv) > 3 else None
     rels = Rels()
     rels.apply_file(src)
-    print(f'{len(rels.rels)} jelzett útvonal, {len(rels.way_rels)} út', file=sys.stderr)
+    print(f'{len(rels.rels)} jelzett útvonal, {len(rels.way_rels)} út; kerékpáros: {len(rels.bike)} útvonal', file=sys.stderr)
+    bike_out = open(bike_dst, 'w', encoding='utf-8') if bike_dst else None
     with open(dst, 'w', encoding='utf-8') as out:
-        ways = Ways(rels, out)
+        ways = Ways(rels, out, bike_out)
         ways.apply_file(src, locations=True)
-    print(f'{ways.n} vonal kiírva', file=sys.stderr)
+    if bike_out:
+        bike_out.close()
+    print(f'{ways.n} turistavonal, {ways.nb} kerékpáros vonal kiírva', file=sys.stderr)
 
 
 if __name__ == '__main__':

@@ -52,10 +52,11 @@ jobs:
         run: |
           set -euo pipefail
           curl -sSfL -o hu.osm.pbf "$GEOFABRIK"
-          osmium tags-filter hu.osm.pbf r/route=hiking,foot -o routes.osm.pbf --overwrite
-          python3 tiles/build_trails.py routes.osm.pbf trails.geojsonseq
-          tippecanoe -o "$TRAILS_NAME" -l trails -Z7 -z14 --no-tile-size-limit --simplification=4 \
-            --attribution='© OpenStreetMap contributors' --force -P trails.geojsonseq
+          osmium tags-filter hu.osm.pbf r/route=hiking,foot,bicycle,mtb -o routes.osm.pbf --overwrite
+          python3 tiles/build_trails.py routes.osm.pbf trails.geojsonseq bike.geojsonseq
+          # két réteg egy fájlban: "trails" (turistajelzések) és "bike" (kerékpáros útvonalak)
+          tippecanoe -o "$TRAILS_NAME" -L trails:trails.geojsonseq -L bike:bike.geojsonseq -Z7 -z14 --no-tile-size-limit --simplification=4 \
+            --attribution='© OpenStreetMap contributors' --force -P
           ls -lh "$TRAILS_NAME"
 
       - name: Feltöltés az R2-re
