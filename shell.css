@@ -85,7 +85,7 @@ body.bare .maplibregl-ctrl-bottom-left,body.bare .maplibregl-ctrl-bottom-right{b
 #northBtn{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 /* iránytű-ablak (hosszú nyomás az iránytű gombon) */
 .cmpm{position:fixed;inset:0;z-index:2600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:calc(20px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));
-  background:color-mix(in srgb,var(--t-bg) 52%,transparent);-webkit-backdrop-filter:blur(18px) saturate(1.2);backdrop-filter:blur(18px) saturate(1.2);color:var(--t-text);opacity:0;transition:opacity .2s}
+  background:color-mix(in srgb,var(--t-bg) 30%,transparent);-webkit-backdrop-filter:blur(7px) saturate(1.1);backdrop-filter:blur(7px) saturate(1.1);color:var(--t-text);opacity:0;transition:opacity .2s}
 .cmpm.on{opacity:1}
 .cmp-x{position:absolute;top:calc(14px + env(safe-area-inset-top));right:14px}
 .cmp-deg{font-size:34px;font-weight:600;letter-spacing:.02em;min-height:42px;font-variant-numeric:tabular-nums}
@@ -98,3 +98,10 @@ body.bare .maplibregl-ctrl-bottom-left,body.bare .maplibregl-ctrl-bottom-right{b
 .cmp-me{margin-top:18px;display:flex;align-items:center;gap:10px;padding:13px 24px;border-radius:26px;border:1px solid var(--t-line);background:color-mix(in srgb,var(--t-panel) 70%,transparent);color:var(--t-text);font:600 17px system-ui;cursor:pointer}
 .cmp-me svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2}
 @media (prefers-reduced-motion:reduce){#cmpRot{transition:none}}
+
+.cmp-deg{text-shadow:0 1px 8px color-mix(in srgb,var(--t-bg) 80%,transparent)}
+.cmp-ll,.cmp-row{padding:4px 12px;border-radius:12px;background:color-mix(in srgb,var(--t-bg) 55%,transparent)}
+.cmp-on{font:600 17px system-ui;padding:10px 20px;border-radius:22px;border:0;background:var(--t-acc);color:var(--t-accText);cursor:pointer}
+.cmp-dial svg{filter:drop-shadow(0 6px 18px rgba(0,0,0,.35))}
+#topbar .mid:first-child{padding-left:14px}
+.cmp-msg{display:block;font-size:16px;font-weight:500;max-width:300px;text-align:center;line-height:1.35}

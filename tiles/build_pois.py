@@ -1,0 +1,110 @@
+#!/usr/bin/env python3
+"""Pontszerű helyek a térképre (OSM): tömegközlekedési megállók névvel, látnivalók, szállások, kempingek, közkutak, források.
+
+Bemenet: osmium tags-filterrel előszűrt .osm.pbf; kimenet: GeoJSON-sorok (tippecanoe -L poi:...).
+Tulajdonságok:  k  fajta (bus, tram, train, ferry, museum, memhouse, attraction, viewpoint, castle, ruins, monument,
+                       hostel, guesthouse, hut, camp, hotel, water, spring, well)
+                n  név (ha van)
+A 'tippecanoe.minzoom' szabja meg, hányas nagyítástól jelenik meg.
+"""
+import json
+import sys
+
+import osmium
+
+MEMO_SKIP = {'plaque', 'stolperstein', 'blue_plaque', 'stele', 'cross', 'war_memorial', 'grave'}
+
+
+def kind(t):
+    """(fajta, minzoom) vagy None"""
+    hw, rw, am, tu, hi, na, mm = (t.get(k) for k in ('highway', 'railway', 'amenity', 'tourism', 'historic', 'natural', 'man_made'))
+    name = (t.get('name') or '').lower()
+    if rw in ('station', 'halt') and t.get('station') not in ('subway', 'light_rail', 'miniature') and t.get('usage') != 'tourism':
+        return 'train', 11
+    if am == 'ferry_terminal':
+        return 'ferry', 11
+    if hw == 'bus_stop' or (t.get('public_transport') == 'platform' and t.get('bus') == 'yes'):
+        return 'bus', 14
+    if rw == 'tram_stop':
+        return 'tram', 15
+    if tu == 'museum':
+        return ('memhouse' if 'emlékház' in name or 'emlékhely' in name else 'museum'), 14
+    if tu == 'alpine_hut' or tu == 'wilderness_hut':
+        return 'hut', 12
+    if tu == 'camp_site':
+        return 'camp', 12
+    if tu == 'hostel':
+        return 'hostel', 14
+    if tu in ('guest_house', 'chalet'):
+        return 'guesthouse', 15
+    if tu == 'hotel':
+        return 'hotel', 15
+    if tu == 'viewpoint':
+        return 'viewpoint', 13
+    if hi == 'castle':
+        return 'castle', 13
+    if hi in ('ruins', 'fort'):
+        return 'ruins', 14
+    if hi == 'memorial' and ('emlékház' in name):
+        return 'memhouse', 14
+    if hi == 'monument':
+        return 'monument', 15
+    if tu == 'attraction':
+        return 'attraction', 14
+    if am == 'drinking_water' or (mm == 'water_well' and t.get('drinking_water') == 'yes'):
+        return 'water', 14
+    if na == 'spring':
+        return 'spring', 13 if t.get('name') else 15
+    return None
+
+
+class H(osmium.SimpleHandler):
+    def __init__(self, out):
+        super().__init__()
+        self.out, self.n, self.seen = out, 0, set()
+
+    def emit(self, t, lon, lat):
+        kz = kind(t)
+        if not kz:
+            return
+        k, z = kz
+        nm = t.get('name') or ''
+        if k in ('bus', 'tram'):
+            # ugyanaz a megálló több elemként (peron, oszlop): név + ~40 m-es rács szerint egyszer
+            key = (k, nm, round(lat * 2500), round(lon * 1700))
+            if key in self.seen:
+                return
+            self.seen.add(key)
+        props = {'k': k}
+        if nm:
+            props['n'] = nm
+        self.out.write(json.dumps({'type': 'Feature', 'tippecanoe': {'minzoom': z}, 'properties': props,
+                                   'geometry': {'type': 'Point', 'coordinates': [round(lon, 6), round(lat, 6)]}},
+                                  ensure_ascii=False) + '\n')
+        self.n += 1
+
+    def node(self, n):
+        if n.tags:
+            self.emit(n.tags, n.location.lon, n.location.lat)
+
+    def way(self, w):
+        if not w.tags or not kind(w.tags):
+            return
+        try:
+            pts = [(nd.lon, nd.lat) for nd in w.nodes]
+        except osmium.InvalidLocationError:
+            return
+        if pts:
+            self.emit(w.tags, sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts))
+
+
+def main():
+    src, dst = sys.argv[1], sys.argv[2]
+    with open(dst, 'w', encoding='utf-8') as out:
+        h = H(out)
+        h.apply_file(src, locations=True)
+    print(f'{h.n} pont kiírva', file=sys.stderr)
+
+
+if __name__ == '__main__':
+    main()

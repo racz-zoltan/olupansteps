@@ -23,7 +23,10 @@ import osmium
 TC = {'blue': ('#1f5fd6', 'K'), 'red': ('#d62828', 'P'), 'yellow': ('#d9a400', 'S'),
       'green': ('#23913a', 'Z'), 'black': ('#333333', 'F'), 'white': ('#777777', '')}
 TSH = {'bar': ('', 0), 'cross': ('+', 1), 'triangle': ('▲', 1), 'L': ('L', 1), 'circle': ('●', 1),
-       'turned_T': ('T', 1), 'stripe': ('', 0), 'dot': ('●', 1)}
+       'turned_T': ('T', 1), 'stripe': ('', 0), 'dot': ('●', 1),
+       # a négyzet és társai NEM sáv jelzések: szaggatott vonallal, saját betűjellel (pl. K■ ≠ Kéktúra/K sáv)
+       'rectangle': ('■', 1), 'rectangle_line': ('□', 1), 'diamond': ('◆', 1), 'diamond_line': ('◇', 1),
+       'x': ('X', 1), 'arch': ('∩', 1), 'pointer': ('▶', 1), 'hexagon': ('⬢', 1)}
 RANK = {'iwn': 4, 'nwn': 4, 'rwn': 3, 'lwn': 2}
 COLOR_ORDER = ['blue', 'red', 'yellow', 'green', 'black', 'white']
 
@@ -35,7 +38,8 @@ def mark(tags):
     shape = '_'.join(fg[1:]) or 'bar'
     if not col:
         return None
-    sh = TSH.get(shape, ('', 0))
+    # ismeretlen forma: inkább szaggatott, mint hogy sáv jelzésnek (pl. Kéktúrának) látsszon
+    sh = TSH.get(shape, ('?', 1))
     return {'c': TC[col][0], 'mk': f'{col}_{shape}', 'lab': TC[col][1] + sh[0], 'd': sh[1],
             'col': col, 'shape': shape}
 

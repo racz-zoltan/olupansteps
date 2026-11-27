@@ -116,10 +116,10 @@
   function dialSvg(){let t='';for(let a=0;a<360;a+=2){const L=a%30===0?12:a%10===0?8:4,r1=80,r2=80-L,s=Math.sin(a*Math.PI/180),c=-Math.cos(a*Math.PI/180);
       t+=`<line x1="${(s*r1).toFixed(2)}" y1="${(c*r1).toFixed(2)}" x2="${(s*r2).toFixed(2)}" y2="${(c*r2).toFixed(2)}" stroke="#e9eef2" stroke-width="${a%10===0?1.4:.7}"/>`}
     for(let a=0;a<360;a+=30)t+=`<text x="0" y="-88" transform="rotate(${a})" text-anchor="middle" dominant-baseline="middle" font-size="10.5" fill="#2a3138" font-weight="600">${a}</text>`;
-    const cl=[['É',0,'#1c86e8'],['K',90,'#e9eef2'],['D',180,'#e9eef2'],['NY',270,'#e9eef2']].map(([s,a,c])=>{const x=Math.sin(a*Math.PI/180)*56,y=-Math.cos(a*Math.PI/180)*56;
+    const cl=[['É',0,'#ff6b66'],['K',90,'#e9eef2'],['D',180,'#e9eef2'],['NY',270,'#e9eef2']].map(([s,a,c])=>{const x=Math.sin(a*Math.PI/180)*56,y=-Math.cos(a*Math.PI/180)*56;
       return`<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" transform="rotate(${a} ${x.toFixed(1)} ${y.toFixed(1)})" text-anchor="middle" dominant-baseline="middle" font-size="16" fill="${c}" font-weight="600">${s}</text>`}).join('');
-    return`<svg viewBox="-112 -118 224 230" aria-hidden="true"><circle r="109" fill="rgba(140,140,140,.55)"/><circle r="100" fill="#f3f6f8"/><circle r="81" fill="#262b31"/>
-      <g id="cmpRot">${t}${cl}<path d="M0 -44 L11 -2 L0 -6 Z" fill="#1c86e8"/><path d="M0 -44 L-11 -2 L0 -6 Z" fill="#1565b8"/><path d="M0 44 L11 -2 L0 -6 Z" fill="#dfe3e7"/><path d="M0 44 L-11 -2 L0 -6 Z" fill="#b9bfc5"/></g>
+    return`<svg viewBox="-112 -118 224 230" aria-hidden="true"><circle r="109" fill="rgba(140,140,140,.55)"/><circle r="100" fill="#f3f6f8"/><circle r="81" fill="#2b3a48"/>
+      <g id="cmpRot">${t}${cl}<path d="M0 -50 L10 -2 L-10 -2 Z" fill="#cfd5db"/><path d="M0 50 L10 2 L-10 2 Z" fill="#cfd5db"/><path d="M0 -50 L6.2 -20 L-6.2 -20 Z" fill="#e5322d"/><path d="M0 50 L6.2 20 L-6.2 20 Z" fill="#1c6fe8"/><circle r="5" fill="#3a4651" stroke="#cfd5db" stroke-width="1.5"/></g>
       <line x1="0" y1="-116" x2="0" y2="-101" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>`}
   let cm=null,cmW=null,cmRot=0,cmLast=null,cmPos=null;
   function cmOri(e){let h=null;if(e.webkitCompassHeading!=null)h=e.webkitCompassHeading;else if(e.absolute&&e.alpha!=null)h=360-e.alpha;if(h==null||!cm)return;
@@ -147,9 +147,9 @@
     cm.querySelector('#cmpMe').onclick=()=>{cmClose();$('#locBtn')?.click()};return cm}
   function cmOpen(){cmBuild();cm.hidden=false;requestAnimationFrame(()=>cm.classList.add('on'));cmLast=null;
     if(navigator.geolocation&&cmW==null)cmW=navigator.geolocation.watchPosition(p=>{cmPos=p;cmInfo()},e=>{$('#cmpLL').textContent='Nincs helyadat: '+e.message},{enableHighAccuracy:true,maximumAge:3000,timeout:20000})}
-  async function cmSensors(){try{if(window.DeviceOrientationEvent?.requestPermission){const r=await DeviceOrientationEvent.requestPermission();if(r!=='granted'){$('#cmpDeg').textContent='Nincs iránytű-engedély';return}}}catch(e){}
+  let cmBusy=false;async function cmSensors(){if(cmBusy)return;cmBusy=true;setTimeout(()=>cmBusy=false,1600);try{if(window.DeviceOrientationEvent?.requestPermission){const r=await DeviceOrientationEvent.requestPermission();if(r!=='granted'){$('#cmpDeg').innerHTML='<small class="cmp-msg">Nincs iránytű-engedély. Az iPhone-on: zárd be és nyisd meg újra az appot, majd engedélyezd.</small>';return}}}catch(e){}
     addEventListener('deviceorientationabsolute',cmOri);addEventListener('deviceorientation',cmOri);
-    setTimeout(()=>{if(cm&&!cm.hidden&&cmLast==null)$('#cmpDeg').textContent='Ez az eszköz nem ad iránytű-adatot'},2500)}
+    setTimeout(()=>{if(cm&&!cm.hidden&&cmLast==null){$('#cmpDeg').innerHTML='<button class="cmp-on" id="cmpOn">Iránytű bekapcsolása</button>';$('#cmpOn').onclick=e=>{e.stopPropagation();$('#cmpDeg').textContent='…';cmSensors()}}},1500)}
   function cmClose(){if(!cm)return;cm.classList.remove('on');setTimeout(()=>cm.hidden=true,220);removeEventListener('deviceorientationabsolute',cmOri);removeEventListener('deviceorientation',cmOri);
     if(cmW!=null){navigator.geolocation.clearWatch(cmW);cmW=null}}
   addEventListener('keydown',e=>{if(e.key==='Escape'&&cm&&!cm.hidden)cmClose()});
@@ -161,6 +161,7 @@
     nb.addEventListener('pointermove',e=>{if(Math.hypot(e.clientX-x0,e.clientY-y0)>12)clearTimeout(t)});
     ['pointerup','pointercancel','pointerleave'].forEach(ev=>nb.addEventListener(ev,()=>clearTimeout(t)));
     nb.addEventListener('contextmenu',e=>e.preventDefault());
+    nb.addEventListener('touchend',()=>{if(fired)cmSensors()});
     nb.addEventListener('click',e=>{if(!fired)return;fired=false;e.preventDefault();e.stopImmediatePropagation();cmSensors()},{capture:true})}
   S.compass={open:()=>{cmOpen();cmSensors()},close:cmClose};
 

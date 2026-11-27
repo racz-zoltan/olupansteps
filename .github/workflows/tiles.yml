@@ -67,13 +67,19 @@ jobs:
           for C in $COUNTRIES; do
             curl -sSfL -o "$C.osm.pbf" "https://download.geofabrik.de/europe/$C-latest.osm.pbf"
             osmium tags-filter "$C.osm.pbf" r/route=hiking,foot,bicycle,mtb -o "r-$C.osm.pbf" --overwrite
-            rm "$C.osm.pbf"; PARTS="$PARTS r-$C.osm.pbf"
+            # pontszerű helyek: megállók, látnivalók, szállások, kempingek, közkutak, források
+            osmium tags-filter "$C.osm.pbf" n/highway=bus_stop nw/public_transport=platform n/railway=station,halt,tram_stop \
+              nw/amenity=ferry_terminal,drinking_water nw/tourism=museum,attraction,viewpoint,hostel,guest_house,chalet,hotel,alpine_hut,wilderness_hut,camp_site \
+              nw/historic=castle,ruins,fort,monument,memorial n/natural=spring n/man_made=water_well -o "p-$C.osm.pbf" --overwrite
+            rm "$C.osm.pbf"; PARTS="$PARTS r-$C.osm.pbf"; PPARTS="${PPARTS:-} p-$C.osm.pbf"
           done
+          osmium merge $PPARTS -o pois.osm.pbf --overwrite
+          python3 tiles/build_pois.py pois.osm.pbf poi.geojsonseq
           # a határon átnyúló útvonalak több kivonatban is szerepelnek: a merge az azonos objektumokat egyszer tartja meg
           osmium merge $PARTS -o routes.osm.pbf --overwrite
           python3 tiles/build_trails.py routes.osm.pbf trails.geojsonseq bike.geojsonseq
-          # két réteg egy fájlban: "trails" (turistajelzések) és "bike" (kerékpáros útvonalak)
-          tippecanoe -o "$TRAILS_NAME" -L trails:trails.geojsonseq -L bike:bike.geojsonseq -Z7 -z14 --no-tile-size-limit --simplification=4 \
+          # három réteg egy fájlban: "trails" (turistajelzések), "bike" (kerékpáros útvonalak), "poi" (pontszerű helyek)
+          tippecanoe -o "$TRAILS_NAME" -L trails:trails.geojsonseq -L bike:bike.geojsonseq -L poi:poi.geojsonseq -Z7 -z14 -r1 --no-tile-size-limit --simplification=4 \
             --attribution='© OpenStreetMap contributors' --force -P
           ls -lh "$TRAILS_NAME"
 
