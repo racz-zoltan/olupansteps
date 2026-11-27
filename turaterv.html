@@ -174,6 +174,7 @@ dialog#swap::backdrop{background:#0008}
 .ntour{display:grid;gap:10px;margin-top:4px}.ntrow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid var(--t-line)}.ntrow .b{flex:none}
 .sheet.mini{max-height:calc(env(safe-area-inset-bottom) + 112px)!important;overflow:hidden}.sheet.mini .sh-h{cursor:pointer}
 .tipl li{grid-template-columns:30px 1fr auto!important}.tipl li .tgo{grid-column:3;grid-row:1/3;align-self:center;min-height:34px;padding:0 10px;font-size:13px}
+.dayhd{display:flex!important;align-items:baseline;gap:10px;padding:14px 0 6px!important;grid-template-columns:none!important}.dayhd span{background:var(--t-warn);color:#fff;font-weight:800;padding:3px 12px;border-radius:12px;font-size:14px}:root[data-theme="dark"] .dayhd span{color:#1B1405}.dayhd small{color:var(--t-muted);font-size:13px}
 .tipl{list-style:none;margin:0;padding:0}.tipl li{display:grid;grid-template-columns:30px 1fr;grid-template-rows:auto auto;column-gap:8px;padding:9px 4px;border-bottom:1px solid var(--t-line);cursor:pointer}
 .tipl li span{grid-row:1/3;font-size:20px;align-self:center}.tipl li small{color:var(--t-muted)}
 #abA,#abB{width:100%;box-sizing:border-box}
@@ -1042,7 +1043,8 @@ function render(){try{pillState()}catch(e){}
   $('#stops').innerHTML=tour.stops.map((s,i)=>{
     const[sc,st]=stOf(s);
     const lg=R&&i>0&&R.legs[i-1];
-    return `${lg?`<li class="legrow" style="border:0;padding:0"><span class="leg">↓ ${fmtD(lg.d)} · ${Math.max(1,Math.round(legT(lg)))} perc${lg.up!=null?` · ↑${Math.round(lg.up)} ↓${Math.round(lg.down)} m`:''}${lg.steps?' · lépcsővel':''}${lg.gap?' · <b style="color:var(--bad)">nincs jelzett turistaút, nem javasoljuk</b>':''}</span>${marksHTML(lg.marks)}</li>`:''}<li><span class="num">${i+1}</span><div>${svgIcon(catIcon(s),'class="ci"')}<b>${esc(s.name)}</b>${s.category?` · <span class="hint">${esc(s.category)}</span>`:''}${s.stayMinutes?` · <span class="hint">${s.stayMinutes} perc</span>`:''}
+    const dd=dayOf(i),dh=dd&&(i===0||dd!==dayOf(i-1))?`<li class="dayhd" style="border:0"><span>${dd}. nap</span>${(()=>{const D=R?dayStats(R,legT).find(x=>x.day===dd):null;return D?`<small>${fmtD(D.d)} · ↑ ${Math.round(D.up)} m · kb. ${fmtT(D.move+D.stay)}</small>`:''})()}</li>`:'';
+    return `${dh}${lg?`<li class="legrow" style="border:0;padding:0"><span class="leg">↓ ${fmtD(lg.d)} · ${Math.max(1,Math.round(legT(lg)))} perc${lg.up!=null?` · ↑${Math.round(lg.up)} ↓${Math.round(lg.down)} m`:''}${lg.steps?' · lépcsővel':''}${lg.gap?' · <b style="color:var(--bad)">nincs jelzett turistaút, nem javasoljuk</b>':''}</span>${marksHTML(lg.marks)}</li>`:''}<li><span class="num">${i+1}</span><div>${svgIcon(catIcon(s),'class="ci"')}<b>${esc(s.name)}</b>${s.category?` · <span class="hint">${esc(s.category)}</span>`:''}${s.stayMinutes?` · <span class="hint">${s.stayMinutes} perc</span>`:''}
       <div class="desc">${esc(s.description||'')}</div>${s.tips?`<div class="desc">Tipp: ${esc(s.tips)}</div>`:''}
       ${st?`<div class="st ${sc}">${st}</div>`:''}</div>
       <div class="mv"><button data-u="${i}" aria-label="Fel">↑</button><button data-d="${i}" aria-label="Le">↓</button><button data-w="${i}" aria-label="Csere" title="Csere kérése">⇄</button><button class="x" data-x="${i}" aria-label="Törlés" title="Törlés">×</button></div></li>`}).join('');
@@ -1555,12 +1557,20 @@ function sunset(lat,lon,date){
   const ha=Math.acos(c)/r,min=720-4*(lon-ha)-eq;return new Date(Date.UTC(date.getFullYear(),date.getMonth(),date.getDate())+min*6e4)}
 /* Biztonsági tudnivalók: szabályalapú, a kiszámolt adatokból (nem az AI-tól), hogy ne lehessen "elfelejteni" */
 const hm=d=>d.toLocaleTimeString('hu-HU',{hour:'2-digit',minute:'2-digit'});
+// a megálló napja: ha egy (pl. javítással cserélt) megállónak nincs napja, az előzőét örökli
+const dayOf=i=>{const S=tour?.stops||[];for(let j=Math.min(i,S.length-1);j>=0;j--)if(S[j]?.day)return S[j].day;return null};
+function dayStats(R,legT){const S=tour.stops;if(!S.some(s=>s.day))return[];const D={};
+  R.legs.forEach((l,i)=>{const dy=dayOf(i+1)||1,o=D[dy]||(D[dy]={day:dy,d:0,move:0,stay:0,up:0});o.d+=l.d;o.move+=legT(l);o.up+=l.up||0;o.stay+=S[i+1]?.overnight?0:(S[i+1]?.stayMinutes||0)});
+  return Object.values(D).sort((a,b)=>a.day-b.day)}
 function planCheck(R,move,stay,dist){const out=[],q=tour.request||{},tot=move+stay,S=tour.stops;
   const maxMin=+q.maxMinutes||+q.durationMinutes||0,kmT=+q.distanceKm||0,maxKm=+q.maxKm||0;
   if(maxMin&&tot>maxMin*1.2)out.push({lv:'warn',t:'Hosszabb, mint amit kértél',x:`A kérés kb. ${fmtT(maxMin)} volt, a kiszámolt túra a megállókkal kb. ${fmtT(tot)}. Kérj rövidebbet, vagy hagyj ki megállót.`,fix:'a túra kb. '+fmtT(tot)+', a kért '+fmtT(maxMin)+' helyett: legyen rövidebb'});
   else if(maxMin&&tot<maxMin*.6)out.push({lv:'info',t:'Rövidebb, mint amit kértél',x:`A kérés kb. ${fmtT(maxMin)} volt, a túra kb. ${fmtT(tot)}.`});
   if(kmT&&Math.abs(dist/1000-kmT)>Math.max(1.5,kmT*.3))out.push({lv:'warn',t:'A táv eltér a kérttől',x:`A kért táv kb. ${kmT} km, a kiszámolt ${fmtD(dist)}.`});
-  if(maxKm&&dist/1000>maxKm*1.15)out.push({lv:'warn',t:'Hosszabb a megengedettnél',x:`Legfeljebb ${maxKm} km-t kértél, a túra ${fmtD(dist)}.`});
+  // a napi km-korlát napra vonatkozik (többnapos túránál nem az egészre)
+  if(maxKm){const m=MODES[tour.mode]||MODES.walk,DY=dayStats(R,l=>l.t??l.d/1000/m.v*60);
+    if(DY.length>1){const over=DY.filter(x=>x.d/1000>maxKm*1.15);if(over.length)out.push({lv:'warn',t:'Egy nap hosszabb a megengedettnél',x:`Naponta legfeljebb ${maxKm} km-t kértél, de ${over.length>1?'ezek a napok hosszabbak':'ez a nap hosszabb'}: ${over.map(x=>`${x.day}. nap ${fmtD(x.d)}`).join(', ')}.`})}
+    else if(dist/1000>maxKm*1.15)out.push({lv:'warn',t:'Hosszabb a megengedettnél',x:`Legfeljebb ${maxKm} km-t kértél, a túra ${fmtD(dist)}.`})}
   R.legs.forEach((l,i)=>{const a=pos(S[i]),b=pos(S[i+1]);if(!a||!b)return;const st=hav(a,b);
     if(st>300&&l.d>st*3.2&&l.d-st>2500)out.push({lv:'high',t:`Nagy kerülő: ${S[i].name} → ${S[i+1].name}`,x:`Légvonalban ${fmtD(st)}, az úton ${fmtD(l.d)}. Gyakran rossz koordináta okozza (pl. a folyó túlpartján, vagy egy azonos nevű másik hely): ellenőrizd a megállót, vagy kérj javítást.`,stop:i+1})});
   tour._planIssues=out.filter(x=>x.stop!=null);return out}
@@ -1571,6 +1581,8 @@ function safety(){
   const m=MODES[tour.mode]||MODES.walk,legT=l=>l.t??l.d/1000/m.v*60;
   const move=R.legs.reduce((a,l)=>a+legT(l),0),stay=tour.stops.reduce((a,s)=>a+(s.stayMinutes||0),0),tot=move+stay;
   const dist=R.legs.reduce((a,l)=>a+l.d,0),up=R.legs.reduce((a,l)=>a+(l.up||0),0);
+  const DY=dayStats(R,legT),big=DY.length>1?DY.reduce((a,b)=>b.move+b.stay>a.move+a.stay?b:a):null,dn=big?` (a leghosszabb, ${big.day}. napon)`:'';
+  const dMove=big?big.move:move,dTot=big?big.move+big.stay:tot,dDist=big?big.d:dist,dUp=big?big.up:up;
   {const bd=R.legs.reduce((a,l)=>a+(l.badD||0),0),ud=R.legs.reduce((a,l)=>a+(l.umD||0),0);
    if(bd>0)add('high','Van szakasz, ahol nincs térképen létező út',`Összesen ${fmtD(bd)} hosszan a tervező nem talált utat (piros szaggatás a térképen). Arra ne indulj el: kérj javítást a megállóra, vagy válassz másik megközelítést.`);
    const fd=R.legs.reduce((a,l)=>a+(l.ferryD||0),0);if(fd>0)add('warn','Komppal kel át',`Az útvonal ${fmtD(fd)} hosszan komppal visz át. A kompok menetrend szerint, télen és magas vagy alacsony vízállásnál ritkábban vagy egyáltalán nem járnak: indulás előtt nézd meg a menetrendet, és legyen terved arra az esetre, ha nem jár.`);
@@ -1587,17 +1599,17 @@ function safety(){
   const now=new Date(),mon=now.getMonth()+1,first=pos(tour.stops[0]);
   const alpine=maxE>=1800||(maxE>=1500&&up>=1000);
   if(alpine)add('high','Magashegyi túra',`A legmagasabb pont kb. ${Math.round(maxE)} m. Csak megfelelő magashegyi tapasztalattal, vagy tapasztalt túravezetővel, hegyi vezetővel indulj. Az időjárás órák alatt megváltozhat: indulás előtt nézd meg a hegyi előrejelzést, és legyen visszafordulási időpontod. Köss hegyimentést is fedező biztosítást (pl. Alpenverein-tagság), mert a mentés külföldön nagyon drága lehet.${maxE>=2500?' 2500 m fölött magassági betegség is előfordulhat: fejfájásnál, hányingernél ne menj tovább felfelé.':''}`);
-  if(first){const ss=sunset(first[0],first[1],now);if(ss){const late=new Date(ss.getTime()-(tot+30)*6e4);
-    add(tot>=240||mon<=2||mon>=11?'warn':'info','Napnyugta és indulás',`Ma kb. ${hm(ss)}-kor megy le a nap. A túra a megállókkal együtt kb. ${fmtT(tot)}, ezért legkésőbb ${hm(late)}-kor indulj, hogy fél óra tartalékkal világosban érj be.${trail>=.3?' Erdőben hamarabb sötétedik: vigyél fejlámpát.':''}`)}}
-  const water=Math.max(.5,Math.round(move/60*.5*2)/2);
-  add(move>=120?'warn':'info','Ivóvíz',`Számolj óránként kb. fél liter vízzel, melegben és nagy emelkedőn többel. Erre a túrára legalább ${String(water).replace('.',',')} liter javasolt. Útközben ne számíts biztos vízvételi helyre.`);
-  if(move>=150)add('info','Élelem',`${fmtT(move)} mozgáshoz vigyél energiát adó élelmet (pl. szendvics, aszalt gyümölcs, müzli) akkor is, ha a végén étterem van, és legyen nálad egy kis tartalék.`);
+  if(first){const ss=sunset(first[0],first[1],now);if(ss){const late=new Date(ss.getTime()-(dTot+30)*6e4);
+    add(dTot>=240||mon<=2||mon>=11?'warn':'info','Napnyugta és indulás',`Ma kb. ${hm(ss)}-kor megy le a nap. A túra${dn} a megállókkal együtt kb. ${fmtT(dTot)}, ezért legkésőbb ${hm(late)}-kor indulj, hogy fél óra tartalékkal világosban érj be.${trail>=.3?' Erdőben hamarabb sötétedik: vigyél fejlámpát.':''}`)}}
+  const water=Math.max(.5,Math.round(dMove/60*.5*2)/2);
+  add(dMove>=120?'warn':'info','Ivóvíz',`Számolj óránként kb. fél liter vízzel, melegben és nagy emelkedőn többel. Erre a túrára${big?' naponta':''} legalább ${String(water).replace('.',',')} liter javasolt${dn}. Útközben ne számíts biztos vízvételi helyre.`);
+  if(dMove>=150)add('info','Élelem',`${big?'Naponta ':''}${fmtT(dMove)} mozgáshoz vigyél energiát adó élelmet (pl. szendvics, aszalt gyümölcs, müzli) akkor is, ha a végén étterem van, és legyen nálad egy kis tartalék.`);
   const winter=mon===12||mon<=2,cold=mon===11||mon===3;
   add(winter||cold?'warn':'info','Ruházat',winter||cold?'Réteges, meleg öltözet, sapka, kesztyű és szél- vagy esőálló külső réteg kell. Az ösvények sárosak, jegesek lehetnek.':
     (mon>=6&&mon<=8?'Könnyű, réteges ruházat, napvédelem (sapka, naptej). A legmelegebb órákban tervezz árnyékos pihenőt.':'Réteges ruházat és eső- vagy szélálló külső réteg, mert a hőmérséklet napközben sokat változhat.'));
   if(trail>=.3||tour.mode==='hike')add(maxG>=15?'warn':'info','Lábbeli és terep',`Az útvonal kb. ${Math.round(trail*100)}%-a ösvény vagy földút: zárt, jól tapadó túracipő kell.${maxG>=15?` A legmeredekebb szakasz kb. ${Math.round(maxG)}%-os, nedves időben csúszós lehet: a túrabot sokat segít, főleg lefelé.`:''}${steps?' Az útvonalon lépcsők is vannak.':''}`);
   if(mon>=4&&mon<=10&&trail>=.2)add('info','Kullancs','Áprilistól októberig az erdőben és a réten kullancsveszély van: használj riasztót, a túra után nézd át magad.');
-  if(tot>=360||dist>=20000||up>=800)add('warn','Hosszú vagy megerőltető túra',`${fmtD(dist)}, ${Math.round(up)} m emelkedő, kb. ${fmtT(tot)}. Csak megfelelő erőnléttel vágj bele, és nézd meg előre, hol tudod rövidíteni vagy félbehagyni (pl. vasútállomás, buszmegálló útközben).`);
+  if(dTot>=360||dDist>=20000||dUp>=800)add('warn',big?'Hosszú vagy megerőltető nap':'Hosszú vagy megerőltető túra',`${big?`A leghosszabb, ${big.day}. nap: `:''}${fmtD(dDist)}, ${Math.round(dUp)} m emelkedő, kb. ${fmtT(dTot)}.${big?` A teljes túra ${DY.length} nap alatt ${fmtD(dist)}.`:''} Csak megfelelő erőnléttel vágj bele, és nézd meg előre, hol tudod rövidíteni vagy félbehagyni (pl. vasútállomás, buszmegálló útközben).`);
   if(trail>=.3||tour.mode==='hike')add('info','Mielőtt elindulsz','Töltsd fel a telefont, és vigyél powerbankot. Az útvonal és a turistajelzések offline is megmaradnak az appban. Mondd el valakinek, merre mész és mikorra érsz vissza.');
   const rank={high:0,warn:1,info:2};out.sort((a,b)=>rank[a.lv]-rank[b.lv]);
   $('#safetyList').innerHTML=out.map(o=>`<li class="${o.lv}"><b>${esc(o.t)}</b>${esc(o.x)}</li>`).join('');
