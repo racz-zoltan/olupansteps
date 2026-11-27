@@ -104,6 +104,8 @@
   function stopHead(){removeEventListener('deviceorientationabsolute',onOri);removeEventListener('deviceorientation',onOri);
     if(wId!=null){navigator.geolocation.clearWatch(wId);wId=null}setMode('free')}
   S.heading=()=>mode==='head';
+  // követés (menetirány felül) kikapcsolása kívülről, pl. a „túra egészben” gombnál
+  S.stopFollow=()=>{if(mode==='head')stopHead()};
 
   /* ---------- iránytű-ablak: az iránytű gomb hosszú nyomására áttetsző lapon nagy iránytű, koordináta, pontosság, magasság, napkelte/napnyugta ---------- */
   const CARD=['É','ÉK','K','DK','D','DNY','NY','ÉNY'],card=h=>CARD[Math.round(h/45)%8];
