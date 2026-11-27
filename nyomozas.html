@@ -536,7 +536,7 @@ function mapStyle(){const dk=window.AppTheme?AppTheme.isDark():!matchMedia('(pre
   try{const o=JSON.parse(localStorage.getItem('tt_opt'))||{};
   if(o.pmUrl&&window.pmtiles&&window.basemaps){if(!pmReg){const pr=new pmtiles.Protocol();maplibregl.addProtocol('pmtiles',pr.tile);pmReg=true}
     return{version:8,glyphs:'https://protomaps.github.io/basemaps-assets/fonts/{fontstack}/{range}.pbf',sprite:'https://protomaps.github.io/basemaps-assets/sprites/v4/'+fl,
-      sources:{pm:{type:'vector',url:'pmtiles://'+o.pmUrl,attribution:'<a href="https://openstreetmap.org/copyright">© OpenStreetMap</a> · Protomaps'}},
+      sources:{pm:{type:'vector',url:'pmtiles://'+o.pmUrl+(()=>{try{const v=JSON.parse(localStorage.getItem('tt_tilesV')||'""');return v?'?v='+encodeURIComponent(v):''}catch(e){return''}})(),attribution:'<a href="https://openstreetmap.org/copyright">© OpenStreetMap</a> · Protomaps'}},
       layers:basemaps.layers('pm',basemaps.namedFlavor(fl),{lang:'hu'})}}}catch(e){}
   return `https://basemaps.cartocdn.com/gl/${dk?'dark-matter':'voyager'}-gl-style/style.json`}
 const map=new maplibregl.Map({container:'map',center:[19.0565,47.4982],zoom:15.6,attributionControl:{compact:true}});

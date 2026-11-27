@@ -88,6 +88,22 @@ class H(osmium.SimpleHandler):
             self.emit(n.tags, n.location.lon, n.location.lat)
 
     def way(self, w):
+        if w.tags and w.tags.get('route') == 'ferry':
+            # sok kis dunai kompnál nincs külön kikötő-pont: a kompútvonal két végére teszünk komp ikont
+            try:
+                ends = [(w.nodes[0].lon, w.nodes[0].lat), (w.nodes[-1].lon, w.nodes[-1].lat)]
+            except (osmium.InvalidLocationError, IndexError):
+                return
+            nm = w.tags.get('name') or 'Komp'
+            for lon, lat in ends:
+                key = ('ferry', round(lat * 2500), round(lon * 1700))
+                if key in self.seen:
+                    continue
+                self.seen.add(key)
+                self.out.write(json.dumps({'type': 'Feature', 'tippecanoe': {'minzoom': 11}, 'properties': {'k': 'ferry', 'n': nm},
+                                           'geometry': {'type': 'Point', 'coordinates': [round(lon, 6), round(lat, 6)]}}, ensure_ascii=False) + '\n')
+                self.n += 1
+            return
         if not w.tags or not kind(w.tags):
             return
         try:
