@@ -1446,6 +1446,7 @@ const isPlaceHit=h=>(h.class||h.category)==='place'||/^(city|town|village|hamlet
 const isSett=s=>!!s&&(s.place||/telepules|falu|varos|kozseg|helyseg/.test(norm(s.category||'')));
 const stopTol=i=>isSett(tour?.stops?.[i])?1500:tour?.stops?.[i]?.offroadOk?400:40;
 async function resolve(s){
+  if(s.kind==='back'){const f=tour.stops[0];s.how='start';s.match=`vissza a kiindulóponthoz (${f?.name||''})`;return f?.ver||f?.ai||s.ai}
   if(s.kind==='start'){const prev=tour.stops.find(x=>x!==s&&x.kind==='start'&&x.ver);if(prev){s.how='start';s.match=prev.match;return prev.ver}
     const ref=tour.stops.find(x=>x.ai)?.ai,bias=ref?`&viewbox=${ref[1]-.3},${ref[0]+.3},${ref[1]+.3},${ref[0]-.3}`:''; // a túra környéke felé súlyoz, de nem korlátoz
     const j=await nomi(`search?limit=1&q=${encodeURIComponent(s.address)}${bias}`);
@@ -1473,15 +1474,19 @@ async function resolve(s){
 }
 // a név jellegzetes része: az általános szavak (malom, csárda, forrás…) nélkül, a melléknévképző -i nélkül (Ablánci → Ablánc)
 const GENW=new Set('a az és malom malomcsárda csárda vendéglő étterem büfé kocsma forrás kút kilátó kilátópont templom kápolna kereszt emlékmű szobor tó patak völgy hegy tető csúcs rét erdő ház turistaház menedékház kulcsosház pihenő pihenőhely tanösvény arborétum park kastély vár rom romok pecsételőhely pecsét megálló állomás vasútállomás buszmegálló utca tér'.split(' '));
+function nameStems(n){const w=[...new Set((n||'').split(/[\s,.;:()\/–-]+/).filter(x=>x.length>=4&&!GENW.has(x.toLowerCase())))];
+  return w.map(t=>/[^aeiouáéíóöőúüű]i$/i.test(t)?t.slice(0,-1):t).map(t=>t.replace(/[óő]$/i,'')).filter(t=>t.length>=4).sort((a,b)=>b.length-a.length).slice(0,3)}
 function nameStem(n){const w=(n||'').split(/[\s,.;:()\/–-]+/).filter(x=>x.length>=4&&!GENW.has(x.toLowerCase()));if(!w.length)return null;
   let t=w.sort((a,b)=>b.length-a.length)[0];if(/[^aeiouáéíóöőúüű]i$/i.test(t))t=t.slice(0,-1);return t.length>=4?t:null}
 // Overpass: 1,5 km-en belül a névrészre illeszkedő hely, vagy (pecsételőhelynél) a legközelebbi jelzett pecsételőhely
-async function nearMatch(s){const st=nameStem(s.name),isStamp=/pecs[eé]t/i.test((s.category||'')+' '+(s.description||'')+' '+s.name),[la,lo]=s.ai;
+async function nearMatch(s){const SS=nameStems(s.name),st=SS.length?SS.map(x=>x.replace(/["\\|()[\]{}.*+?^$]/g,'')).join('|'):null,isStamp=/pecs[eé]t/i.test((s.category||'')+' '+(s.description||'')+' '+s.name),[la,lo]=s.ai;
   if(!st&&!isStamp&&!s.ref)return null;const A=`(around:1500,${la.toFixed(5)},${lo.toFixed(5)})`,re=st?st.replace(/["\\]/g,''):null;
   const q=`[out:json][timeout:25];(${re?`nwr${A}["name"~"${re}",i];`:''}${isStamp||s.ref?`nwr${A}["checkpoint"];`:''}${s.ref?`nwr${A}["ref"="${String(s.ref).replace(/"/g,'')}"];`:''});out center tags 40;`;
   const j=await overpass(q),E=(j.elements||[]).map(e=>{const t=e.tags||{},p=[e.lat??e.center?.lat,e.lon??e.center?.lon];return p[0]==null?null:{t,p,d:hav(s.ai,p)}}).filter(Boolean);
   const hit=x=>re&&new RegExp(re,'i').test([x.t.name,x.t.ref,x.t.inscription,x.t.description].filter(Boolean).join(' '));
-  let c=E.filter(hit).sort((a,b)=>(!!b.t.checkpoint-!!a.t.checkpoint)||a.d-b.d)[0];
+  // a több névrészre illeszkedő találat előbbre kerül (pl. „Püspökvár” egy „Püspökvár-Toronykilátó” kérésre)
+  const nHit=x=>{const t=[x.t.name,x.t.ref,x.t.inscription,x.t.description].filter(Boolean).join(' ');return SS.filter(w=>new RegExp(w.replace(/[\\^$.*+?()[\]{}|]/g,''),'i').test(t)).length};
+  let c=E.filter(hit).sort((a,b)=>(!!b.t.checkpoint-!!a.t.checkpoint)||(nHit(b)-nHit(a))||a.d-b.d)[0];
   if(!c&&s.ref)c=E.find(x=>x.t.ref===String(s.ref));
   if(!c&&isStamp)c=E.filter(x=>x.t.checkpoint&&x.d<500).sort((a,b)=>a.d-b.d)[0];
   if(!c)return null;const nm=c.t.name||c.t.ref||(c.t.checkpoint?'pecsételőhely':'hely');
@@ -1536,8 +1541,15 @@ function friendly(t){let m;
   if(/Turistajelzések letöltése/.test(t))return'Betöltjük a turistajelzéseket';
   return null}
 for(const id of['verMsg','mapMsg']){const n=document.getElementById(id);if(n)new MutationObserver(()=>{const t=n.textContent;if(id==='mapMsg'&&!/jelzés/i.test(t))return;if(t&&W.active?.())logL('step','• '+t);W.tech(t);const f=friendly(t);if(f)W.step(f)}).observe(n,{childList:true,characterData:true,subtree:true})}
+const LOOPMAX=2500;
+function closeLoop(d){if(!d||d.loopClosed||d.mode==='car'||d.multiDay)return;
+  const want=d.returnToStart===true||d.request?.type==='loop'&&d.request?.returnToStart!==false;if(!want)return;
+  const S=d.stops;if(!S||S.length<3||['start','back'].includes(S.at(-1).kind))return;
+  const a=S[0].ver||S[0].ai,b=S.at(-1).ver||S.at(-1).ai;if(!a||!b)return;const g=hav(a,b);delete d.loopGap;
+  if(g<120)return;if(g>LOOPMAX){d.loopGap=Math.round(g);return}
+  S.push({name:`Vissza: ${S[0].name}`,kind:'back',category:'visszaérkezés',stayMinutes:0,description:'Vissza a kiindulóponthoz, hogy kör legyen a túra.',ai:a.slice(),ver:null,vst:'unk'});d.loopClosed=true}
 async function verifyAll(){
-  if(!tour)return;const b=$('#replanBtn');b.disabled=true;tour.route=null;busy='Helyek ellenőrzése az OSM-ben…';W.open('Helyek keresése');logRun(`Helyek ellenőrzése indul: ${tour.stops.length} megálló`);
+  if(!tour)return;closeLoop(tour);const b=$('#replanBtn');b.disabled=true;tour.route=null;busy='Helyek ellenőrzése az OSM-ben…';W.open('Helyek keresése');logRun(`Helyek ellenőrzése indul: ${tour.stops.length} megálló`);
   for(let i=0;i<tour.stops.length;i++){const s=tour.stops[i];
     $('#verMsg').textContent=`Ellenőrzés: ${i+1}/${tour.stops.length} – ${s.name}`;
     try{await verifyOne(s)}catch(e){s.vst='unk';s.err=e.message}
@@ -1562,7 +1574,8 @@ const dayOf=i=>{const S=tour?.stops||[];for(let j=Math.min(i,S.length-1);j>=0;j-
 function dayStats(R,legT){const S=tour.stops;if(!S.some(s=>s.day))return[];const D={};
   R.legs.forEach((l,i)=>{const dy=dayOf(i+1)||1,o=D[dy]||(D[dy]={day:dy,d:0,move:0,stay:0,up:0});o.d+=l.d;o.move+=legT(l);o.up+=l.up||0;o.stay+=S[i+1]?.overnight?0:(S[i+1]?.stayMinutes||0)});
   return Object.values(D).sort((a,b)=>a.day-b.day)}
-function planCheck(R,move,stay,dist){const out=[],q=tour.request||{},tot=move+stay,S=tour.stops;
+function planCheck(R,move,stay,dist){const lg=[];if(tour.loopGap&&!tour.loopClosed)lg.push({lv:'warn',t:'Nem lett körtúra',x:`Körtúrát kértél, de az utolsó megálló (${tour.stops.at(-1)?.name}) ${fmtD(tour.loopGap)}-re van a kiindulóponttól (${tour.stops[0]?.name}). Ez túl messze van ahhoz, hogy magától visszavezessünk: kérd meg az AI-t, hogy a kör a kiindulópont közelében érjen véget, vagy a Rajzolóval told hozzá a visszautat.`});return lg.concat(planCheck0(R,move,stay,dist))}
+function planCheck0(R,move,stay,dist){const out=[],q=tour.request||{},tot=move+stay,S=tour.stops;
   const maxMin=+q.maxMinutes||+q.durationMinutes||0,kmT=+q.distanceKm||0,maxKm=+q.maxKm||0;
   if(maxMin&&tot>maxMin*1.2)out.push({lv:'warn',t:'Hosszabb, mint amit kértél',x:`A kérés kb. ${fmtT(maxMin)} volt, a kiszámolt túra a megállókkal kb. ${fmtT(tot)}. Kérj rövidebbet, vagy hagyj ki megállót.`,fix:'a túra kb. '+fmtT(tot)+', a kért '+fmtT(maxMin)+' helyett: legyen rövidebb'});
   else if(maxMin&&tot<maxMin*.6)out.push({lv:'info',t:'Rövidebb, mint amit kértél',x:`A kérés kb. ${fmtT(maxMin)} volt, a túra kb. ${fmtT(tot)}.`});

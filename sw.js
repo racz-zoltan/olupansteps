@@ -1,7 +1,7 @@
 // Túraterv + Nyomozós séta – közös service worker
 // Az app héját (HTML, ikonok, MapLibre) gyorsítótárazza, így gyenge térerőnél is indul.
 // A térképcsempék és betűk is cache-be kerülnek, amikor egyszer letöltődtek.
-const V = 'turaterv-nyomozas-v61';
+const V = 'turaterv-nyomozas-v62';
 const SHELL = ['./', './index.html', './turaterv.html', './nyomozas.html', './common.js', './shell.js', './shell.css', './anim.css', './fonts/rovas.woff2', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/badge-96.png',
   'https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js',
