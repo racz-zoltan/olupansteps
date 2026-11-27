@@ -409,7 +409,7 @@ const tab=t=>{if(t==='mapv')closeSheet();else openSheet(t)};
 
 
 /* --- 1. prompt --- */
-const CATLIST='település, kilátó, kávézó, cukrászda, étterem, büfé, kocsma, templom, kápolna, múzeum, vár, palota, emlékmű, szobor, park, erdő, rét, csúcs, barlang, forrás, tó, folyópart, turistaház, pihenőhely, vasútállomás, buszmegálló, kikötő, bolt, piac, sétány, látnivaló';
+const CATLIST='település, pecsételőhely, kilátó, kávézó, cukrászda, étterem, büfé, kocsma, templom, kápolna, múzeum, vár, palota, emlékmű, szobor, park, erdő, rét, csúcs, barlang, forrás, tó, folyópart, turistaház, pihenőhely, vasútállomás, buszmegálló, kikötő, bolt, piac, sétány, látnivaló';
 const SCHEMA=`{
   "version": 1,
   "title": "rövid cím",
@@ -632,7 +632,9 @@ function loadCarto(){const want=Shell.dark()?'dark-matter':'voyager';if(CARTO_GL
 fetch(`https://basemaps.cartocdn.com/gl/${want}-gl-style/style.json`).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.layers){j._v=want;CARTO_GL=j;if(opt.base!=='pm'||!pmSrc)restyle()}}).catch(()=>{cartoFail=true;if(pmSrc){try{restyle()}catch(e){}$('#mapMsg').textContent='Nincs net: a saját, offline mentett térképet mutatjuk.'}else $('#mapMsg').textContent='Az online alaptérkép nem töltődött be. Offline térképhez add meg a saját térképszervert.'})}
 loadCarto();
 let useWMT=false;
-let TRVT=!!opt.trUrl;const TRSL=TRVT?{'source-layer':'trails'}:{};
+let TRVT=!!opt.trUrl;
+if(opt.trUrl&&window.pmtiles){new pmtiles.PMTiles(opt.trUrl).getMetadata().then(m=>{const L=(m?.vector_layers||[]).map(x=>x.id);logL('ok','Jelzésréteg rétegei: '+L.join(', '));
+  if(L.length&&!L.includes('poi'))$('#mapMsg').textContent='A jelzésrétegben még nincsenek megállók és helyek (poi): futtasd le újra a „Térképcsempék (R2)” munkafolyamatot a legfrissebb fájlokkal.'}).catch(()=>{})}const TRSL=TRVT?{'source-layer':'trails'}:{};
 function buildStyle(){
   const N=Shell.dark(),B=baseLayersAndSources(),vis=v=>({visibility:v?'visible':'none'}),FR=B.fonts?.[0]||['Noto Sans Regular'],FM=B.fonts?.[1]||['Noto Sans Medium'];
   const sources=Object.assign(B.sources,{
@@ -1449,9 +1451,26 @@ async function resolve(s){
     if(j&&j[0]){s.how='addr';s.match=j[0].display_name;return[+j[0].lat,+j[0].lon]}}
   s.match=null;return null;
 }
+// a név jellegzetes része: az általános szavak (malom, csárda, forrás…) nélkül, a melléknévképző -i nélkül (Ablánci → Ablánc)
+const GENW=new Set('a az és malom malomcsárda csárda vendéglő étterem büfé kocsma forrás kút kilátó kilátópont templom kápolna kereszt emlékmű szobor tó patak völgy hegy tető csúcs rét erdő ház turistaház menedékház kulcsosház pihenő pihenőhely tanösvény arborétum park kastély vár rom romok pecsételőhely pecsét megálló állomás vasútállomás buszmegálló utca tér'.split(' '));
+function nameStem(n){const w=(n||'').split(/[\s,.;:()\/–-]+/).filter(x=>x.length>=4&&!GENW.has(x.toLowerCase()));if(!w.length)return null;
+  let t=w.sort((a,b)=>b.length-a.length)[0];if(/[^aeiouáéíóöőúüű]i$/i.test(t))t=t.slice(0,-1);return t.length>=4?t:null}
+// Overpass: 1,5 km-en belül a névrészre illeszkedő hely, vagy (pecsételőhelynél) a legközelebbi jelzett pecsételőhely
+async function nearMatch(s){const st=nameStem(s.name),isStamp=/pecs[eé]t/i.test((s.category||'')+' '+(s.description||'')+' '+s.name),[la,lo]=s.ai;
+  if(!st&&!isStamp&&!s.ref)return null;const A=`(around:1500,${la.toFixed(5)},${lo.toFixed(5)})`,re=st?st.replace(/["\\]/g,''):null;
+  const q=`[out:json][timeout:25];(${re?`nwr${A}["name"~"${re}",i];`:''}${isStamp||s.ref?`nwr${A}["checkpoint"];`:''}${s.ref?`nwr${A}["ref"="${String(s.ref).replace(/"/g,'')}"];`:''});out center tags 40;`;
+  const j=await overpass(q),E=(j.elements||[]).map(e=>{const t=e.tags||{},p=[e.lat??e.center?.lat,e.lon??e.center?.lon];return p[0]==null?null:{t,p,d:hav(s.ai,p)}}).filter(Boolean);
+  const hit=x=>re&&new RegExp(re,'i').test([x.t.name,x.t.ref,x.t.inscription,x.t.description].filter(Boolean).join(' '));
+  let c=E.filter(hit).sort((a,b)=>(!!b.t.checkpoint-!!a.t.checkpoint)||a.d-b.d)[0];
+  if(!c&&s.ref)c=E.find(x=>x.t.ref===String(s.ref));
+  if(!c&&isStamp)c=E.filter(x=>x.t.checkpoint&&x.d<500).sort((a,b)=>a.d-b.d)[0];
+  if(!c)return null;const nm=c.t.name||c.t.ref||(c.t.checkpoint?'pecsételőhely':'hely');
+  return{p:c.p,m:`${nm} (közeli egyezés${c.t.checkpoint?', pecsételőhely':''}, ${fmtD(c.d)}-re az AI pontjától)`}}
 async function verifyOne(s){
   if(s.fixed&&s.ai){s.err=null;s.rej=null;s.ver=s.ai;s.diff=0;s.how='fixed';s.match='nyomozós pálya pontja (ellenőrzött koordináta)';s.vst='ok';return}
-  s.err=null;const p=await resolve(s);s.rej=null;
+  s.err=null;let p=await resolve(s);s.rej=null;
+  // ha név szerint nem lett meg (vagy túl messze): közeli keresés a jellegzetes névrész és a pecsételőhelyek alapján
+  if((!p||s.ai&&hav(s.ai,p)>MAXJUMP)&&s.ai){try{const q=await nearMatch(s);if(q){p=q.p;s.match=q.m;s.how='near'}}catch(e){logL('bad','Közeli keresés: '+e.message)}}
   if(!p){s.vst='bad';s.ver=null}
   // 5 km-nél távolabbi találat szinte biztosan egy másik, azonos nevű hely (pl. egy másik Kulacs Vendéglő): elvetjük, marad az AI-pont
   else if(s.ai&&hav(s.ai,p)>MAXJUMP){s.vst='bad';s.ver=null;s.rej=`${s.match} (${fmtD(hav(s.ai,p))}-re)`;s.match=null}
@@ -1854,6 +1873,7 @@ Szabályok:
 - Napi szakaszonként 2–6 megállót adj (látnivaló, forrás, kilátó, pecsételőhely, étkezés).
 - Csak valóban létező helyeket adj meg; a nevet úgy, ahogy az OpenStreetMapen szerepel, a koordinátát 5 tizedesjeggyel.
 - A category mező értéke kötelezően egy legyen ezek közül: ${CATLIST}.
+- Pecsételőhelynél (pl. Országos Kéktúra) a category legyen „pecsételőhely”, és ha ismered, add meg a kódját is a "ref" mezőben (pl. "OKTPH_05").
 ${reqRule(r)}
 - A leírásokat magyarul írd. A válaszod KIZÁRÓLAG egy JSON objektum legyen, magyarázat nélkül, ebben a sémában:
 
@@ -1903,20 +1923,27 @@ async function pickAt(p){pickP=p;setOV('pick',FC([{type:'Feature',properties:{},
 function poisNear(p,r){if(!TRVT)return[];let F=[];try{F=map.querySourceFeatures('trails',{sourceLayer:'poi'})}catch(e){}
   const seen=new Set(),out=[];for(const f of F){const c=f.geometry.coordinates,q=[c[1],c[0]],d=hav(p,q),k=f.properties.k,n=f.properties.n||POI[k]?.[2]||k,key=k+n+Math.round(q[0]*2e3)+Math.round(q[1]*2e3);
     if(d<=r&&!seen.has(key)){seen.add(key);out.push({k,n,d,p:q})}}return out.sort((a,b)=>a.d-b.d)}
+function basePois(p,r){let F=[];try{F=map.queryRenderedFeatures().filter(f=>f.layer.type==='symbol'&&f.geometry?.type==='Point'&&f.properties&&(f.properties.name||f.properties['name:hu']))}catch(e){}
+  const out=[],seen=new Set();
+  for(const f of F){const P=f.properties,c=f.geometry.coordinates,q=[c[1],c[0]],d=hav(p,q);if(d>r)continue;
+    const s=[P.class,P.subclass,P.kind,P.kind_detail,P.pmap_kind,f.layer.id].filter(Boolean).join(' ').toLowerCase(),n=P['name:hu']||P.name;
+    const k=/emlékház|emlékszoba|emlékhely/i.test(n)?'memhouse':/museum|gallery/.test(s)?'museum':/castle|manor|palace/.test(s)?'castle':/ruins|fort/.test(s)?'ruins':/monument|memorial/.test(s)?'monument':
+      /viewpoint/.test(s)?'viewpoint':/alpine_hut|wilderness_hut|shelter/.test(s)?'hut':/camp/.test(s)?'camp':/hostel/.test(s)?'hostel':/guest_house|lodging|hotel|motel/.test(s)?'guesthouse':
+      /drinking_water/.test(s)?'water':/spring/.test(s)?'spring':/attraction|zoo|theme_park|artwork/.test(s)?'attraction':/rail|station|halt/.test(s)&&!/bus|tram|subway/.test(s)?'train':/ferry/.test(s)?'ferry':null;
+    if(!k||seen.has(k+n))continue;seen.add(k+n);out.push({k,n,d,p:q})}
+  return out}
 const nearPoi=(p,r)=>poisNear(p,r).find(x=>x.n&&x.n!==POI[x.k]?.[2])||null;
 // a környék helyei az OpenStreetMapből (Overpass API), ugyanazokkal a fajtákkal, mint a térképréteg
 async function ovpTips(p,r){const a=`(around:${r},${p[0].toFixed(5)},${p[1].toFixed(5)})`;
-  const q=`[out:json][timeout:20];(nwr${a}[tourism~"^(viewpoint|museum|attraction|alpine_hut|wilderness_hut|camp_site|hostel|guest_house)$"];nwr${a}[historic~"^(castle|ruins|fort|monument)$"];node${a}[natural=spring];node${a}[amenity=drinking_water];node${a}[railway~"^(station|halt)$"];nwr${a}[amenity=ferry_terminal];);out center tags 80;`;
-  const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),22000);
-  const res=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'},signal:ctl.signal});clearTimeout(to);
-  const j=await res.json(),K=t=>{const n=(t.name||'').toLowerCase();
-    if(t.railway)return'train';if(t.amenity==='ferry_terminal')return'ferry';if(t.tourism==='museum')return/emlékház|emlékhely/.test(n)?'memhouse':'museum';
+  const q=`[out:json][timeout:25];(nwr[tourism~"^(viewpoint|museum|gallery|attraction|alpine_hut|wilderness_hut|camp_site|hostel|guest_house)$"]${a};nwr[historic~"^(castle|ruins|fort|monument|memorial|manor)$"][name]${a};node[natural=spring]${a};node[amenity=drinking_water]${a};node[railway~"^(station|halt)$"]${a};nwr[amenity=ferry_terminal]${a};);out center tags 120;`;
+  const j=await overpass(q,20000,4),K=t=>{const n=(t.name||'').toLowerCase();
+    if(t.railway)return'train';if(t.amenity==='ferry_terminal')return'ferry';if(t.tourism==='museum'||t.tourism==='gallery')return/emlékház|emlékhely|emlékszoba/.test(n)?'memhouse':'museum';
     if(t.tourism==='alpine_hut'||t.tourism==='wilderness_hut')return'hut';if(t.tourism==='camp_site')return'camp';if(t.tourism==='hostel')return'hostel';if(t.tourism==='guest_house')return'guesthouse';
-    if(t.tourism==='viewpoint')return'viewpoint';if(t.historic==='castle')return'castle';if(t.historic==='ruins'||t.historic==='fort')return'ruins';if(t.historic==='monument')return'monument';
+    if(t.tourism==='viewpoint')return'viewpoint';if(t.historic==='castle')return'castle';if(t.historic==='ruins'||t.historic==='fort')return'ruins';if(t.historic==='monument'||t.historic==='memorial')return'monument';if(t.historic==='manor')return'castle';
     if(t.tourism==='attraction')return'attraction';if(t.amenity==='drinking_water')return'water';if(t.natural==='spring')return'spring';return null};
   return(j.elements||[]).map(e=>{const t=e.tags||{},k=K(t),la=e.lat??e.center?.lat,lo=e.lon??e.center?.lon;if(!k||la==null)return null;const q=[la,lo];
     return{k,n:t.name||POI[k]?.[2]||k,d:hav(p,q),p:q}}).filter(Boolean)}
-const TIPK=['viewpoint','castle','ruins','museum','memhouse','attraction','monument','hut','spring','water','camp','hostel','guesthouse','train','ferry'];
+const TIPK=['viewpoint','castle','ruins','museum','memhouse','attraction','monument','guesthouse','hut','spring','water','camp','hostel','guesthouse','train','ferry'];
 $('#pickB').onclick=async e=>{const b=e.target.closest('[data-pk]');if(!b||!pickP)return;const k=b.dataset.pk,p=pickP,nm=p.name||`${p[0].toFixed(5)}, ${p[1].toFixed(5)}`;
   if(k==='to'){abSet('B',{name:nm,p:[p[0],p[1]]});openSheet('ab')}
   else if(k==='tours'){const txt=`Javasolj 3 rövid (1–3 órás) gyalogos körtúrát innen: ${nm} (${p[0].toFixed(5)}, ${p[1].toFixed(5)}), jelzett turistautakon, és a legjobbat add meg részletesen.
@@ -1928,11 +1955,13 @@ ${reqRule({type:'loop',start:nm,returnToStart:true,maxMinutes:180})}
 - A leírásokat magyarul írd. A válaszod KIZÁRÓLAG egy JSON objektum legyen (a legjobb túra), magyarázat nélkül, ebben a sémában:
 
 ${SCHEMA}`;aiCopyFlow(txt,'plan')}
-  else if(k==='tips'){$('#pickTips').innerHTML='<p class="hint">Keresés a környéken…</p>';let L=poisNear(p,2500).filter(x=>TIPK.includes(x.k));
-    if(L.length<8){try{const ov=await ovpTips(p,2500),key=x=>x.k+norm(x.n);const have=new Set(L.map(key));for(const x of ov)if(!have.has(key(x))){have.add(key(x));L.push(x)}}catch(e){}}
+  else if(k==='tips'){$('#pickTips').innerHTML='<p class="hint">Keresés a környéken…</p>';const key=x=>norm(x.n);let L=[],ovErr=null;
+    const add=A=>{const have=new Set(L.map(key));for(const x of A)if(TIPK.includes(x.k)&&!have.has(key(x))){have.add(key(x));L.push(x)}};
+    add(poisNear(p,2500));add(basePois(p,2500));
+    if(L.length<10){try{add(await ovpTips(p,2500))}catch(e){ovErr=e;logL('bad','Tippek (Overpass): '+e.message)}}
     L=L.sort((a,b)=>TIPK.indexOf(a.k)-TIPK.indexOf(b.k)||a.d-b.d).slice(0,30);
     $('#pickTips').innerHTML=L.length?`<ul class="tipl">${L.map(x=>`<li data-tp="${x.p}"><span>${POI[x.k]?.[1]||'•'}</span><b>${esc(x.n)}</b><small>${x.n===POI[x.k]?.[2]?'':esc(POI[x.k]?.[2]||'')+' · '}${fmtD(x.d)}</small></li>`).join('')}</ul>`
-      :`<p class="hint">2,5 km-en belül nem találtunk látnivalót, szállást, forrást vagy kutat az OpenStreetMap adataiban (vagy most nincs internet).</p>`}
+      :`<p class="hint">${ovErr?'Az OpenStreetMap-lekérdezés most nem sikerült (az Overpass-szerverek túlterheltek vagy nincs internet), és a térkép kirajzolt részén sem találtunk helyet. Próbáld újra kicsit később, vagy nagyíts rá a környékre.':'2,5 km-en belül nem találtunk látnivalót, szállást, forrást vagy kutat az OpenStreetMap adataiban.'}</p>`}
   else if(k==='off'){const d=.03;offSave([p[1]-d*1.5,p[0]-d,p[1]+d*1.5,p[0]+d])}
   else if(k==='share'){if(tour?.route)return shareTour();const url=`https://www.openstreetmap.org/?mlat=${p[0].toFixed(5)}&mlon=${p[1].toFixed(5)}#map=16/${p[0].toFixed(5)}/${p[1].toFixed(5)}`;
     try{if(navigator.share){await navigator.share({title:nm,text:nm,url});return}}catch(e){if(e.name==='AbortError')return}try{await navigator.clipboard.writeText(url);Shell.toast('A hely linkje kimásolva')}catch(e){}}
