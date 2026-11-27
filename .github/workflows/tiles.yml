@@ -60,19 +60,47 @@ jobs:
           pmtiles show "$BASEMAP_NAME"
           ls -lh "$BASEMAP_NAME"
 
+      # a szűrt (kis méretű) kivonatok megőrzése: ha a Geofabrik épp nem érhető el, az előző futás adataiból dolgozunk
+      - name: Előző szűrt OSM-kivonatok visszatöltése
+        uses: actions/cache/restore@v4
+        with:
+          path: osmcache
+          key: osm-filtered-${{ github.run_id }}
+          restore-keys: osm-filtered-
+
       - name: Turistajelzés-réteg az OSM-ből
         run: |
           set -euo pipefail
-          PARTS=""
+          mkdir -p osmcache
+          PARTS=""; PPARTS=""; STALE=""
+          declare -A ISO=([hungary]=HU [slovenia]=SI [austria]=AT [slovakia]=SK [croatia]=HR [romania]=RO [serbia]=RS [montenegro]=ME [bosnia-herzegovina]=BA)
+          # tartalék forrás: ugyanezek az adatok az Overpass API-ból (országonként két lekérdezés, hetente egyszer)
+          ovp(){ local q="[out:xml][timeout:900][maxsize:2000000000];area[\"ISO3166-1\"=\"$1\"][admin_level=2]->.a;$2;(._;>;);out;"
+            curl -sSf --retry 3 --retry-delay 90 --retry-all-errors --connect-timeout 30 --data-urlencode "data=$q" https://overpass-api.de/api/interpreter -o "$3"; }
+          RQ='rel(area.a)[route~"^(hiking|foot|bicycle|mtb)$"]'
+          PQ='(node(area.a)[highway=bus_stop];nw(area.a)[public_transport=platform][bus=yes];node(area.a)[railway~"^(station|halt|tram_stop)$"];nw(area.a)[amenity~"^(ferry_terminal|drinking_water)$"];nw(area.a)[tourism~"^(museum|attraction|viewpoint|hostel|guest_house|chalet|hotel|alpine_hut|wilderness_hut|camp_site)$"];nw(area.a)[historic~"^(castle|ruins|fort|monument|memorial)$"];node(area.a)[natural=spring];node(area.a)[man_made=water_well])'
+
           for C in $COUNTRIES; do
-            curl -sSfL -o "$C.osm.pbf" "https://download.geofabrik.de/europe/$C-latest.osm.pbf"
-            osmium tags-filter "$C.osm.pbf" r/route=hiking,foot,bicycle,mtb -o "r-$C.osm.pbf" --overwrite
-            # pontszerű helyek: megállók, látnivalók, szállások, kempingek, közkutak, források
-            osmium tags-filter "$C.osm.pbf" n/highway=bus_stop nw/public_transport=platform n/railway=station,halt,tram_stop \
-              nw/amenity=ferry_terminal,drinking_water nw/tourism=museum,attraction,viewpoint,hostel,guest_house,chalet,hotel,alpine_hut,wilderness_hut,camp_site \
-              nw/historic=castle,ruins,fort,monument,memorial n/natural=spring n/man_made=water_well -o "p-$C.osm.pbf" --overwrite
-            rm "$C.osm.pbf"; PARTS="$PARTS r-$C.osm.pbf"; PPARTS="${PPARTS:-} p-$C.osm.pbf"
+            # a Geofabrik letöltőszervere időnként elutasítja a felhős gépeket: türelmes újrapróbálkozás, országok között szünettel
+            if curl -sSfL --retry 6 --retry-delay 45 --retry-all-errors --connect-timeout 30 -o "$C.osm.pbf" "https://download.geofabrik.de/europe/$C-latest.osm.pbf"; then
+              osmium tags-filter "$C.osm.pbf" r/route=hiking,foot,bicycle,mtb -o "osmcache/r-$C.osm.pbf" --overwrite
+              # pontszerű helyek: megállók, látnivalók, szállások, kempingek, közkutak, források
+              osmium tags-filter "$C.osm.pbf" n/highway=bus_stop nw/public_transport=platform n/railway=station,halt,tram_stop \
+                nw/amenity=ferry_terminal,drinking_water nw/tourism=museum,attraction,viewpoint,hostel,guest_house,chalet,hotel,alpine_hut,wilderness_hut,camp_site \
+                nw/historic=castle,ruins,fort,monument,memorial n/natural=spring n/man_made=water_well -o "osmcache/p-$C.osm.pbf" --overwrite
+              rm "$C.osm.pbf"
+            elif echo "::warning::$C: a Geofabrik nem érhető el, próbálkozás az Overpass API-val" && ovp "${ISO[$C]}" "$RQ" r.osm && ovp "${ISO[$C]}" "$PQ" p.osm \
+                 && osmium cat r.osm -o "osmcache/r-$C.osm.pbf" --overwrite && osmium cat p.osm -o "osmcache/p-$C.osm.pbf" --overwrite; then
+              rm -f r.osm p.osm
+            elif [ -s "osmcache/r-$C.osm.pbf" ] && [ -s "osmcache/p-$C.osm.pbf" ]; then
+              echo "::warning::$C: a Geofabrik nem érhető el, az előző futás adatait használjuk"; STALE="$STALE $C"
+            else
+              echo "::error::$C: a Geofabrik nem érhető el, és nincs korábbi adat. Próbáld újra később."; exit 1
+            fi
+            PARTS="$PARTS osmcache/r-$C.osm.pbf"; PPARTS="$PPARTS osmcache/p-$C.osm.pbf"
+            sleep 20
           done
+          [ -n "$STALE" ] && echo "Régebbi adatból:$STALE" || true
           osmium merge $PPARTS -o pois.osm.pbf --overwrite
           python3 tiles/build_pois.py pois.osm.pbf poi.geojsonseq
           # a határon átnyúló útvonalak több kivonatban is szerepelnek: a merge az azonos objektumokat egyszer tartja meg
@@ -82,6 +110,13 @@ jobs:
           tippecanoe -o "$TRAILS_NAME" -L trails:trails.geojsonseq -L bike:bike.geojsonseq -L poi:poi.geojsonseq -Z7 -z14 -r1 --no-tile-size-limit --simplification=4 \
             --attribution='© OpenStreetMap contributors' --force -P
           ls -lh "$TRAILS_NAME"
+
+      - name: Szűrt OSM-kivonatok mentése a következő futásokhoz
+        if: success()
+        uses: actions/cache/save@v4
+        with:
+          path: osmcache
+          key: osm-filtered-${{ github.run_id }}
 
       - name: Feltöltés az R2-re
         env:
