@@ -96,9 +96,16 @@ jobs:
                 nw/amenity=ferry_terminal,drinking_water w/route=ferry nw/tourism=museum,attraction,viewpoint,hostel,guest_house,chalet,hotel,alpine_hut,wilderness_hut,camp_site \
                 nw/historic=castle,ruins,fort,monument,memorial n/natural=spring n/man_made=water_well -o "osmcache/p-$C.osm.pbf" --overwrite
               # az offline útvonaltervezéshez: minden út (a járhatóságot a build_graph.py szűri); nem kerül a gyorsítótárba, csak ehhez a futáshoz kell
-              osmium tags-filter "$C.osm.pbf" w/highway -o "hw-$C.osm.pbf" --overwrite
+              osmium tags-filter "$C.osm.pbf" w/highway w/route=ferry -o "hw-$C.osm.pbf" --overwrite
               # offline helykereső: települések, csúcsok, kilátók, források, menedékházak, megállók
-              python3 tiles/build_places.py "$C.osm.pbf" "places-$C.json.gz" || echo "::warning::$C: a helyjegyzék nem készült el"
+              osmium tags-filter "$C.osm.pbf" n/place nw/natural=peak,saddle,spring,cave_entrance,volcano \
+                nw/tourism=viewpoint,alpine_hut,wilderness_hut,camp_site,attraction,museum,hotel,guest_house,hostel,motel,apartment,chalet \
+                nw/amenity=shelter,ferry_terminal,restaurant,cafe,fast_food,pub,bar,biergarten,ice_cream,food_court,pharmacy,drinking_water,water_point,toilets,marketplace \
+                nw/shop=supermarket,convenience,bakery,greengrocer,butcher,deli,farm,general,pastry n/man_made=water_tap \
+                nw/historic=castle,ruins,fort n/railway=station,halt,tram_stop n/highway=bus_stop n/public_transport=platform \
+                -o "poi-$C.osm.pbf" --overwrite
+              python3 tiles/build_places.py "poi-$C.osm.pbf" "places-$C.json.gz" || echo "::warning::$C: a helyjegyzék nem készült el"
+              rm -f "poi-$C.osm.pbf"
               rm "$C.osm.pbf"
             elif echo "::warning::$C: a Geofabrik nem érhető el, próbálkozás az Overpass API-val" && ovp "${ISO[$C]}" "$RQ" r.osm && ovp "${ISO[$C]}" "$PQ" p.osm \
                  && osmium cat r.osm -o "osmcache/r-$C.osm.pbf" --overwrite && osmium cat p.osm -o "osmcache/p-$C.osm.pbf" --overwrite; then
@@ -193,7 +200,19 @@ jobs:
               for kind in ('basemap', 'trails', 'graph', 'places'):
                   fn = f'{kind}-{cc}.' + {'graph': 'bin', 'places': 'json.gz'}.get(kind, 'pmtiles')
                   if fn in files: f[kind] = dict(file='offline/' + fn, **files[fn])
-              if f: out.append({'cc': cc, 'name': names.get(cc, cc), 'files': f, 'total': sum(v['size'] for v in f.values())})
+              if not f: continue
+              e = {'cc': cc, 'name': names.get(cc, cc), 'files': f, 'total': sum(v['size'] for v in f.values())}
+              # az ország körvonala (egyszerűsítve): az app ebből tudja, mikor ajánlja fel a letöltést
+              try:
+                  from shapely.geometry import shape, mapping
+                  g = shape(json.load(open(f'offline/{cc}.geojson'))['features'][0]['geometry']).simplify(0.02)
+                  e['bbox'] = [round(v, 3) for v in g.bounds]
+                  rnd = lambda c: [[round(x, 3), round(y, 3)] for x, y in c]
+                  polys = [g] if g.geom_type == 'Polygon' else list(g.geoms)
+                  e['shape'] = [rnd(pl.exterior.coords) for pl in polys if pl.area > 0.01]
+              except Exception as ex:
+                  print('::warning::', cc, 'körvonal nélkül:', ex)
+              out.append(e)
           json.dump({'built': time.strftime('%Y-%m-%dT%H:%MZ', time.gmtime()), 'maxzoom': int(os.environ['OFFLINE_MAXZOOM']), 'countries': out},
                     open('offline_index.json', 'w'), ensure_ascii=False, indent=1)
           for c in out: print(c['name'], round(c['total'] / 1e6), 'MB', {k: round(v['size'] / 1e6, 1) for k, v in c['files'].items()})

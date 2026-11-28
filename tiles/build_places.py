@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
-"""Offline helykereső jegyzék egy országra (Túraterv): települések, csúcsok, kilátók, források, menedékházak, megállók.
+"""Offline helykereső és kategóriajegyzék egy országra (Túraterv): települések, csúcsok, kilátók, források, menedékházak,
+megállók, valamint a kategóriás kereséshez: étterem/kávézó, élelmiszerbolt, ivóvíz, gyógyszertár, mosdó, szállás.
 
-használat: build_places.py ország.osm.pbf places-<cc>.json.gz
+használat: build_places.py poi.osm.pbf places-<cc>.json.gz
+  (a poi.osm.pbf egy osmium tags-filter kivonat, a hivatkozott pontokkal együtt, így a területként rajzolt helyek,
+   pl. egy szupermarket épülete, a középpontjukkal kerülnek be)
 Kimenet (gzip-pelt JSON): {"v":1,"p":[[név, lat*1e5, lon*1e5, fajta, település], …]}
 A „település” a legközelebbi falu/város neve (nem települési helyeknél), hogy a találatlistában meg lehessen különböztetni
 az azonos nevű helyeket (pl. több „Kálvária” vagy „Szent István-forrás”).
@@ -15,7 +18,28 @@ PLACE = {'city': 'city', 'town': 'town', 'village': 'village', 'hamlet': 'hamlet
          'neighbourhood': 'suburb', 'isolated_dwelling': 'locality', 'locality': 'locality'}
 
 
+EAT = {'restaurant', 'cafe', 'fast_food', 'pub', 'bar', 'biergarten', 'ice_cream', 'food_court'}
+SHOP = {'supermarket', 'convenience', 'bakery', 'greengrocer', 'butcher', 'deli', 'farm', 'general', 'pastry'}
+SLEEP = {'hotel': 'hotel', 'guest_house': 'guesthouse', 'hostel': 'hostel', 'motel': 'hotel', 'apartment': 'guesthouse', 'chalet': 'guesthouse'}
+NONAME = {'water', 'toilets', 'spring', 'bus', 'tram'}   # ezek név nélkül is bekerülnek (a kategória lesz a nevük)
+
+
 def kind(t):
+    a = t.get('amenity')
+    if a in EAT:
+        return 'eat'
+    if a == 'pharmacy':
+        return 'pharmacy'
+    if a in ('drinking_water', 'water_point') or (t.get('man_made') == 'water_tap' and t.get('drinking_water') == 'yes'):
+        return 'water'
+    if a == 'toilets' and t.get('access') not in ('private', 'no', 'customers'):
+        return 'toilets'
+    if a == 'marketplace' or t.get('shop') in SHOP:
+        return 'shop'
+    if t.get('tourism') in SLEEP:
+        return SLEEP[t['tourism']]
+    if t.get('railway') == 'tram_stop' or (t.get('public_transport') == 'platform' and t.get('tram') == 'yes'):
+        return 'tram'
     p = t.get('place')
     if p in PLACE:
         return PLACE[p]
@@ -45,20 +69,32 @@ class H(osmium.SimpleHandler):
         super().__init__()
         self.items = []
 
-    def node(self, n):
-        t = n.tags
-        nm = t.get('name:hu') or t.get('name')
-        if not nm:
-            return
+    def add(self, t, lat, lon):
         k = kind(t)
-        if k and n.location.valid():
-            self.items.append([nm, round(n.location.lat * 1e5), round(n.location.lon * 1e5), k])
+        if not k:
+            return
+        nm = t.get('name:hu') or t.get('name') or ''
+        if not nm and k not in NONAME:
+            return
+        self.items.append([nm, round(lat * 1e5), round(lon * 1e5), k])
+
+    def node(self, n):
+        if n.tags and n.location.valid():
+            self.add(n.tags, n.location.lat, n.location.lon)
+
+    def way(self, w):
+        # területként rajzolt hely (bolt, étterem, szálloda épülete): a pontjai átlaga
+        if len(w.tags) == 0 or w.tags.get('highway'):
+            return
+        pts = [(n.lat, n.lon) for n in w.nodes if n.location.valid()]
+        if len(pts) >= 3:
+            self.add(w.tags, sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts))
 
 
 def main():
     src, out = sys.argv[1:3]
     h = H()
-    h.apply_file(src)
+    h.apply_file(src, locations=True, idx='flex_mem')
     # a legközelebbi település (rácsos kereséssel)
     towns = [x for x in h.items if x[3] in ('city', 'town', 'village')]
     grid = defaultdict(list)

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Gyalogos úthálózat offline útvonaltervezéshez (Túraterv).
 
-Bemenet:  highways.osm.pbf  (osmium tags-filter w/highway kivonat egy országról)
+Bemenet:  highways.osm.pbf  (osmium tags-filter w/highway w/route=ferry kivonat egy országról)
           routes.osm.pbf    (a turistajelzések relációi: route=hiking|foot, a csempékhez már kivágott kivonat)
           dem.pmtiles       (nem kötelező) Terrarium-kódolású domborzat: ebből kap minden csomópont magasságot
 Kimenet:  graph-<cc>.bin    egyetlen fájl, cellákra bontva, hogy a telefon csak a szükséges részt olvassa be.
@@ -107,6 +107,9 @@ def hav(a, b):
 
 
 def walkable(t):
+    if t.get('route') == 'ferry' and not t.get('highway'):
+        # komp: gyalogosan használható, ha nincs kifejezetten tiltva (az app fix várakozási költséget tesz rá)
+        return None if t.get('foot') == 'no' or t.get('access') in ('private', 'no') else 'ferry'
     hw = t.get('highway')
     if not hw or hw in SKIP_HW:
         return None
@@ -182,6 +185,33 @@ def main():
         simp.append((wid, hw, kept, at))
         for p in kept:
             coords[p[0]] = (p[1], p[2])
+    # a komp végpontja néha a vízben, a mólón áll, és nem közös pont az úthálózattal: rövid (≤200 m) összekötést húzunk a legközelebbi útpontig
+    grid = defaultdict(list)
+    for wid, hw, kept, at in simp:
+        if hw != 'ferry':
+            for p in kept:
+                grid[(int(p[1] * 500), int(p[2] * 350))].append(p)
+    links, lid = 0, -1
+    for wid, hw, kept, at in list(simp):
+        if hw != 'ferry':
+            continue
+        for p in (kept[0], kept[-1]):
+            if W.use[p[0]] > 2:
+                continue
+            best, bd = None, 200.0
+            gy, gx = int(p[1] * 500), int(p[2] * 350)
+            for dy in (-1, 0, 1):
+                for dx in (-1, 0, 1):
+                    for q in grid.get((gy + dy, gx + dx), ()):
+                        d = hav(p[1:], q[1:])
+                        if d < bd:
+                            best, bd = q, d
+            if best:
+                simp.append((lid, 'footway', [p, best], 0))
+                lid -= 1
+                links += 1
+    if links:
+        print(f'{cc}: {links} kompvég összekötve az úthálózattal', flush=True)
     W.ways = None
     ele = {}
     if dem:
