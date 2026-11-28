@@ -23,6 +23,9 @@ env:
   # offline csomagok országonként (Geofabrik-név:appkód:Natural Earth ADM0_A3): alaptérkép (OFFLINE_MAXZOOM-ig), jelzésréteg, gyalogos úthálózat
   OFFLINE: 'hungary:hu:HUN slovenia:si:SVN austria:at:AUT slovakia:sk:SVK'
   OFFLINE_MAXZOOM: '14'
+  # az offline úthálózat csomópontjainak magassága ebből a domborzatból (Mapterhorn, Terrarium-kódolás); ha lassú a futás, 11 is elég
+  DEM_SRC: 'https://download.mapterhorn.com/planet.pmtiles'
+  OFFLINE_DEM_ZOOM: '12'
 
 jobs:
   tiles:
@@ -42,7 +45,7 @@ jobs:
           tar xzf pmtiles.tgz pmtiles && sudo mv pmtiles /usr/local/bin/
           git clone --depth 1 https://github.com/felt/tippecanoe.git /tmp/tippecanoe
           make -C /tmp/tippecanoe -j"$(nproc)" >/dev/null && sudo make -C /tmp/tippecanoe install >/dev/null
-          pip install --quiet osmium shapely
+          pip install --quiet osmium shapely pmtiles pillow numpy
           pmtiles version || true; tippecanoe --version; osmium --version | head -1
 
       - name: Alaptérkép kivágása a Protomaps napi buildjéből
@@ -131,8 +134,12 @@ jobs:
             pmtiles extract "$BASEMAP_NAME" "offline/basemap-$CC.pmtiles" --region="offline/$CC.geojson" --maxzoom="$OFFLINE_MAXZOOM"
             pmtiles extract "$TRAILS_NAME" "offline/trails-$CC.pmtiles" --region="offline/$CC.geojson"
             if [ -s "hw-$C.osm.pbf" ]; then
-              python3 tiles/build_graph.py "hw-$C.osm.pbf" "osmcache/r-$C.osm.pbf" "$CC" "offline/graph-$CC.bin"
-              rm -f "hw-$C.osm.pbf"
+              # domborzat az országra: ebből kap magasságot minden csomópont (offline szintprofil, emelkedő a költségben)
+              DEM=""
+              if pmtiles extract "$DEM_SRC" "dem-$CC.pmtiles" --region="offline/$CC.geojson" --maxzoom="$OFFLINE_DEM_ZOOM"; then DEM="dem-$CC.pmtiles"; ls -lh "$DEM"
+              else echo "::warning::$C: a domborzat nem tölthető le, az úthálózat magasság nélkül készül"; fi
+              python3 tiles/build_graph.py "hw-$C.osm.pbf" "osmcache/r-$C.osm.pbf" "$CC" "offline/graph-$CC.bin" "$DEM" "$OFFLINE_DEM_ZOOM"
+              rm -f "hw-$C.osm.pbf" "dem-$CC.pmtiles"
             else
               echo "::warning::$C: nincs friss úthálózat (a Geofabrik nem volt elérhető), az R2-n az előző hét fájlja marad"
             fi

@@ -634,10 +634,13 @@ async function pkGraphEls(b){await PK.loadP;const ms=pkReady('graph');if(!ms.len
   for(const m of ms){let h;try{h=await pkGraphHead(m)}catch(e){logL?.('warn','Úthálózat-csomag olvasási hiba: '+e.message);continue}
     for(const k of pkCellKeys(b,h.cell||0.1)){need++;const c=h.cells[k];if(!c)continue;hit++;
       const cell=await pkGunzip((await h.__src.getBytes(h.__base+c[0],c[1])).data);
-      for(const[i,a,o]of cell.n)N.set(i,[a/1e5,o/1e5]);for(const w of cell.w)if(!Wy.has(w[0]))Wy.set(w[0],w)}}
+      for(const[i,a,o,z]of cell.n)N.set(i,[a/1e5,o/1e5,z]);for(const w of cell.w)if(!Wy.has(w[0]))Wy.set(w[0],w)}}
   if(!hit)return null;const els=[],rel={1:[],2:[],3:[],4:[]};
-  for(const[i,[la,lo]]of N)els.push({type:'node',id:i,lat:la,lon:lo});
-  for(const[id,hw,mk,nd]of Wy.values()){els.push({type:'way',id,nodes:nd,tags:{highway:hw}});if(mk)rel[mk].push(id)}
+  for(const[i,[la,lo,z]]of N)els.push(z==null?{type:'node',id:i,lat:la,lon:lo}:{type:'node',id:i,lat:la,lon:lo,ele:z});
+  // a tulajdonság-bitmezőből (2-es fájlváltozat) visszaállítjuk az OSM-címkéket, így a tervező ugyanúgy kezeli, mint az Overpass-adatot
+  const SACN=['','hiking','mountain_hiking','demanding_mountain_hiking','alpine_hiking','demanding_alpine_hiking','difficult_alpine_hiking'],SFN=['','paved','compacted','ground','mud'],VISN=['','bad','horrible','no'];
+  for(const[id,hw,mk,nd,at]of Wy.values()){const tags={highway:hw};if(at){const sc=at&7,tt=at>>3&7,sf=at>>6&7,vi=at>>9&3;if(sc)tags.sac_scale=SACN[sc];if(tt)tags.tracktype='grade'+tt;if(sf)tags.surface=SFN[sf]||'';if(vi)tags.trail_visibility=VISN[vi]}
+    els.push({type:'way',id,nodes:nd,tags});if(mk)rel[mk].push(id)}
   const NETS={1:'nwn',2:'rwn',3:'lwn',4:''};for(const k in rel)if(rel[k].length)els.push({type:'relation',id:-k,tags:{route:'hiking',network:NETS[k]},members:rel[k].map(r=>({type:'way',ref:r}))});
   logL?.('ok',`Offline úthálózat: ${hit} cella, ${Wy.size} út`);return{elements:els,cover:hit/need}}
 const pkCovers=b=>pkReady('graph').length>0;
@@ -1304,22 +1307,44 @@ function cost(hw,mode,noSteps){
   if(/^(footway|path|pedestrian|living_street|corridor)$/.test(hw))return mode==='bike'&&hw!=='path'?1.4:1;
   if(hw==='cycleway')return mode==='bike'?0.9:1.05;
   return 1.05}
+// BRouter-szerű finomítás az út tulajdonságaiból: túraút nehézsége (sac_scale), láthatóság, burkolat, földút minősége.
+// A gyaloglás (walk) óvatosabb, mint a túrázás (hike); a kerékpár a burkolatra érzékeny. Infinity = tilos.
+function tagCost(t,mode){if(!t)return 1;let f=1;const sc=t.sac_scale,vi=t.trail_visibility,sf=t.surface||'',tt=t.tracktype;
+  if(sc){const H={hiking:1,mountain_hiking:1.1,demanding_mountain_hiking:1.6,alpine_hiking:4,demanding_alpine_hiking:Infinity,difficult_alpine_hiking:Infinity},
+      W={hiking:1,mountain_hiking:1.5,demanding_mountain_hiking:5,alpine_hiking:Infinity,demanding_alpine_hiking:Infinity,difficult_alpine_hiking:Infinity};
+    f*=(mode==='hike'?H:mode==='bike'?{hiking:1.5,mountain_hiking:4}:W)[sc]??(mode==='bike'?Infinity:1)}
+  if(vi)f*={bad:1.3,horrible:2.5,no:5}[vi]||1;
+  if(/^(mud|sand|scree|shingle|rock|stone)$/.test(sf))f*=mode==='bike'?3:1.3;
+  else if(mode==='bike'){if(/^(ground|dirt|earth|grass|unpaved|soil|woodchips)$/.test(sf))f*=1.6;else if(/^(gravel|pebblestone|fine_gravel|compacted)$/.test(sf))f*=1.15;if(tt==='grade4'||tt==='grade5')f*=1.8}
+  else if(tt==='grade5')f*=1.1;
+  return f}
+// emelkedő és lejtő költsége (egyenértékű vízszintes méterben, méterenként): kb. a túraidő-szabályok szerint
+// (gyalog óránként kb. 4 km vagy 300–400 m szint), a lejtő enyhébb; a DEM-zaj ellen hiszterézis
+const CLIMB={walk:[10,3],hike:[9,2.5],bike:[14,0],car:[0,0]};
+function wayClimb(Z,nd,th=4){// csomópontonkénti emelkedés/lejtés az út mentén, hiszterézissel; null, ha nincs magasság
+  const n=nd.length,up=new Float32Array(n),dn=new Float32Array(n);let ref=null;
+  for(let i=0;i<n;i++){const z=Z.get(nd[i]);if(z==null)return null;if(ref==null){ref=z;continue}
+    if(z>ref+th){up[i]=z-ref-th;ref=z-th}else if(z<ref-th){dn[i]=ref-th-z;ref=z+th}}
+  return[up,dn]}
 class Heap{constructor(){this.a=[]}get size(){return this.a.length}
   push(x){const a=this.a;a.push(x);let i=a.length-1;while(i){const p=(i-1)>>1;if(a[p][0]<=a[i][0])break;[a[p],a[i]]=[a[i],a[p]];i=p}}
   pop(){const a=this.a,top=a[0],last=a.pop();if(a.length){a[0]=last;let i=0;for(;;){let l=2*i+1,r=l+1,m=i;if(l<a.length&&a[l][0]<a[m][0])m=l;if(r<a.length&&a[r][0]<a[m][0])m=r;if(m===i)break;[a[m],a[i]]=[a[i],a[m]];i=m}}return top}}
 function buildGraph(els,mode,noSteps){
-  const N=new Map(),A=new Map(),marked=new Set(),wayRel=new Map(),wayF=new Map();
+  const N=new Map(),A=new Map(),marked=new Set(),wayRel=new Map(),wayF=new Map(),Z=new Map(),[cu,cd]=CLIMB[mode]||CLIMB.walk;
     // A jelzett utak rangja (OSM network): országos/nemzetközi (pl. Országos Kéktúra) > regionális > helyi > egyéb jelzett.
   // Minél magasabb rendű, annál „olcsóbb”, így az útkereső elsősorban azon visz; a többi utat csak az eléréséhez használja.
   for(const e of els)if(e.type==='relation'){const nw=(e.tags||{}).network||'',f=/^(iwn|nwn)$/.test(nw)?0.42:nw==='rwn'?0.55:nw==='lwn'?0.68:0.75;
     for(const m of e.members||[])if(m.type==='way'){marked.add(m.ref);wayF.set(m.ref,Math.min(wayF.get(m.ref)??1,f));(wayRel.get(m.ref)||wayRel.set(m.ref,[]).get(m.ref)).push(e.tags||{})}}
-  for(const e of els)if(e.type==='node')N.set(e.id,[e.lat,e.lon]);
-  for(const e of els){if(e.type!=='way'||!e.nodes)continue;const hw=e.tags?.highway||'',f=cost(hw,mode,noSteps);if(f===Infinity)continue;
+  for(const e of els)if(e.type==='node'){N.set(e.id,[e.lat,e.lon]);if(e.ele!=null)Z.set(e.id,e.ele)}
+  for(const e of els){if(e.type!=='way'||!e.nodes)continue;const hw=e.tags?.highway||'',f=cost(hw,mode,noSteps)*tagCost(e.tags,mode);if(f===Infinity)continue;
+    const cl=Z.size&&(cu||cd)?wayClimb(Z,e.nodes):null;
     // SZABÁLY: terepen (ösvény, földút, lovaglóút) csak jelzett turistaúton megyünk; városban utcán, járdán, gyalogos utcán, lépcsőn
     // jelöletlen ösvény/földút: csak végszükségben (hatszoros költség); úttalan terepen soha nem vezetünk
     const fm=mode!=='bike'?(marked.has(e.id)?wayF.get(e.id):/^(path|track|bridleway)$/.test(hw)?6:1):1;
-    for(let i=1;i<e.nodes.length;i++){const a=e.nodes[i-1],b=e.nodes[i];if(!N.has(a)||!N.has(b))continue;const w=hav(N.get(a),N.get(b))*f*fm,st=hw==='steps',tr=fm<1||/^(path|track|bridleway)$/.test(hw);
-      (A.get(a)||A.set(a,[]).get(a)).push([b,w,st,tr,e.id]);(A.get(b)||A.set(b,[]).get(b)).push([a,w,st,tr,e.id])}}
+    for(let i=1;i<e.nodes.length;i++){const a=e.nodes[i-1],b=e.nodes[i];if(!N.has(a)||!N.has(b))continue;const d=hav(N.get(a),N.get(b)),st=hw==='steps',tr=fm<1||/^(path|track|bridleway)$/.test(hw);
+      // irányfüggő költség: a→b irányban az emelkedés up[i], visszafelé ugyanez lejtés
+      const u=cl?cl[0][i]:0,v=cl?cl[1][i]:0,wf=(d+cu*u+cd*v)*f*fm,wb=(d+cu*v+cd*u)*f*fm;
+      (A.get(a)||A.set(a,[]).get(a)).push([b,wf,st,tr,e.id]);(A.get(b)||A.set(b,[]).get(b)).push([a,wb,st,tr,e.id])}}
   // legnagyobb összefüggő komponens, hogy ne ragadjunk le egy elszigetelt járdadarabon
   const comp=new Map(),size=new Map();let best=null,bestN=0;
   for(const s of A.keys()){if(comp.has(s))continue;const q=[s];comp.set(s,s);let n=0;
@@ -1328,7 +1353,7 @@ function buildGraph(els,mode,noSteps){
   // a becslő (légvonal) szorzója a legolcsóbb élhez igazodik, különben az A* nem a legjobb utat adná
   const hmin=Math.min(cost('cycleway',mode),mode==='bike'?1:0.42);
   // csak a jelzett utak megtartása miatt a hálózat szétszakadhat: minden 30 pontnál nagyobb darab jöhet (az apró, elszigetelt járdadarabok nem)
-  return{N,A,hmin,wayRel,main:[...A.keys()].filter(k=>comp.get(k)===best||size.get(comp.get(k))>=30)}}
+  return{N,A,Z,hmin,wayRel,main:[...A.keys()].filter(k=>comp.get(k)===best||size.get(comp.get(k))>=30)}}
 function snap(G,p){let b=null,bd=Infinity;for(const id of G.main){const d=hav(p,G.N.get(id));if(d<bd){bd=d;b=id}}return[b,bd]}
 function astar(G,s,t,pen){
   const g=new Map([[s,0]]),prev=new Map(),done=new Set(),T=G.N.get(t),H=new Heap(),hm=G.hmin||1;H.push([hav(G.N.get(s),T)*hm,s]);
@@ -1338,7 +1363,9 @@ function astar(G,s,t,pen){
   const ids=[t],ew=[],ek=[];let steps=false,trD=0;for(let c=t;prev.has(c);){const[p,st,tr,wid]=prev.get(c);steps||=st;const dd=hav(G.N.get(p),G.N.get(c));if(tr)trD+=dd;ew.push([wid,dd]);ek.push([p<c?p+'_'+c:c+'_'+p,dd]);ids.push(p);c=p}
   ew.reverse();
   ids.reverse();const c=ids.map(i=>G.N.get(i).map(x=>+x.toFixed(5)));let d=0;for(let i=1;i<c.length;i++)d+=hav(c[i-1],c[i]);
-  return{c,d,steps,trail:d?+(trD/d).toFixed(2):0,marks:legMarks(G,ew),ek}}
+  // a letöltött úthálózatban csomópontonként van magasság: ebből szintprofil is készülhet net nélkül
+  const h=G.Z?.size&&ids.every(i=>G.Z.has(i))?ids.map(i=>G.Z.get(i)):null;
+  return{c,d,h,steps,trail:d?+(trD/d).toFixed(2):0,marks:legMarks(G,ew),ek}}
 let lastNet=null; // az utoljára letöltött úthálózat: sorrendváltáskor nem töltjük le újra
 $('#replanBtn').onclick=()=>{if(tour)prepare()};
 /* ===== BRouter: kész útvonal egy kérésre (vonal + szint + jelzett utak rangja + alternatívák) =====
@@ -1512,19 +1539,23 @@ async function computeRoute(){
     if(viaPack&&tour.vias?.length&&P.length===2){
       // a sűrű rajzpontok párhuzamos ösvényekre is ráugranak, ebből lesznek a fölösleges ki-be kitérők: ritkítjuk (~200 m) őket
       const Q=[P[0]];for(const v of tour.vias)if(hav(Q[Q.length-1],v)>=200)Q.push(v);if(Q.length>1&&hav(Q[Q.length-1],P[1])<100)Q.pop();Q.push(P[1]);
-      const sq=Q.map(p=>snap(G,p)[0]);let c=[],d=0,tr=0,steps=false;
-      for(let i=1;i<sq.length;i++){if(sq[i]===sq[i-1])continue;const r=astar(G,sq[i-1],sq[i]);if(!r)continue;c=c.length?c.concat(r.c.slice(1)):r.c;d+=r.d;tr+=r.trail*r.d;steps||=r.steps}
+      const sq=Q.map(p=>snap(G,p)[0]);let c=[],h=[],d=0,tr=0,steps=false;
+      for(let i=1;i<sq.length;i++){if(sq[i]===sq[i-1])continue;const r=astar(G,sq[i-1],sq[i]);if(!r)continue;const rh=r.h||r.c.map(()=>null);
+        if(c.length){c=c.concat(r.c.slice(1));h=h.concat(rh.slice(1))}else{c=r.c;h=rh}d+=r.d;tr+=r.trail*r.d;steps||=r.steps}
       // oda-vissza kitérők lenyesése: ha az út 20 m-en belül visszaér egy korábbi pontjához, és közben legfeljebb 1,5 km-t tett meg, a kört kivágjuk
-      {const L=[0];for(let i=1;i<c.length;i++)L.push(L[i-1]+hav(c[i-1],c[i]));const out=[],OL=[];
+      {const L=[0];for(let i=1;i<c.length;i++)L.push(L[i-1]+hav(c[i-1],c[i]));const out=[],OL=[],OH=[];
         for(let i=0;i<c.length;i++){let k=-1;for(let j=out.length-1;j>=0&&L[i]-OL[j]<=1500;j--)if(L[i]-OL[j]>60&&hav(out[j],c[i])<20){k=j}
           // szándékosan rajzolt kitérőt (pl. kilátóhoz oda-vissza) meghagyunk: ha mély, és a rajz a csúcsáig ér
           if(k>=0){let far=out[k],fd=0;for(let j=k+1;j<out.length;j++){const x=hav(out[k],out[j]);if(x>fd){fd=x;far=out[j]}}
             if(fd>120&&tour.vias.some(v=>hav(v,far)<40))k=-1}
-          if(k>=0){out.length=k+1;OL.length=k+1}else{out.push(c[i]);OL.push(L[i])}}
-        if(out.length>1&&out.length<c.length){let nd=0;for(let i=1;i<out.length;i++)nd+=hav(out[i-1],out[i]);if(d)tr*=nd/d;d=nd;c=out}}
-      if(c.length>1){c.unshift(P[0]);c.push(P[1]);const leg={c,d,steps,trail:d?+(tr/d).toFixed(2):0,name:`${S[0].name} → ${S[1].name}`};
-        tour.route={legs:[leg],at:Date.now(),src:'offline'};tour.routeAlts=null;save();render();
-        $('#verMsg').textContent='Kész (offline tervezés a rajz alapján, a letöltött úthálózatból): ellenőrizd a terepen. A szintprofil net nélkül nem érhető el.';throw 'done'}}
+          if(k>=0){out.length=k+1;OL.length=k+1;OH.length=k+1}else{out.push(c[i]);OL.push(L[i]);OH.push(h[i])}}
+        if(out.length>1&&out.length<c.length){let nd=0;for(let i=1;i<out.length;i++)nd+=hav(out[i-1],out[i]);if(d)tr*=nd/d;d=nd;c=out;h=OH}}
+      if(c.length>1){c.unshift(P[0]);c.push(P[1]);h.unshift(h[0]);h.push(h.at(-1));const hasH=h.every(v=>v!=null);
+        const leg={c,d,steps,trail:d?+(tr/d).toFixed(2):0,name:`${S[0].name} → ${S[1].name}`,...(hasH?{h}:{})};
+        tour.route={legs:[leg],at:Date.now(),src:'offline'};tour.routeAlts=null;let em=' A szintprofilhoz frissítsd az országcsomagot (a régi úthálózatban még nincs magasság).';
+        if(hasH)try{await elevation(tour.route);em=''}catch(e){}
+        save();render();
+        $('#verMsg').textContent='Kész (offline tervezés a rajz alapján, a letöltött úthálózatból): ellenőrizd a terepen.'+em;throw 'done'}}
     const sn=P.map(p=>snap(G,p)),legs=[],warn=[];
     sn.forEach((x,i)=>{if(x[1]>150)warn.push(`${S[i].name} ${fmtD(x[1])}-re esik a legközelebbi jelzett úttól vagy utcától`)});
     const gaps=[];
@@ -1532,8 +1563,9 @@ async function computeRoute(){
       if(!r){gaps.push(`${S[i-1].name} → ${S[i].name}`);legs.push({c:[P[i-1],P[i]],d:hav(P[i-1],P[i]),steps:false,trail:0,gap:true,name:`${S[i-1].name} → ${S[i].name}`});continue}
       // a megállóhoz csak közelről (≤40 m) húzunk összekötést; messzebbről „nincs járható út” jelzés, nem útvonal
       {r.miss=[];const d0=hav(P[i-1],r.c[0]),d1=hav(P[i],r.c.at(-1));
-        if(d0<=40)r.c.unshift(P[i-1]);else if(d0>stopTol(i-1))r.miss.push({c:[P[i-1],r.c[0]],d:d0,stop:i-1});
-        if(d1<=40)r.c.push(P[i]);else if(d1>stopTol(i))r.miss.push({c:[r.c.at(-1),P[i]],d:d1,stop:i})}
+        if(d0<=40){r.c.unshift(P[i-1]);r.h?.unshift(r.h[0])}else if(d0>stopTol(i-1))r.miss.push({c:[P[i-1],r.c[0]],d:d0,stop:i-1});
+        if(d1<=40){r.c.push(P[i]);r.h?.push(r.h.at(-1))}else if(d1>stopTol(i))r.miss.push({c:[r.c.at(-1),P[i]],d:d1,stop:i})}
+      if(!r.h)delete r.h;
       legs.push(r)}
     if(gaps.length===legs.length)throw new Error('a megállók között nincs jelzett turistaút vagy utca');
     if(gaps.length)warn.push('nincs jelzett turistaút vagy utca, ezt a szakaszt nem javasoljuk: '+gaps.join('; '));
@@ -1544,7 +1576,7 @@ async function computeRoute(){
     for(let k=0;k<4&&routes.length<3;k++){
       for(const r of routes)for(const l of r.legs)for(const[key]of l.ek||[])pen.set(key,(pen.get(key)||1)*1.9);
       const alt=[];let ok=true;
-      for(let i=1;i<sn.length;i++){if(legs[i-1].gap){alt.push(legs[i-1]);continue}const r=astar(G,sn[i-1][0],sn[i][0],pen);if(!r){ok=false;break}r.c.unshift(P[i-1]);r.c.push(P[i]);alt.push(r)}
+      for(let i=1;i<sn.length;i++){if(legs[i-1].gap){alt.push(legs[i-1]);continue}const r=astar(G,sn[i-1][0],sn[i][0],pen);if(!r){ok=false;break}r.c.unshift(P[i-1]);r.c.push(P[i]);if(r.h){r.h.unshift(r.h[0]);r.h.push(r.h.at(-1))}else delete r.h;alt.push(r)}
       if(!ok)break;const A={legs:alt},la=lenOf(A);if(la>lenOf(routes[0])*1.5)continue;
       const ka=keysOf(A),same=routes.some(r=>{const kr=keysOf(r);let sh=0;for(const[key,dd]of ka)if(kr.has(key))sh+=dd;return sh/la>0.75});
       if(!same)routes.push(A)}
@@ -1553,7 +1585,9 @@ async function computeRoute(){
     tour.routeAlts=routes;tour.routeSel=0;tour.route=routes[0];save();render();
     if(viaPack){for(const r of routes)r.src='offline';tour.route.src='offline'}
     $('#verMsg').textContent='Szintprofil lekérése…';
-    let em='';if(offNet)em=' A szintprofil net nélkül nem érhető el, a szintkülönbség nincs benne az időben.';else try{for(const r of routes)await elevation(r);save();render()}catch(e){em=' A szintprofilt nem sikerült lekérni ('+e.message+').'}
+    // a 2-es változatú letöltött úthálózatban csomópontonként van magasság: ilyenkor net nélkül is van szintprofil
+    const allH=r=>r.legs.every(l=>Array.isArray(l.h)&&l.h.length===l.c.length);
+    let em='';if(offNet&&!routes.every(allH))em=viaPack?' A szintprofilhoz frissítsd az országcsomagot (a régi úthálózatban még nincs magasság).':' A szintprofil net nélkül nem érhető el, a szintkülönbség nincs benne az időben.';else try{for(const r of routes)await elevation(r);save();render()}catch(e){em=' A szintprofilt nem sikerült lekérni ('+e.message+').'}
     if(!tour.trails&&!TRVT&&!offNet)try{await loadTrails(bb)}catch(e){}
     $('#verMsg').textContent=`${viaPack?'Kész (offline tervezés a letöltött úthálózatból): ellenőrizd a terepen, a jelzéseket követve.':'Kész, az útvonal offline is megmarad.'}${em}${warn.length?' Figyelem: '+warn.join(', ')+'.':''}`;
   }catch(e){if(e!=='done'){failed=true;W.fail(navigator.onLine===false?'Most nincs internetkapcsolat, ezért nem tudtuk kiszámolni az útvonalat. Ha lesz net, próbáld újra!':'Most nem sikerült kiszámolni az útvonalat, a szerverek túlterheltek. Próbáld újra pár perc múlva!',()=>computeRoute());$('#verMsg').textContent='Útvonal hiba: '+(e.message==='Load failed'||e.message==='Failed to fetch'?'nincs kapcsolat a szerverrel':e.message);
@@ -1782,7 +1816,7 @@ function dayStats(R,legT){const S=tour.stops;if(!S.some(s=>s.day))return[];const
 function planCheck(R,move,stay,dist){const lg=[];if(tour.loopGap&&!tour.loopClosed)lg.push({lv:'warn',t:'Nem lett körtúra',x:`Körtúrát kértél, de az utolsó megálló (${tour.stops.at(-1)?.name}) ${fmtD(tour.loopGap)}-re van a kiindulóponttól (${tour.stops[0]?.name}). Ez túl messze van ahhoz, hogy magától visszavezessünk: kérd meg az AI-t, hogy a kör a kiindulópont közelében érjen véget, vagy a Rajzolóval told hozzá a visszautat.`});return lg.concat(planCheck0(R,move,stay,dist))}
 function planCheck0(R,move,stay,dist){const out=[],q=tour.request||{},tot=move+stay,S=tour.stops;
   const maxMin=+q.maxMinutes||+q.durationMinutes||0,kmT=+q.distanceKm||0,maxKm=+q.maxKm||0;
-  if(R?.src==='offline')out.push({lv:'warn',t:'Offline tervezett útvonal',x:'Net nélkül, a letöltött úthálózatból számoltuk. Ez egyszerűbb, mint a szokásos tervező: a szintkülönbséget nem veszi figyelembe, és ritkán zsákutcába vagy magánterületre is vezethet. A jelzéseket kövesd, és ha lesz net, számold újra az alábbi gombbal (vagy Beállítások → Újratervezés).',b:'replan'});
+  if(R?.src==='offline')out.push({lv:'warn',t:'Offline tervezett útvonal',x:'Net nélkül, a letöltött úthálózatból számoltuk. Ez egyszerűbb, mint a szokásos tervező: '+(R.legs.every(l=>l.h||l.gap)?'a szintkülönbséget és az út nehézségét figyelembe veszi, de':'a szintkülönbséget nem veszi figyelembe (ehhez frissítsd az országcsomagot), és')+' ritkán zsákutcába vagy magánterületre is vezethet. A jelzéseket kövesd, és ha lesz net, számold újra az alábbi gombbal (vagy Beállítások → Újratervezés).',b:'replan'});
   if(maxMin&&tot>maxMin*1.2)out.push({lv:'warn',t:'Hosszabb, mint amit kértél',x:`A kérés kb. ${fmtT(maxMin)} volt, a kiszámolt túra a megállókkal kb. ${fmtT(tot)}. Kérj rövidebbet, vagy hagyj ki megállót.`,fix:'a túra kb. '+fmtT(tot)+', a kért '+fmtT(maxMin)+' helyett: legyen rövidebb'});
   else if(maxMin&&tot<maxMin*.6)out.push({lv:'info',t:'Rövidebb, mint amit kértél',x:`A kérés kb. ${fmtT(maxMin)} volt, a túra kb. ${fmtT(tot)}.`});
   if(kmT&&Math.abs(dist/1000-kmT)>Math.max(1.5,kmT*.3))out.push({lv:'warn',t:'A táv eltér a kérttől',x:`A kért táv kb. ${kmT} km, a kiszámolt ${fmtD(dist)}.`});
