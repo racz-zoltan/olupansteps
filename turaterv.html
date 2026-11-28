@@ -641,11 +641,23 @@ async function pkGraphEls(b){await PK.loadP;const ms=pkReady('graph');if(!ms.len
   const NETS={1:'nwn',2:'rwn',3:'lwn',4:''};for(const k in rel)if(rel[k].length)els.push({type:'relation',id:-k,tags:{route:'hiking',network:NETS[k]},members:rel[k].map(r=>({type:'way',ref:r}))});
   logL?.('ok',`Offline úthálózat: ${hit} cella, ${Wy.size} út`);return{elements:els,cover:hit/need}}
 const pkCovers=b=>pkReady('graph').length>0;
+// offline helykeresés a letöltött csomagok helyjegyzékéből (települések, csúcsok, kilátók, források, menedékházak, megállók)
+const PKK={city:'város',town:'város',village:'település',hamlet:'településrész',suburb:'településrész',locality:'helynév',peak:'csúcs',saddle:'nyereg',spring:'forrás',cave_entrance:'barlang',volcano:'csúcs',
+  viewpoint:'kilátó',alpine_hut:'menedékház',wilderness_hut:'menedékkunyhó',camp_site:'kemping',attraction:'látnivaló',museum:'múzeum',shelter:'esőház',station:'vasútállomás',bus:'buszmegálló',ferry:'kompkikötő',castle:'vár',ruins:'rom',fort:'erőd'};
+const PKW={city:0,town:0,village:1,suburb:2,peak:2,viewpoint:2,alpine_hut:2,station:3,hamlet:3,saddle:3,spring:3,cave_entrance:3,castle:3,ruins:3,wilderness_hut:3,shelter:4,camp_site:4,attraction:4,museum:4,ferry:4,locality:5,bus:5};
+const PKP=new Map();
+async function pkPlaces(){await PK.loadP;const out=[];for(const m of pkReady('places')){let L=PKP.get(m.id);
+    if(!L||L.__mod!==m.modified){try{const j=await pkGunzip((await new PkSource(m).getBytes(0,m.size)).data);L=j.p.map(x=>({n:x[0],k:norm(x[0]),la:x[1]/1e5,lo:x[2]/1e5,t:x[3],s:x[4]||''}));L.__mod=m.modified;PKP.set(m.id,L)}catch(e){logL?.('warn','Helyjegyzék olvasási hiba: '+e.message);continue}}
+    out.push(L)}return out}
+async function pkSearch(q){const Ls=await pkPlaces();if(!Ls.length)return[];const nq=norm(q).trim();if(nq.length<2)return[];const c=map.getCenter(),res=[];
+  for(const L of Ls)for(const x of L){const i=x.k.indexOf(nq);if(i<0)continue;const sc=(x.k===nq?0:i===0?1:/[\s,(-]/.test(x.k[i-1])?2:3)*10+(PKW[x.t]??5);res.push([sc+hav([c.lat,c.lng],[x.la,x.lo])/2e5,x])}
+  res.sort((a,b)=>a[0]-b[0]);const seen=new Set();
+  return res.filter(([,x])=>{const k=x.n+'|'+x.s;if(seen.has(k))return false;seen.add(k);return true}).slice(0,8).map(([,x])=>({nm:x.n,sub:[PKK[x.t]||'',x.s].filter(Boolean).join(' · ')+' · offline',lat:x.la,lon:x.lo,bb:null}))}
 const pkBase=()=>(opt.trUrl||opt.pmUrl||'').replace(/\/(trails-hu|basemap-hu)\.pmtiles(\?.*)?$/,'');
 const fmtMB=b=>b>=1e9?(b/1e9).toFixed(2).replace('.',',')+' GB':Math.round(b/1e6)+' MB';
 async function pkIndex(){const B=pkBase();if(B&&navigator.onLine!==false){try{const r=await fetch(B+'/offline/index.json',{cache:'no-store'});if(r.ok){PK.idx=await r.json();ls('pkIndex',JSON.stringify(PK.idx))}}catch(e){}}
   if(!PK.idx){try{PK.idx=JSON.parse(ls('pkIndex')||'null')}catch(e){}}return PK.idx}
-function pkState(c){const ms=['basemap','trails','graph'].filter(k=>c.files[k]).map(k=>PK.meta.get(c.cc+'|'+k));const have=ms.filter(Boolean);
+function pkState(c){const ms=['basemap','trails','graph','places'].filter(k=>c.files[k]).map(k=>PK.meta.get(c.cc+'|'+k));const have=ms.filter(Boolean);
   const done=have.reduce((s,m)=>s+Math.min(m.size,(m.done||[]).filter(Boolean).length*PK.C),0),all=c.total;
   const complete=have.length===ms.length&&have.every(m=>m.complete),old=have.some(m=>m.complete&&c.files[m.kind]&&c.files[m.kind].modified!==m.modified&&!m.imported);
   return{complete,old,started:have.length>0,pct:all?Math.min(100,Math.round(done/all*100)):0,local:have.filter(m=>m.complete).reduce((s,m)=>s+m.size,0)}}
@@ -663,7 +675,7 @@ async function pkRender(){const el=$('#pkList');if(!el)return;await pkLoad();con
 async function pkDownload(cc){const idx=PK.idx||await pkIndex(),c=idx?.countries?.find(x=>x.cc===cc);if(!c)return;
   try{await navigator.storage?.persist?.()}catch(e){}
   const B=pkBase(),ctl={stop:false};PK.run.set(cc,ctl);pkRender();let wl=null;try{wl=await navigator.wakeLock?.request('screen')}catch(e){}
-  try{for(const kind of ['basemap','trails','graph']){const f=c.files[kind];if(!f)continue;const id=cc+'|'+kind,n=Math.ceil(f.size/PK.C);
+  try{for(const kind of ['basemap','trails','graph','places']){const f=c.files[kind];if(!f)continue;const id=cc+'|'+kind,n=Math.ceil(f.size/PK.C);
       let m=PK.meta.get(id);if(!m||m.modified!==f.modified||m.size!==f.size){if(m)await pkDrop(id,m);m={id,cc,kind,size:f.size,modified:f.modified,file:f.file,n,done:[],complete:false}}
       if(m.complete)continue;
       const url=B+'/'+f.file+'?v='+encodeURIComponent(f.modified);let i=0,last=Date.now();
@@ -673,7 +685,7 @@ async function pkDownload(cc){const idx=PK.idx||await pkIndex(),c=idx?.countries
       await Promise.all(Array.from({length:3},async()=>{while(i<n&&!ctl.stop){const k=i++;if(m.done[k])continue;await one(k);if(Date.now()-last>1500){last=Date.now();await pkSaveMeta(m);pkRender()}}}));
       await pkSaveMeta(m);if(ctl.stop)break;
       m.complete=m.done.filter(Boolean).length===n;
-      if(m.complete&&kind!=='graph'){try{PK.pm.delete(id);const h=await pkPM(m).getHeader();m.bounds=[h.minLon,h.minLat,h.maxLon,h.maxLat];m.maxzoom=h.maxZoom}catch(e){m.complete=false;throw new Error('a letöltött fájl nem olvasható: '+e.message)}}
+      if(m.complete&&(kind==='basemap'||kind==='trails')){try{PK.pm.delete(id);const h=await pkPM(m).getHeader();m.bounds=[h.minLon,h.minLat,h.maxLon,h.maxLat];m.maxzoom=h.maxZoom}catch(e){m.complete=false;throw new Error('a letöltött fájl nem olvasható: '+e.message)}}
       await pkSaveMeta(m)}
     if(!ctl.stop){logL('ok',`Offline csomag kész: ${c.name} (${fmtMB(c.total)})`);Shell.toast(`${c.name} letöltve: a térkép, a jelzések és a megállók net nélkül is működnek.`,6000);restyle()}}
   catch(e){logL('bad','Offline csomag letöltése megszakadt: '+e.message);Shell.toast('A letöltés megszakadt ('+e.message+'). A Folytatás gombbal onnan megy tovább, ahol abbamaradt.',7000)}
@@ -894,13 +906,16 @@ async function nomin(q,sig){const c=map.getCenter();
 // a lekérdezés egyre rövidebb elejei (legfeljebb 6 próba, legalább 3 betű)
 function prefixes(q){const out=[],L=q.length,st=Math.max(2,Math.round(L/8));for(let n=L-st;n>=3&&out.length<6;n-=st){const s=q.slice(0,n).trim();if(s.length>=3&&!out.includes(s))out.push(s)}return out}
 async function geoSearch(q,{deep=false,sig}={}){
-  let it=[];try{it=await photon(q,sig)}catch(e){if(e.name==='AbortError')throw e}
+  // net nélkül a letöltött országcsomagok helyjegyzékéből keresünk
+  if(navigator.onLine===false){const it=await pkSearch(q);return{it,used:q,off:true}}
+  let it=[],netErr=false;try{it=await photon(q,sig)}catch(e){if(e.name==='AbortError')throw e;netErr=true}
+  if(netErr&&!it.length){const o=await pkSearch(q);if(o.length)return{it:o,used:q,off:true}}
   if(it.length||!deep)return{it,used:q};
   try{it=await nomin(q,sig)}catch(e){if(e.name==='AbortError')throw e}
   if(it.length)return{it,used:q};
   for(const p of prefixes(q)){try{it=await photon(p,sig)}catch(e){if(e.name==='AbortError')throw e}if(it.length)return{it,used:p,short:true}}
   return{it:[],used:q}}
-function resHTML(r,q,go){if(!r.it.length)return'<li class="qnote">Nincs találat. Próbáld rövidebben, vagy a település nevével.</li>';
+function resHTML(r,q,go){if(!r.it.length)return r.off?`<li class="qnote">${pkReady('places').length?'Nincs találat a letöltött országcsomagban. Próbáld rövidebben, vagy a település nevével.':'Net nélkül csak a letöltött országcsomagban tudunk keresni, és ehhez még nincs letöltve (vagy frissíteni kell) a helyjegyzéke. Beállítások → Országcsomagok.'}</li>`:'<li class="qnote">Nincs találat. Próbáld rövidebben, vagy a település nevével.</li>';
   const note=r.short?`<li class="qnote">Pontos találat nincs, erre kerestünk: „${esc(r.used)}”</li>`:r.stale?`<li class="qnote">„${esc(q)}” már nem ad találatot. Az utolsó értelmes keresés („${esc(r.used)}”) eredményei:</li>`:'';
   return note+r.it.map((x,i)=>`<li data-i="${i}">${go?`<button class="qgo" data-go="${i}" type="button">Ide tervezz</button>`:''}${esc(x.nm)}${x.sub?`<small>${esc(x.sub)}</small>`:''}</li>`).join('')}
 // élő keresőmező: gépelés közben Photon; ha egy betű után eltűnnek a találatok, az előző (még értelmes) lista marad
@@ -1494,8 +1509,19 @@ async function computeRoute(){
     $('#verMsg').textContent='Útvonal számítása…';await sleep(20);
     const G=buildGraph(j.elements,tour.mode,$('#noSteps').checked);if(!G.main.length)throw new Error('Nincs használható úthálózat a területen.');
     // rajzolt túra net nélkül: a rajz köztes pontjain át, egyetlen szakaszként (a BRouter helyett)
-    if(viaPack&&tour.vias?.length&&P.length===2){const Q=[P[0],...tour.vias,P[1]],sq=Q.map(p=>snap(G,p)[0]);let c=[],d=0,tr=0,steps=false;
+    if(viaPack&&tour.vias?.length&&P.length===2){
+      // a sűrű rajzpontok párhuzamos ösvényekre is ráugranak, ebből lesznek a fölösleges ki-be kitérők: ritkítjuk (~200 m) őket
+      const Q=[P[0]];for(const v of tour.vias)if(hav(Q[Q.length-1],v)>=200)Q.push(v);if(Q.length>1&&hav(Q[Q.length-1],P[1])<100)Q.pop();Q.push(P[1]);
+      const sq=Q.map(p=>snap(G,p)[0]);let c=[],d=0,tr=0,steps=false;
       for(let i=1;i<sq.length;i++){if(sq[i]===sq[i-1])continue;const r=astar(G,sq[i-1],sq[i]);if(!r)continue;c=c.length?c.concat(r.c.slice(1)):r.c;d+=r.d;tr+=r.trail*r.d;steps||=r.steps}
+      // oda-vissza kitérők lenyesése: ha az út 20 m-en belül visszaér egy korábbi pontjához, és közben legfeljebb 1,5 km-t tett meg, a kört kivágjuk
+      {const L=[0];for(let i=1;i<c.length;i++)L.push(L[i-1]+hav(c[i-1],c[i]));const out=[],OL=[];
+        for(let i=0;i<c.length;i++){let k=-1;for(let j=out.length-1;j>=0&&L[i]-OL[j]<=1500;j--)if(L[i]-OL[j]>60&&hav(out[j],c[i])<20){k=j}
+          // szándékosan rajzolt kitérőt (pl. kilátóhoz oda-vissza) meghagyunk: ha mély, és a rajz a csúcsáig ér
+          if(k>=0){let far=out[k],fd=0;for(let j=k+1;j<out.length;j++){const x=hav(out[k],out[j]);if(x>fd){fd=x;far=out[j]}}
+            if(fd>120&&tour.vias.some(v=>hav(v,far)<40))k=-1}
+          if(k>=0){out.length=k+1;OL.length=k+1}else{out.push(c[i]);OL.push(L[i])}}
+        if(out.length>1&&out.length<c.length){let nd=0;for(let i=1;i<out.length;i++)nd+=hav(out[i-1],out[i]);if(d)tr*=nd/d;d=nd;c=out}}
       if(c.length>1){c.unshift(P[0]);c.push(P[1]);const leg={c,d,steps,trail:d?+(tr/d).toFixed(2):0,name:`${S[0].name} → ${S[1].name}`};
         tour.route={legs:[leg],at:Date.now(),src:'offline'};tour.routeAlts=null;save();render();
         $('#verMsg').textContent='Kész (offline tervezés a rajz alapján, a letöltött úthálózatból): ellenőrizd a terepen. A szintprofil net nélkül nem érhető el.';throw 'done'}}
@@ -1756,7 +1782,7 @@ function dayStats(R,legT){const S=tour.stops;if(!S.some(s=>s.day))return[];const
 function planCheck(R,move,stay,dist){const lg=[];if(tour.loopGap&&!tour.loopClosed)lg.push({lv:'warn',t:'Nem lett körtúra',x:`Körtúrát kértél, de az utolsó megálló (${tour.stops.at(-1)?.name}) ${fmtD(tour.loopGap)}-re van a kiindulóponttól (${tour.stops[0]?.name}). Ez túl messze van ahhoz, hogy magától visszavezessünk: kérd meg az AI-t, hogy a kör a kiindulópont közelében érjen véget, vagy a Rajzolóval told hozzá a visszautat.`});return lg.concat(planCheck0(R,move,stay,dist))}
 function planCheck0(R,move,stay,dist){const out=[],q=tour.request||{},tot=move+stay,S=tour.stops;
   const maxMin=+q.maxMinutes||+q.durationMinutes||0,kmT=+q.distanceKm||0,maxKm=+q.maxKm||0;
-  if(R?.src==='offline')out.push({lv:'warn',t:'Offline tervezett útvonal',x:'Net nélkül, a letöltött úthálózatból számoltuk. Ez egyszerűbb, mint a szokásos tervező: a szintkülönbséget nem veszi figyelembe, és ritkán zsákutcába vagy magánterületre is vezethet. A jelzéseket kövesd, és ha lesz net, számold újra.'});
+  if(R?.src==='offline')out.push({lv:'warn',t:'Offline tervezett útvonal',x:'Net nélkül, a letöltött úthálózatból számoltuk. Ez egyszerűbb, mint a szokásos tervező: a szintkülönbséget nem veszi figyelembe, és ritkán zsákutcába vagy magánterületre is vezethet. A jelzéseket kövesd, és ha lesz net, számold újra az alábbi gombbal (vagy Beállítások → Újratervezés).',b:'replan'});
   if(maxMin&&tot>maxMin*1.2)out.push({lv:'warn',t:'Hosszabb, mint amit kértél',x:`A kérés kb. ${fmtT(maxMin)} volt, a kiszámolt túra a megállókkal kb. ${fmtT(tot)}. Kérj rövidebbet, vagy hagyj ki megállót.`,fix:'a túra kb. '+fmtT(tot)+', a kért '+fmtT(maxMin)+' helyett: legyen rövidebb'});
   else if(maxMin&&tot<maxMin*.6)out.push({lv:'info',t:'Rövidebb, mint amit kértél',x:`A kérés kb. ${fmtT(maxMin)} volt, a túra kb. ${fmtT(tot)}.`});
   if(kmT&&Math.abs(dist/1000-kmT)>Math.max(1.5,kmT*.3))out.push({lv:'warn',t:'A táv eltér a kérttől',x:`A kért táv kb. ${kmT} km, a kiszámolt ${fmtD(dist)}.`});
@@ -1769,7 +1795,7 @@ function planCheck0(R,move,stay,dist){const out=[],q=tour.request||{},tot=move+s
   tour._planIssues=out.filter(x=>x.stop!=null);return out}
 function safety(){
   safetyW=0;const L=$('#safetyList'),note=$('#safetyNote');if(!tour||tour.mode==='car'){L.innerHTML='';note.hidden=true;return}
-  const R=tour.route,E=R?.elev,out=[],add=(lv,t,x)=>out.push({lv,t,x});
+  const R=tour.route,E=R?.elev,out=[],add=(lv,t,x,b)=>out.push({lv,t,x,b});
   if(!R){L.innerHTML='';note.hidden=true;return}
   const m=MODES[tour.mode]||MODES.walk,legT=l=>l.t??l.d/1000/m.v*60;
   const move=R.legs.reduce((a,l)=>a+legT(l),0),stay=tour.stops.reduce((a,s)=>a+(s.stayMinutes||0),0),tot=move+stay;
@@ -1784,7 +1810,7 @@ function safety(){
     for(const m of miss)add('high',`${S[m.stop]?.name||'Egy megálló'}: nincs járható út odáig`,`A legközelebbi térképen szereplő út kb. ${fmtD(m.d)}-re van. Ne vágj át a terepen: kérj javítást, vagy hagyd ki a megállót.`);
     if(gaps.length)add('high','Nincs útvonal két megálló között',`Ezek között nem találtunk térképen szereplő utat: ${gaps.map((l,i)=>l.name||'').filter(Boolean).join(', ')||gaps.length+' szakasz'}. A piros szaggatott vonal nem útvonal, csak jelzés.`)}
   // az AI terve a kéréshez képest: idő és táv (a válasz „request” mezőjéből), és gyanúsan nagy kerülők (pl. rossz koordináta a folyó túlpartján)
-  for(const x of planCheck(R,move,stay,dist))add(x.lv,x.t,x.x);
+  for(const x of planCheck(R,move,stay,dist))add(x.lv,x.t,x.x,x.b);
   if(tour.coordNotes?.length)add('warn','Hibás koordináta az AI válaszában',tour.coordNotes.join('. ')+'. Nézd meg ezeket a megállókat a térképen.');
   const trail=dist?R.legs.reduce((a,l)=>a+(l.trail||0)*l.d,0)/dist:0,steps=R.legs.some(l=>l.steps);
   const maxE=E?Math.max(...E.h):0;let maxG=0;
@@ -1805,9 +1831,10 @@ function safety(){
   if(dTot>=360||dDist>=20000||dUp>=800)add('warn',big?'Hosszú vagy megerőltető nap':'Hosszú vagy megerőltető túra',`${big?`A leghosszabb, ${big.day}. nap: `:''}${fmtD(dDist)}, ${Math.round(dUp)} m emelkedő, kb. ${fmtT(dTot)}.${big?` A teljes túra ${DY.length} nap alatt ${fmtD(dist)}.`:''} Csak megfelelő erőnléttel vágj bele, és nézd meg előre, hol tudod rövidíteni vagy félbehagyni (pl. vasútállomás, buszmegálló útközben).`);
   if(trail>=.3||tour.mode==='hike')add('info','Mielőtt elindulsz','Töltsd fel a telefont, és vigyél powerbankot. Az útvonal és a turistajelzések offline is megmaradnak az appban. Mondd el valakinek, merre mész és mikorra érsz vissza.');
   const rank={high:0,warn:1,info:2};out.sort((a,b)=>rank[a.lv]-rank[b.lv]);
-  $('#safetyList').innerHTML=out.map(o=>`<li class="${o.lv}"><b>${esc(o.t)}</b>${esc(o.x)}</li>`).join('');
+  $('#safetyList').innerHTML=out.map(o=>`<li class="${o.lv}"><b>${esc(o.t)}</b>${esc(o.x)}${o.b==='replan'?'<br><button class="b sm" data-wact="replan" style="margin-top:6px">Újratervezés most</button>':''}</li>`).join('');
   safetyW=out.filter(o=>o.lv!=='info').length;note.hidden=false}
 let safetyW=0;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-wact="replan"]');if(!b)return;if(navigator.onLine===false){Shell.toast('Még nincs internetkapcsolat: ha lesz, próbáld újra.');return}Shell.close?.();computeRoute()});
 // jelvény a Figyelem gombon: javítandó megállók + komolyabb figyelmeztetések
 let warnN=0;const warnKey=()=>tour?(tour.id||tour.title||''):'';
 function badge(){const n=(tour?fixItems().length:0)+safetyW,b=$('#warnN'),seen=ls('warnSeen')||{};warnN=n;

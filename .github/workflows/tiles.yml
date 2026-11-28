@@ -94,6 +94,8 @@ jobs:
                 nw/historic=castle,ruins,fort,monument,memorial n/natural=spring n/man_made=water_well -o "osmcache/p-$C.osm.pbf" --overwrite
               # az offline útvonaltervezéshez: minden út (a járhatóságot a build_graph.py szűri); nem kerül a gyorsítótárba, csak ehhez a futáshoz kell
               osmium tags-filter "$C.osm.pbf" w/highway -o "hw-$C.osm.pbf" --overwrite
+              # offline helykereső: települések, csúcsok, kilátók, források, menedékházak, megállók
+              python3 tiles/build_places.py "$C.osm.pbf" "places-$C.json.gz" || echo "::warning::$C: a helyjegyzék nem készült el"
               rm "$C.osm.pbf"
             elif echo "::warning::$C: a Geofabrik nem érhető el, próbálkozás az Overpass API-val" && ovp "${ISO[$C]}" "$RQ" r.osm && ovp "${ISO[$C]}" "$PQ" p.osm \
                  && osmium cat r.osm -o "osmcache/r-$C.osm.pbf" --overwrite && osmium cat p.osm -o "osmcache/p-$C.osm.pbf" --overwrite; then
@@ -134,6 +136,7 @@ jobs:
             else
               echo "::warning::$C: nincs friss úthálózat (a Geofabrik nem volt elérhető), az R2-n az előző hét fájlja marad"
             fi
+            [ -s "places-$C.json.gz" ] && mv "places-$C.json.gz" "offline/places-$CC.json.gz" || true
           done
           ls -lh offline/
 
@@ -165,7 +168,7 @@ jobs:
             up "$F" "s3://${R2_BUCKET}/$F" --content-type application/octet-stream --cache-control 'public, max-age=86400'
           done
           # offline csomagok: országonként külön fájlok az offline/ mappában, és egy jegyzék (index.json) a méretekkel
-          for F in offline/*.pmtiles offline/*.bin; do
+          for F in offline/*.pmtiles offline/*.bin offline/*.json.gz; do
             [ -e "$F" ] || continue
             up "$F" "s3://${R2_BUCKET}/$F" --content-type application/octet-stream --cache-control 'public, max-age=86400'
           done
@@ -180,8 +183,8 @@ jobs:
           out = []
           for X in os.environ['OFFLINE'].split():
               cc = X.split(':')[1]; f = {}
-              for kind in ('basemap', 'trails', 'graph'):
-                  fn = f'{kind}-{cc}.' + ('bin' if kind == 'graph' else 'pmtiles')
+              for kind in ('basemap', 'trails', 'graph', 'places'):
+                  fn = f'{kind}-{cc}.' + {'graph': 'bin', 'places': 'json.gz'}.get(kind, 'pmtiles')
                   if fn in files: f[kind] = dict(file='offline/' + fn, **files[fn])
               if f: out.append({'cc': cc, 'name': names.get(cc, cc), 'files': f, 'total': sum(v['size'] for v in f.values())})
           json.dump({'built': time.strftime('%Y-%m-%dT%H:%MZ', time.gmtime()), 'maxzoom': int(os.environ['OFFLINE_MAXZOOM']), 'countries': out},
