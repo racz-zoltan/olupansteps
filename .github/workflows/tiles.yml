@@ -157,14 +157,17 @@ jobs:
         run: |
           set -euo pipefail
           EP="https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
+          # az R2 a többrészes (multipart) feltöltésnél időnként elveszít egy részt (InvalidPart): kevesebb, nagyobb rész és újrapróbálás
+          aws configure set default.s3.multipart_chunksize 64MB
+          aws configure set default.s3.max_concurrent_requests 4
+          up(){ for i in 1 2 3 4; do aws s3 cp "$@" --endpoint-url "$EP" --only-show-errors && return 0; echo "::warning::$2: feltöltés sikertelen ($i. próba), újra 20 mp múlva"; sleep 20; done; return 1; }
           for F in "$BASEMAP_NAME" "$TRAILS_NAME"; do
-            aws s3 cp "$F" "s3://${R2_BUCKET}/$F" --endpoint-url "$EP" \
-              --content-type application/octet-stream --cache-control 'public, max-age=86400'
+            up "$F" "s3://${R2_BUCKET}/$F" --content-type application/octet-stream --cache-control 'public, max-age=86400'
           done
           # offline csomagok: országonként külön fájlok az offline/ mappában, és egy jegyzék (index.json) a méretekkel
           for F in offline/*.pmtiles offline/*.bin; do
             [ -e "$F" ] || continue
-            aws s3 cp "$F" "s3://${R2_BUCKET}/$F" --endpoint-url "$EP" --content-type application/octet-stream --cache-control 'public, max-age=86400'
+            up "$F" "s3://${R2_BUCKET}/$F" --content-type application/octet-stream --cache-control 'public, max-age=86400'
           done
           aws s3 ls "s3://${R2_BUCKET}/offline/" --endpoint-url "$EP" > offline_ls.txt
           python3 - <<'PY'
