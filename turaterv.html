@@ -83,20 +83,27 @@ dialog#swap::backdrop{background:#0008}
 .ctl input[type=checkbox]{width:auto}
 .ctl .full{grid-column:1/-1}
 .ctl code{font-size:12px;overflow-wrap:anywhere}
-.maplibregl-popup-content{font:14px/1.45 system-ui;color:#13202a;max-width:280px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:12px 14px;border-radius:12px}
+.maplibregl-popup-content{font:14px/1.45 system-ui;color:var(--t-text);background:var(--t-panel);border:1px solid var(--t-line);box-shadow:var(--t-shadow);max-width:280px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:12px 14px;border-radius:12px}
 .pc h3{margin:0 0 2px;font-size:16px;line-height:1.25}
-.pc .meta{font-size:12px;color:#5b6b77;margin-bottom:6px}
+.pc .meta{font-size:12px;color:var(--t-muted);margin-bottom:6px}
+/* a kártya a téma színeit követi (sötétben sötét), a csúcsa és a bezárógomb is */
+.maplibregl-popup-anchor-bottom .maplibregl-popup-tip{border-top-color:var(--t-panel)}.maplibregl-popup-anchor-top .maplibregl-popup-tip{border-bottom-color:var(--t-panel)}.maplibregl-popup-anchor-left .maplibregl-popup-tip{border-right-color:var(--t-panel)}.maplibregl-popup-anchor-right .maplibregl-popup-tip{border-left-color:var(--t-panel)}
+.maplibregl-popup-close-button{color:var(--t-muted);font-size:20px;width:30px;height:30px}
+/* a kártyán az „Idáig” jelzések egymás alatt: jel + név + táv egy sorban, a hosszú útvonalnév alatta, halványan, nem fut rá a távra */
+.pc .marks{flex-direction:column;align-items:stretch;gap:5px;color:var(--t-text)}.pc .marks .arr{display:none}
+.pc .marks .mk{display:block;white-space:normal;line-height:1.35}.pc .marks .mk .mb{vertical-align:-3px;margin-right:5px}
+.pc .marks .mk small{display:block;margin:1px 0 0 21px;font-size:11px;line-height:1.3;color:var(--t-muted);overflow-wrap:anywhere}
 .pc p{margin:4px 0}
 .pc .st{margin-top:4px}
 .pc .nav{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-.pc .nav a{flex:1 1 auto;text-align:center;min-height:36px;display:inline-flex;align-items:center;justify-content:center;padding:0 10px;border-radius:8px;border:1px solid #dfe4e8;color:#13202a;text-decoration:none;font-weight:600;font-size:13px}
+.pc .nav a{flex:1 1 auto;text-align:center;min-height:36px;display:inline-flex;align-items:center;justify-content:center;padding:0 10px;border-radius:8px;border:1px solid var(--t-line);background:var(--t-panel2);color:var(--t-text);text-decoration:none;font-weight:600;font-size:13px}
 .pc .nav a.go{background:#e8590c;border-color:#e8590c;color:#fff}
 .marks{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin-top:4px;font-size:13px;color:var(--ink)}
 #stops li.legrow .marks{grid-column:2/-1;margin:-4px 0 6px}
 .marks .mk{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}.marks small{color:var(--mut)}
 .marks .arr{color:var(--mut)}
 .mb{width:16px;height:16px;flex:none;display:inline-block}.mb-none{border-radius:50%;background:#8a97a6;width:10px;height:10px;margin:0 3px}
-.pc .marks{color:#13202a}
+
 .alts{display:flex;flex-direction:column;gap:6px;margin:0 0 12px}
 .altbtn{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:14px/1.35 system-ui;cursor:pointer}
 .altbtn b{font-size:15px}.altbtn small{color:var(--mut);font-size:12.5px}
@@ -642,7 +649,7 @@ function baseLayersAndSources(){
   // a vektoros stílusok kulcs nélkül tölthetők, ezért azt használjuk.
   if(CARTO_GL){const fs=CARTO_GL.layers.map(l=>l.layout?.['text-font']).find(f=>Array.isArray(f))||['Open Sans Regular'];
     return{sources:JSON.parse(JSON.stringify(CARTO_GL.sources)),layers:JSON.parse(JSON.stringify(CARTO_GL.layers)),glyphs:CARTO_GL.glyphs,sprite:CARTO_GL.sprite,fonts:[fs,fs]}}
-  return{sources:{},layers:[{id:'bg',type:'background',paint:{'background-color':Shell.psy?.()?'#EED3E4':Shell.mapDark()?'#111923':'#F5F2EA'}}]}}
+  return{sources:{},layers:[{id:'bg',type:'background',paint:{'background-color':Shell.psy?.()?'#CFE3F2':Shell.mapDark()?'#111923':'#F5F2EA'}}]}}
 let CARTO_GL=null,cartoFail=false;
 // a téma szerint: világosban Voyager, sötétben Dark Matter (mindkettő kulcs nélkül tölthető vektoros stílus)
 function loadCarto(){const want=Shell.mapDark()?'dark-matter':'voyager';if(CARTO_GL&&CARTO_GL._v===want)return;
@@ -980,7 +987,7 @@ function markBadge(m){if(!m.k)return'<span class="mb mb-none" aria-hidden="true"
   const g=m.sh==='cross'?`<path d="M8 3v10M3 8h10" stroke="${c}" stroke-width="3"/>`:m.sh==='triangle'?`<path d="M8 3l5 9H3z" fill="${c}"/>`:(m.sh==='circle'||m.sh==='dot')?`<circle cx="8" cy="8" r="4" fill="${c}"/>`
     :m.sh==='L'?`<path d="M5 3v9h7" stroke="${c}" stroke-width="3" fill="none"/>`:m.sh==='turned_T'?`<path d="M3 12h10M8 12V3" stroke="${c}" stroke-width="3"/>`:m.k[0]==='?'?`<circle cx="8" cy="8" r="4" fill="${c}"/>`:`<rect x="1" y="5.5" width="14" height="5" fill="${c}"/>`;
   return`<svg class="mb" viewBox="0 0 16 16" aria-hidden="true"><rect x=".5" y=".5" width="15" height="15" rx="2" fill="#fff" stroke="#bbb"/>${g}</svg>`}
-function marksHTML(ms){if(!ms||!ms.length)return'';return`<div class="marks">${ms.map(m=>`<span class="mk" title="${esc(m.rel)}">${markBadge(m)}${esc(m.name)}${m.rel&&m.k[0]!=='?'?` <small>(${esc(m.rel)})</small>`:''} · ${fmtD(m.d)}</span>`).join('<span class="arr">→</span>')}</div>`}
+function marksHTML(ms){if(!ms||!ms.length)return'';return`<div class="marks">${ms.map(m=>`<span class="mk" title="${esc(m.rel)}">${markBadge(m)}${esc(m.name)} · <b>${fmtD(m.d)}</b>${m.rel&&m.k[0]!=='?'?` <small>(${esc(m.rel)})</small>`:''}</span>`).join('<span class="arr">→</span>')}</div>`}
 function trailsFC(els){
   const feats=[],cnt=new Map();
   for(const r of els){if(r.type!=='relation')continue;const t=r.tags||{},sym=(t['osmc:symbol']||'').split(':');

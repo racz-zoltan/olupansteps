@@ -70,18 +70,18 @@
         const L={auto:'Automatikus (rendszer szerint)',light:'Világos',dark:'Sötét',psy:'Kaleidoszkóp'}[t];b.innerHTML=`<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" style="display:block;margin:auto">${I[t]}</svg>`;b.title='Megjelenés: '+L;b.setAttribute('aria-label','Megjelenés: '+L)}}
   };
   window.AppTheme=AppTheme;
-  /* Kaleidoszkóp-térkép: pasztell, de szokatlan színek (sárgászöld víz, barnás növényzet, bordó épületek, lila és korall utak).
+  /* Kaleidoszkóp-térkép: pasztell, de szokatlan színek (púderkék föld, sárgászöld víz, piszkos narancs növényzet, bordó épületek, lila és korall utak).
      A Protomaps „light” ízére épül, így a feliratok sötétek maradnak világos udvarral. */
   window.psyFlavor=base=>{const f=Object.assign({},base);
-    Object.assign(f,{background:'#EED3E4',earth:'#F2D7E6',wood_a:'#CFAE8C',wood_b:'#C29E7B',park_a:'#D9BB98',park_b:'#CDAD8A',scrub_a:'#E3C7A5',scrub_b:'#D8BA97',
-      water:'#D2E070',buildings:'#9A4A60',industrial:'#C9B6EA',school:'#F5E29C',hospital:'#A9DFD0',pedestrian:'#F3CFE0',sand:'#F6E7A6',beach:'#F6E7A6',zoo:'#BFE3C3',glacier:'#E8F6FA',
-      minor_casing:'#9B7FB3',minor_service_casing:'#AD95C2',link_casing:'#9B7FB3',other:'#FDF3FA',minor_service:'#FFF8FC',minor_a:'#A8E1EE',minor_b:'#A8E1EE',link:'#A8E1EE',
+    Object.assign(f,{background:'#CFE3F2',earth:'#D6E8F5',wood_a:'#D9A066',wood_b:'#C98F55',park_a:'#E0AE78',park_b:'#D49E66',scrub_a:'#E6BC8C',scrub_b:'#DBAE7C',
+      water:'#D2E070',buildings:'#9A4A60',industrial:'#C9B6EA',school:'#F5E29C',hospital:'#A9DFD0',pedestrian:'#F3CFE0',sand:'#F6E7A6',beach:'#F6E7A6',zoo:'#BFE3C3',glacier:'#F2FAFD',
+      minor_casing:'#9B7FB3',minor_service_casing:'#AD95C2',link_casing:'#9B7FB3',other:'#FFF8EE',minor_service:'#FFF8EE',minor_a:'#FFF3E2',minor_b:'#FFF3E2',link:'#FFF3E2',
       major:'#F6A988',major_casing_early:'#B8604A',major_casing_late:'#B8604A',highway:'#8E74D8',highway_casing_early:'#4E3A8E',highway_casing_late:'#4E3A8E',
       bridges_minor_casing:'#9B7FB3',bridges_major_casing:'#B8604A',bridges_major:'#F6A988',bridges_highway:'#8E74D8',
-      railway:'#3E2F55',boundaries:'#5B3E8C',roads_label_minor:'#2A1F3D',roads_label_major:'#21172F',roads_label_minor_halo:'#FFF4FA',roads_label_major_halo:'#FFF4FA',
-      city_label:'#1E142C',city_label_halo:'#FFF4FA',subplace_label:'#3B2D52',subplace_label_halo:'#FFF4FA',address_label:'#4A3C5E',
+      railway:'#3E2F55',boundaries:'#5B3E8C',roads_label_minor:'#2A1F3D',roads_label_major:'#21172F',roads_label_minor_halo:'#F4FAFF',roads_label_major_halo:'#F4FAFF',
+      city_label:'#1E142C',city_label_halo:'#F4FAFF',subplace_label:'#3B2D52',subplace_label_halo:'#F4FAFF',address_label:'#4A3C5E',
       ocean_label:'#4D5A12',water_label:'#4D5A12',
-      landcover:Object.assign({},base.landcover,{forest:'rgba(207,174,140,1)',grassland:'rgba(232,206,170,1)',farmland:'rgba(246,225,190,1)',scrub:'rgba(222,195,160,1)',urban_area:'rgba(228,180,204,1)',barren:'rgba(240,214,196,1)',glacier:'rgba(232,246,250,1)'})});
+      landcover:Object.assign({},base.landcover,{forest:'rgba(217,160,102,1)',grassland:'rgba(230,188,140,1)',farmland:'rgba(240,212,170,1)',scrub:'rgba(222,176,124,1)',urban_area:'rgba(201,195,230,1)',barren:'rgba(225,215,200,1)',glacier:'rgba(242,250,253,1)'})});
     return f};
   /* ---------- induló képernyő és várakozó réteg ---------- */
   const PROTO=true; // prototípus: a technikai részletek is látszanak a várakozó rétegen
