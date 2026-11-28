@@ -6,7 +6,7 @@
 <title>Nyomozós séta</title>
 <meta name="theme-color" content="#111923" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#F5F2EA" media="(prefers-color-scheme: light)">
-<script>try{var t=localStorage.getItem("app_theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
+<script>try{var t=localStorage.getItem("app_theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;if(t==="psy"){document.documentElement.dataset.theme="dark";document.documentElement.dataset.psy="1"}}catch(e){}</script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -39,6 +39,24 @@ header h1{font:20px 'Special Elite',monospace;margin:0;flex:1 1 200px}
 .stat{font-size:13px;color:var(--mut)}.stat b{color:var(--ink);font-size:15px}
 #map{height:42vh;min-height:260px}
 main{max-width:760px;margin:0 auto;padding:12px 14px 90px}
+.ltabs{display:flex;gap:4px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:3px;margin:0 0 12px}
+.ltabs button{flex:1;min-height:38px;border:0;border-radius:9px;background:none;color:var(--mut);font:600 14px Inter,system-ui;cursor:pointer}
+.ltabs button.on{background:var(--acc);color:var(--accText,#0B1A1D)}
+.lbl{display:block;font-weight:600;font-size:14px}
+.editIn{min-height:44px;width:120px;border-radius:10px;border:2px dashed var(--acc);background:var(--bg,var(--panel2));color:var(--ink);font:600 18px Inter,system-ui;text-align:center}
+.editIn:focus{border-style:solid;outline:none}
+.pfn{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0 12px}.pfn div{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}.pfn b{display:block;font-size:20px}.pfn small{color:var(--mut)}
+.bgrid{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}.bgrid .bd{display:flex;flex-direction:column;align-items:center;justify-content:center;width:76px;height:76px;border-radius:50%;background:var(--panel2);border:2px solid var(--acc);font-size:24px;text-align:center}.bgrid .bd small{font-size:10px;line-height:1.1;color:var(--ink);margin-top:2px}.bgrid .bd.no{opacity:.35;border-style:dashed;border-color:var(--line)}
+.schd{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.schd h2{margin:0}
+.scl{display:flex;flex-direction:column;gap:6px;margin:10px 0 4px;max-height:42dvh;overflow:auto}
+.scr{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 10px;text-align:left;padding:9px 12px;border-radius:11px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);font:14px/1.3 Inter,system-ui;cursor:pointer}
+.scr b{font-size:15px}.scr small{grid-column:1;color:var(--mut)}.scr .chip{grid-row:1/3;grid-column:2}
+.scr.on{border:2px solid var(--acc);background:var(--panel)}
+.chip{font:700 12px Inter,system-ui;padding:3px 9px;border-radius:10px;background:var(--line);color:var(--ink);white-space:nowrap}
+.chip.run{background:var(--t-ok,#83C98A);color:#10200f}.chip.pau{background:var(--t-warn,#F2B84B);color:#1B1405}.chip.done{background:var(--t-acc,#43C6B5);color:var(--t-accText,#0B1A1D)}.chip:empty{display:none}
+.card.mini .schd,.card.mini .scl,.card.mini #introTx,.card.mini #estTx,.card.mini .scinfo{display:none}.card.mini{padding:10px 14px}.card.mini .row{margin-top:6px}
+.scsel #listBtn{display:none;margin-left:auto;min-height:34px;padding:0 12px}.card.mini .scsel #listBtn{display:inline-block}
+.scsel{display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap}.card.mini .scsel{margin-top:0}.scinfo summary{cursor:pointer;font-weight:600;margin-top:8px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0}
 .card h2{margin:0 0 4px;font-size:18px}
 .mut{color:var(--mut);font-size:14px}
@@ -190,23 +208,33 @@ button{touch-action:manipulation}
 
 <section class="sheet" id="sh-vPlay"><div class="grab"></div><div class="sh-h"><span class="shi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span><b class="sht">Nyomozás</b><button class="rb" data-close aria-label="Bezárás"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
     <div id="startCard" class="card">
-      <h2>Kitalált történet, valós helyszíneken</h2>
-      <div class="row" id="scenPick" style="margin:0 0 8px"></div>
-      <p class="mut"><span id="introTx"></span> A válaszokhoz figyelj a helyszínre, és használd, amit útközben kapsz. Ha elakadsz, kérj segítséget, de az pontba kerül.</p>
+      <div class="schd"><h2>Nyomozós séták</h2><small class="mut">Kitalált történetek, valós helyszíneken</small></div>
+      <div id="scenList" class="scl" role="list"></div>
+      <div class="scsel"><b id="selTtl"></b><span id="selSt" class="chip"></span><button class="btn" id="listBtn">Játékok</button></div>
+      <div class="row" id="scenAct"><button class="btn p" id="startBtn">Indítás</button><button class="btn p" id="contBtn" hidden>Folytatás</button><button class="btn" id="stopBtn" hidden>Leállítás</button><button class="btn" id="againBtn" hidden>Újrajátszás</button><button class="btn" id="installBtn" hidden>Telepítés appként</button></div>
+      <p class="mut"><span id="introTx"></span></p>
+      <p class="mut" id="estTx"></p>
+      <details class="scinfo"><summary>Tudnivalók a játékról</summary>
+      <p class="mut">A válaszokhoz figyelj a helyszínre, és használd, amit útközben kapsz. Ha elakadsz, kérj segítséget, de az pontba kerül.</p>
       <p class="mut">A helyzetedet csak a telefonod használja, sehova nem küldjük el. Hangot is ad: kapcsold fel a csengőt.</p>
       <p class="mut">Indításkor a képernyő ébren marad, így a GPS és a hívások folyamatosan mennek. Zsebmódban a kijelző fekete, de a játék fut, és rezeg, ha jön valami. Ha lezárod a telefont, értesítést küldünk (telepített appként, Androidon a legmegbízhatóbb).</p>
       <p class="mut" id="iosHint" hidden>iPhone-on: Safari → Megosztás → „Főképernyőhöz adás”, és onnan indítsd. Csak így kaphatsz értesítést.</p>
-      <p class="mut" id="estTx"></p>
-      <div class="row"><button class="btn p" id="startBtn">Indulás</button><button class="btn" id="resumeBtn" hidden>Folytatás</button><button class="btn" id="installBtn" hidden>Telepítés appként</button></div>
+      </details>
     </div>
     <div id="cur"></div>
 </section>
 <section class="sheet" id="sh-vMsg"><div class="grab"></div><div class="sh-h"><span class="shi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span><b class="sht">Üzenetek és hívások</b><button class="rb" data-close aria-label="Bezárás"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div><div><ul class="inbox" id="inbox"></ul></div></section>
 <section class="sheet" id="sh-vInv"><div class="grab"></div><div class="sh-h"><span class="shi"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></span><b class="sht">Eszköztár</b><button class="rb" data-close aria-label="Bezárás"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div><div><p class="mut">Koppints egy tárgyra a részletekért. Némelyiket egy üzenetre vagy feladatra lehet használni.</p><div class="items" id="items"></div><div id="itemDet"></div></div></section>
-<section class="sheet" id="sh-vLog"><div class="grab"></div><div class="sh-h"><span class="shi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8"/></svg></span><b class="sht">Napló és beállítások</b><button class="rb" data-close aria-label="Bezárás"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div><div><div class="row" style="margin:0 0 10px"><button class="btn" id="themeRow">Téma</button><button class="btn" id="stepsRow">👣 Lépések</button></div><div id="bgStat" class="hint" hidden></div><div id="log" class="mut"></div>
-    <div class="row"><button class="btn" id="pauseBtn" hidden>Szünet</button><button class="btn" id="wakeBtn" hidden title="Képernyő ébren tartása">☀ Ébren</button></div>
+<section class="sheet" id="sh-vLog"><div class="grab"></div><div class="sh-h"><span class="shi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8"/></svg></span><b class="sht">Napló</b><button class="rb" data-close aria-label="Bezárás"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div><div><div class="ltabs" role="tablist"><button role="tab" data-lt="log" class="on">Napló</button><button role="tab" data-lt="set">Beállítások</button><button role="tab" data-lt="perf">Teljesítmény</button></div>
+    <div class="lpane" data-lp="log"><div id="bgStat" class="hint" hidden></div><div id="log" class="mut"></div>
+    <div class="row"><button class="btn" id="pauseBtn" hidden>Szünet</button><button class="btn" id="wakeBtn" hidden title="Képernyő ébren tartása">☀ Ébren</button></div></div>
+    <div class="lpane" data-lp="set" hidden><div class="row" style="margin:0 0 10px"><button class="btn" id="themeRow">Téma</button><button class="btn" id="stepsRow">👣 Lépések napi bontásban</button></div>
+    <label for="strideSet" class="lbl">✎ Lépéshossz (méter) – átírható</label>
+    <div class="row" style="margin-top:4px"><input id="strideSet" class="editIn" type="number" inputmode="decimal" step="0.01" min="0.4" max="1.2"><button class="btn" id="strideSave">Mentés</button></div>
+    <p class="mut" style="font-size:13px">Ökölszabály: testmagasság × 0,415 (pl. 180 cm → 0,75 m). A lépéseket csak akkor számoljuk, amikor egy játék el van indítva (vagy a Túratervben az Indulás fut).</p>
     <div class="row"><button class="btn" id="resetBtn">Játék újrakezdése</button><button class="btn" id="otherBtn">Másik pálya</button></div>
-    <p class="mut">A játék állapota eseménysorként ezen az eszközön van. Ugyanezek az események mennek majd szét a többjátékos módban.</p></div></section>
+    <p class="mut">A játék állapota eseménysorként ezen az eszközön van. Ugyanezek az események mennek majd szét a többjátékos módban.</p></div>
+    <div class="lpane" data-lp="perf" hidden><div id="perf"></div></div></div></section>
 
 
 
@@ -232,7 +260,7 @@ button{touch-action:manipulation}
    A válaszok nyilvánosan dokumentált tényekre épülnek. Indulás előtt egyszer érdemes végigjárni. */
 const SCENS={
 czigler:{
-  id:'czigler-v1',title:'Czigler elveszett terve',
+  id:'czigler-v1',sticker:'📐',city:'Budapest',title:'Czigler elveszett terve',
   intro:'Budapest belvárosa, Deák tértől a Klauzál téren át a Rumbach Sebestyén utcáig, kb. 2,5 km, 7 állomás, ebédszünettel együtt kb. 1,5–2 óra.',
   fiction:'A történet és a szereplők kitaláltak, a helyszínek és az évszámok valósak. A Gozsdu-udvart valóban Czigler Győző tervezte, a fedett bazár terve viszont a játék kitalációja.',
   items:{
@@ -287,7 +315,7 @@ czigler:{
     epilogue:{from:'Ismeretlen szám',text:'Ügyes voltál. Ezúttal.'}},
 },
 steindl:{
-  id:'steindl-v1',title:'Steindl utolsó levele',
+  id:'steindl-v1',sticker:'✉️',city:'Budapest',title:'Steindl utolsó levele',
   intro:'Lipótváros, a Szent István-bazilikától a Hold utcán és a Szabadság téren át az Országházig, kitérővel Columbóhoz. Kb. 2,6 km, 7 állomás, ebédszünettel együtt kb. 1,5–2 óra. A Czigler-pálya folytatása, de önállóan is játszható.',
   fiction:'A történet és a szereplők kitaláltak, a helyszínek és az évszámok valósak. Steindl Imre valóban az Országház tervezője volt, és 1902. augusztus 31-én, néhány héttel az átadás előtt halt meg, a levél és az ezüst körző viszont a játék kitalációja.',
   items:{
@@ -351,7 +379,7 @@ steindl:{
       epilogue:{from:'Kertész úr',text:'Köszönöm a segítséget!'}}},
 },
 dunakeszi:{
-  id:'dunakeszi-v1',title:'Az aranykocsi rozettája',
+  id:'dunakeszi-v1',sticker:'🚂',city:'Dunakeszi',title:'Az aranykocsi rozettája',
   intro:'Dunakeszi, a gyártelepi József Attila Művelődési Központtól a Járműjavítón és a MÁV-lakótelepen át az Attila-emlékhelyig, onnan a szabadstrandon és a Horányi réven át a római erődig, a végén a Csurgó étterem. Kb. 5–5,5 km, 8 állomás, kb. 2–2,5 óra. Önálló történet, Vera harmadik esete.',
   fiction:'A történet és a szereplők (Bodnár Imre és unokája) kitaláltak, a helyszínek és az évszámok valósak. Az 1938-as Szent Jobb-körút díszkocsiját, az „aranykocsit” valóban a dunakeszi főműhelyben készítették, a rozetta és a levél viszont a játék kitalációja. A játéknak nincs köze a Csurgó étteremhez, az csak a túra végpontja.',
   items:{
@@ -421,7 +449,7 @@ dunakeszi:{
 },
 
 fehervar:{
-  id:'fehervar-v1',title:'A koronázó templom köve',
+  id:'fehervar-v1',sticker:'👑',city:'Székesfehérvár',title:'A koronázó templom köve',
   intro:'Székesfehérvár belvárosa, a Zichy ligettől a Fő utcán és a Palotaváros rác utcáján át a Szent István térig, onnan a Szent Anna-kápolnán és az Órajátékon át a Városház térig. Kb. 3–3,5 km, 9 állomás, kb. 2–2,5 óra. Önálló történet, Vera negyedik esete.',
   fiction:'A történet és a szereplők (Hamar Ferenc kőfaragólegény és „K.”) kitaláltak, a helyszínek és az évszámok valósak. A püspöki palota valóban a lerombolt koronázó bazilika maradék köveiből épült 1790 és 1801 között, és a püspöki kert kerítéséből valóban több mint száz középkori faragott kő került elő. A koronás kő, Hamar rajza és a ládika viszont a játék kitalációja. A Koronázó téri Romkert Nemzeti Emlékhely: a játék ott nem ad feladatot.',
   items:{
@@ -493,6 +521,337 @@ fehervar:{
     epilogue:{from:'Ismeretlen szám',text:'Gratulálok. Én aranyat kerestem, te megtaláltad, ami többet ér. A füzet a múzeumé. – K.'}},
 },
 
+pecs:{
+  id:'pecs-v1',sticker:'🏺',city:'Pécs',title:'Az eozin hajnala',
+  intro:'Pécs belvárosa, a Nemzeti Színháztól a Zsolnay-kúton és a Széchenyi tér dzsámiján át a Ferencesek utcáján és a Dóm térig. Kb. 1,8–2 km, 5 állomás, kb. 1,5 óra. Önálló történet, Vera ötödik esete.',
+  fiction:'A történet és a szereplők (Kerekes Ilona festőlány és „K.”) kitaláltak, a helyszínek és az évszámok valósak. A Zsolnay-gyár valóban 1893 óta készít eozinmázat, és a gyártás titkát ma is őrzik; a próbacsempe, Ilona jegyzete és a ládika viszont a játék kitalációja. A Gázi Kászim pasa dzsámija és a székesegyház működő templom, a Dóm tér melletti ókeresztény sírkamrák pedig temetkezési hely: a játék ezeken belül nem ad feladatot.',
+  items:{
+    notes:{name:'Kerekes Ilona jegyzete',ic:'📜',desc:'Kelt: Pécs, 1912. „A gyárban az eozin receptjét senki nem írhatja le. Én sem írtam le, csak egy próbacsempét égettem, és a hátára karcoltam, amit láttam. A csempét elrejtettem, a ládikám zárjához négy számot hagytam a városban. A sorrendjük az az év, amikor a gyár először állított elő eozint.”'},
+    brush:{name:'Ecsetnyél',ic:'🖌️',desc:'Kopott festőecset, a nyelébe karcolva: „Minden betűt léptess hármat vissza.” Ilona így írta a titkos üzeneteit.',decoder:3},
+    tag1:{name:'Mázpróba-lapka',ic:'🟪',desc:'Kis égetett lapka, rajta lilán csillogó máz. A hátulján karcolt szám: 1'},
+    tag2:{name:'Bronzérem',ic:'🥉',desc:'Kopott bronzérem egy régi pécsi kiállításról. A peremén bevésve: 8'},
+    tag3:{name:'Rózsafüzér-szem',ic:'📿',desc:'Egyetlen fa rózsafüzér-szem, a ferencesek kolostorából. Az alján apró szám: 9'},
+    tag4:{name:'Orgonasíp-címke',ic:'🎼',desc:'Sárgaréz címke egy orgonasípról, rajta: „Angster”. A hátulján karcolva: 3'},
+  },
+  stations:[
+    {id:'szinhaz',name:'Pécsi Nemzeti Színház, Színház tér',pos:[46.07611,18.230694],r:50,
+      arrive:[{type:'call',from:'Vera (levéltár)',text:'Szia, Vera vagyok! Most Pécsre szólít az ügy.\n\nEgy hagyatékból előkerült egy festőlány, Kerekes Ilona levele 1912-ből. Ilona a Zsolnay-gyárban dolgozott, és azt írja, hogy égetett egy próbacsempét, amelynek a hátára karcolta, amit az eozinmáz készítéséről látott. Nekem csak egy kis lezárt ládika jutott, meg a levél darabjai.\n\nValaki más is keresi a csempét, írt már nekem, csak „K.”-ként írja alá magát. A levél szakadt, rakd össze a darabjait, és átküldöm a jegyzetet meg Ilona ecsetét!'}],
+      task:{type:'puzzle',q:'Rakd sorba a szakadt levél darabjait! Koppints két darabra, és helyet cserélnek.',
+        pieces:['Pécs, 1912.','Az eozin receptjét senki nem írhatja le.','Én csak egy próbacsempét égettem,','és a hátára karcoltam, amit láttam.','A ládikám zárjához négy számot hagytam.','Kerekes Ilona, festőlány'],answers:['ok'],
+        hints:['Az első darab a dátum, az utolsó az aláírás.','A recept titka jön előbb, aztán a próbacsempe.','Dátum → recept → csempe → karcolás → négy szám → aláírás']},
+      reward:['notes','brush']},
+    {id:'kut',name:'Zsolnay-kút, Széchenyi tér',pos:[46.07515,18.2287],r:50,
+      arrive:[{type:'sms',from:'Vera (levéltár)',text:'A Zsolnay-kútnál vagy? Pilch Andor tervezte, és 1912-ben készült el a gyárban, eozinmázzal. Az ökörfejes vízköpők a nagyszentmiklósi aranykincs egyik ivóedényét idézik. Ilona azt írja, hogy a kút a levele idején még nem állt itt: raktárban várt. De vajon meddig?'},
+        {type:'sms',from:'Ismeretlen szám',enc:3,text:'A KUT SOKAT VART A HELYERE. TUDOD MEDDIG? – K.'}],
+      task:{type:'number',q:'Hány évig állt raktárban a Zsolnay-kút, mielőtt 1930-ban felállították a Széchenyi téren?',answers:['18'],
+        hints:['1912-ben készült el, és csak az első világháború után állították fel.','Számolj: 1930 mínusz 1912.','18']},
+      reward:['tag1']},
+    {id:'dzsami',name:'Gázi Kászim pasa dzsámija, Széchenyi tér',pos:[46.076937,18.228063],r:50,
+      note:'Az épület ma katolikus templom: a feladat kívülről, csendben is megoldható.',
+      arrive:[{type:'call',from:'Vera (levéltár)',text:'Ez a Gázi Kászim pasa dzsámija, a török kor legnagyobb épen maradt épülete Magyarországon. 1702 óta katolikus templom. A törökök egy középkori plébániatemplom helyére és annak köveiből építették.\n\nIlona azt írja, hogy a dzsámi kupoláját nézte, amikor az eozin csillogására gondolt. Az ismeretlen vevő is írt, de ő csak összekevert betűket küldött. Szerintem azt kérdezi, kinek a templomából lett a dzsámi.'}],
+      task:{type:'letters',letters:'BERTALAN',q:'Melyik szent nevét viselte a középkori plébániatemplom, amelynek köveiből a dzsámi épült? Koppints a betűkre a helyes sorrendben.',answers:['bertalan'],
+        hints:['Apostol volt, a gyógyítók és a tímárok védőszentje.','A neve B betűvel kezdődik.','BERTALAN']},
+      reward:['tag2']},
+    {id:'ferenc',name:'Ferencesek utcája, a ferences templomnál',pos:[46.075063,18.222812],r:60,
+      note:'A ferences templom működő templom: csendben, az utcáról játssz.',
+      arrive:[{type:'sms',from:'Ismeretlen szám',enc:3,text:'ILONA INNEN NEZTE A NEGY TORONYT. TE IS LATOD? – K.'},
+        {type:'sms',from:'Vera (levéltár)',text:'A Ferencesek utcájában vagy? Ilona szerint esténként innen ment fel a Dóm térre, és a székesegyház négy tornyát nézte. Az ismeretlen ugyanezt kérdezi: merre van?'}],
+      task:{type:'compass',toward:[46.0785625,18.2231875],tol:30,q:'Fordulj a székesegyház négy tornya felé, és tartsd úgy a telefont két másodpercig!',answers:['ok'],locked:'Előbb fejtsd meg az ismeretlen SMS-t (Üzenetek). Valami az eszköztáradban segít.',
+        hints:['Felfelé, a Mecsek felé, ahol a város legrégebbi része van.','Nagyjából észak felé.','Észak (kb. 5°)']},
+      reward:['tag3']},
+    {id:'dom',name:'Dóm tér, a székesegyház előtt',pos:[46.0785625,18.2231875],r:60,
+      note:'A székesegyház működő templom, a mellette lévő ókeresztény sírkamrák temetkezési hely: kérlek, ott csak nézelődj, a feladat a téren is megoldható.',
+      arrive:[{type:'call',from:'Vera (levéltár)',text:'A Dóm téren vagy? A székesegyház mai, négytornyos alakját az 1882 és 1891 közötti átépítés adta Friedrich von Schmidt tervei szerint, és 1891. június 22-én szentelték fel, Ferenc József király látogatásakor. Az orgonáját Angster József építette, és nem is akármelyiket a sok közül.\n\nIlona azt írja, hogy a ládika kulcsszámai közül az utolsót egy orgonasíp címkéjére karcolta. Mondd meg, hányadik orgonája volt ez Angsternek, és elküldöm a címkét!'}],
+      task:{type:'number',q:'Hányadik orgonája volt Angster Józsefnek a pécsi székesegyház orgonája? (Kerek szám.)',answers:['100','100.'],
+        hints:['Jubileumi darab volt a mester életművében.','Háromjegyű, kerek szám.','100']},
+      reward:['tag4']},
+  ],
+  final:{code:'1893',wheel:true,slots:[{label:'🟪 Mázpróba-lapka',item:'tag1'},{label:'🥉 Bronzérem',item:'tag2'},{label:'📿 Rózsafüzér-szem',item:'tag3'},{label:'🎼 Orgonasíp-címke',item:'tag4'}],
+    q:'Ilona ládikájának négyjegyű zárja. A lapka, az érem, a rózsafüzér-szem és a címke egy-egy számot ad. Ilona jegyzete szerint a sorrendjük az az év, amikor a Zsolnay-gyár először állított elő eozint.',
+    wrong:'Nézd meg újra Ilona jegyzetét az Eszköztárban: a négy szám egy év a 19. század végéről.',
+    hints:['Az eozin a 19. század utolsó évtizedében született.','Három évvel a millenniumi kiállítás előtt.','1893'],
+    call:{from:'Vera (levéltár)',text:'Kinyílt! Várj… Egy kis térkép van benne, rajta a régi gyár udvarának egy sarka, meg egy cetli: „A próbacsempét a mintakamra padlója alá tettem. Ha megtaláljátok, ne a receptet keressétek rajta, hanem azt, hogy milyen szép tud lenni a hajnal színe.”\n\nA gyár helyén ma a Zsolnay Kulturális Negyed van, a régi padlókat már rég felszedték. A csempe talán elveszett, talán egy múzeumi raktárban lapul, felirat nélkül. De Ilona levele így is mesél: arról, hogy a gyár titkát a munkások is megőrizték.\n\nÉs „K.”? Egy gyűjtő, aki azt hitte, a csempe hátán ott a recept, és sokat érne. Ugyanazzal a hármas léptetéssel írt, mint Ilona, ezt csak a levélből tanulhatta meg. Most azt írta, hogy a levelet felajánlja a múzeumnak. Köszönöm, nélküled nem ment volna!'},
+    epilogue:{from:'Ismeretlen szám',text:'Igazad volt: a titok azé, aki megőrzi. A levél a múzeumé lesz. – K.'}},
+},
+debrecen:{
+  id:'debrecen-v1',sticker:'🖼️',city:'Debrecen',title:'A trilógia negyedik vászna',
+  intro:'Debrecen belvárosa, a Csokonai Színháztól a Megyeházán, az Aranybikán, a Nagytemplomon, a Csokonai-szobron és a Református Kollégiumon át a Medgyessy-házig és a Déri térig. Kb. 2,5 km, 8 állomás, kb. 2 óra. Önálló történet, Vera hatodik esete.',
+  fiction:'A történet és a szereplők (Szalay Ágota múzeumi gyakornok és „L.”) kitaláltak, a helyszínek, az évszámok és a műalkotások valósak. A Munkácsy-trilógia három képe valóban a Déri Múzeumban látható, és először 1995-ben mutatták be őket együtt; „negyedik vászon” nem létezik. A Nagytemplom működő templom, a Kollégium oktatási intézmény: a feladatok kívülről is megoldhatók.',
+  items:{
+    notes:{name:'Szalay Ágota feljegyzése',ic:'📜',desc:'Kelt: Debrecen, 1930. május. „A megnyitó előtt egy vázlatkönyv került a múzeumba, a trilógia negyedik, sosem megfestett képének terveivel. A kulcsát a város négy pontján hagytam. A négy szám sorrendje az az év lesz, amikor a három kép végre együtt látható.” Alatta, más tintával: „Ha addig élek.”'},
+    pencil:{name:'Szénceruza',ic:'✏️',desc:'Rövidre kopott szénceruza, a végére karcolva: „Minden betűt léptess négyet vissza.” Ágota így írta a titkos üzeneteit.',decoder:4},
+    vaz1:{name:'Ágota vázlatlapja (1/3)',ic:'🖌️',desc:'Szénrajz egy tágas múzeumi teremről, a falon három üres keret. A sarokban: „Így kellene.”'},
+    vaz2:{name:'Ágota vázlatlapja (2/3)',ic:'🖌️',desc:'Ugyanaz a terem közelebbről: a középső, legnagyobb keretbe valaki egy keresztet rajzolt. Alatta: „Golgota középen.”'},
+    vaz3:{name:'Ágota vázlatlapja (3/3)',ic:'🖌️',desc:'Az utolsó lapon a terem a látogatókkal együtt látszik. Ceruzával: „Egyszer majd.” A szélén egy idegen kéz jegyzete: „Hol a negyedik? – L.”'},
+    tag1:{name:'Szállodai szobakulcs',ic:'🗝️',desc:'Régi rézkulcs bika alakú csüngővel. A csüngő hátulján: 1'},
+    tag2:{name:'Harangkötél-darab',ic:'🪢',desc:'Kenderkötél-darab, rajta egy kis cédula: „a nyugati toronyból”. A cédulán: 9'},
+    tag3:{name:'Diáksapka-jelvény',ic:'🎓',desc:'Kopott kollégiumi sapkajelvény. A hátoldalára karcolva: 9'},
+    tag4:{name:'Bronzöntvény-darab',ic:'🗿',desc:'Kis bronzdarab egy szoboröntés maradékából. A közepébe ütve: 5'},
+  },
+  stations:[
+    {id:'szinhaz',name:'Csokonai Színház, Kossuth utca',pos:[47.5296,21.6281],r:60,
+      arrive:[{type:'call',from:'Vera (levéltár)',text:'Szia, Vera vagyok! Ezúttal Debrecenbe hív az ügy.\n\nEgy régi múzeumi gyakornok, Szalay Ágota feljegyzése került elő 1930-ból, a Déri Múzeum megnyitója előttről. Azt írja, egy vázlatkönyvet rejtett el, amely Munkácsy trilógiájának egy sosem megfestett, negyedik képéről szól. A kulcsát négy helyen hagyta a városban.\n\nIgaz, hogy valaki más is keresi: „L.”-ként írja alá az üzeneteit. A feljegyzés darabokban van, rakd össze, és átküldöm, meg Ágota ceruzáját is!'}],
+      task:{type:'puzzle',q:'Rakd sorba a szakadt feljegyzés darabjait! Koppints két darabra, és helyet cserélnek.',
+        pieces:['Debrecen, 1930. május.','A megnyitó előtt egy vázlatkönyv került a múzeumba,','a trilógia negyedik képének terveivel.','A kulcsát a város négy pontján hagytam.','A sorrend az az év, amikor a három kép együtt látható.','Szalay Ágota'],answers:['ok'],
+        hints:['Az első darab a dátum, az utolsó az aláírás.','A vázlatkönyv jön előbb, aztán a kulcs.','Dátum → vázlatkönyv → negyedik kép → kulcs → év → aláírás']},
+      reward:['notes','pencil']},
+    {id:'megyehaza',name:'Megyeháza, Piac utca 54.',pos:[47.5270,21.6248],r:110,
+      arrive:[{type:'call',from:'Vera (levéltár)',text:'A Megyeházánál vagy, a Piac utca déli részén. Debrecen egyik legszebb szecessziós épülete, Bálint Zoltán és Jámbor Lajos tervei szerint épült 1911 és 1912 között. A homlokzatot Zsolnay-kerámiák díszítik, középen Hajdú vármegye címerével. A helyén korábban a város első vendégfogadója, a Fehérló szálló állt.\n\nÁgota azt írja, az egyik vázlatlapját itt hagyta egy ismerősénél. Megmondom, hol keresd, ha felnézel a huszártoronyra, és megmondod, kinek a bronzszobra áll a csúcsán.'}],
+      task:{type:'choice',q:'Kinek a bronzszobra áll a debreceni Megyeháza huszártornyának csúcsán?',options:['Bocskai István fejedelemé','Szent Istváné','Árpád fejedelemé','Kossuth Lajosé'],answers:['2'],
+        hints:['A honfoglalás korának alakja.','A díszterem is az ő nevét viseli.','Árpád fejedelemé']},
+      reward:['vaz1']},
+    {id:'aranybika',name:'Aranybika szálló, Piac utca',pos:[47.5305,21.62397],r:50,
+      arrive:[{type:'sms',from:'Vera (levéltár)',text:'Az Aranybikánál vagy? A mai épület 1915-ben épült Hajós Alfréd tervei szerint. Hajós nem csak építész volt: 1896-ban ő lett Magyarország első olimpiai bajnoka. A falon 1976 óta emléktábla őrzi a nevét. Ágota azt írja, a szálló egyik kulcsán hagyta az első számot.'},
+        {type:'sms',from:'Ismeretlen szám',enc:4,text:'A TERVEZO GYORSABB VOLT A VIZBEN, MINT TE AZ UTCAN. – L.'}],
+      task:{type:'choice',q:'Melyik sportágban lett olimpiai bajnok 1896-ban Hajós Alfréd, az Aranybika tervezője?',options:['Futás','Úszás','Vívás','Birkózás'],answers:['1'],
+        hints:['Az ismeretlen SMS-e is erre utal (Üzenetek, a ceruzával fejtsd meg).','Vízben zajló sportág.','Úszás']},
+      reward:['tag1']},
+    {id:'nagytemplom',name:'Református Nagytemplom, Kossuth tér',pos:[47.53189,21.62395],r:60,
+      note:'A Nagytemplom működő templom: a feladat kívülről, a téren is megoldható.',
+      arrive:[{type:'call',from:'Vera (levéltár)',text:'Itt a Nagytemplom, a város jelképe. Péchy Mihály tervei szerint épült 1805 és 1824 között, és a nyugati tornyában ott a régi Rákóczi-harang, amelyet egy tűzvész után újraöntöttek.\n\nA templom a magyar történelem egyik nagy napjának is helyszíne volt: 1849 tavaszán itt hirdették ki a Függetlenségi Nyilatkozatot. Ágota azt írja, a második számot erre a napra bízta. Melyik napon volt?'}],
+      task:{type:'number',q:'1849 áprilisának hányadik napján hirdették ki a Nagytemplomban a Függetlenségi Nyilatkozatot?',answers:['14','14.'],
+        hints:['Április közepén volt.','A hónap második hetének végén, egy szombaton.','14']},
+      reward:['tag2']},
+    {id:'csokonai',name:'Csokonai-szobor, Kálvin tér',pos:[47.5333,21.6258],r:90,
+      arrive:[{type:'sms',from:'Ismeretlen szám',enc:4,text:'A KOLTO KORUL ALLATOK ORKODNEK. LATOD OKET? – L.'},
+        {type:'sms',from:'Vera (levéltár)',text:'A Csokonai-szobornál vagy? Izsó Miklós alkotása, 1871-ben avatták, és az első köztéri költőszobor volt Magyarországon. Az alacsony, kör alakú kerítést díszítő elemekről kérdez az ismeretlen. Ágota második vázlatlapja itt van, ha megmondod, mik azok.'}],
+      task:{type:'choice',q:'Mi díszíti a Csokonai-szobor körüli alacsony, kör alakú kerítést?',options:['Szőlőfürtök','Állatfejek','Lantok és tollak','Csillagok'],answers:['1'],locked:'Előbb fejtsd meg az ismeretlen SMS-t (Üzenetek). Ágota ceruzája segít.',
+        hints:['Az ismeretlen SMS-e is erre utal.','Élőlények, de csak a fejük látszik.','Állatfejek']},
+      reward:['vaz2']},
+    {id:'kollegium',name:'Református Kollégium, Kálvin tér',pos:[47.53417,21.62639],r:80,
+      note:'A Kollégium ma is oktatási intézmény és múzeum: kérlek, ne zavard a diákokat, a feladat az épület előtt is megoldható.',
+      arrive:[{type:'sms',from:'Ismeretlen szám',enc:4,text:'A KEPVISELOK ITT ULESEZTEK. TUDOD HOL? – L.'},
+        {type:'sms',from:'Vera (levéltár)',text:'A Kollégium 1538 óta működik ezen a helyen, és ma is iskola. 1849 januárja és májusa között itt, az egyik teremben ülésezett az országgyűlés képviselőháza. Ágota azt írja, a harmadik számot egy kollégista sapkajelvényére karcolta, és annak adja, aki tudja, melyik teremről van szó.'}],
+      task:{type:'choice',q:'A Kollégium melyik termében ülésezett 1849 januárja és májusa között a képviselőház?',options:['A Nagykönyvtárban','A Csokonai-szobában','Az Oratóriumban','Az Aranybika dísztermében'],answers:['2'],locked:'Előbb fejtsd meg az ismeretlen SMS-t (Üzenetek). Ágota ceruzája segít.',
+        hints:['A Kollégium egykori imaterméről van szó.','Latin eredetű szó, imahelyet jelent.','Az Oratóriumban']},
+      reward:['tag3']},
+    {id:'medgyessy',name:'Medgyessy Ferenc Emlékmúzeum, Péterfia utca 28.',pos:[47.5355,21.6262],r:90,
+      arrive:[{type:'call',from:'Vera (levéltár)',text:'A Péterfia utca elején vagy, egy 1770-ben épült klasszicista polgárház előtt, amelynek tornáca is van. Itt látható Medgyessy Ferenc emlékkiállítása: a debreceni születésű szobrász mintegy kétszáz műve, gipsz, agyag és bronz szobrok, rajzok.\n\nÁgota utolsó vázlatlapja itt van. Medgyessy 1958-ban halt meg, 77 évesen. Melyik évben született?'}],
+      task:{type:'number',q:'Melyik évben született Medgyessy Ferenc, ha 1958-ban, 77 évesen halt meg?',answers:['1881'],
+        hints:['Számold vissza: 1958 mínusz 77.','A 19. század utolsó húsz évének elején.','1881']},
+      reward:['vaz3']},
+    {id:'deri',name:'Déri Múzeum, Déri tér',pos:[47.53309,21.62216],r:60,
+      arrive:[{type:'call',from:'Vera (levéltár)',text:'A Déri téren vagy, a múzeum előtt. Az épületet 1930. május 25-én nyitották meg, és a bejáratát Medgyessy Ferenc bronzszobrai keretezik. Bent látható Munkácsy Krisztus-trilógiája: a Krisztus Pilátus előtt, a Golgota és az Ecce homo. Munkácsy maga sosem látta a hármat együtt.\n\nÁgota utolsó száma egy bronzdarabon van. Azt írja, annyi a jele, ahány Medgyessy-szobor áll a bejárat előtt. Számold meg, és átküldöm!'}],
+      task:{type:'number',q:'Hány Medgyessy Ferenc-szobor áll a Déri Múzeum bejárata előtt?',answers:['4','négy'],
+        hints:['Mindegyik egy-egy tudomány- vagy művészetágat jelképez.','Kevesebb, mint öt, több, mint három.','4']},
+      reward:['tag4']},
+  ],
+  final:{code:'1995',wheel:true,slots:[{label:'🗝️ Szobakulcs',item:'tag1'},{label:'🪢 Harangkötél',item:'tag2'},{label:'🎓 Sapkajelvény',item:'tag3'},{label:'🗿 Bronzdarab',item:'tag4'}],
+    q:'Ágota dobozának négyjegyű zárja. A kulcs, a kötél, a jelvény és a bronzdarab egy-egy számot ad. A feljegyzése szerint a sorrendjük az az év, amikor Munkácsy három képe először volt együtt látható a Déri Múzeumban.',
+    wrong:'Olvasd el újra Vera hívását a Déri téren és Ágota feljegyzését: az év a 20. század végéről való.',
+    hints:['Jóval Ágota után, a 20. század utolsó évtizedében történt.','1990 és 2000 között.','1995'],
+    call:{from:'Vera (levéltár)',text:'Kinyílt! Benne egy vékony vázlatfüzet… de nem Munkácsy rajzai vannak benne. Ágota saját rajzai: a múzeumi terem, ahogy elképzelte, a három nagy vászonnal egymás mellett. A három vázlatlap, amit útközben összegyűjtöttél, ennek a füzetnek a kitépett lapjai voltak. Az utolsó lapon ez áll: „Negyedik kép nincs. Csak az, amikor a három végre egy falon lóg. Ezt rajzoltam meg, hátha valaki egyszer tényleg megcsinálja.”\n\nÉs megcsinálták: 1995 augusztusában a három kép először volt együtt látható itt, a Déri Múzeumban. Ágota álma így teljesült, csak ő már nem láthatta.\n\n„L.” egy műkereskedő volt, aki azt hitte, egy ismeretlen Munkácsy-vázlatkönyv lapul a dobozban. Most azt írja, hogy a füzetet felajánlja a múzeumnak, Ágota nevével együtt. Köszönöm, nélküled nem ment volna!'},
+    epilogue:{from:'Ismeretlen szám',text:'Nem Munkácsy rajzolta, mégis megérte. A füzet a múzeumé. – L.'}},
+},
+gyor:{
+  id:'gyor-v1',sticker:'🐓',city:'Győr',title:'A kiváltságlevél másolata',
+  intro:'Győr belvárosa, a Városházától a Nemzeti Színházon, a Széchenyi téren, a Napóleon-házon és a Bécsi kapu téren át a Káptalandombra, majd le a Dunakapu térre. Kb. 2 km, 8 állomás, kb. 2 óra. Önálló történet, Vera hetedik esete.',
+  fiction:'A történet és a szereplők (Pernecker Rozália könyvkötősegéd és „N.”) kitaláltak, a helyszínek és az évszámok valósak. Győr valóban 1271-ben kapta meg V. István királytól a királyi városi kiváltságokat; Rozália másolata és ládikája viszont a játék kitalációja. A Karmelita templom és a székesegyház működő templom, egyben egykori temetkezőhely: a játék nem visz be egyikbe sem, a feladatok a tereken megoldhatók.',
+  items:{
+    notes:{name:'Pernecker Rozália levele',ic:'📜',desc:'Kelt: Győr, 1871. „A város legrégibb kiváltságlevelének hatszáz éves évfordulójára a mesterem díszes másolatot kötött. Én rejtettem el, mert idegenek akarták elvinni. A ládikám zárjához négy számot hagytam a városban: a sorrendjük az az év, amikor a király királyi várossá tette Győrt.”'},
+    awl:{name:'Könyvkötő ár',ic:'🪡',desc:'Kis könyvkötő ár, a nyelébe karcolva: „Minden betűt léptess ötöt vissza.” Rozália így írta a titkos üzeneteit.',decoder:5},
+    kj1:{name:'Rozália könyvjelzője (1/3)',ic:'🔖',desc:'Keskeny, hímzett selyemszalag, a végén apró papírcédula: „Az első lapot a mesterem aranyozta.”'},
+    kj2:{name:'Rozália könyvjelzője (2/3)',ic:'🔖',desc:'Újabb szalag, a cédulán: „A címlapra a város címere került.” Valaki ceruzával aláhúzta: „Eredeti? – N.”'},
+    kj3:{name:'Rozália könyvjelzője (3/3)',ic:'🔖',desc:'Az utolsó szalag cédulája: „Másolat, nem eredeti. De a mi kezünk munkája.”'},
+    tag1:{name:'Kovácsolt szög',ic:'🔩',desc:'Régi, kézzel kovácsolt szög. A fejébe ütve: 1'},
+    tag2:{name:'Francia gomb',ic:'🔘',desc:'Sárgaréz egyenruhagomb, rajta egy N betű. A hátulján karcolva: 2'},
+    tag3:{name:'Színházjegy',ic:'🎟️',desc:'Megsárgult jegy egy régi győri előadásra. A sarkába írva: 7'},
+    tag4:{name:'Aranyozott levélke',ic:'✨',desc:'Aranyozott fémlevél egy barokk díszítésről. A hátulján: 1'},
+  },
+  stations:[
+    {id:'varoshaza',name:'Városháza, Városház tér',pos:[47.6831988,17.6349659],r:60,
+      arrive:[{type:'call',from:'Vera (levéltár)',text:'Szia, Vera vagyok! Győrbe szólít az ügy.\n\nA levéltárba bekerült egy levél 1871-ből. Egy könyvkötősegéd, Pernecker Rozália írta: a mestere díszes másolatot kötött a város legrégibb kiváltságleveléről, ő pedig elrejtette, mert idegenek akarták elvinni. A ládikájához négy számot hagyott a városban.\n\nIgaz, hogy valaki más is keresi: „N.”-ként írja alá az üzeneteit. A levél darabokban van. Rakd össze, és átküldöm, meg Rozália árját is!'}],
+      task:{type:'puzzle',q:'Rakd sorba a szakadt levél darabjait! Koppints két darabra, és helyet cserélnek.',
+        pieces:['Győr, 1871.','A mesterem díszes másolatot kötött','a város legrégibb kiváltságleveléről.','Én rejtettem el, mert idegenek akarták elvinni.','A ládikámhoz négy számot hagytam.','Pernecker Rozália'],answers:['ok'],
+        hints:['Az első darab a dátum, az utolsó az aláírás.','A másolat jön előbb, aztán az, hogy elrejtette.','Dátum → másolat → kiváltságlevél → elrejtés → négy szám → aláírás']},
+      reward:['notes','awl']},
+    {id:'szinhaz',name:'Győri Nemzeti Színház, Czuczor Gergely utca 7.',pos:[47.68667,17.63611],r:80,
+      arrive:[{type:'call',from:'Vera (levéltár)',text:'A Nemzeti Színháznál vagy. A jellegzetes, lejtős tetejű épületet 1978. november 2-án nyitották meg, akkor még Kisfaludy Színház néven, a Győr közelében született Kisfaludy Károly tiszteletére. 1992 óta viseli a Nemzeti Színház nevet. Az oldalfalán egy nagy kerámiakép látható, egy világhírű, magyar születésű művész munkája.\n\nRozália korában a város kőszínháza még máshol állt, de ő is színházba járt: azt írja, az egyik könyvjelzőjét egy színházi ismerősére bízta. Ha megmondod, kinek a kerámiaképe díszíti az oldalfalat, megmondom, hol keresd.'}],
+      task:{type:'choice',q:'Kinek a kerámiaképe díszíti a Győri Nemzeti Színház oldalfalát?',options:['Munkácsy Mihályé','Victor Vasarelyé (Vásárhelyi Győzőé)','Zsolnay Vilmosé','Csontváry Kosztka Tiváé'],answers:['1'],
+        hints:['Az op-art, a geometrikus optikai művészet egyik atyja.','Pécsen született, Párizsban lett híres.','Victor Vasarelyé (Vásárhelyi Győzőé)']},
+      reward:['kj1']},
+    {id:'szechenyi',name:'Széchenyi tér, a bencés templomnál',pos:[47.6877342,17.6348999],r:70,
+      note:'A bencés templom működő templom: csendben, a téren játssz.',
+      arrive:[{type:'sms',from:'Vera (levéltár)',text:'A Széchenyi téren vagy? Nézz a tér nyugati oldala felé, a 4-es számú házhoz: ez a Vastuskós ház. A falán egy vastuskó van, tele szögekkel. A legenda szerint a város felé vándorló mesterlegények mindegyike bevert egy szöget. Rozália azt írja, hogy az első számot egy ilyen szögre bízta.'},
+        {type:'sms',from:'Ismeretlen szám',enc:5,text:'MELYIK MESTERSEG LEGENYEI VERTEK A SZOGET? – N.'}],
+      task:{type:'choice',q:'A győri legenda szerint melyik mesterség legényei verték a szögeket a Vastuskós ház vastuskójába?',options:['Kovácsok','Lakatosok','Ácsok','Pékek'],answers:['1'],
+        hints:['Zárakkal és kulcsokkal dolgoztak.','A legenda egy szerencsétlen sorsú mesterről szól, akinek a nyomában járók szöget vertek.','Lakatosok']},
+      reward:['tag1']},
+    {id:'napoleon',name:'Napóleon-ház, Király utca 4.',pos:[47.6875285,17.6317983],r:50,
+      note:'A ház évek óta üresen áll, körbe van kerítve: csak kívülről nézd.',
+      arrive:[{type:'call',from:'Vera (levéltár)',text:'Ez a Napóleon-ház a Király utcában. A 17. századi barokk ház onnan kapta a nevét, hogy a hagyomány szerint 1809-ben itt szállt meg Napóleon, amikor Győr francia kézre került. A császár augusztus végén érkezett, fogadta a város küldöttségét, és másnap továbbutazott.\n\nAz ismeretlen „N.” mintha erre a napra célozna. Rozália azt írja, a második számot egy francia gombra karcolta. Tudod, melyik napon érkezett Napóleon?'}],
+      task:{type:'number',q:'1809 augusztusának hányadik napján érkezett Napóleon Győrbe, a hagyomány szerint ebbe a házba?',answers:['31','31.'],
+        hints:['Augusztus legvégén.','A hónap utolsó napja.','31']},
+      reward:['tag2']},
+    {id:'becsikapu',name:'Bécsi kapu tér, Kisfaludy-szobor',pos:[47.6868767,17.6312621],r:60,
+      note:'A Karmelita templom működő templom és egykori temetkezőhely: a feladat a szobornál megoldható.',
+      arrive:[{type:'sms',from:'Ismeretlen szám',enc:5,text:'A KOLTO NEM MINDIG ITT ALLT. HONNAN JOTT? – N.'},
+        {type:'sms',from:'Vera (levéltár)',text:'A Bécsi kapu téren vagy, a Karmelita templom előtt. A templomot a rend saját szerzetese, Athanasius Wittwer tervezte, 1721 és 1725 között épült. A tér közepén Kisfaludy Károly szobra áll, Mátrai Lajos műve 1892-ből. Rozália azt írja, a harmadik számot egy színházjegyre írta, és annak adja, aki tudja, honnan költöztették ide a szobrot.'}],
+      task:{type:'choice',q:'Honnan költöztették 1921-ben a Bécsi kapu térre Kisfaludy Károly szobrát, az árvízveszély miatt?',options:['A Széchenyi térről','A Radó-szigetről','A Dunakapu térről','A Káptalandombról'],answers:['1'],locked:'Előbb fejtsd meg az ismeretlen SMS-t (Üzenetek). Rozália árja segít.',
+        hints:['A szobor eredetileg a régi kőszínház közelében állt.','A Rába két ága közötti szigeten.','A Radó-szigetről']},
+      reward:['tag3']},
+    {id:'frigylada',name:'Frigyláda-emlékmű, Gutenberg tér',pos:[47.6891432,17.6328438],r:50,
+      arrive:[{type:'call',from:'Vera (levéltár)',text:'Felértél a Káptalandombra: itt a Frigyláda-emlékmű, Győr egyik legszebb barokk emléke. A hagyomány szerint egy úrnapi körmeneten történt botrány után a király rendelte el, hogy engesztelésül felállítsák. A terveket nagy valószínűséggel Joseph Emanuel Fischer von Erlach bécsi udvari építész készítette.\n\nRozália utolsó száma egy aranyozott levélkén van. Azt írja, annak küldi, aki tudja, melyik évben állították fel az emlékművet.'}],
+      task:{type:'number',q:'Melyik évben állították fel a győri Frigyláda-emlékművet?',answers:['1731'],
+        hints:['A 18. század első felében, két évvel a körmeneti botrány után.','1729 + 2','1731']},
+      reward:['tag4']},
+    {id:'puspokvar',name:'Püspökvár, a toronykilátó alatt, Káptalandomb',pos:[47.6905,17.6315],r:110,
+      note:'A szemközti székesegyház működő templom, benne sírhelyekkel: a játék nem visz be. A feladat a Püspökvár tornya alatt, kívülről megoldható, felmenni nem kell.',
+      arrive:[{type:'sms',from:'Ismeretlen szám',enc:5,text:'A TORONYBOL LATOM A LADIKAT. HANY LEPCSO VEZET FEL? – N.'},
+        {type:'sms',from:'Vera (levéltár)',text:'A Káptalandombon vagy, a Püspökvár előtt? Ez ma is a győri püspökség székhelye. A csonka, közel 40 méteres négyszögletes toronyban kiállítás és kilátó van, a tetejére sok lépcső vezet. Az ismeretlen ezt kérdezi. Rozália második könyvjelzője itt van, ha tudod a választ.'}],
+      task:{type:'number',q:'Hány lépcső vezet fel a győri Püspökvár csonka tornyába, a kilátóba?',answers:['206'],locked:'Előbb fejtsd meg az ismeretlen SMS-t (Üzenetek). Rozália árja segít.',
+        hints:['Kétszáznál valamivel több.','200 és 210 között.','206']},
+      reward:['kj2']},
+    {id:'vaskakas',name:'Vaskakas-kút, Dunakapu tér',pos:[47.6899,17.6338],r:100,
+      arrive:[{type:'call',from:'Vera (levéltár)',text:'Végül a Dunakapu téren vagy, a Káptalandomb lábánál, a Vaskakas-kútnál. A kút Hodina Adolf Mihály műve 1940-ből, a tetején Győr egyik jelképe, a vaskakas. A hagyomány szerint a törökök 1594-ben, Győr elfoglalásakor tettek ide egy szélkakast, és a parancsnokuk azt mondta: a város csak akkor kerül vissza keresztény kézre, ha a vaskakas megszólal, és az alatta lévő jel teljesre fordul. Az eredeti szélkakas ma a Rómer Flóris Múzeumban látható.\n\nRozália utolsó könyvjelzője itt van. Nézd meg a kakas talpa alatti jelet: mi az?'}],
+      task:{type:'choice',q:'Mi látható a Dunakapu téri vaskakas talpa alatt?',options:['Egy csillag','Egy kereszt','Egy félhold','Egy korona'],answers:['2'],
+        hints:['A legenda szerint teliholddá kellett volna változnia.','A török kor jelképe.','Egy félhold']},
+      reward:['kj3']},
+  ],
+  final:{code:'1271',wheel:true,slots:[{label:'🔩 Szög',item:'tag1'},{label:'🔘 Francia gomb',item:'tag2'},{label:'🎟️ Színházjegy',item:'tag3'},{label:'✨ Aranylevélke',item:'tag4'}],
+    q:'Rozália ládikájának négyjegyű zárja. A szög, a gomb, a jegy és a levélke egy-egy számot ad. Rozália levele szerint a sorrendjük az az év, amikor a király királyi várossá tette Győrt.',
+    wrong:'Olvasd el újra Rozália levelét az Eszköztárban: az év a 13. századból való, V. István király idejéből.',
+    hints:['V. István király uralkodása idején, a 13. században.','Hatszáz évvel 1871 előtt.','1271'],
+    call:{from:'Vera (levéltár)',text:'Kinyílt! Benne egy bőrkötéses kis könyv, aranyozott címmel: a kiváltságlevél szövegének díszes, 1871-es másolata. Az eredeti oklevél a levéltárban van, ez csak egy évfordulós ajándék volt: a három könyvjelző, amit útközben összegyűjtöttél, ebből a kötetből hiányzott. Mégis szép: a könyvkötőműhely legjobb munkája.\n\nA belső borítón Rozália sorai: „Nem az aranyért rejtettem el, hanem mert ez a város emléke. Aki megtalálja, adja vissza a városnak.”\n\nÉs „N.”? Egy régiségkereskedő, aki azt hitte, az eredeti oklevelet találja meg. Ugyanazzal az ötös léptetéssel írt, mint Rozália, ezt csak a levélből tanulhatta meg. Most azt írta, hogy a könyvet a levéltárnak adja. Köszönöm, nélküled nem ment volna!'},
+    epilogue:{from:'Ismeretlen szám',text:'Csak egy másolat, de a városé. Visszaadom. – N.'}},
+},
+miskolc:{
+  id:'miskolc-v1',sticker:'🎭',city:'Miskolc',title:'Az első színlap',
+  intro:'Miskolc belvárosa és az Avas: a Városház tértől a Rákóczi-házon, az Erzsébet téren és a Papszeren át fel az avasi kilátóhoz, majd vissza a Nemzeti Színházon és a Villanyrendőrön át a Deák térig. Kb. 3 km (egy rövid, meredek emelkedővel), 8 állomás, kb. 2–2,5 óra. Önálló történet, Vera nyolcadik esete.',
+  fiction:'A történet és a szereplők (Lévai Teréz súgónő és „S.”) kitaláltak, a helyszínek és az évszámok valósak. Miskolc első kőszínháza valóban 1823. augusztus 24-én nyílt meg, és 1843-ban leégett; a megmentett színlap és Teréz doboza viszont a játék kitalációja. Az avasi református templom és az ortodox templom működő templomok, mellettük temető, illetve sírkert van: a játék egyiket sem érinti, a feladatok a tereken és az utcán megoldhatók.',
+  items:{
+    notes:{name:'Lévai Teréz levele',ic:'📜',desc:'Kelt: Miskolc, 1843. „Amikor a színház lángra kapott, egyetlen dolgot mentettem ki: a megnyitó estéjének színlapját. Egy dobozba zártam, a zárjához négy számot hagytam a városban. A sorrendjük az az év, amikor a színház először kinyitotta a kapuját.”'},
+    quill:{name:'Súgópéldány ceruzája',ic:'🖋️',desc:'Rövid ceruza a súgólyukból, az oldalára karcolva: „Minden betűt léptess hatot vissza.” Teréz így írta a titkos üzeneteit.',decoder:6},
+    frag1:{name:'Színlap-töredék (1/3)',ic:'🧾',desc:'Megpörkölődött papírszél, rajta nyomtatott betűk: „MISKOLCZON…” Valaki, talán „S.”, elvesztette a nyomozás közben.'},
+    frag2:{name:'Színlap-töredék (2/3)',ic:'🧾',desc:'Újabb pörkölt papírdarab: „…augusztus 24-én…” A szélén ceruzás jegyzet: „Ő is keresi.”'},
+    frag3:{name:'Színlap-töredék (3/3)',ic:'🧾',desc:'Az utolsó darab: „…először”. A hátulján ceruzával: „Ez csak másolat. Az eredeti a dobozban van.”'},
+    tag1:{name:'Városi pecsétnyomó',ic:'🔏',desc:'Kis réz pecsétnyomó, a nyelén karcolt szám: 1'},
+    tag2:{name:'Színházi zseton',ic:'🪙',desc:'Kopott ruhatári zseton a régi színházból. A hátulján: 8'},
+    tag3:{name:'Lámpaüveg-szilánk',ic:'🚦',desc:'Piros üvegdarab egy régi jelzőlámpából. A peremén karcolva: 2'},
+    tag4:{name:'Ikonfestő ecset',ic:'🖌️',desc:'Vékony, aranyfestéktől merev ecset. A nyelére karcolva: 3'},
+  },
+  stations:[
+    {id:'varoshaz',name:'Városház tér, a Széchenyi-szobornál',pos:[48.10361,20.77861],r:60,
+      arrive:[{type:'call',from:'Vera (levéltár)',text:'Szia, Vera vagyok! Most Miskolcra hív az ügy.\n\nA levéltárba bekerült egy levél 1843-ból. Egy súgónő, Lévai Teréz írta, közvetlenül azután, hogy leégett a város első kőszínháza. Azt írja, egyetlen dolgot mentett ki a lángok közül: a megnyitó estéjének színlapját. Egy dobozba zárta, a zárjához négy számot hagyott a városban.\n\nIgaz, hogy valaki más is keresi a dobozt, „S.”-ként írja alá az üzeneteit. A levél darabokban van. Rakd össze, és átküldöm, meg Teréz ceruzáját és az első számot is!'}],
+      task:{type:'puzzle',q:'Rakd sorba a szakadt levél darabjait! Koppints két darabra, és helyet cserélnek.',
+        pieces:['Miskolc, 1843.','Amikor a színház lángra kapott,','egyetlen dolgot mentettem ki: a megnyitó színlapját.','Egy dobozba zártam,','a zárjához négy számot hagytam a városban.','Lévai Teréz, súgónő'],answers:['ok'],
+        hints:['Az első darab a dátum, az utolsó az aláírás.','A tűz jön előbb, aztán a színlap megmentése.','Dátum → tűz → színlap → doboz → négy szám → aláírás']},
+      reward:['notes','quill','tag1']},
+    {id:'rakoczi',name:'Rákóczi-ház és Sötétkapu, Rákóczi utca 2.',pos:[48.1033,20.7800],r:90,
+      arrive:[{type:'call',from:'Vera (levéltár)',text:'A Rákóczi-háznál vagy, a Sötétkapu mellett. Ezt a barokk házat egy miskolci kereskedő, Dőry Ferenc építtette az 1650-es években, és a város első emeletes háza, „felháza” volt. A nevét II. Rákóczi Ferenc látogatásairól kapta: a fejedelem egyszer itt rendezte be a főhadiszállását. Ma a Miskolci Galéria működik benne.\n\nTeréz azt írja, a színház kapuja előtt erre a házra nézett. Úgy hallottam, „S.” is erre járt, és elhagyott valamit. Ha tudod, melyik évben volt itt Rákóczi főhadiszállása, megmondom, hol keresd.'}],
+      task:{type:'number',q:'Melyik évben rendezte be II. Rákóczi Ferenc a főhadiszállását a miskolci Dőry-házban, a mai Rákóczi-házban?',answers:['1706'],
+        hints:['A Rákóczi-szabadságharc idején, a 18. század elején.','Egy évvel azelőtt, hogy a császári csapatok felégették a várost (1707).','1706']},
+      reward:['frag1']},
+    {id:'erzsebet',name:'Erzsébet tér, a Kossuth-szobornál',pos:[48.1026,20.7808],r:110,
+      arrive:[{type:'sms',from:'Ismeretlen szám',enc:6,text:'A FURDO HELYEN NEM FURDO VOLT. TE TUDOD MI? – S.'},
+        {type:'sms',from:'Vera (levéltár)',text:'Az Erzsébet téren vagy? Középen Róna József Kossuth-szobra áll: 1898-ban avatták, és annak idején ez volt az ország első egészalakos Kossuth-szobra. A tér szélén az üvegkupolás Erzsébet fürdő. Az ismeretlen arra kíváncsi, mi állt a fürdő helyén. Teréz idejében még az állt ott, és a tér is róla kapta akkori nevét.'}],
+      task:{type:'choice',q:'Mi állt az Erzsébet fürdő helyén, mielőtt felépült, és amiről a tér korábbi nevét kapta?',options:['Egy kaszárnya','Egy malom, a Papmalom','Egy fogadó','A város első színháza'],answers:['1'],locked:'Előbb fejtsd meg az ismeretlen SMS-t (Üzenetek). Teréz ceruzája segít.',
+        hints:['A tér régi neve: Papmalom tér.','A Szinva vize hajtotta.','Egy malom, a Papmalom']},
+      reward:[]},
+    {id:'papszer',name:'Papszer, a Herman Ottó-szobornál',pos:[48.1018,20.7800],r:100,
+      arrive:[{type:'call',from:'Vera (levéltár)',text:'A Papszeren vagy, az Avas lábánál, a ma már befedett Szinva-patak partján. Előtted a Herman Ottó Múzeum kiállítási épülete: a város legrégebbi nem egyházi épülete, egykor iskola volt. Előtte Herman Ottó szobra, Medgyessy Ferenc műve 1957-ből.\n\nEgy érdekesség a környékről: 1891 augusztusában itt a közelben, Bársony János ügyész házának alapozásakor pattintott kőeszközök, úgynevezett „szakócák” kerültek elő. Herman Ottó felismerte, hogy ősemberek munkái, és ezzel kezdődött a magyarországi őskőkor-kutatás.\n\nA levéltári jegyzetem szerint „S.” itt is elhagyott valamit. Mondd meg, hány szakóca került elő!'}],
+      task:{type:'number',q:'Hány pattintott kőeszköz, „szakóca” került elő 1891-ben a Bársony-ház alapozásakor?',answers:['3','három'],
+        hints:['Egy kézen megszámolhatod.','Kevesebb, mint öt, de több mint kettő.','3']},
+      reward:['frag2']},
+    {id:'avas',name:'Avasi kilátó',pos:[48.09941,20.77554],r:80,
+      note:'A kilátó alatt, a hegyoldalban régi temető van: kérlek, ne vágj át rajta, a kilátóhoz utcákon is fel lehet jutni. A feladat a kilátónál megoldható, felmenni sem kell.',
+      arrive:[{type:'sms',from:'Ismeretlen szám',enc:6,text:'FENTROL MINDENT LATOK. A SZINHAZAT IS. – S.'},
+        {type:'call',from:'Vera (levéltár)',text:'Felértél az Avasra? Ez a kilátó egyben tévétorony: 1966-ban épült egy régi, fából készült kilátó helyén, Hófer Miklós és Vörös György tervei alapján. Fentről az egész belvárost látod, a színházat is.\n\n„S.” üzenete szerint ő is itt volt. Az utolsó elhagyott töredéket akkor mondom meg, hol keresd, ha tudod, hány méter magas a torony.'}],
+      task:{type:'number',q:'Hány méter magas az avasi kilátó, a tévétorony?',answers:['72','72 m','72m'],
+        hints:['Magasabb, mint 50 méter.','70 és 75 között van.','72']},
+      reward:['frag3']},
+    {id:'szinhaz',name:'Miskolci Nemzeti Színház, Déryné utca',pos:[48.1027778,20.7832778],r:60,
+      arrive:[{type:'call',from:'Vera (levéltár)',text:'Lejöttél az Avasról, most a Nemzeti Színháznál vagy. Miskolc első színháza ezen a helyen, az akkori Boldogasszony utcában, a mai Déryné utcában épült 1819-től. A megnyitón Kisfaludy Károly egyik darabját játszották. Az 1843-as tűz után épült fel a mai épület, 1847 és 1857 között.\n\nTeréz azt írja, a második számot egy ruhatári zsetonra karcolta, és annak adja, aki tudja, melyik darabbal nyitott a színház.'}],
+      task:{type:'choice',q:'Melyik Kisfaludy Károly-darabbal nyitotta meg kapuit 1823-ban Miskolc első kőszínháza?',options:['A kérők','A tatárok Magyarországon','Csalódások','Ilka'],answers:['1'],
+        hints:['A darab egy történelmi betörésről szól.','Keletről jött hódítók szerepelnek benne.','A tatárok Magyarországon']},
+      reward:['tag2']},
+    {id:'villanyrendor',name:'Villanyrendőr, Széchenyi utca – Kazinczy utca',pos:[48.1025,20.7838],r:50,
+      arrive:[{type:'sms',from:'Ismeretlen szám',enc:6,text:'A LAMPAKAT NEM GEP KAPCSOLTA. KI VOLT ODAFENT? – S.'},
+        {type:'sms',from:'Vera (levéltár)',text:'A Villanyrendőrnél vagy? Ez a kereszteződés jelképe: a régi építményt évtizedekkel ezelőtt lebontották, és 2024-ben civil összefogással emlékműként állították vissza a régi helyére. Teréz harmadik száma egy jelzőlámpa üvegén van. Az ismeretlen azt kérdezi, ki kapcsolta a lámpákat.'}],
+      task:{type:'choice',q:'Hogyan működtek a Villanyrendőr jelzőlámpái?',options:['Időzítő óraszerkezet kapcsolta őket','Egy rendőr irányította gombokkal a magasból','A villamosok kapcsolták át áthaladáskor','A gyalogosok nyomógombjai vezérelték'],answers:['1'],locked:'Előbb fejtsd meg az ismeretlen SMS-t (Üzenetek). Teréz ceruzája segít.',
+        hints:['A név is elárulja: villany és rendőr.','Semmilyen automatika nem volt benne.','Egy rendőr irányította gombokkal a magasból']},
+      reward:['tag3']},
+    {id:'deak',name:'Deák tér, a Deák-szobornál',pos:[48.1067,20.78335],r:70,
+      note:'Az ortodox templom működő templom, a kertjében sírkert van: kérlek, ott csak csendben nézelődj, a feladat a téren is megoldható.',
+      arrive:[{type:'call',from:'Vera (levéltár)',text:'A Deák téren vagy. A tér közepén 1925 óta áll Deák Ferenc szobra, Gárdos Aladár műve. A tér mellett emelkedik a Szentháromság görögkeleti templom, amelyet a török kor után letelepedett görög kereskedők építtettek 1785 és 1806 között. Bent áll az ikonosztáz, a szentképfal, amely Közép-Európában egyedülálló a magasságával.\n\nTeréz utolsó száma egy ikonfestő ecseten van. Azt írja, annak adja, aki tudja, hány méter magas az ikonosztáz.'}],
+      task:{type:'number',q:'Hány méter magas a miskolci Szentháromság görögkeleti templom ikonosztáza?',answers:['16','16 m','16m'],
+        hints:['Egy négy-ötemeletes háznyi magasság.','15 és 20 méter között van.','16']},
+      reward:['tag4']},
+  ],
+  final:{code:'1823',wheel:true,slots:[{label:'🔏 Pecsétnyomó',item:'tag1'},{label:'🪙 Zseton',item:'tag2'},{label:'🚦 Lámpaüveg',item:'tag3'},{label:'🖌️ Ecset',item:'tag4'}],
+    q:'Teréz dobozának négyjegyű zárja. A pecsétnyomó, a zseton, az üvegszilánk és az ecset egy-egy számot ad. Teréz levele szerint a sorrendjük az az év, amikor a miskolci színház először kinyitotta a kapuját.',
+    wrong:'Olvasd el újra Vera hívását a színháznál: az építkezés 1819-ben kezdődött, a megnyitó néhány évvel később volt.',
+    hints:['A reformkor elején, a 19. század első felében.','Négy évvel az építkezés kezdete után.','1823'],
+    call:{from:'Vera (levéltár)',text:'Kinyílt! Benne egy kissé megpörkölődött, összehajtott papírlap: egy színlap. „Miskolczon, 1823. augusztus 24-én… A tatárok Magyarországon.” Alatta Teréz kézírása: „Ezt nem vihette el a tűz. A színház újra felépül, és akkor ez a lap mesélje el, hol kezdődött.” A három pörkölt töredék, amit „S.” útközben elhagyott, egy régi, rossz másolatból való: az ép eredeti végig itt volt.\n\nÉs újra is épült: a mai épületet 1857-ben adták át, és a miskolci társulat ma is az ország legrégebbi színházi társulata.\n\n„S.” egy gyűjtő volt, aki a színlapot egy árverésre szánta. Ugyanazzal a hatos léptetéssel írt, mint Teréz, ezt csak a levélből tanulhatta meg. Most azt írta, hogy a lapot a színháztörténeti múzeumnak ajánlja fel. Köszönöm, nélküled nem ment volna!'},
+    epilogue:{from:'Ismeretlen szám',text:'A színlap a színházé. Ott a helye, ahol először felolvasták. – S.'}},
+},
+eger:{
+  id:'eger-v1',sticker:'🔭',city:'Eger',title:'A sötétkamra titka',
+  intro:'Eger belvárosa, a Bazilikától az Érsekkerten, a Líceumon, a Kossuth utcán és a Dobó téren át a Gárdonyi-házig és a Minaretig. Kb. 3 km, 7 állomás, kb. 2 óra. Önálló történet, Vera kilencedik esete.',
+  fiction:'A történet és a szereplők (Szabó Johanna, a csillagvizsgáló gondnokának lánya és „H.”) kitaláltak, a helyszínek és az évszámok valósak. A Líceum csillagvizsgálója valóban 1776-ban kezdett működni, és a Hell Miksa tervezte camera obscura ma is vetíti a városképet; Johanna megfigyelési naplója viszont a játék kitalációja. A Bazilika és a Minorita templom működő templom: a feladatok kívülről is megoldhatók. A vár területét (ahol a Hősök terme és Gárdonyi Géza sírja is van) a játék nem érinti.',
+  items:{
+    notes:{name:'Szabó Johanna levele',ic:'📜',desc:'Kelt: Eger, 1786. „Apám, a toronyőr, minden este feljegyezte, mit lát a sötétkamra asztalán: ki jár a téren, milyen az ég. A naplót elrejtettem, mert idegenek kérdezősködtek utána. A dobozom zárjához négy számot hagytam a városban. A sorrendjük az az év, amikor a csillagvizsgáló működni kezdett.”'},
+    lens:{name:'Lencsedarab',ic:'🔍',desc:'Csiszolt üveglencse pereme. A szélébe karcolva: „Minden betűt léptess hetet vissza.” Johanna így írta a titkos üzeneteit.',decoder:7},
+    hn1:{name:'„H.” jegyzetlapja (1/3)',ic:'📝',desc:'Elhagyott füzetlap, „H.” kézírásával: „A napló Hell Miksa kézirata lehet. Johanna dobozát meg kell találnom előbb, mint bárki más.”'},
+    hn2:{name:'„H.” jegyzetlapja (2/3)',ic:'📝',desc:'Újabb lap: „A számok sorrendje egy évszám. A Líceumnál kezdődik minden.” Alatta áthúzva: 1785.'},
+    hn3:{name:'„H.” jegyzetlapja (3/3)',ic:'📝',desc:'Az utolsó lap, sietős írással: „Gárdonyi is titkosírással írt. Talán ő is kereste a naplót?” A lap alján egy kérdőjel.'},
+    tag1:{name:'Lépcsőházi kulcs',ic:'🗝️',desc:'Vaskulcs egy toronylépcső ajtajához. A fogazatán bevésve: 1'},
+    tag2:{name:'Csillagtérkép-sarok',ic:'🌌',desc:'Egy régi csillagtérkép leszakadt sarka. Rajta tintával: 7'},
+    tag3:{name:'Ólomkatona',ic:'⚔️',desc:'Kicsi, festett ólomkatona, várvédő ruhában. A talpán karcolva: 7'},
+    tag4:{name:'Félhold alakú csat',ic:'🌙',desc:'Rézcsat, félhold alakú díszítéssel. A hátulján: 6'},
+  },
+  stations:[
+    {id:'bazilika',name:'Egri Bazilika, a lépcső aljánál',pos:[47.899563,20.373812],r:70,
+      note:'A Bazilika működő templom: a feladat a lépcső alján, a téren megoldható.',
+      arrive:[{type:'call',from:'Vera (levéltár)',text:'Szia, Vera vagyok! Most Egerbe hív az ügy.\n\nAz érseki levéltárból előkerült egy levél 1786-ból. Szabó Johanna írta, a Líceum toronyőrének lánya. Azt írja, az apja minden este feljegyezte, mit lát a torony sötétkamrájának asztalán, és ezt a naplót ő rejtette el. A dobozához négy számot hagyott a városban.\n\nIgaz, hogy valaki más is keresi: „H.”-ként írja alá az üzeneteit. A levél darabokban van. Rakd össze, és átküldöm, meg Johanna lencséjét és az első számot is!'}],
+      task:{type:'puzzle',q:'Rakd sorba a szakadt levél darabjait! Koppints két darabra, és helyet cserélnek.',
+        pieces:['Eger, 1786.','Apám minden este feljegyezte,','mit lát a sötétkamra asztalán.','A naplót elrejtettem,','a dobozom zárjához négy számot hagytam.','Szabó Johanna'],answers:['ok'],
+        hints:['Az első darab a dátum, az utolsó az aláírás.','Az apja feljegyzései jönnek előbb, aztán a rejtés.','Dátum → feljegyzés → sötétkamra → napló → négy szám → aláírás']},
+      reward:['notes','lens','tag1']},
+    {id:'ersekkert',name:'Érsekkert, a park közepén',pos:[47.8969,20.3803],r:130,
+      arrive:[{type:'call',from:'Vera (levéltár)',text:'Az Érsekkertben vagy, Eger legnagyobb parkjában. A helyiek a város tüdejének hívják. Valaha a püspökök vadaskertje volt, a 18. században díszkertté alakították, és Johanna idejében, 1769-től már fal vette körül. A régi fal egy része az északi és a nyugati oldalon ma is áll, és a kapuk kovácsoltvas díszeit Fazola Henrik nevéhez kötik. Johanna levele szerint ide csak a püspök vendégei léphettek be.\n\nA levéltári jegyzet szerint „H.” is járt itt, és elhagyott egy lapot. Ha tudod, melyik évben nyitották meg a kertet a város lakói előtt, elárulom, hol keresd.'}],
+      task:{type:'number',q:'Melyik évben nyitották meg az egri Érsekkertet a város lakossága előtt?',answers:['1919'],
+        hints:['A 20. században, az első világháború után.','Egy évvel a háború vége után.','1919']},
+      reward:['hn1']},
+    {id:'liceum',name:'Líceum, Eszterházy tér',pos:[47.8997,20.3757],r:80,
+      note:'A Líceum ma egyetem: kérlek, ne zavard az órákat, a feladat az épület előtt is megoldható.',
+      arrive:[{type:'call',from:'Vera (levéltár)',text:'Itt a Líceum, Eszterházy Károly püspök nagy álma: egyetemnek épült, 1765 és 1785 között. A keleti tornyában rendezték be a csillagvizsgálót, a Specula 1776-ban kezdett működni. Hell Miksa, a bécsi udvari csillagász tervezte a sötétkamrát, a camera obscurát is, amely ma is a besötétített terem asztalára vetíti a város képét.\n\nJohanna azt írja, a második számot egy csillagtérkép sarkára írta, és annak adja, aki tudja, a torony hányadik emeletén van a sötétkamra.'}],
+      task:{type:'number',q:'A Líceum tornyának hányadik emeletén működik a camera obscura?',answers:['9','9.','kilencedik'],
+        hints:['Egészen fent, a kilátóterasz fölött.','Egyjegyű szám, a legmagasabbak egyike.','9']},
+      reward:['tag2']},
+    {id:'megyehaza',name:'Megyeháza, Kossuth Lajos utca 9.',pos:[47.9008,20.3775],r:90,
+      note:'A kapualj átjárójában a két nagy Fazola-kapu is megnézhető, de a feladat a főbejárat előtt, az utcán megoldható.',
+      arrive:[{type:'sms',from:'Vera (levéltár)',text:'A Kossuth utcán vagy, a Megyeháza előtt? Az épület az 1750-es években épült. A főbejárat feletti kovácsoltvas rácsot és a kapualjban álló két díszkaput Fazola Henrik készítette, a Rajna vidékéről Egerbe költözött lakatosmester. A kapukat 1761-re fejezte be: Johanna gyerekkorában vadonatújak voltak.\n\nJohanna azt írja, minden vasárnap megállt a bejárat előtt, és megszámolta a rácson álló alakokat. Nézd meg te is: kiket ábrázol a főbejárat feletti rács?'}],
+      task:{type:'choice',q:'Kiket ábrázol a Megyeháza főbejárata feletti Fazola-rács?',options:['A négy évszakot','Három szentet: Istvánt, Imrét és Lászlót','A hit, a remény és a szeretet alakját','Eger címerállatait'],answers:['2'],
+        hints:['Három nőalak, három erény.','Ugyanaz a három, ami Pál apostol levelében is szerepel.','A hit, a remény és a szeretet alakját']},
+      reward:['hn2']},
+    {id:'dobo',name:'Dobó István tér, a Dobó-szobornál',pos:[47.902313,20.377063],r:70,
+      note:'A Minorita templom működő templom: a feladat a szobornál megoldható.',
+      arrive:[{type:'sms',from:'Ismeretlen szám',enc:7,text:'DOBO NEM EGYEDUL ALL. KIK VANNAK MELLETTE? – H.'},
+        {type:'sms',from:'Vera (levéltár)',text:'A Dobó téren vagy? A teret a Minorita templom uralja: Kilian Ignaz Dientzenhofer tervei szerint épült, és 1771-ben szentelték fel Páduai Szent Antal tiszteletére. Előtte áll Dobó István szoborcsoportja, Stróbl Alajos műve, 1907-ből. Johanna harmadik száma egy ólomkatonán van. Az ismeretlen azt kérdezi, kik állnak Dobó mellett.'}],
+      task:{type:'choice',q:'Kik láthatók Dobó István mellett a Dobó téri szoborcsoporton?',options:['Bornemissza Gergely és Gárdonyi Géza','Mekcsey István és egy térdelő egri nő','Két török lovas','Eszterházy Károly és Hell Miksa'],answers:['1'],locked:'Előbb fejtsd meg az ismeretlen SMS-t (Üzenetek). Johanna lencséje segít.',
+        hints:['Az egyik a vár másik kapitánya volt 1552-ben.','A másik alak az egri asszonyokat jelképezi.','Mekcsey István és egy térdelő egri nő']},
+      reward:['tag3']},
+    {id:'gardonyi',name:'Gárdonyi Géza Emlékház, Gárdonyi Géza utca 28.',pos:[47.90639,20.38167],r:70,
+      note:'Gárdonyi Géza sírja a várban van: a játék oda nem visz, a feladat az emlékház előtt megoldható.',
+      arrive:[{type:'sms',from:'Ismeretlen szám',enc:7,text:'O IS TITKOSAN IRT. DE O NEM JOHANNA NYOMAT KERESTE. – H.'},
+        {type:'call',from:'Vera (levéltár)',text:'Az emlékháznál vagy, a vár északi oldalán. Ebben a házban élt Gárdonyi Géza egészen 1922-es haláláig, és itt született az Egri csillagok is. Bent megnézheted a dolgozószobáját, és a vitrinekben a saját titkosírásával írt jegyzeteit is.\n\n„H.” azt hitte, Gárdonyi is a naplót kereste, de ő csak a saját gondolatait rejtette el így. Az utolsó elhagyott lapot akkor mondom meg, hol keresd, ha tudod, melyik évben költözött Gárdonyi Egerbe, ebbe a házba.'}],
+      task:{type:'number',q:'Melyik évben költözött Gárdonyi Géza Egerbe, a mai emlékházba?',answers:['1897'],locked:'Előbb fejtsd meg az ismeretlen SMS-t (Üzenetek). Johanna lencséje segít.',
+        hints:['A 19. század legvégén.','Huszonöt évig élt itt, 1922-ig.','1897']},
+      reward:['hn3']},
+    {id:'minaret',name:'Minaret, Knézich Károly utca',pos:[47.90467,20.37636],r:50,
+      arrive:[{type:'call',from:'Vera (levéltár)',text:'Végül itt a Minaret, a hajdani Kethüda-dzsámi tornya a török korból. Egyike a Magyarországon megmaradt három minaretnek, és ez a legmagasabb és legépebb közülük. A tetején ma kereszt áll: a legenda szerint mivel nem sikerült ledönteni, a félhold fölé keresztet tettek. Az erkélye 26 méter magasan van.\n\nJohanna utolsó száma egy félhold alakú csaton van. Azt írja, annak adja, aki tudja, milyen magas a torony.'}],
+      task:{type:'number',q:'Hány méter magas az egri Minaret?',answers:['40','40 m','40m'],
+        hints:['Az erkélye 26 méteren van, a csúcsa jóval feljebb.','Kerek szám, 35 és 45 között.','40']},
+      reward:['tag4']},
+  ],
+  final:{code:'1776',wheel:true,slots:[{label:'🗝️ Toronykulcs',item:'tag1'},{label:'🌌 Csillagtérkép',item:'tag2'},{label:'⚔️ Ólomkatona',item:'tag3'},{label:'🌙 Félholdas csat',item:'tag4'}],
+    q:'Johanna dobozának négyjegyű zárja. A kulcs, a térkép, a katona és a csat egy-egy számot ad. Johanna levele szerint a sorrendjük az az év, amikor a Líceum csillagvizsgálója működni kezdett.',
+    wrong:'Olvasd el újra Vera hívását a Líceumnál: a csillagvizsgáló jóval az épület befejezése előtt kezdett működni.',
+    hints:['A 18. század második felében, az amerikai függetlenségi nyilatkozat évében.','Kilenc évvel a Líceum befejezése előtt.','1776'],
+    call:{from:'Vera (levéltár)',text:'Kinyílt! Benne egy vékony, kopott füzet: a toronyőr megfigyelési naplója. Rövid, gondos bejegyzések: „Tiszta ég, a vásártéren három szekér.” „Felhős, a Minaretnél gyerekek játszanak.” Nem tudományos adatok, hanem egy város hétköznapjai, ahogy a sötétkamra asztalán látszottak.\n\nAz utolsó lapon Johanna sorai: „Apám azt mondta, a csillagokat mások figyelik. Ő a várost figyelte, hogy valaki egyszer tudja, milyen volt.”\n\n„H.” egy gyűjtő volt, aki azt hitte, Hell Miksa kéziratát találja meg: ezért hagyta el útközben a jegyzetlapjait is, olyan sietve kereste. Ugyanazzal a hetes léptetéssel írt, mint Johanna, ezt csak a levélből tanulhatta meg. Most azt írta, hogy a füzetet a Líceum könyvtárának adja. Köszönöm, nélküled nem ment volna!'},
+    epilogue:{from:'Ismeretlen szám',text:'Nem Hell kézirata, de a városé. A könyvtárban a helye. – H.'}},
+},
 };
 const CUR=(location.hash.slice(1)&&SCENS[location.hash.slice(1)]?location.hash.slice(1):null)||(()=>{try{return localStorage.getItem('nyomozas_cur')}catch(e){return null}})()||'czigler';
 const SCEN=SCENS[CUR]||SCENS.czigler;
@@ -532,18 +891,18 @@ function apply(){S=state();render()}
 // Ha a Túratervben be van állítva saját PMTiles-térkép (pl. R2-ről), itt is azt használjuk, sötét változatban
 // A térkép követi a sötét/világos módot (sötét: Dark Matter, világos: Voyager)
 let pmReg=false;
-function mapStyle(){const dk=window.AppTheme?AppTheme.isDark():!matchMedia('(prefers-color-scheme: light)').matches,fl=dk?'dark':'light';
+function mapStyle(){const psy=!!window.AppTheme?.isPsy?.(),dk=window.AppTheme?(AppTheme.mapDark?AppTheme.mapDark():AppTheme.isDark()):!matchMedia('(prefers-color-scheme: light)').matches,fl=dk?'dark':'light';
   try{const o=JSON.parse(localStorage.getItem('tt_opt'))||{};
   if(o.pmUrl&&window.pmtiles&&window.basemaps){if(!pmReg){const pr=new pmtiles.Protocol();maplibregl.addProtocol('pmtiles',pr.tile);pmReg=true}
     return{version:8,glyphs:'https://protomaps.github.io/basemaps-assets/fonts/{fontstack}/{range}.pbf',sprite:'https://protomaps.github.io/basemaps-assets/sprites/v4/'+fl,
       sources:{pm:{type:'vector',url:'pmtiles://'+o.pmUrl+(()=>{try{const v=JSON.parse(localStorage.getItem('tt_tilesV')||'""');return v?'?v='+encodeURIComponent(v):''}catch(e){return''}})(),attribution:'<a href="https://openstreetmap.org/copyright">© OpenStreetMap</a> · Protomaps'}},
-      layers:basemaps.layers('pm',basemaps.namedFlavor(fl),{lang:'hu'})}}}catch(e){}
+      layers:basemaps.layers('pm',psy&&window.psyFlavor?psyFlavor(basemaps.namedFlavor('light')):basemaps.namedFlavor(fl),{lang:'hu'})}}}catch(e){}
   return `https://basemaps.cartocdn.com/gl/${dk?'dark-matter':'voyager'}-gl-style/style.json`}
 const map=new maplibregl.Map({container:'map',center:[19.0565,47.4982],zoom:15.6,attributionControl:{compact:true}});
 // erőteljesebb színek és vonalak (közös: shell.js), a Túraterv beállítását követve
-const mapDark=()=>window.AppTheme?AppTheme.isDark():!matchMedia('(prefers-color-scheme: light)').matches;
+const mapDark=()=>window.AppTheme?(AppTheme.mapDark?AppTheme.mapDark():AppTheme.isDark()):!matchMedia('(prefers-color-scheme: light)').matches;
 function applyStyle(){let pu=true;try{pu=(JSON.parse(localStorage.getItem('tt_opt'))||{}).punch!==false}catch(e){}
-  map.setStyle(mapStyle(),pu&&window.Shell?.punch?{transformStyle:(p,n)=>Object.assign({},n,{layers:Shell.punch(n.layers,mapDark())})}:{})}
+  map.setStyle(mapStyle(),pu&&!window.AppTheme?.isPsy?.()&&window.Shell?.punch?{transformStyle:(p,n)=>Object.assign({},n,{layers:Shell.punch(n.layers,mapDark())})}:{})}
 applyStyle();
 addEventListener('apptheme',()=>{try{applyStyle()}catch(e){}});
 function addOverlays(){
@@ -613,8 +972,11 @@ const VOICE={on:localStorage.getItem('ny_tts')!=='0',url:new Map(),el:null,wired
       cp.threshold.value=-24;cp.ratio.value=4;g.gain.value=1.25;src.connect(hp);hp.connect(lp);lp.connect(pk);pk.connect(cp);cp.connect(g);g.connect(actx.destination);this.wired=true}catch(e){}},
   // koppintásból hívandó (iPhone csak érintésre enged hangot)
   play(m,onEnd){const u=this.url.get(this.id(m.from,m.text));if(!u)return false;unlockAudio();this.wire();this.stop();
-    if(!SND)return false;this.el.src=u;this.el.currentTime=0;this.el.onended=()=>onEnd&&onEnd();this.el.play().catch(()=>{});return true},
-  stop(){try{if(this.el){this.el.pause();this.el.onended=null}}catch(e){}}};
+    if(!SND)return false;this.el.src=u;this.el.currentTime=0;this.cur=this.id(m.from,m.text);this.el.onended=()=>{this.cur=null;onEnd&&onEnd()};this.el.play().catch(()=>{this.cur=null;onEnd&&onEnd()});return true},
+  // a lejátszás állapota itt van, nem a gombon: az üzenetlista újrarajzolása után is tudjuk, mi szól, és le lehet állítani
+  cur:null,playing(m){return!!this.cur&&this.cur===this.id(m.from,m.text)},
+  stop(){this.cur=null;try{if(this.el){this.el.pause();this.el.onended=null}}catch(e){}}};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)VOICE.stop()});
 VOICE.prep().then(()=>{try{renderInbox()}catch(e){}});
 function spkBtn(){const b=$('#callSpk');b.setAttribute('aria-pressed',String(VOICE.on));b.textContent=VOICE.on?'🔊 Hangosan':'🔇 Némítva'}
 function showCall(m){$('#pocket').classList.remove('on');$('#callWho').textContent=m.from;$('#callSub').textContent='Bejövő hívás…';$('#callTx').hidden=true;$('#callActs').hidden=false;$('#callEnd').hidden=true;$('#call').classList.add('on');startRing();
@@ -707,7 +1069,7 @@ function visible(st,i){return !st.hidden||S.items.some(id=>SCEN.items[id].reveal
 function render(){
   const st=curSt(),n=SCEN.stations.length;
   $('#score').textContent=S.score;$('#prog').textContent=`${Math.min(SCEN.stations.filter(x=>x.task?S.solved[x.id]:S.arrived[x.id]).length,n)}/${n}`;
-  $('#startCard').hidden=!!S.started;$('#resumeBtn').hidden=true;
+  scenUi();
   $('#pauseBtn').hidden=!S.started||!!S.finished;$('#pocketBtn').hidden=!S.started||!!S.finished;if(typeof wakeUi==='function')try{wakeUi()}catch(e){}$('#pauseBtn').textContent=S.paused?'Folytatás':'Szünet';
   if(ready){
     setSrc('st',fc(SCEN.stations.map((s,i)=>visible(s,i)?{...pt(s.pos),properties:{n:String(i+1),s:i<S.idx||S.finished?'done':i===S.idx&&S.started?'cur':'todo'}}:null).filter(Boolean)));
@@ -721,7 +1083,7 @@ function renderCur(force){
   if(typeof wheelDrag!=='undefined'&&wheelDrag)return;
   const box=$('#cur');const _sig=box.dataset.sig;box.dataset.sig='';if(!S.started){box.innerHTML='';return}
   if(S.finished){const F=S.bad?SCEN.final.betray:SCEN.final;box.innerHTML=`<div class="card"><h2>${S.bad?'Rossz döntés…':'Megoldva!'}</h2><p>Pontszám: <b>${S.score}</b> · idő: <b>${fmtClock(elapsed())}</b> · segítség: <b>${Object.values(S.hints).reduce((a,b)=>a+b,0)}</b>${typeof Steps!=='undefined'&&Steps.keyMeters(STEPKEY)>50?` · 👣 <b>${Steps.fromMeters(Steps.keyMeters(STEPKEY)).toLocaleString('hu-HU')}</b> lépés (${fmtD(Steps.keyMeters(STEPKEY))})`:''}</p><div class="paper">${esc(F.call.text)}</div>
-      <p class="mut" style="margin-top:12px">${esc(SCEN.fiction)}</p>${S.bad?'<div class="row"><button class="btn" data-retry="1">Vissza a döntés elé</button></div>':''}</div>`;
+      ${S.bad?'':(()=>{const m=stickers()[SCEN.id];return m?`<p>${SCEN.sticker||'⭐'} <b>Matrica megszerezve</b>${m.hints===0?' arany kerettel':''} – a Napló Teljesítmény fülén látod.</p>`:'<p class="mut">Matricát legfeljebb 2 segítséggel adunk. Újrajátszással még megszerezheted.</p>'})()}<p class="mut" style="margin-top:12px">${esc(SCEN.fiction)}</p>${S.bad?'<div class="row"><button class="btn" data-retry="1">Vissza a döntés elé</button></div>':''}</div>`;
     box.querySelector('[data-retry]')?.addEventListener('click',()=>{EV=EV.filter(e=>!(e.type==='finish'||String(e.mid||'').startsWith('final')));try{localStorage.setItem(KEY,JSON.stringify(EV))}catch(x){}S=state();render()});return}
   const st=curSt();
   if(!st){ // minden állomás kész: kódzár
@@ -735,7 +1097,9 @@ function renderCur(force){
     $('#lockHint')&&($('#lockHint').onclick=()=>emit('hint',{st:'lock'}));
     const ins=[...box.querySelectorAll('.lock input')];
     ins.forEach((el,i)=>{el.oninput=()=>{el.value=el.value.replace(/\D/g,'');if(el.value&&ins[i+1])ins[i+1].focus()}});
-    const end=bad=>{const F=bad?SCEN.final.betray:SCEN.final;emit('finish',{bad});wakeOff();keepOff();try{Steps.stop()}catch(e){}present(emit('msg',{mid:'final',kind:'call',from:F.call.from,text:F.call.text}));if(F.epilogue)present(emit('msg',{mid:'final-2',kind:'sms',from:F.epilogue.from,text:F.epilogue.text}))};
+    const end=bad=>{const F=bad?SCEN.final.betray:SCEN.final;emit('finish',{bad});
+      if(!bad){const H=Object.values(S.hints).reduce((a,b)=>a+b,0),M=stickers(),old=M[SCEN.id];
+        if(H<=2&&(!old||H<old.hints)){M[SCEN.id]={hints:H,score:S.score,d:new Date().toISOString().slice(0,10)};try{localStorage.setItem(STK,JSON.stringify(M))}catch(e){}setTimeout(()=>Shell.toast(`${SCEN.sticker||'⭐'} Matricát szereztél: ${SCEN.city||''}${H===0?' (arany, segítség nélkül!)':''}`),2500)}}wakeOff();keepOff();try{Steps.stop()}catch(e){}present(emit('msg',{mid:'final',kind:'call',from:F.call.from,text:F.call.text}));if(F.epilogue)present(emit('msg',{mid:'final-2',kind:'sms',from:F.epilogue.from,text:F.epilogue.text}))};
     if(WH)bindWheels(box,'final');
     const tryCode=bad=>{const v=WH?wheelVals.final.join(''):ins.map(x=>x.value).join('');
       if(v===SCEN.final.code){if(WH&&!bad){lockAnim(box,true);setTimeout(()=>end(bad),900)}else end(bad);return}
@@ -812,13 +1176,13 @@ let selItem=null;const ordState={};
 function renderInbox(){
   $('#inbox').innerHTML=S.msgs.slice().reverse().map(m=>{const dec=!m.enc||S.decoded[m.mid]||(m.enc==='rovas'&&SCEN.stations.some(x=>m.mid.startsWith(x.id)&&S.solved[x.id]));
     if(!dec&&m.enc==='rovas')return `<li><span class="from">✉ ${esc(m.from)}</span><span class="t">${new Date(m.t).toLocaleTimeString('hu-HU',{hour:'2-digit',minute:'2-digit'})}</span><div class="paper cipher rovas" dir="rtl">${esc(encode(m.text,m.enc))}</div><p class="mut">Rovásírás: olvasd ki a rovásábécé segítségével (Eszköztár). A rovást jobbról balra olvassuk.</p></li>`;
-    const body=m.kind==='call'?`<div class="paper">${esc(m.text)}</div>${VOICE.has(m)?`<div class="row say"><button class="btn" data-say="${esc(m.mid)}">▶ Meghallgatás</button></div>`:''}`:dec?`<div class="paper">${esc(m.text)}</div>`:`<div class="paper cipher ${m.enc==='mirror'?'mirror':''}" id="ciph-${esc(m.mid)}">${esc(encode(m.text,m.enc))}</div>
+    const body=m.kind==='call'?`<div class="paper">${esc(m.text)}</div>${VOICE.has(m)?`<div class="row say"><button class="btn" data-say="${esc(m.mid)}">${VOICE.playing(m)?'■ Leállítás':'▶ Meghallgatás'}</button></div>`:''}`:dec?`<div class="paper">${esc(m.text)}</div>`:`<div class="paper cipher ${m.enc==='mirror'?'mirror':''}" id="ciph-${esc(m.mid)}">${esc(encode(m.text,m.enc))}</div>
       <div class="row"><button class="btn" data-dec="${esc(m.mid)}">Megfejtés egy tárggyal…</button></div><div class="usepick" id="pick-${esc(m.mid)}" hidden></div><div class="fb" id="decFb-${esc(m.mid)}"></div>`;
     return `<li><span class="from">${m.kind==='call'?'☎ ':'✉ '}${esc(m.from)}</span><span class="t">${new Date(m.t).toLocaleTimeString('hu-HU',{hour:'2-digit',minute:'2-digit'})}</span>${body}</li>`}).join('')||'<li class="mut">Még nincs üzenet.</li>';
   $('#inbox').querySelectorAll('[data-say]').forEach(b=>b.onclick=()=>{const m=S.msgs.find(x=>x.mid===b.dataset.say);if(!m)return;
-    if(b.dataset.on){VOICE.stop();delete b.dataset.on;b.textContent='▶ Meghallgatás';return}
-    $('#inbox').querySelectorAll('[data-say][data-on]').forEach(x=>{delete x.dataset.on;x.textContent='▶ Meghallgatás'});
-    if(VOICE.play(m,()=>{delete b.dataset.on;b.textContent='▶ Meghallgatás'})){b.dataset.on='1';b.textContent='■ Leállítás'}});
+    const lab=()=>$('#inbox').querySelectorAll('[data-say]').forEach(x=>{const mm=S.msgs.find(y=>y.mid===x.dataset.say);x.textContent=mm&&VOICE.playing(mm)?'■ Leállítás':'▶ Meghallgatás'});
+    if(VOICE.playing(m)){VOICE.stop();lab();return}
+    VOICE.play(m,lab);lab()});
   // A megfejtéshez az üzenetnél kell kiválasztani a tárgyat: nem számít, mit nézett meg utoljára a játékos az Eszköztárban
   $('#inbox').querySelectorAll('[data-dec]').forEach(b=>b.onclick=()=>{const m=S.msgs.find(x=>x.mid===b.dataset.dec),pk=document.getElementById('pick-'+m.mid),fbEl=document.getElementById('decFb-'+m.mid);
     if(!pk.hidden){pk.hidden=true;return}
@@ -840,7 +1204,28 @@ function tab(v){Shell.open(v)}
 Shell.init({map,onMe:(la,lo)=>{if(!me)setSrc('me',fc([pt([la,lo])]))},onOpen:{
   vMsg:()=>{if(S.seenMsg!==S.msgs.length)emit('seen',{what:'seenMsg',n:S.msgs.length})},
   vInv:()=>{if(S.seenInv!==S.items.length)emit('seen',{what:'seenInv',n:S.items.length})}}});
-const themeLbl=()=>{const t=window.AppTheme?.get?.()||'auto';$('#themeRow').textContent='Téma: '+({auto:'automatikus',light:'világos',dark:'sötét'}[t]||t)};
+
+// ---------- Napló fülei, lépéshossz, teljesítmény ----------
+const STK='nyomozas_matricak';
+function stickers(){try{return JSON.parse(localStorage.getItem(STK))||{}}catch(e){return{}}}
+function ltab(k){document.querySelectorAll('.ltabs [data-lt]').forEach(b=>b.classList.toggle('on',b.dataset.lt===k));document.querySelectorAll('.lpane').forEach(p=>p.hidden=p.dataset.lp!==k);
+  if(k==='set')$('#strideSet').value=Steps.stride();if(k==='perf')renderPerf()}
+document.querySelectorAll('.ltabs [data-lt]').forEach(b=>b.onclick=()=>ltab(b.dataset.lt));
+$('#strideSave').onclick=()=>{Steps.setStride($('#strideSet').value);$('#strideSet').value=Steps.stride();Shell.toast('Lépéshossz elmentve: '+String(Steps.stride()).replace('.',',')+' m')};
+function renderPerf(){if(!window.Steps)return;const T=Steps.totals(),B=Steps.badges(),f=n=>n.toLocaleString('hu-HU'),M=stickers(),cur=Steps.fromMeters(Steps.keyMeters(STEPKEY));
+  const all=Object.values(SCENS),got=all.filter(s=>M[s.id]);
+  const shown=[...B.earned.slice(-8),...(B.next?[B.next]:[])];
+  $('#perf').innerHTML=`<h3 style="margin:0">👣 Lépések</h3>
+  <div class="pfn"><div><b>${f(T.all)}</b><small>összesen</small></div><div><b>${f(T.nyomozas)}</b><small>nyomozáson</small></div><div><b>${f(T.turaterv)}</b><small>túrákon</small></div></div>
+  <p class="mut" style="margin:-4px 0 10px">Ebben a játékban (${esc(SCEN.city||'')}): <b>${f(cur)}</b> lépés · ma összesen ${f(Steps.todaySteps())}</p>
+  <h3 style="margin:0">🏅 Jelvények <small class="mut">${B.earned.length} megszerezve</small></h3>
+  <div class="bgrid">${shown.map(x=>`<div class="bd ${x<=B.steps?'':'no'}" title="${Steps.badgeName(x)}">${Steps.badgeIcon(x)}<small>${x>=1e6?(x/1e6).toLocaleString('hu-HU')+' M':x>=1e3?(x/1e3)+' e':x}</small></div>`).join('')}</div>
+  ${B.next?`<p class="mut" style="margin-top:-4px">A következő jelvényig: ${f(B.next-B.steps)} lépés.</p>`:''}
+  <h3 style="margin:8px 0 0">🎖 Matricák <small class="mut">${got.length} / ${all.length}</small></h3>
+  <p class="mut" style="margin:2px 0 6px">Sikeres nyomozásért jár, legfeljebb 2 segítséggel. Segítség nélkül arany keretet kap.</p>
+  <div class="bgrid">${all.map(s=>{const m=M[s.id];return `<div class="bd ${m?'':'no'}" style="${m&&m.hints===0?'border-color:#E5B53A;border-width:3px':''}" title="${esc((s.city||'')+': '+s.title)}">${m?s.sticker||'⭐':'？'}<small>${esc(s.city||'')}</small></div>`}).join('')}</div>`}
+addEventListener('lepes',()=>{if(!$('#perf').closest('.lpane').hidden)renderPerf()});
+const themeLbl=()=>{const t=window.AppTheme?.get?.()||'auto';$('#themeRow').textContent='Téma: '+({auto:'automatikus',light:'világos',dark:'sötét',psy:'kaleidoszkóp'}[t]||t)};
 $('#themeRow').onclick=()=>{document.getElementById('themeBtn')?.click();setTimeout(themeLbl,50)};setTimeout(themeLbl,300);
 $('#stepsRow').onclick=()=>document.getElementById('stepChip')?.click();
 // induláskor és új állomásnál a feladat lapja nyílik
@@ -907,16 +1292,32 @@ const STEPKEY='nyomozas:'+SCEN.id;
 /* ================= INDÍTÁS ================= */
 function unlockAudio(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume()}catch(e){}}
 document.title=SCEN.title+' – nyomozós séta';$('#ttl').textContent=SCEN.title;$('#introTx').textContent=SCEN.intro;
-$('#scenPick').innerHTML=Object.entries(SCENS).map(([k,v])=>`<button class="btn ${k===CUR?'p':''}" data-sc="${k}">${esc(v.title)}</button>`).join('');
-$('#scenPick').querySelectorAll('[data-sc]').forEach(b=>b.onclick=()=>{if(b.dataset.sc===CUR)return;try{localStorage.setItem('nyomozas_cur',b.dataset.sc)}catch(e){}location.hash=b.dataset.sc;location.reload()});
+// játéklista: város, cím, állapot; a kiválasztott játék gombjai közvetlenül a lista alatt
+function scenStat(sc){if(sc.id===SCEN.id)return S.finished?'done':S.started?(S.paused?'pau':'run'):'';
+  let E=[];try{E=JSON.parse(localStorage.getItem('nyomozas_'+sc.id))||[]}catch(e){}if(!E.length)return'';let st='run';
+  for(const e of E){if(e.type==='finish')return'done';if(e.type==='pause')st='pau';if(e.type==='resume'||e.type==='start')st=e.type==='start'&&st==='pau'?'pau':'run'}return st}
+const STL={run:'Folyamatban',pau:'Szünetel',done:'Befejezve','':''};
+function scenUi(){
+  $('#scenList').innerHTML=Object.entries(SCENS).map(([k,v])=>{const s=scenStat(v);return `<button class="scr ${k===CUR?'on':''}" role="listitem" data-sc="${k}"><b>${esc(v.city||'')}</b><small>${esc(v.title)}</small><span class="chip ${s}">${STL[s]}</span></button>`}).join('');
+  $('#scenList').querySelectorAll('[data-sc]').forEach(b=>b.onclick=()=>{if(b.dataset.sc===CUR)return;stopGame(true);try{localStorage.setItem('nyomozas_cur',b.dataset.sc)}catch(e){}location.hash=b.dataset.sc;location.reload()});
+  const s=scenStat(SCEN);$('#selTtl').textContent=(SCEN.city?SCEN.city+': ':'')+SCEN.title;$('#selSt').className='chip '+s;$('#selSt').textContent=STL[s];
+  $('#startBtn').hidden=!!S.started;$('#contBtn').hidden=s!=='pau';$('#stopBtn').hidden=s!=='run';$('#againBtn').hidden=s!=='done';
+  // futó játéknál a lista és a leírás összecsukva marad, hogy a feladat legyen elöl
+  $('#startCard').classList.toggle('mini',s==='run')}
+function stopGame(silent){if(!S.started||S.finished||S.paused)return;emit('pause');try{if(watchId!=null){navigator.geolocation.clearWatch(watchId);watchId=null}}catch(e){}
+  try{wakeOff()}catch(e){}try{keepOff()}catch(e){}try{Steps.stop()}catch(e){}try{VOICE.stop()}catch(e){}if(!silent)Shell.toast('A játék szünetel. A Folytatással ott folytatod, ahol abbahagytad.')}
+$('#stopBtn').onclick=()=>{stopGame();render()};
+$('#listBtn').onclick=()=>$('#startCard').classList.remove('mini');
+$('#contBtn').onclick=()=>{unlockAudio();emit('resume');wakeOn();keepOn();try{Steps.start(STEPKEY)}catch(e){}watch();checkArrive();render()};
+$('#againBtn').onclick=()=>$('#resetBtn').click();
 $('#startBtn').onclick=()=>{unlockAudio();askNotify();wakeOn();keepOn();try{Steps.start(STEPKEY)}catch(e){}if(!S.started)emit('start');watch();checkArrive();render()};
 $('#resetBtn').onclick=async()=>{if(await ask('Biztosan újrakezded? Minden előrehaladás elvész.')){EV=[];try{localStorage.removeItem(KEY)}catch(e){}selItem=null;S=state();render();tab('vPlay')}};
 document.addEventListener('click',unlockAudio,{once:true});
-$('#otherBtn').onclick=()=>{const ks=Object.keys(SCENS),nx=ks[(ks.indexOf(CUR)+1)%ks.length];try{localStorage.setItem('nyomozas_cur',nx)}catch(e){}location.hash=nx;location.reload()};
+$('#otherBtn').onclick=()=>{tab('vPlay');$('#startCard').classList.remove('mini');$('#startCard').scrollIntoView({behavior:'smooth',block:'start'})};
 const elapsed=()=>((S.finished||S.paused||Date.now())-S.started-S.pausedMs);
 setInterval(()=>{if(S.started)$('#clock').textContent=fmtClock(elapsed())+(S.paused?' (szünet)':'');try{$('#stepN').textContent=Steps.fromMeters(Steps.keyMeters(STEPKEY)).toLocaleString('hu-HU')}catch(e){}},1000);
-$('#pauseBtn').onclick=()=>emit(S.paused?'resume':'pause');
-if(S.started){watch();if(!S.finished){wakeOn();try{Steps.start(STEPKEY)}catch(e){}document.addEventListener('click',()=>{if(!S.finished)keepOn()},{once:true})}}
+$('#pauseBtn').onclick=()=>{if(S.paused)$('#contBtn').click();else{stopGame();render()}};
+if(S.started&&!S.paused){watch();if(!S.finished){wakeOn();try{Steps.start(STEPKEY)}catch(e){}document.addEventListener('click',()=>{if(!S.finished)keepOn()},{once:true})}}
 render();
 }
 </script>

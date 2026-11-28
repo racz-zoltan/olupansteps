@@ -15,6 +15,9 @@
     toggle(k){S.cur===k?S.close():S.open(k)},
     toast(t,ms=4500){const el=$('#tst');if(!el)return;clearTimeout(S._tt);if(!t){el.hidden=true;return}el.textContent=t;el.hidden=false;S._tt=setTimeout(()=>el.hidden=true,ms)},
     dark(){return window.AppTheme?AppTheme.isDark():matchMedia('(prefers-color-scheme: dark)').matches},
+    // a térkép sötét-e (a Kaleidoszkóp témában a felület sötét, a térkép világos pasztell)
+    mapDark(){return window.AppTheme?.mapDark?AppTheme.mapDark():this.dark()},
+    psy(){return!!window.AppTheme?.isPsy?.()},
     init(o){S.map=o.map;S.onMe=o.onMe;Object.assign(S.onOpen,o.onOpen||{});wire();if(S.map)mapParts()}};
 
   function wire(){
