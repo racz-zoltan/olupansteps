@@ -562,11 +562,13 @@ const catIcon=s=>{if(s.kind==='start')return'start';for(const src of[s.category,
 const svgIcon=(k,attrs)=>`<svg ${attrs} viewBox="0 0 24 24" aria-hidden="true">${ICONS[k]||ICONS.pin}</svg>`;
 /* tűikonok előállítása vászonra: színes csepp + fehér Lucide-ikon, @2x */
 const PIN={};
-async function buildPins(){
+// megállójelölő színe témánként: világosban mély ibolya, sötétben neonlila, Kaleidoszkópban mély türkiz (a pasztell lilák közül kiváljon)
+const pinCol=()=>window.Shell?.psy?.()?'#0E8A93':(window.Shell?.mapDark?Shell.mapDark():false)?'#B44CFF':'#7A2FC4';
+async function buildPins(){const PC=pinCol();
   for(const k of Object.keys(ICONS))for(const ok of[1,0]){
     const R=2,c=document.createElement('canvas');c.width=34*R;c.height=42*R;const x=c.getContext('2d');x.scale(R,R);
     x.beginPath();x.moveTo(17,41);x.bezierCurveTo(13,33,2,27,2,16);x.arc(17,16,15,Math.PI,0);x.bezierCurveTo(32,27,21,33,17,41);x.closePath();
-    x.fillStyle=ok?'#C77B16':'#7d8a93';x.shadowColor='rgba(0,0,0,.3)';x.shadowBlur=3;x.shadowOffsetY=1;x.fill();
+    x.fillStyle=ok?PC:'#7d8a93';x.shadowColor='rgba(0,0,0,.3)';x.shadowBlur=3;x.shadowOffsetY=1;x.fill();
     x.shadowColor='transparent';x.lineWidth=2;x.strokeStyle='#fff';x.stroke();
     const img=new Image();img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${ICONS[k]}</svg>`);
     try{await img.decode();x.drawImage(img,8,7,18,18)}catch(e){}
@@ -860,7 +862,9 @@ async function sketchToTour(S){
   try{const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=14&accept-language=hu&lat=${A[0]}&lon=${A[1]}`),j=await r.json(),nm=j.address?.village||j.address?.town||j.address?.city||j.address?.hamlet||j.name;
     if(nm&&tour?.drawn){tour.area=nm;tour.stops[0].name=nm;if(loop)tour.stops[1].name=nm+' (vissza)';tour.title=tour.title.replace(/^Rajzolt (kör)?túra/,m=>`${m}: ${nm},`).replace(/,$/,'');save();render()}}catch(e){}}
 // éjszakai térkép: a téma váltásakor a térkép is vált (saját alaptérkép sötét változata, illetve CARTO Dark Matter)
-addEventListener('apptheme',()=>{loadCarto();try{restyle()}catch(e){}});
+addEventListener('apptheme',async()=>{loadCarto();try{restyle()}catch(e){}
+  // a megállójelölők színe is témafüggő: újrarajzoljuk és kicseréljük őket
+  await buildPins();try{for(const id in PIN){if(map.hasImage(id))map.removeImage(id);map.addImage(id,PIN[id],{pixelRatio:2})}map.getSource('stops')?.setData(OV.stops)}catch(e){}});
 // stílusváltás után (és az első betöltéskor) a rétegadatok visszatöltése
 // jelzés-ikon képek igény szerint (mk-<szín>_<alak>): fehér négyzet szürke kerettel, rajta a színes jel
 // pontszerű helyek ikonjai: színes keret, fehér kör, emoji (a fajta szerint)
@@ -870,7 +874,7 @@ const POI={bus:['#1565c0','🚌','Buszmegálló'],tram:['#1565c0','🚋','Villam
   water:['#0288d1','🚰','Ivóvíz, közkút'],peak:['#6d4c41','⛰️','Csúcs'],spring:['#00838f','💧','Forrás'],well:['#00838f','💧','Kút']};
 map.on('styleimagemissing',e=>{if(e.id!=='pick-pin'||map.hasImage('pick-pin'))return;const W=44,H=58,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
   x.beginPath();x.moveTo(W/2,H-2);x.bezierCurveTo(W/2-4,H-16,3,30,3,21);x.arc(W/2,21,W/2-3,Math.PI,0);x.bezierCurveTo(W-3,30,W/2+4,H-16,W/2,H-2);x.closePath();
-  x.fillStyle='#16a34a';x.fill();x.lineWidth=3;x.strokeStyle='#fff';x.stroke();x.beginPath();x.arc(W/2,21,7,0,Math.PI*2);x.fillStyle='#fff';x.fill();map.addImage('pick-pin',x.getImageData(0,0,W,H),{pixelRatio:2})});
+  x.fillStyle='#D7263D';x.fill();x.lineWidth=3;x.strokeStyle='#fff';x.stroke();x.beginPath();x.arc(W/2,21,7,0,Math.PI*2);x.fillStyle='#fff';x.fill();map.addImage('pick-pin',x.getImageData(0,0,W,H),{pixelRatio:2})});
 map.on('styleimagemissing',e=>{const id=e.id;if(!id.startsWith('poi-')||map.hasImage(id))return;const p=POI[id.slice(4)]||['#555','•'];
   const S=44,cv=document.createElement('canvas');cv.width=cv.height=S;const x=cv.getContext('2d');
   x.beginPath();x.arc(S/2,S/2,S/2-2,0,Math.PI*2);x.fillStyle='#fff';x.fill();x.lineWidth=3.5;x.strokeStyle=p[0];x.stroke();
