@@ -20,11 +20,14 @@ env:
   TRAILS_NAME: 'trails-hu.pmtiles'
   # a turistajelzésekhez: országonkénti OSM-kivonatok (sorrend nem számít)
   COUNTRIES: 'hungary slovenia austria slovakia'
+  # offline csomagok országonként (Geofabrik-név:appkód:Natural Earth ADM0_A3): alaptérkép (OFFLINE_MAXZOOM-ig), jelzésréteg, gyalogos úthálózat
+  OFFLINE: 'hungary:hu:HUN slovenia:si:SVN austria:at:AUT slovakia:sk:SVK'
+  OFFLINE_MAXZOOM: '14'
 
 jobs:
   tiles:
     runs-on: ubuntu-24.04
-    timeout-minutes: 150
+    timeout-minutes: 240
     steps:
       - uses: actions/checkout@v4
 
@@ -39,7 +42,7 @@ jobs:
           tar xzf pmtiles.tgz pmtiles && sudo mv pmtiles /usr/local/bin/
           git clone --depth 1 https://github.com/felt/tippecanoe.git /tmp/tippecanoe
           make -C /tmp/tippecanoe -j"$(nproc)" >/dev/null && sudo make -C /tmp/tippecanoe install >/dev/null
-          pip install --quiet osmium
+          pip install --quiet osmium shapely
           pmtiles version || true; tippecanoe --version; osmium --version | head -1
 
       - name: Alaptérkép kivágása a Protomaps napi buildjéből
@@ -56,6 +59,7 @@ jobs:
           pmtiles extract "$SRC" hu.pmtiles --region="$REGION" --minzoom="$((EU_MAXZOOM + 1))" --maxzoom="$MAXZOOM"
           ls -lh eu.pmtiles hu.pmtiles
           pmtiles merge eu.pmtiles hu.pmtiles "$BASEMAP_NAME"
+          rm -f eu.pmtiles hu.pmtiles   # hely kell az offline csomagoknak
           pmtiles verify "$BASEMAP_NAME"
           pmtiles show "$BASEMAP_NAME"
           ls -lh "$BASEMAP_NAME"
@@ -88,6 +92,8 @@ jobs:
               osmium tags-filter "$C.osm.pbf" n/highway=bus_stop nw/public_transport=platform n/railway=station,halt,tram_stop \
                 nw/amenity=ferry_terminal,drinking_water w/route=ferry nw/tourism=museum,attraction,viewpoint,hostel,guest_house,chalet,hotel,alpine_hut,wilderness_hut,camp_site \
                 nw/historic=castle,ruins,fort,monument,memorial n/natural=spring n/man_made=water_well -o "osmcache/p-$C.osm.pbf" --overwrite
+              # az offline útvonaltervezéshez: minden út (a járhatóságot a build_graph.py szűri); nem kerül a gyorsítótárba, csak ehhez a futáshoz kell
+              osmium tags-filter "$C.osm.pbf" w/highway -o "hw-$C.osm.pbf" --overwrite
               rm "$C.osm.pbf"
             elif echo "::warning::$C: a Geofabrik nem érhető el, próbálkozás az Overpass API-val" && ovp "${ISO[$C]}" "$RQ" r.osm && ovp "${ISO[$C]}" "$PQ" p.osm \
                  && osmium cat r.osm -o "osmcache/r-$C.osm.pbf" --overwrite && osmium cat p.osm -o "osmcache/p-$C.osm.pbf" --overwrite; then
@@ -110,6 +116,26 @@ jobs:
           tippecanoe -o "$TRAILS_NAME" -L trails:trails.geojsonseq -L bike:bike.geojsonseq -L poi:poi.geojsonseq -Z7 -z14 -r1 --no-tile-size-limit --simplification=4 \
             --attribution='© OpenStreetMap contributors' --force -P
           ls -lh "$TRAILS_NAME"
+
+      - name: Offline csomagok országonként (alaptérkép, jelzésréteg, úthálózat)
+        run: |
+          set -euo pipefail
+          mkdir -p offline
+          curl -sSfL --retry 4 -o ne_countries.geojson https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_admin_0_countries.geojson
+          PAIRS=""; for X in $OFFLINE; do PAIRS="$PAIRS $(echo "$X" | cut -d: -f2):$(echo "$X" | cut -d: -f3)"; done
+          python3 tiles/country_regions.py ne_countries.geojson offline $PAIRS
+          for X in $OFFLINE; do
+            C=$(echo "$X" | cut -d: -f1); CC=$(echo "$X" | cut -d: -f2)
+            pmtiles extract "$BASEMAP_NAME" "offline/basemap-$CC.pmtiles" --region="offline/$CC.geojson" --maxzoom="$OFFLINE_MAXZOOM"
+            pmtiles extract "$TRAILS_NAME" "offline/trails-$CC.pmtiles" --region="offline/$CC.geojson"
+            if [ -s "hw-$C.osm.pbf" ]; then
+              python3 tiles/build_graph.py "hw-$C.osm.pbf" "osmcache/r-$C.osm.pbf" "$CC" "offline/graph-$CC.bin"
+              rm -f "hw-$C.osm.pbf"
+            else
+              echo "::warning::$C: nincs friss úthálózat (a Geofabrik nem volt elérhető), az R2-n az előző hét fájlja marad"
+            fi
+          done
+          ls -lh offline/
 
       - name: Szűrt OSM-kivonatok mentése a következő futásokhoz
         if: success()
@@ -135,6 +161,32 @@ jobs:
             aws s3 cp "$F" "s3://${R2_BUCKET}/$F" --endpoint-url "$EP" \
               --content-type application/octet-stream --cache-control 'public, max-age=86400'
           done
+          # offline csomagok: országonként külön fájlok az offline/ mappában, és egy jegyzék (index.json) a méretekkel
+          for F in offline/*.pmtiles offline/*.bin; do
+            [ -e "$F" ] || continue
+            aws s3 cp "$F" "s3://${R2_BUCKET}/$F" --endpoint-url "$EP" --content-type application/octet-stream --cache-control 'public, max-age=86400'
+          done
+          aws s3 ls "s3://${R2_BUCKET}/offline/" --endpoint-url "$EP" > offline_ls.txt
+          python3 - <<'PY'
+          import json, os, time
+          names = {'hu': 'Magyarország', 'at': 'Ausztria', 'si': 'Szlovénia', 'sk': 'Szlovákia'}
+          files = {}
+          for line in open('offline_ls.txt'):
+              p = line.split()
+              if len(p) >= 4: files[p[3]] = {'size': int(p[2]), 'modified': f'{p[0]}T{p[1]}'}
+          out = []
+          for X in os.environ['OFFLINE'].split():
+              cc = X.split(':')[1]; f = {}
+              for kind in ('basemap', 'trails', 'graph'):
+                  fn = f'{kind}-{cc}.' + ('bin' if kind == 'graph' else 'pmtiles')
+                  if fn in files: f[kind] = dict(file='offline/' + fn, **files[fn])
+              if f: out.append({'cc': cc, 'name': names.get(cc, cc), 'files': f, 'total': sum(v['size'] for v in f.values())})
+          json.dump({'built': time.strftime('%Y-%m-%dT%H:%MZ', time.gmtime()), 'maxzoom': int(os.environ['OFFLINE_MAXZOOM']), 'countries': out},
+                    open('offline_index.json', 'w'), ensure_ascii=False, indent=1)
+          for c in out: print(c['name'], round(c['total'] / 1e6), 'MB', {k: round(v['size'] / 1e6, 1) for k, v in c['files'].items()})
+          PY
+          aws s3 cp offline_index.json "s3://${R2_BUCKET}/offline/index.json" --endpoint-url "$EP" \
+            --content-type application/json --cache-control 'no-cache, max-age=0'
           # verziójelző: az app ennek alapján tölti le az új heti fájlt (a régi a telefon gyorsítótárában maradhatna)
           printf '{"built":"%s","run":"%s"}\n' "$(date -u +%Y-%m-%dT%H:%MZ)" "$GITHUB_RUN_ID" > version.json
           aws s3 cp version.json "s3://${R2_BUCKET}/version.json" --endpoint-url "$EP" \
