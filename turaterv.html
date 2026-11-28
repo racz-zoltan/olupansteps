@@ -158,6 +158,7 @@ dialog#swap::backdrop{background:#0008}
 #safetyList li.warn{border-color:var(--warn)}#safetyList li.high{border-color:var(--bad)}
 #safetyList b{display:block;margin-bottom:2px}
 /* oldalspecifikus kiegészítések a közös kerethez (shell.css) */
+.pkrow{padding:8px 0;border-bottom:1px solid var(--t-line)}.pkrow:last-child{border-bottom:0}.pkhd{margin-bottom:6px}.pkbar{height:8px;border-radius:4px;background:var(--t-panel2);border:1px solid var(--t-line);overflow:hidden;margin:4px 0 8px}.pkbar i{display:block;height:100%;background:var(--t-acc)}
 #drawBar{left:50%;transform:translateX(-50%);bottom:calc(var(--tabH) + 16px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:26px;background:var(--t-panel);border:1px solid var(--t-line);box-shadow:var(--t-shadow);z-index:1550}#drawBar .b{min-height:44px;padding:0 16px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}#drawBar #dbN{color:var(--t-muted);font-size:calc(13px*var(--fs,1));white-space:nowrap}
 #qForm{flex:1;margin:0}#q{width:100%;border:0;background:transparent;color:var(--t-text);padding:8px 4px;font-weight:500;outline:0;-webkit-appearance:none}
 #q::placeholder{color:var(--t-muted)}
@@ -375,6 +376,10 @@ dialog#swap::backdrop{background:#0008}
     <div class="full offbox"><b>Offline térkép</b> <span class="hint">a túra környéke, kb. 2 km-es sávval</span>
       <div class="btns sm"><button class="b p" id="offSave">Környék mentése</button><button class="b" id="offClear">Törlés</button></div>
       <div id="offList" class="hint"></div></div>
+    <div class="full offbox"><b>Országcsomagok</b> <span class="hint">az egész ország a telefonon: térkép, jelzések, megállók net nélkül is (az offline útvonaltervezés a következő lépés). Wifin töltsd le.</span>
+      <div id="pkList"></div>
+      <div class="btns sm"><button class="b" id="pkImp">Visszatöltés fájlból (.ttpack)</button></div><input type="file" id="pkFile" accept=".ttpack,application/octet-stream" hidden>
+      <div id="pkInfo" class="hint"></div></div>
     <div class="full"><label for="r2Base" style="font-weight:600">Saját térképszerver (R2)</label>
       <div style="display:flex;gap:8px"><input id="r2Base" style="min-width:0;flex:1" placeholder="https://pub-….r2.dev" autocomplete="off"><button class="b" id="r2Btn" style="flex:none;white-space:nowrap">Mentés</button></div></div>
     <p class="hint full" id="mapMsg"></p>
@@ -593,13 +598,110 @@ let offDBp=null;
 function offDB(){return offDBp||(offDBp=new Promise((res,rej)=>{const r=indexedDB.open('tt-offline',1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('tiles');d.createObjectStore('areas',{keyPath:'id'})};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}))}
 async function offGet(k){try{const d=await offDB();return await new Promise(res=>{const q=d.transaction('tiles').objectStore('tiles').get(k);q.onsuccess=()=>res(q.result??null);q.onerror=()=>res(null)})}catch(e){return null}}
 async function offPut(entries,store='tiles'){const d=await offDB();return new Promise((res,rej)=>{const tx=d.transaction(store,'readwrite'),st=tx.objectStore(store);for(const e of entries)store==='tiles'?st.put(e[1],e[0]):st.put(e);tx.oncomplete=res;tx.onerror=()=>rej(tx.error)})}
-const pmProto=new pmtiles.Protocol();
+/* ===== Offline országcsomagok (IndexedDB, darabokban) =====
+   Az R2 offline/ mappájából országonként: alaptérkép (14-es nagyításig), jelzésréteg, gyalogos úthálózat (offline útvonaltervezéshez).
+   A fájlok 8 MB-os darabokban kerülnek az IndexedDB-be, így a letöltés megszakítás után folytatható, és a térkép csak a kellő részt olvassa.
+   A csomag fájlba menthető (.ttpack) és onnan visszatölthető, újra letöltés nélkül. */
+const PK={C:8*1024*1024,meta:new Map(),pm:new Map(),run:new Map(),idx:null};
+let pkDBp=null;
+function pkDB(){return pkDBp||(pkDBp=new Promise((res,rej)=>{const r=indexedDB.open('tt-pack',1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('chunks');d.createObjectStore('meta',{keyPath:'id'})};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}))}
+async function pkTx(store,mode,fn){const d=await pkDB();return new Promise((res,rej)=>{const tx=d.transaction(store,mode),st=tx.objectStore(store);let out;const r=fn(st);if(r&&'onsuccess' in r)r.onsuccess=()=>{out=r.result};tx.oncomplete=()=>res(out);tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error||new Error('IndexedDB: megszakítva'))})}
+const pkGet=k=>pkTx('chunks','readonly',st=>st.get(k)),pkPut=(k,b)=>pkTx('chunks','readwrite',st=>{st.put(b,k)});
+const pkSaveMeta=m=>{PK.meta.set(m.id,m);return pkTx('meta','readwrite',st=>{st.put(m)})};
+async function pkLoad(){try{const all=await pkTx('meta','readonly',st=>st.getAll());PK.meta=new Map((all||[]).map(m=>[m.id,m]))}catch(e){}}
+// a csomag fájljának olvasása a PMTiles könyvtár számára (a darabokból vágja ki a kért bájtokat)
+class PkSource{constructor(m){this.m=m}getKey(){return'pk:'+this.m.id+':'+this.m.modified}
+  async getBytes(off,len){const C=PK.C,i0=Math.floor(off/C),i1=Math.floor((off+len-1)/C),parts=[];
+    for(let i=i0;i<=i1;i++){const b=await pkGet(this.m.id+'|'+i);if(!b)throw new Error('a csomag hiányos ('+this.m.id+')');parts.push(b)}
+    return{data:await new Blob(parts).slice(off-i0*C,off-i0*C+len).arrayBuffer()}}}
+const pkPM=m=>{let p=PK.pm.get(m.id);if(!p||p.__mod!==m.modified){p=new pmtiles.PMTiles(new PkSource(m));p.__mod=m.modified;PK.pm.set(m.id,p)}return p};
+const pkReady=kind=>[...PK.meta.values()].filter(m=>m.kind===kind&&m.complete);
+const pkKind=u=>/trails-[a-z]+\.pmtiles/.test(u)?'trails':/basemap-[a-z]+\.pmtiles/.test(u)?'basemap':null;
+// csempe a letöltött csomagból (ha van olyan kész csomag, amelynek a területére esik)
+async function pkTile(kind,z,x,y){const n=2**z,lo=(x+.5)/n*360-180,la=Math.atan(Math.sinh(Math.PI*(1-2*(y+.5)/n)))*180/Math.PI;
+  for(const m of pkReady(kind)){const b=m.bounds;if(b&&(lo<b[0]||lo>b[2]||la<b[1]||la>b[3]))continue;if(m.maxzoom!=null&&z>m.maxzoom)continue;
+    try{const r=await pkPM(m).getZxy(z,x,y);if(r&&r.data)return r.data}catch(e){logL?.('warn','Offline csomag olvasási hiba: '+e.message)}}return null}
+async function pkTileJson(kind,url){const m=pkReady(kind)[0];if(!m)return null;try{const p=pkPM(m),h=await p.getHeader(),md=await p.getMetadata().catch(()=>({}));
+  return{tilejson:'3.0.0',tiles:[url+'/{z}/{x}/{y}'],vector_layers:md.vector_layers||[],minzoom:h.minZoom,maxzoom:h.maxZoom,bounds:[h.minLon,h.minLat,h.maxLon,h.maxLat]}}catch(e){return null}}
+const pkBase=()=>(opt.trUrl||opt.pmUrl||'').replace(/\/(trails-hu|basemap-hu)\.pmtiles(\?.*)?$/,'');
+const fmtMB=b=>b>=1e9?(b/1e9).toFixed(2).replace('.',',')+' GB':Math.round(b/1e6)+' MB';
+async function pkIndex(){const B=pkBase();if(B&&navigator.onLine!==false){try{const r=await fetch(B+'/offline/index.json',{cache:'no-store'});if(r.ok){PK.idx=await r.json();ls('pkIndex',JSON.stringify(PK.idx))}}catch(e){}}
+  if(!PK.idx){try{PK.idx=JSON.parse(ls('pkIndex')||'null')}catch(e){}}return PK.idx}
+function pkState(c){const ms=['basemap','trails','graph'].filter(k=>c.files[k]).map(k=>PK.meta.get(c.cc+'|'+k));const have=ms.filter(Boolean);
+  const done=have.reduce((s,m)=>s+Math.min(m.size,(m.done||[]).filter(Boolean).length*PK.C),0),all=c.total;
+  const complete=have.length===ms.length&&have.every(m=>m.complete),old=have.some(m=>m.complete&&c.files[m.kind]&&c.files[m.kind].modified!==m.modified&&!m.imported);
+  return{complete,old,started:have.length>0,pct:all?Math.min(100,Math.round(done/all*100)):0,local:have.filter(m=>m.complete).reduce((s,m)=>s+m.size,0)}}
+async function pkRender(){const el=$('#pkList');if(!el)return;await pkLoad();const idx=PK.idx||await pkIndex();
+  if(!idx||!idx.countries?.length){el.innerHTML=`<div class="hint">${pkBase()?'Az országcsomagok listája most nem érhető el (net nélkül csak a már letöltött csomagok működnek).':'Ehhez add meg lent a saját térképszervert (R2).'}</div>`;return}
+  el.innerHTML=idx.countries.map(c=>{const s=pkState(c),run=PK.run.get(c.cc);
+    const st=run?`letöltés: ${s.pct}%`:s.complete?(s.old?'kész · frissítés elérhető':'kész, offline is működik'):s.started?`félbehagyva: ${s.pct}%`:'nincs letöltve';
+    const main=run?`<button class="b" data-pk="pause" data-cc="${c.cc}">Szünet</button>`:s.complete&&!s.old?'':`<button class="b p" data-pk="get" data-cc="${c.cc}">${s.started?(s.old?'Frissítés':'Folytatás'):'Letöltés'}</button>`;
+    return`<div class="pkrow"><div class="pkhd"><b>${esc(c.name)}</b> <span class="hint">${fmtMB(c.total)} · ${st}</span></div>
+      ${run||s.started&&!s.complete?`<div class="pkbar" role="progressbar" aria-valuenow="${s.pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${s.pct}%"></i></div>`:''}
+      <div class="btns sm">${main}${s.complete?`<button class="b" data-pk="exp" data-cc="${c.cc}">Mentés fájlba</button>`:''}${s.started?`<button class="b" data-pk="del" data-cc="${c.cc}">Törlés</button>`:''}</div></div>`}).join('');
+  let est='';try{const e=await navigator.storage?.estimate?.();if(e)est=`Tárhely: ${fmtMB(e.usage)} foglalt, ${fmtMB(Math.max(0,e.quota-e.usage))} szabad. `}catch(e){}
+  let per='';try{if(await navigator.storage?.persisted?.())per='A tárolás tartós: az iOS nem törli helyhiány miatt.'}catch(e){}
+  $('#pkInfo').textContent=est+per}
+async function pkDownload(cc){const idx=PK.idx||await pkIndex(),c=idx?.countries?.find(x=>x.cc===cc);if(!c)return;
+  try{await navigator.storage?.persist?.()}catch(e){}
+  const B=pkBase(),ctl={stop:false};PK.run.set(cc,ctl);pkRender();let wl=null;try{wl=await navigator.wakeLock?.request('screen')}catch(e){}
+  try{for(const kind of ['basemap','trails','graph']){const f=c.files[kind];if(!f)continue;const id=cc+'|'+kind,n=Math.ceil(f.size/PK.C);
+      let m=PK.meta.get(id);if(!m||m.modified!==f.modified||m.size!==f.size){if(m)await pkDrop(id,m);m={id,cc,kind,size:f.size,modified:f.modified,file:f.file,n,done:[],complete:false}}
+      if(m.complete)continue;
+      const url=B+'/'+f.file+'?v='+encodeURIComponent(f.modified);let i=0,last=Date.now();
+      const one=async k=>{const a=k*PK.C,z=Math.min(f.size,a+PK.C)-1;for(let t=0;;t++){try{const r=await fetch(url,{headers:{Range:`bytes=${a}-${z}`}});
+          if(r.status!==206&&!(r.status===200&&f.size<=PK.C))throw new Error('HTTP '+r.status);const b=await r.blob();if(b.size!==z-a+1)throw new Error('rövid válasz');await pkPut(id+'|'+k,b);m.done[k]=1;return}
+        catch(e){if(t>=4||ctl.stop)throw e;await sleep(1500*(t+1))}}};
+      await Promise.all(Array.from({length:3},async()=>{while(i<n&&!ctl.stop){const k=i++;if(m.done[k])continue;await one(k);if(Date.now()-last>1500){last=Date.now();await pkSaveMeta(m);pkRender()}}}));
+      await pkSaveMeta(m);if(ctl.stop)break;
+      m.complete=m.done.filter(Boolean).length===n;
+      if(m.complete&&kind!=='graph'){try{PK.pm.delete(id);const h=await pkPM(m).getHeader();m.bounds=[h.minLon,h.minLat,h.maxLon,h.maxLat];m.maxzoom=h.maxZoom}catch(e){m.complete=false;throw new Error('a letöltött fájl nem olvasható: '+e.message)}}
+      await pkSaveMeta(m)}
+    if(!ctl.stop){logL('ok',`Offline csomag kész: ${c.name} (${fmtMB(c.total)})`);Shell.toast(`${c.name} letöltve: a térkép, a jelzések és a megállók net nélkül is működnek.`,6000);restyle()}}
+  catch(e){logL('bad','Offline csomag letöltése megszakadt: '+e.message);Shell.toast('A letöltés megszakadt ('+e.message+'). A Folytatás gombbal onnan megy tovább, ahol abbamaradt.',7000)}
+  finally{PK.run.delete(cc);try{wl?.release()}catch(e){}pkRender()}}
+async function pkDrop(id,m){const n=m?.n||0;await pkTx('chunks','readwrite',st=>{for(let i=0;i<n;i++)st.delete(id+'|'+i)});await pkTx('meta','readwrite',st=>{st.delete(id)});PK.meta.delete(id);PK.pm.delete(id)}
+async function pkDelete(cc){const c=PK.idx?.countries?.find(x=>x.cc===cc);if(!confirm(`Törlöd a(z) ${c?.name||cc} offline csomagot a telefonról?`.replace('a(z) ',/^[AEIOUÁÉÍÓÖŐÚÜŰ]/i.test(c?.name||'')?'az ':'a ')))return;
+  for(const m of [...PK.meta.values()].filter(m=>m.cc===cc))await pkDrop(m.id,m);restyle();pkRender()}
+// mentés fájlba: 'TTP1' | uint32 fejléchossz | fejléc JSON | a fájlok egymás után (a darabokból, memóriába töltés nélkül)
+async function pkExport(cc){const c=PK.idx?.countries?.find(x=>x.cc===cc),ms=[...PK.meta.values()].filter(m=>m.cc===cc&&m.complete);if(!ms.length)return;
+  const files={};let off=0;for(const m of ms){files[m.kind]={size:m.size,modified:m.modified,off,bounds:m.bounds,maxzoom:m.maxzoom};off+=m.size}
+  const head=new TextEncoder().encode(JSON.stringify({v:1,cc,name:c?.name||cc,files})),pre=new Uint8Array(8);pre.set(new TextEncoder().encode('TTP1'));new DataView(pre.buffer).setUint32(4,head.length,true);
+  const parts=[pre,head];for(const m of ms)for(let i=0;i<m.n;i++){const b=await pkGet(m.id+'|'+i);if(!b){Shell.toast('A csomag hiányos, töltsd le újra.');return}parts.push(b)}
+  const name=`turaterv-${cc}-${(ms[0].modified||'').slice(0,10)}.ttpack`,blob=new Blob(parts,{type:'application/octet-stream'});
+  try{const fl=new File([blob],name,{type:'application/octet-stream'});if(navigator.canShare?.({files:[fl]})){await navigator.share({files:[fl],title:name});return}}catch(e){if(e?.name==='AbortError')return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},60000)}
+async function pkImport(file){try{const pre=new Uint8Array(await file.slice(0,8).arrayBuffer());if(new TextDecoder().decode(pre.slice(0,4))!=='TTP1')throw new Error('ez nem Túraterv-csomag (.ttpack)');
+    const hl=new DataView(pre.buffer).getUint32(4,true),H=JSON.parse(await file.slice(8,8+hl).text()),base=8+hl;
+    try{await navigator.storage?.persist?.()}catch(e){}
+    for(const[kind,f]of Object.entries(H.files)){const id=H.cc+'|'+kind,n=Math.ceil(f.size/PK.C);const old=PK.meta.get(id);if(old)await pkDrop(id,old);
+      const m={id,cc:H.cc,kind,size:f.size,modified:f.modified,n,done:[],complete:false,bounds:f.bounds,maxzoom:f.maxzoom,imported:true};
+      for(let i=0;i<n;i++){const a=base+f.off+i*PK.C;await pkPut(id+'|'+i,file.slice(a,Math.min(base+f.off+f.size,a+PK.C)));m.done[i]=1;if(i%8===0){$('#pkInfo').textContent=`Visszatöltés: ${H.name} – ${kind} ${Math.round(i/n*100)}%`}}
+      m.complete=true;await pkSaveMeta(m)}
+    logL('ok','Offline csomag visszatöltve fájlból: '+H.name);Shell.toast(`${H.name} csomag visszatöltve.`);restyle()}
+  catch(e){Shell.toast('A visszatöltés nem sikerült: '+e.message,7000)}pkRender()}
+PK.loadP=pkLoad();
+let pmProto=new pmtiles.Protocol(),pmReset=0;
+// A PMTiles könyvtár a fájl fejlécét a munkamenetre megjegyzi – egy induláskori, átmeneti hálózati hiba után a hibát is, és onnantól minden csempe elbukik,
+// amíg újra nem nyitjuk az appot (ilyenkor csak a telefonra mentett terület látszik). Hiba után ezért friss példánnyal (üres gyorsítótárral) újrapróbáljuk, legfeljebb 8 mp-enként.
+async function pmTile(params,abort){const isJ=params.type==='json',N=isJ?4:2;let last;
+  for(let k=0;k<N;k++){try{return await pmProto.tile(params,abort)}catch(e){if(e?.name==='AbortError')throw e;last=e;
+    if(Date.now()-pmReset>(isJ?0:8000)){pmReset=Date.now();pmProto=new pmtiles.Protocol();logL?.('warn','Térképfájl: hálózati hiba után újrakapcsolódás ('+(e?.message||e)+')')}else if(!isJ)break;
+    if(isJ)await new Promise(r=>setTimeout(r,1000*2**k))}} // a térkép leírását (json) kitartóbban kérjük: ha az elbukik, a MapLibre többé nem próbálja újra
+  throw last}
 maplibregl.addProtocol('pmtiles',async(params,abort)=>{
   const m=/^pmtiles:\/\/(.+)\/(\d+)\/(\d+)\/(\d+)$/.exec(params.url),base=(m?m[1]:params.url.slice(10)).replace(/\?.*$/,''),key=m?`${base}|${m[2]}/${m[3]}/${m[4]}`:`${base}|json`;
+  // letöltött országcsomag: ha a csempe a területére esik, onnan jön (gyors, net nélkül is); a térkép leírásában a legnagyobb nagyítás a csomagéhoz igazodik
+  const pkk=pkKind(base);
+  if(pkk)await PK.loadP;
+  if(pkk&&pkReady(pkk).length){if(m){const d=await pkTile(pkk,+m[2],+m[3],+m[4]);if(d)return{data:d}}
+    else{let j=null;if(navigator.onLine!==false){try{j=(await pmProto.tile(params,abort))?.data}catch(e){if(e?.name==='AbortError')throw e}} // egyszeri próba: ha nem megy, jön a mentett vagy a csomagból képzett leírás
+      j=j||await offGet(key)||await pkTileJson(pkk,params.url);
+      if(j){const mz=Math.min(...pkReady(pkk).map(x=>x.maxzoom??99));j=Object.assign({},j,{maxzoom:Math.min(j.maxzoom??mz,mz)});return{data:j}}}}
   // internet esetén mindig a friss (heti) adat jön; a telefonra mentett csempe a tartalék repülőgép-módhoz vagy hálózati hibához
-  if(navigator.onLine!==false){try{const r=await pmProto.tile(params,abort);if(!m&&r&&r.data)offPut([[key,r.data]]).catch(()=>{});if(r&&(r.data||m))return r}catch(e){if(e?.name==='AbortError')throw e}}
+  if(navigator.onLine!==false){try{const r=await pmTile(params,abort);if(!m&&r&&r.data)offPut([[key,r.data]]).catch(()=>{});if(r&&(r.data||m))return r}catch(e){if(e?.name==='AbortError')throw e}}
   const hit=await offGet(key);if(hit)return{data:hit};
-  return pmProto.tile(params,abort)});
+  return pmTile(params,abort)});
 // a saját térképfájlok heti verziója (version.json az R2-n): a fájl URL-jébe kerül, így a telefon nem a tegnapi, gyorsítótárban maradt példányt használja
 let TV=ls('tilesV')||'';const vq=u=>u&&TV?u+'?v='+encodeURIComponent(TV):u;
 {const base=(opt.trUrl||opt.pmUrl||'').replace(/\/(trails-hu|basemap-hu)\.pmtiles$/,'');
@@ -964,6 +1066,11 @@ function fit(pts,anim){if(!pts.length)return;if(pts.length===1){map.jumpTo({cent
 
 /* vezérlők */
 $('#offSave').onclick=()=>offSave();$('#offClear').onclick=()=>offClear();offRenderList();
+setTimeout(()=>{ // az országcsomagok kódja lejjebb van a fájlban: a teljes szkript lefutása után kötjük be
+$('#pkList').addEventListener('click',e=>{const b=e.target.closest('[data-pk]');if(!b)return;const cc=b.dataset.cc,a=b.dataset.pk;
+  if(a==='get')pkDownload(cc);else if(a==='pause'){const r=PK.run.get(cc);if(r)r.stop=true}else if(a==='del')pkDelete(cc);else if(a==='exp')pkExport(cc)});
+$('#pkImp').onclick=()=>$('#pkFile').click();$('#pkFile').onchange=e=>{const f=e.target.files?.[0];e.target.value='';if(f)pkImport(f)};
+pkIndex().then(pkRender);},0);
 // Saját térképszerver (R2): egy alapcímből jön az alaptérkép, a turistajelzések és a domborzat (ugyanaz a fájlnév, mint a munkafolyamatban)
 const R2B=(opt.trUrl||opt.pmUrl||'').replace(/\/(trails-hu|basemap-hu)\.pmtiles$/,'');
 $('#r2Base').value=R2B;
