@@ -932,7 +932,8 @@ $('#r2Btn').onclick=async()=>{const u=$('#r2Base').value.trim().replace(/\/+$/,'
   $('#mapMsg').textContent='Ellenőrzés…';const has=async f=>{try{const r=await fetch(u+'/'+f,{headers:{Range:'bytes=0-15'},cache:'no-store'});return r.ok}catch(e){return false}};
   const bm=await has('basemap-hu.pmtiles'),tr=await has('trails-hu.pmtiles');let dm=null;
   try{const r=await fetch(u+'/dem/meta.json',{cache:'no-store'});if(r.ok)dm=await r.json()}catch(e){}
-  if(!bm&&!tr&&!dm){$('#mapMsg').textContent='Ezen a címen nem találtunk térképfájlt. Jó a cím, és be van állítva a CORS?';return}
+  if(!bm&&!tr&&!dm){$('#mapMsg').innerHTML='Ezen a címen most nem értük el a térképfájlokat. Ha a cím biztosan jó (pl. csak a DNS-váltás még nem ért el hozzád), elmentheted így is: <button class="b" id="r2Force" style="margin-top:6px">Mentés így is</button>';
+    $('#r2Force').onclick=()=>{Object.assign(opt,{pmUrl:u+'/basemap-hu.pmtiles',trUrl:u+'/trails-hu.pmtiles',demUrl:u+'/dem',base:'pm'});ls('opt',opt);location.reload()};return}
   Object.assign(opt,{pmUrl:bm?u+'/basemap-hu.pmtiles':'',trUrl:tr?u+'/trails-hu.pmtiles':'',demUrl:dm?u+'/dem':''});if(bm)opt.base='pm';else opt.base='carto';
   if(dm)ls('demmeta',dm);ls('opt',opt);location.reload()};
 $('#brOn').checked=opt.brOn!==false;
