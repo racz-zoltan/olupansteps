@@ -55,33 +55,39 @@
   /* ---------- sötét / világos mód (Világesemények színei) ---------- */
   const mq=matchMedia('(prefers-color-scheme: light)');
   const AppTheme={
-    get(){try{return localStorage.getItem('app_theme')||'auto'}catch(e){return'auto'}},
-    isDark(){const t=this.get();return t==='dark'||t==='psy'||(t==='auto'&&!mq.matches)},
-    // Kaleidoszkóp: sötét felület (gombok, kártyák, ablakok), de pasztell, meglepő színű térkép
-    isPsy(){return this.get()==='psy'},
-    mapDark(){return this.isDark()&&!this.isPsy()},
+    get(){try{let t=localStorage.getItem('app_theme')||'auto';if(t==='psy'){localStorage.setItem('app_theme','dark');t='dark'}localStorage.removeItem('map_psy');return t}catch(e){return'auto'}},
+    isDark(){const t=this.get();return t==='dark'||(t==='auto'&&!mq.matches)},
+    // akadálymentességi kapcsolók (a világos/sötét témától függetlenek): színtévesztő mód és nagy betűk
+    flag(k){try{return localStorage.getItem('map_'+k)==='1'}catch(e){return false}},
+    setFlag(k,v){try{v?localStorage.setItem('map_'+k,'1'):localStorage.removeItem('map_'+k)}catch(e){}if(k==='big')this.apply();dispatchEvent(new CustomEvent('apptheme'))},
+    isPsy(){return false},isCvd(){return this.flag('cvd')},isBig(){return this.flag('big')},
+    mapDark(){return this.isDark()},
     set(t){try{t==='auto'?localStorage.removeItem('app_theme'):localStorage.setItem('app_theme',t)}catch(e){}this.apply();dispatchEvent(new CustomEvent('apptheme'))},
-    apply(){const t=this.get(),r=document.documentElement;if(t==='auto')delete r.dataset.theme;else r.dataset.theme=t==='psy'?'dark':t;if(t==='psy')r.dataset.psy='1';else delete r.dataset.psy;
+    apply(){const t=this.get(),r=document.documentElement;if(t==='auto')delete r.dataset.theme;else r.dataset.theme=t;if(this.isBig())r.dataset.big='1';else delete r.dataset.big;
       const c=this.isDark()?'#111923':'#F5F2EA';document.querySelectorAll('meta[name=theme-color]').forEach(m=>{if(t==='auto'){m.content=m.media.includes('dark')?'#111923':'#F5F2EA'}else m.content=c});
       const b=document.getElementById('themeBtn');if(b){const I={auto:'<circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/>',
           light:'<circle cx="12" cy="12" r="4.2" fill="currentColor"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></g>',
-          dark:'<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" fill="currentColor"/>',
-          psy:'<g fill="none" stroke-width="2"><circle cx="12" cy="7.2" r="4.2" stroke="#F4A6C8"/><circle cx="7.8" cy="14.6" r="4.2" stroke="#D9E87A"/><circle cx="16.2" cy="14.6" r="4.2" stroke="#9FD8F0"/></g>'};
-        const L={auto:'Automatikus (rendszer szerint)',light:'Világos',dark:'Sötét',psy:'Kaleidoszkóp'}[t];b.innerHTML=`<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" style="display:block;margin:auto">${I[t]}</svg>`;b.title='Megjelenés: '+L;b.setAttribute('aria-label','Megjelenés: '+L)}}
+          dark:'<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" fill="currentColor"/>'};
+        const L={auto:'Automatikus (rendszer szerint)',light:'Világos',dark:'Sötét'}[t];b.innerHTML=`<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" style="display:block;margin:auto">${I[t]}</svg>`;b.title='Megjelenés: '+L;b.setAttribute('aria-label','Megjelenés: '+L)}}
   };
   window.AppTheme=AppTheme;
   /* Kaleidoszkóp-térkép: pasztell, de szokatlan színek (púderkék föld, sárgászöld víz, piszkos narancs növényzet, bordó épületek, lila és korall utak).
      A Protomaps „light” ízére épül, így a feliratok sötétek maradnak világos udvarral. */
-  window.psyFlavor=base=>{const f=Object.assign({},base);
-    Object.assign(f,{background:'#CFE3F2',earth:'#D6E8F5',wood_a:'#D9A066',wood_b:'#C98F55',park_a:'#E0AE78',park_b:'#D49E66',scrub_a:'#E6BC8C',scrub_b:'#DBAE7C',
-      water:'#D2E070',buildings:'#9A4A60',industrial:'#C9B6EA',school:'#F5E29C',hospital:'#A9DFD0',pedestrian:'#F3CFE0',sand:'#F6E7A6',beach:'#F6E7A6',zoo:'#BFE3C3',glacier:'#F2FAFD',
-      minor_casing:'#9B7FB3',minor_service_casing:'#AD95C2',link_casing:'#9B7FB3',other:'#FFF8EE',minor_service:'#FFF8EE',minor_a:'#FFF3E2',minor_b:'#FFF3E2',link:'#FFF3E2',
-      major:'#F6A988',major_casing_early:'#B8604A',major_casing_late:'#B8604A',highway:'#8E74D8',highway_casing_early:'#4E3A8E',highway_casing_late:'#4E3A8E',
-      bridges_minor_casing:'#9B7FB3',bridges_major_casing:'#B8604A',bridges_major:'#F6A988',bridges_highway:'#8E74D8',
-      railway:'#3E2F55',boundaries:'#5B3E8C',roads_label_minor:'#2A1F3D',roads_label_major:'#21172F',roads_label_minor_halo:'#F4FAFF',roads_label_major_halo:'#F4FAFF',
-      city_label:'#1E142C',city_label_halo:'#F4FAFF',subplace_label:'#3B2D52',subplace_label_halo:'#F4FAFF',address_label:'#4A3C5E',
-      ocean_label:'#4D5A12',water_label:'#4D5A12',
-      landcover:Object.assign({},base.landcover,{forest:'rgba(217,160,102,1)',grassland:'rgba(230,188,140,1)',farmland:'rgba(240,212,170,1)',scrub:'rgba(222,176,124,1)',urban_area:'rgba(201,195,230,1)',barren:'rgba(225,215,200,1)',glacier:'rgba(242,250,253,1)'})});
+  /* Színtévesztő mód. A színeket Machado–Oliveira–Fernandes (2009) szimulációval mértük vörösvak, zöldvak és kékvak látásra
+     (CIEDE2000 színkülönbség): a turistajelzés-színek és a fő térképelemek párjai vörös- és zöldvaknak is legalább ~10 ΔE-re maradnak.
+     A jelzésszínek közel maradnak a festett jelzéshez (piros ≈ narancsos piros, zöld ≈ mély zöld), és a vonalon a jelzés betűje is ott van. */
+  window.CVD={trail:{blue:'#1f5fd6',red:'#D9481F',yellow:'#FFD60A',green:'#0B6E4F'},trailDark:{blue:'#4F8DFF',red:'#E8431E',yellow:'#FFE55C',green:'#3DA88A'},stop:'#E69F00',pick:'#A3122A'};
+  /* Nagy betűk: a felületen a CSS --fs változója nagyít (lásd :root[data-big]), a térképen a feliratok méretét szorozzuk */
+  window.bigText=(layers,f=1.25)=>{const sc=v=>{if(typeof v==='number')return Math.round(v*f*10)/10;if(!Array.isArray(v))return v;
+      if(v[0]==='interpolate'){const o=v.slice(0,3);for(let i=3;i<v.length;i+=2)o.push(v[i],sc(v[i+1]));return o}
+      if(v[0]==='step'){const o=[v[0],v[1],sc(v[2])];for(let i=3;i<v.length;i+=2)o.push(v[i],sc(v[i+1]));return o}return v};
+    return layers.map(l=>{if(l.type!=='symbol'||!l.layout||l.layout['text-size']==null)return l;const n=Object.assign({},l,{layout:Object.assign({},l.layout)});n.layout['text-size']=sc(l.layout['text-size']);return n})};
+  window.cvdFlavor=(base,dark)=>{const f=Object.assign({},base);
+    if(dark)Object.assign(f,{wood_a:'#21423E',wood_b:'#28504A',park_a:'#234640',park_b:'#2A524B',scrub_a:'#1F3B38',scrub_b:'#254641',water:'#1C4A73',buildings:'#3A4656',
+      landcover:Object.assign({},base.landcover,{forest:'rgba(33,66,62,1)',grassland:'rgba(30,52,50,1)',scrub:'rgba(31,59,56,1)',urban_area:'rgba(44,48,62,1)'})});
+    else Object.assign(f,{background:'#EFE9D6',earth:'#EFE9D6',wood_a:'#7FAA94',wood_b:'#6E9F86',park_a:'#A3C2AC',park_b:'#94B89E',scrub_a:'#B3CDBA',scrub_b:'#A3C2AC',
+      water:'#4F8FC0',buildings:'#8C7A62',industrial:'#C9C1B3',pedestrian:'#E2DACB',
+      landcover:Object.assign({},base.landcover,{forest:'rgba(110,159,134,1)',grassland:'rgba(179,205,186,1)',farmland:'rgba(236,228,200,1)',scrub:'rgba(163,194,172,1)',urban_area:'rgba(205,191,201,1)',barren:'rgba(228,220,200,1)'})});
     return f};
   /* ---------- induló képernyő és várakozó réteg ---------- */
   const PROTO=true; // prototípus: a technikai részletek is látszanak a várakozó rétegen
@@ -116,22 +122,22 @@
   /* ---------- módválasztó sáv ---------- */
   // A sáv ragadós, és a kijelző tetején (iPhone állapotsor, Safari elmosott felső sávja) saját, átlátszatlan háttérrel indul
   const css=`#modeBar{display:flex;align-items:center;gap:6px;padding:calc(6px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) 6px calc(10px + env(safe-area-inset-left));
-  background:var(--t-panel);color:var(--t-text);border-bottom:1px solid var(--t-line);font:600 14px Inter,system-ui,sans-serif;position:sticky;top:0;z-index:1001}
+  background:var(--t-panel);color:var(--t-text);border-bottom:1px solid var(--t-line);font:600 calc(14px*var(--fs,1)) Inter,system-ui,sans-serif;position:sticky;top:0;z-index:1001}
 #modeBar .seg{display:flex;background:var(--t-panel2);border:1px solid var(--t-line);border-radius:10px;padding:3px;gap:3px}
 #modeBar .seg a{color:var(--t-muted);text-decoration:none;padding:7px 11px;border-radius:8px;min-height:34px;display:flex;align-items:center;gap:6px;white-space:nowrap}
 #modeBar .seg a.on{background:var(--t-acc);color:var(--t-accText)}
 #modeBar .tb{background:var(--t-panel2);color:var(--t-text);border:1px solid var(--t-line);border-radius:9px;min-width:38px;min-height:38px;font:inherit;cursor:pointer;white-space:nowrap;padding:0 9px}
 #modeBar .steps{margin-left:auto}
 #modeBar .steps.live{border-color:var(--t-ok)}
-#stepDlg{border:1px solid var(--t-line);border-radius:14px;background:var(--t-panel);color:var(--t-text);padding:18px;width:min(420px,92vw);font:15px/1.5 Inter,system-ui,sans-serif}
+#stepDlg{border:1px solid var(--t-line);border-radius:14px;background:var(--t-panel);color:var(--t-text);padding:18px;width:min(420px,92vw);font:calc(15px*var(--fs,1))/1.5 Inter,system-ui,sans-serif}
 #stepDlg::backdrop{background:rgba(0,0,0,.55)}
-#stepDlg button,#stepDlg input{min-height:42px;border-radius:10px;border:1px solid var(--t-line);background:var(--t-panel2);color:var(--t-text);font:600 16px system-ui;padding:0 12px}
+#stepDlg button,#stepDlg input{min-height:42px;border-radius:10px;border:1px solid var(--t-line);background:var(--t-panel2);color:var(--t-text);font:600 calc(16px*var(--fs,1)) system-ui;padding:0 12px}
 #stepDlg .mt{color:var(--t-muted)}
-#stepDlg input.editIn,.editIn{border:2px dashed var(--t-acc)!important;background:var(--t-bg,var(--t-panel2))!important;text-align:center;font-size:18px!important}
+#stepDlg input.editIn,.editIn{border:2px dashed var(--t-acc)!important;background:var(--t-bg,var(--t-panel2))!important;text-align:center;font-size:calc(18px*var(--fs,1))!important}
 #stepDlg input.editIn:focus,.editIn:focus{border-style:solid!important;outline:none}
 #stepDlg .bars{display:flex;align-items:flex-end;gap:4px;height:90px;margin:10px 0}
 #stepDlg .bars div{flex:1;background:var(--t-acc);border-radius:3px 3px 0 0;min-height:2px;position:relative}
-#stepDlg .bars span{position:absolute;bottom:-18px;left:0;right:0;text-align:center;font-size:11px;color:var(--t-muted)}
+#stepDlg .bars span{position:absolute;bottom:-18px;left:0;right:0;text-align:center;font-size:calc(11px*var(--fs,1));color:var(--t-muted)}
 @media (max-width:370px){#modeBar .seg a{padding:7px 8px}}`;
   function mount(){
     const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
@@ -140,7 +146,7 @@
     document.body.prepend(bar);
     const dlg=document.createElement('dialog');dlg.id='stepDlg';document.body.appendChild(dlg);
     bar.querySelector('#stepChip').onclick=()=>{renderDlg();dlg.showModal()};
-    bar.querySelector('#themeBtn').onclick=()=>{const o=['auto','light','dark','psy'];AppTheme.set(o[(o.indexOf(AppTheme.get())+1)%4])};
+    bar.querySelector('#themeBtn').onclick=()=>{const o=['auto','light','dark'];AppTheme.set(o[(o.indexOf(AppTheme.get())+1)%3])};
     AppTheme.apply();
     // a sáv magassága: az oldal saját ragadós fejléce/menüje alatta álljon meg
     const setH=()=>document.documentElement.style.setProperty('--mbH',bar.offsetHeight+'px');setH();
@@ -150,14 +156,14 @@
     for(let i=6;i>=0;i--){const d=new Date(Date.now()-i*864e5),k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');days.push([k,Steps.fromMeters(all[k]?.m||0),'VHKSCPS'[d.getDay()]])}
     const mx=Math.max(1,...days.map(d=>d[1])),t=Steps.day();
     dlg.innerHTML=`<h3 style="margin:0 0 4px">👣 Ma ${Steps.todaySteps().toLocaleString('hu-HU')} lépés</h3>
-      <div style="color:var(--t-muted);font-size:14px">${(t.m/1000).toFixed(2).replace('.',',')} km gyalog · túrán ${Steps.fromMeters(t.src.turaterv||0).toLocaleString('hu-HU')}, nyomozáson ${Steps.fromMeters(t.src.nyomozas||0).toLocaleString('hu-HU')} lépés</div>
+      <div style="color:var(--t-muted);font-size:calc(14px*var(--fs,1))">${(t.m/1000).toFixed(2).replace('.',',')} km gyalog · túrán ${Steps.fromMeters(t.src.turaterv||0).toLocaleString('hu-HU')}, nyomozáson ${Steps.fromMeters(t.src.nyomozas||0).toLocaleString('hu-HU')} lépés</div>
       <div class="bars">${days.map(d=>`<div style="height:${Math.round(d[1]/mx*100)}%" title="${d[0]}: ${d[1]}"><span>${d[2]}</span></div>`).join('')}</div>
-      ${(()=>{const T=Steps.totals(),B=Steps.badges();return `<div style="margin-top:26px;font-size:14px">Összesen <b>${T.all.toLocaleString('hu-HU')}</b> lépés · túrákon ${T.turaterv.toLocaleString('hu-HU')} · nyomozáson ${T.nyomozas.toLocaleString('hu-HU')}</div>
-      <div style="font-size:14px;margin-top:4px">Jelvények: ${B.earned.length?B.earned.slice(-5).map(x=>`<span title="${Steps.badgeName(x)}">${Steps.badgeIcon(x)}</span>`).join(' ')+` (${B.earned.length})`:'még nincs'}${B.next?` · következő: ${Steps.badgeName(B.next)}`:''}</div>`})()}
-      <p style="color:var(--t-muted);font-size:13px;margin-top:10px">Csak akkor számol, amikor egy nyomozós játék vagy egy túra Indulása fut, és gyaloglási sebességnél (járművön nem). GPS-ből becsüljük, a pontos számot a telefon lépésszámlálója adja.</p>
-      <label for="strideIn" style="display:block;font-size:14px;margin:8px 0 4px;font-weight:600">✎ Lépéshossz (méter) – átírható</label>
+      ${(()=>{const T=Steps.totals(),B=Steps.badges();return `<div style="margin-top:26px;font-size:calc(14px*var(--fs,1))">Összesen <b>${T.all.toLocaleString('hu-HU')}</b> lépés · túrákon ${T.turaterv.toLocaleString('hu-HU')} · nyomozáson ${T.nyomozas.toLocaleString('hu-HU')}</div>
+      <div style="font-size:calc(14px*var(--fs,1));margin-top:4px">Jelvények: ${B.earned.length?B.earned.slice(-5).map(x=>`<span title="${Steps.badgeName(x)}">${Steps.badgeIcon(x)}</span>`).join(' ')+` (${B.earned.length})`:'még nincs'}${B.next?` · következő: ${Steps.badgeName(B.next)}`:''}</div>`})()}
+      <p style="color:var(--t-muted);font-size:calc(13px*var(--fs,1));margin-top:10px">Csak akkor számol, amikor egy nyomozós játék vagy egy túra Indulása fut, és gyaloglási sebességnél (járművön nem). GPS-ből becsüljük, a pontos számot a telefon lépésszámlálója adja.</p>
+      <label for="strideIn" style="display:block;font-size:calc(14px*var(--fs,1));margin:8px 0 4px;font-weight:600">✎ Lépéshossz (méter) – átírható</label>
       <div style="display:flex;gap:8px"><input id="strideIn" class="editIn" type="number" inputmode="decimal" step="0.01" min="0.4" max="1.2" value="${Steps.stride()}" style="width:120px"><button id="strideOk">Mentés</button></div>
-      <p style="color:var(--t-muted);font-size:12px;margin:4px 0 0">Ökölszabály: testmagasság × 0,415 (pl. 180 cm → 0,75 m).</p>
+      <p style="color:var(--t-muted);font-size:calc(12px*var(--fs,1));margin:4px 0 0">Ökölszabály: testmagasság × 0,415 (pl. 180 cm → 0,75 m).</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button id="stepExp">Exportálás (JSON)</button><button id="stepClose" autofocus style="margin-left:auto">Bezárás</button></div>`;
     dlg.querySelector('#strideOk').onclick=()=>{Steps.setStride(dlg.querySelector('#strideIn').value);renderDlg()};
     dlg.querySelector('#stepClose').onclick=()=>dlg.close();

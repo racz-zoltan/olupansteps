@@ -5,7 +5,7 @@
   const hav=(a,b)=>{const R=6371e3,r=x=>x*Math.PI/180,dl=r(b[0]-a[0]),dn=r(b[1]-a[1]);const h=Math.sin(dl/2)**2+Math.cos(r(a[0]))*Math.cos(r(b[0]))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))};
   const S=window.Shell={cur:'',onOpen:{},onClose:null,map:null,
     open(k){if(!k){S.close();return}const el=document.getElementById('sh-'+k);if(!el)return;
-      $$('.sheet.on').forEach(x=>{if(x!==el)x.classList.remove('on')});el.classList.add('on');if(S.cur!==k)el.scrollTop=0;S.cur=k;$('#sheetBg')?.classList.toggle('on',!el.classList.contains('peek'));
+      $$('.sheet.on').forEach(x=>{if(x!==el)x.classList.remove('on')});el.classList.add('on');if(S.cur!==k){el.scrollTop=0;el.classList.remove('full');S.grabLbl?.(el)}S.cur=k;$('#sheetBg')?.classList.toggle('on',!el.classList.contains('peek'));
       const keys=$$('#tabbar [data-sh]:not([data-home])').map(b=>b.dataset.sh);
       $$('#tabbar [data-sh]').forEach(b=>b.classList.toggle('on',b.dataset.sh===k||(b.hasAttribute('data-home')&&!keys.includes(k))));
       $$('#pills [data-sh]').forEach(b=>b.classList.toggle('on',b.dataset.sh===k));
@@ -17,7 +17,9 @@
     dark(){return window.AppTheme?AppTheme.isDark():matchMedia('(prefers-color-scheme: dark)').matches},
     // a térkép sötét-e (a Kaleidoszkóp témában a felület sötét, a térkép világos pasztell)
     mapDark(){return window.AppTheme?.mapDark?AppTheme.mapDark():this.dark()},
-    psy(){return!!window.AppTheme?.isPsy?.()},
+    psy(){return false},
+    big(){return!!window.AppTheme?.isBig?.()},
+    cvd(){return!!window.AppTheme?.isCvd?.()},
     init(o){S.map=o.map;S.onMe=o.onMe;Object.assign(S.onOpen,o.onOpen||{});wire();if(S.map)mapParts()}};
 
   function wire(){
@@ -25,6 +27,12 @@
     $$('[data-close]').forEach(b=>b.onclick=()=>S.close());
     $('#sheetBg')&&($('#sheetBg').onclick=()=>S.close());
     addEventListener('keydown',e=>{if(e.key==='Escape')S.close()});
+    // Koppintás a húzás helyett (kesztyűben, hidegben is): a fogantyúra vagy a lap fejlécére koppintva a félig nyitott lap teljes magasságúra nyílik, újabb koppintásra visszacsukódik
+    S.grabLbl=sh=>{const g=sh.querySelector('.grab');if(!g)return;const full=sh.classList.contains('full');g.setAttribute('aria-label',full?'Lap kisebbre':'Lap teljes magasságban');g.setAttribute('aria-expanded',String(full))};
+    $$('.sheet').forEach(sh=>{const g=sh.querySelector('.grab');if(!g||!sh.classList.contains('peek'))return;g.setAttribute('role','button');g.tabIndex=0;S.grabLbl(sh);
+      const tog=()=>{if(sh.classList.contains('mini'))return;sh.classList.toggle('full');if(!sh.classList.contains('full'))sh.scrollTop=0;S.grabLbl(sh)};
+      g.addEventListener('click',tog);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tog()}});
+      sh.querySelector('.sh-h')?.addEventListener('click',e=>{if(e.target.closest('button,a,input,select,[data-close]'))return;tog()})});
     // lefelé húzással is bezárható, ha a lap tetején vagyunk
     $$('.sheet').forEach(sh=>{let y0=null;sh.addEventListener('touchstart',e=>{y0=sh.scrollTop<=0&&!e.target.closest('.noswipe')?e.touches[0].clientY:null},{passive:true});
       sh.addEventListener('touchmove',e=>{if(y0==null)return;const dy=e.touches[0].clientY-y0;if(dy>0)sh.style.transform=`translateY(${dy}px)`},{passive:true});
@@ -171,6 +179,10 @@
   S.compass={open:()=>{cmOpen();cmSensors()},close:cmClose};
 
   function mapParts(){const M=S.map;
+    // nagyítás koppintással (kesztyűben a két ujjas csippentés nehéz): + / − gombpár a jobb oldali oszlop alján
+    {const rc=$('#rcol');if(rc&&!$('#zoomPair')){const z=document.createElement('div');z.id='zoomPair';z.className='fab';z.setAttribute('role','group');z.setAttribute('aria-label','Nagyítás');
+      z.innerHTML='<button class="rb" id="zIn" aria-label="Nagyítás"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button class="rb" id="zOut" aria-label="Kicsinyítés"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>';
+      rc.appendChild(z);$('#zIn').onclick=()=>M.zoomIn();$('#zOut').onclick=()=>M.zoomOut()}}
     // a térképforrások („i”) mindig becsukva induljanak
     const shut=()=>document.querySelectorAll('.maplibregl-ctrl-attrib.maplibregl-compact-show').forEach(e=>{e.classList.remove('maplibregl-compact-show');e.removeAttribute('open')});
     M.on('load',shut);M.on('styledata',()=>setTimeout(shut,0));setTimeout(shut,500);
