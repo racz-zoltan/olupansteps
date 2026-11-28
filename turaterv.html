@@ -743,6 +743,9 @@ const map=new maplibregl.Map({container:'map',style:buildStyle(),center:[19.04,4
 map.addControl(new maplibregl.ScaleControl({unit:'metric'}));
 // a domborzati csempék (árnyékolás, szintvonal) kiesése csak szépséghiba: nem írjuk ki hibaként, csak a naplóba kerül
 map.on('error',e=>{const m=e?.error?.message||'',u=e?.error?.url||m;
+  // a saját térképszerver (Cloudflare) korlátozása vagy tiltása: 429 = kéréskorlát, 403 = tiltó szabály (pl. hotlink). Ilyenkor a térkép késik vagy hiányos, és a kereső a jelzésréteg nélkül pontatlan.
+  {const st=e?.error?.status||(/\b(429|403)\b/.exec(m)||[])[1];if(st==429||st==403){logL('bad',`Térképszerver: ${st==429?'kéréskorlát (429)':'tiltva (403)'} – ${u.replace(/^.*?(https?:)/,'$1').slice(0,120)}`);
+    if(!window.__thrT||Date.now()-window.__thrT>60000){window.__thrT=Date.now();Shell.toast(st==429?'A térképszerver most korlátozza a kéréseket (túl sok csempe rövid idő alatt), ezért késik vagy hiányos a térkép. Néhány másodperc múlva magától helyreáll.':'A térképszerver elutasította a kérést (403): a térkép és a jelzésréteg hiányos lehet. Lásd: Beállítások → Lépésenkénti napló.',8000)}}}
   if(/elevation-tiles|terrarium|\/dem\//.test(u)){logL('bad','Domborzati csempe nem jött le (az árnyékolás ott hiányos lehet): '+u.replace(/^.*?(https?:)/,'$1'));return}
   if(/pmtiles|vector|tiles/i.test(m)&&navigator.onLine!==false)$('#mapMsg').textContent='Térkép hiba: '+m});
 const restyle=()=>{ls('opt',opt);map.setStyle(buildStyle(),{diff:false})};
