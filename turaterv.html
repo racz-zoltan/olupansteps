@@ -19,10 +19,10 @@
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.css">
 <style>
 /* Közös színvilág (Világesemények): sötét = „Helyzetterem”, világos = „Hírszoba”. Rendszer szerint, kézzel felülírható. */
-:root{color-scheme:dark;--t-bg:#111923;--t-panel:#1B2733;--t-panel2:#223140;--t-line:#2E3D4B;--t-text:#F1F4F2;--t-muted:#AAB6BE;--t-acc:#43C6B5;--t-accText:#0B1A1D;--t-ok:#83C98A;--t-bad:#FF8175;--t-warn:#F2B84B;--t-shadow:0 8px 30px rgba(0,0,0,.45)}
-:root[data-theme="light"]{color-scheme:light;--t-bg:#F5F2EA;--t-panel:#FFFFFF;--t-panel2:#FAF8F3;--t-line:#E3DDD0;--t-text:#202B35;--t-muted:#66727A;--t-acc:#087F8C;--t-accText:#FFFFFF;--t-ok:#4C7A55;--t-bad:#B94D45;--t-warn:#C77B16;--t-shadow:0 6px 24px rgba(32,43,53,.16)}
-@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){color-scheme:light;--t-bg:#F5F2EA;--t-panel:#FFFFFF;--t-panel2:#FAF8F3;--t-line:#E3DDD0;--t-text:#202B35;--t-muted:#66727A;--t-acc:#087F8C;--t-accText:#FFFFFF;--t-ok:#4C7A55;--t-bad:#B94D45;--t-warn:#C77B16;--t-shadow:0 6px 24px rgba(32,43,53,.16)}}
-:root{--bg:var(--t-bg);--ink:var(--t-text);--mut:var(--t-muted);--line:var(--t-line);--acc:var(--t-acc);--accText:var(--t-accText);--route:#0A86B0;--ok:var(--t-ok);--warn:var(--t-warn);--bad:var(--t-bad);--card:var(--t-panel2)}
+:root{color-scheme:dark;--t-bg:#111923;--t-panel:#1B2733;--t-panel2:#223140;--t-line:#2E3D4B;--t-text:#F1F4F2;--t-muted:#AAB6BE;--t-acc:#43C6B5;--t-accText:#0B1A1D;--t-ok:#83C98A;--t-bad:#FF8175;--t-warn:#F2B84B;--t-shadow:0 8px 30px rgba(0,0,0,.45);--t-route:#3DF0FF}
+:root[data-theme="light"]{color-scheme:light;--t-bg:#F5F2EA;--t-panel:#FFFFFF;--t-panel2:#FAF8F3;--t-line:#E3DDD0;--t-text:#202B35;--t-muted:#66727A;--t-acc:#087F8C;--t-accText:#FFFFFF;--t-ok:#4C7A55;--t-bad:#B94D45;--t-warn:#C77B16;--t-route:#0A2A6B;--t-shadow:0 6px 24px rgba(32,43,53,.16)}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){color-scheme:light;--t-bg:#F5F2EA;--t-panel:#FFFFFF;--t-panel2:#FAF8F3;--t-line:#E3DDD0;--t-text:#202B35;--t-muted:#66727A;--t-acc:#087F8C;--t-accText:#FFFFFF;--t-ok:#4C7A55;--t-bad:#B94D45;--t-warn:#C77B16;--t-route:#0A2A6B;--t-shadow:0 6px 24px rgba(32,43,53,.16)}}
+:root{--bg:var(--t-bg);--ink:var(--t-text);--mut:var(--t-muted);--line:var(--t-line);--acc:var(--t-acc);--accText:var(--t-accText);--route:var(--t-route);--ok:var(--t-ok);--warn:var(--t-warn);--bad:var(--t-bad);--card:var(--t-panel2)}
 body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -100,7 +100,7 @@ dialog#swap::backdrop{background:#0008}
 .alts{display:flex;flex-direction:column;gap:6px;margin:0 0 12px}
 .altbtn{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:14px/1.35 system-ui;cursor:pointer}
 .altbtn b{font-size:15px}.altbtn small{color:var(--mut);font-size:12.5px}
-.altbtn.on{border:2px solid #00B2E8;box-shadow:inset 4px 0 0 #00B2E8}
+.altbtn.on{border:2px solid var(--route);box-shadow:inset 4px 0 0 var(--route)}
 .fixbox{margin:0 0 12px;padding:12px 14px;border-radius:12px;border:2px solid var(--warn);background:color-mix(in srgb,var(--warn) 10%,var(--bg))}
 .fixbox .fxh{display:block;font-size:16px;margin-bottom:4px}.fixbox p{margin:4px 0 8px;font-size:14px}
 .fxl{list-style:none;padding:0;margin:6px 0}.fxl li{display:grid;grid-template-columns:1fr auto;gap:4px 8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
@@ -685,8 +685,9 @@ function buildStyle(){
     // saját útvonal: lila (a magyar turistajelzések között nincs lila), sötét körvonalú, világos belsejű, áttetsző „pirulák”
     ...(TRVT?[{id:'bike-line',type:'line',source:'trails','source-layer':'bike',minzoom:10,layout:Object.assign(vis(opt.bk),{'line-cap':'round','line-join':'round'}),paint:{'line-color':N?'#E879C9':'#C2389F','line-width':['interpolate',['linear'],['zoom'],10,1.6,16,3.2],'line-opacity':.9,'line-dasharray':[0.6,1.6]}},
       {id:'bike-lab',type:'symbol',source:'trails','source-layer':'bike',minzoom:14,layout:Object.assign(vis(opt.bk),{'symbol-placement':'line','symbol-spacing':420,'text-field':['get','name'],'text-font':FM,'text-size':11}),paint:{'text-color':N?'#E879C9':'#A3297F','text-halo-color':N?'#111923':'#ffffff','text-halo-width':2}}]:[]),
-    {id:'route-out',type:'line',source:'route',filter:['==',['get','dash'],0],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':N?'#22DDFF':'#00B2E8','line-width':RW,'line-opacity':.74,'line-dasharray':[1.3,1.8]}},
-    {id:'route-in',type:'line',source:'route',filter:['==',['get','dash'],0],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':N?'#0B3A4A':'#E4FAFF','line-width':RI,'line-opacity':.62,'line-dasharray':[2.03,2.81]}},
+    ...(N?[{id:'route-glow',type:'line',source:'route',filter:['==',['get','dash'],0],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#3DF0FF','line-width':['interpolate',['linear'],['zoom'],10,9,13,13,16,17],'line-blur':['interpolate',['linear'],['zoom'],10,5,16,9],'line-opacity':.38}}]:[]),
+    {id:'route-out',type:'line',source:'route',filter:['==',['get','dash'],0],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':N?'#3DF0FF':'#0A2A6B','line-width':RW,'line-opacity':N?.96:.9,'line-dasharray':[1.3,1.8]}},
+    {id:'route-in',type:'line',source:'route',filter:['==',['get','dash'],0],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':N?'#062530':'#E8F0FF','line-width':RI,'line-opacity':N?.7:.8,'line-dasharray':[2.03,2.81]}},
     // még nincs kiszámolt útvonal, vagy nincs szabályos összeköttetés: halvány pontozott légvonal
     {id:'route-dash',type:'line',source:'route',filter:['==',['get','dash'],1],layout:{'line-cap':'round'},paint:{'line-color':'#8a97a6','line-width':3,'line-opacity':.8,'line-dasharray':[0.2,2]}},
     // nincs járható út: piros szaggatott jelzés, NEM útvonal (a tervező nem talál ki utat)
