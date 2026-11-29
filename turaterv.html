@@ -90,7 +90,7 @@ dialog#swap::backdrop{background:#0008}
 #undoT[hidden]{display:none}#undoT .b{min-height:48px}
 body .maplibregl-ctrl-bottom-left{bottom:calc(var(--tabH) + 52px)}body.bare .maplibregl-ctrl-bottom-left{bottom:10px}
 .sbar{pointer-events:none;margin:0 0 4px 6px!important;background:none!important}
-#go{position:fixed;inset:auto 0 0 0;background:var(--t-panel);color:var(--t-text);border-top:1px solid var(--t-line);border-radius:18px 18px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.25);
+#go{position:fixed;inset:auto 0 calc(0px - var(--vpFix)) 0;background:var(--t-panel);color:var(--t-text);border-top:1px solid var(--t-line);border-radius:18px 18px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.25);
   padding:12px 14px calc(10px + env(safe-area-inset-bottom));display:none;z-index:2000}
 #go.on{display:block}
 #go .gmain{display:flex;gap:12px;align-items:center}
@@ -105,12 +105,12 @@ body .maplibregl-ctrl-bottom-left{bottom:calc(var(--tabH) + 52px)}body.bare .map
 #go .gbtns svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #go .gbtns .gend{color:#c62828}#go .gbtns .gend.arm{background:#c62828;color:#fff;border-color:#c62828}
 #go.pause .garw{background:var(--t-muted)}
-#tPocket{position:fixed;inset:0;z-index:2700;background:#000;color:#333;display:none;align-items:center;justify-content:center;text-align:center;font-size:15px;line-height:1.6;user-select:none;-webkit-user-select:none}
+#tPocket{position:fixed;inset:0 0 calc(0px - var(--vpFix)) 0;z-index:2700;background:#000;color:#333;display:none;align-items:center;justify-content:center;text-align:center;font-size:15px;line-height:1.6;user-select:none;-webkit-user-select:none}
 #tPocket.on{display:flex}
 /* aktív túra: csak a térkép és az alsó sáv; a szerkesztő és a funkciógombok rejtve */
 body.going #topbar,body.going #pills,body.going #rcol,body.going #locBtn,body.going #modeSw,body.going #tabbar,body.going #aiMenu,body.going #drawBar,body.going #qRes,body.going .sheet:not(#sh-layers){display:none!important}
-body.going #sh-layers{z-index:2100;bottom:0}
-body.going .maplibregl-ctrl-bottom-left,body.going .maplibregl-ctrl-bottom-right{bottom:calc(var(--goH,220px) + 8px)}
+body.going #sh-layers{z-index:2100;bottom:calc(0px - var(--vpFix))}
+body.going .maplibregl-ctrl-bottom-left,body.going .maplibregl-ctrl-bottom-right{bottom:calc(var(--goH,220px) - var(--vpFix) + 8px)}
 body.going #pkOffer,body.going .pkoffer{display:none!important}
 body.going #wxChip{top:calc(env(safe-area-inset-top) + 12px)}
 .ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px 16px;margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}

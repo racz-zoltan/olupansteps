@@ -102,7 +102,7 @@ nav.tabs .dot{position:absolute;top:8px;left:calc(50% + 14px);min-width:18px;hei
 .slot{font-size:calc(13px*var(--fs,1));color:var(--mut);border:1px dashed var(--line);border-radius:8px;padding:6px 8px}
 .slot.got{color:var(--ink);border-style:solid;border-color:var(--acc)}
 /* bejövő hívás */
-#call{position:fixed;inset:0;z-index:2500;color:#eef1f4;background:linear-gradient(#0b0d10,#1b2230);display:none;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(50px + env(safe-area-inset-top)) 24px calc(40px + env(safe-area-inset-bottom));text-align:center}
+#call{position:fixed;inset:0 0 calc(0px - var(--vpFix)) 0;z-index:2500;color:#eef1f4;background:linear-gradient(#0b0d10,#1b2230);display:none;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(50px + env(safe-area-inset-top)) 24px calc(40px + env(safe-area-inset-bottom));text-align:center}
 #call.on{display:flex}
 #call .who{font-size:30px;font-weight:700}#call .sub{color:var(--mut)}
 #call .avatar{width:110px;height:110px;border-radius:50%;background:#2e3a4d;display:grid;place-items:center;font-size:48px;margin:24px auto;animation:pulse 1.4s infinite}
@@ -129,7 +129,7 @@ button{touch-action:manipulation}
 .hbtn{min-height:36px;padding:0 10px;font-size:calc(13px*var(--fs,1))}
 .hbtn.on{border-color:var(--acc);color:var(--acc)}
 #sndBtn .sx{display:none}#sndBtn.off .sx{display:inline}#sndBtn.off .sw{display:none}#sndBtn.off{color:var(--t-muted)}
-#pocket{position:fixed;inset:0;z-index:2600;background:#000;display:none;color:#333;text-align:center;align-items:center;justify-content:center;font-size:calc(14px*var(--fs,1));user-select:none}
+#pocket{position:fixed;inset:0 0 calc(0px - var(--vpFix)) 0;z-index:2600;background:#000;display:none;color:#333;text-align:center;align-items:center;justify-content:center;font-size:calc(14px*var(--fs,1));user-select:none}
 #pocket.on{display:flex}
 @media (max-width:520px){
   header{gap:6px 10px;padding:6px 10px}

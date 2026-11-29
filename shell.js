@@ -123,6 +123,12 @@
   /* iOS (főleg telepített PWA-ban) a zsebmód, a képernyőzár vagy a háttérből visszatérés után néha „elgörgeti” a dokumentumot,
      bár az overflow:hidden. Ilyenkor a gombok a helyükön látszanak, de az érintés máshová esik (a hangot az iránytű kapcsolja,
      vagy semmi sem reagál). Minden ilyen alkalom után visszaállítjuk a görgetést. */
+  // telepített appban a látható terület és a képernyő különbsége (iOS 26 hiba: alul üres sáv) → --vpFix
+  const vpFix=()=>{let f=0;try{const sa=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+      const portrait=innerHeight>innerWidth,sh=portrait?Math.max(screen.width,screen.height):Math.min(screen.width,screen.height);
+      if(sa&&/iP(hone|ad|od)|Macintosh/.test(navigator.userAgent))f=Math.max(0,Math.min(80,Math.round(sh-innerHeight)))}catch(e){}
+    document.documentElement.style.setProperty('--vpFix',f+'px')};
+  vpFix();addEventListener('resize',vpFix);addEventListener('orientationchange',()=>setTimeout(vpFix,300));addEventListener('pageshow',vpFix);
   S.fixView=()=>{const f=()=>{try{if(scrollX||scrollY)scrollTo(0,0);const d=document.scrollingElement||document.documentElement;d.scrollTop=0;d.scrollLeft=0;document.body.scrollTop=0;document.body.scrollLeft=0}catch(e){}};
     f();requestAnimationFrame(f);setTimeout(f,120);setTimeout(f,400)};
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')S.fixView()});

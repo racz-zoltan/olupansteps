@@ -7,8 +7,8 @@
 
 html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 #modeBar{display:none!important}
-#map{position:fixed!important;inset:0;height:auto!important;min-height:0!important;z-index:0}
-:root{--chip:var(--t-panel);--chipLine:var(--t-line);--tabH:calc(46px + max(4px, env(safe-area-inset-bottom) - 20px));--fsh:0 2px 10px rgba(0,0,0,.35);--accSoft:color-mix(in srgb,var(--t-acc) 16%,transparent)}
+#map{position:fixed!important;inset:0;bottom:calc(0px - var(--vpFix));height:auto!important;min-height:0!important;z-index:0}
+:root{--chip:var(--t-panel);--chipLine:var(--t-line);--vpFix:0px;--tabReal:calc(46px + max(4px, env(safe-area-inset-bottom) - 20px));--tabH:calc(var(--tabReal) - var(--vpFix));--fsh:0 2px 10px rgba(0,0,0,.35);--accSoft:color-mix(in srgb,var(--t-acc) 16%,transparent)}
 :root[data-theme="light"]{--fsh:0 2px 10px rgba(28,26,22,.18)}
 @media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--fsh:0 2px 10px rgba(28,26,22,.18)}}
 .fl{position:fixed;z-index:900}
@@ -40,7 +40,7 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 .pill.go{background:var(--t-acc);border-color:var(--t-acc);color:var(--t-accText)}.pill.go i{background:rgba(0,0,0,.16);color:inherit}
 .pill.on{border-color:var(--t-acc)}
 
-#tabbar{left:0;right:0;bottom:0;height:var(--tabH);padding:0 4px max(4px, env(safe-area-inset-bottom) - 20px);display:flex;background:var(--t-bg);border-top:1px solid var(--t-line);z-index:1600}
+#tabbar{left:0;right:0;bottom:calc(0px - var(--vpFix));height:var(--tabReal);padding:0 4px max(4px, env(safe-area-inset-bottom) - 20px);display:flex;background:var(--t-bg);border-top:1px solid var(--t-line);z-index:1600}
 #tabbar>*{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--t-muted);font:600 calc(11px*var(--fs,1)) system-ui;text-decoration:none;border:0;background:none;cursor:pointer;padding:0;position:relative}
 #tabbar .tic{width:60px;height:36px;border-radius:18px;display:grid;place-items:center;position:relative}
 #tabbar .tic svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -126,3 +126,7 @@ button,a,input,select,label,summary,[role=button],.rb,.fab,.pill,#rcol,#zoomPair
 
 /* alsó sáv: csak ikonok (a felirat a képernyőolvasónak megmarad) */
 .sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* iOS 26 (telepített PWA, áttetsző állapotsor): a látható terület alul az állapotsor magasságával rövidebb, mint a képernyő,
+   ezért a lent rögzített elemek alatt üres sáv maradt. A shell.js kiméri a különbséget (--vpFix), és ennyivel lejjebb nyújtjuk
+   a térképet, az alsó sávot és a teljes képernyős rétegeket. Ha az iOS javítja a hibát, a különbség 0, és semmi sem változik. */
+#sheetBg,.cmpm,#splash,#waitOv{bottom:calc(0px - var(--vpFix))}
