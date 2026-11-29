@@ -21,25 +21,42 @@ import sys
 import osmium
 
 TC = {'blue': ('#1f5fd6', 'K'), 'red': ('#d62828', 'P'), 'yellow': ('#d9a400', 'S'),
-      'green': ('#23913a', 'Z'), 'black': ('#333333', 'F'), 'white': ('#777777', '')}
+      'green': ('#23913a', 'Z'), 'black': ('#333333', 'F'), 'white': ('#777777', ''),
+      # lila: Mária utak (LM), kápolnához vezető jelzések; narancs, barna: egyes tanösvények, helyi utak
+      'purple': ('#7b2fa8', 'L'), 'orange': ('#e8731a', 'N'), 'brown': ('#8b5a2b', 'B')}
 TSH = {'bar': ('', 0), 'cross': ('+', 1), 'triangle': ('▲', 1), 'L': ('L', 1), 'circle': ('●', 1),
        'turned_T': ('T', 1), 'stripe': ('', 0), 'dot': ('●', 1),
        # a négyzet és társai NEM sáv jelzések: szaggatott vonallal, saját betűjellel (pl. K■ ≠ Kéktúra/K sáv)
        'rectangle': ('■', 1), 'rectangle_line': ('□', 1), 'diamond': ('◆', 1), 'diamond_line': ('◇', 1),
-       'x': ('X', 1), 'arch': ('∩', 1), 'pointer': ('▶', 1), 'hexagon': ('⬢', 1)}
+       'x': ('X', 1), 'arch': ('∩', 1), 'pointer': ('▶', 1), 'hexagon': ('⬢', 1), 'chapel': ('✝', 1),
+       'triangle_turned': ('▼', 1), 'triangle_line': ('△', 1), 'circle_line': ('○', 1), 'lower': ('▄', 1),
+       'corner': ('◤', 1), 'slash': ('/', 1), 'backslash': ('\\', 1), 'right': ('>', 1), 'left': ('<', 1)}
 RANK = {'iwn': 4, 'nwn': 4, 'rwn': 3, 'lwn': 2}
-COLOR_ORDER = ['blue', 'red', 'yellow', 'green', 'black', 'white']
+COLOR_ORDER = ['blue', 'red', 'yellow', 'green', 'purple', 'orange', 'brown', 'black', 'white']
 
 
 def mark(tags):
     sym = (tags.get('osmc:symbol') or '').split(':')
     fg = (sym[2] if len(sym) > 2 else '').split('_')
     col = fg[0] if fg[0] in TC else (sym[0] if sym and sym[0] in TC else '')
+    # betűjel (pl. a Mária utak „M”-je: blue:white:::M:blue, purple:purple::M10:white): a szöveg a 4–5. mezőben van
+    txt = ''
+    if not fg[0]:
+        for k in (4, 3):
+            if len(sym) > k and sym[k] and sym[k] not in TC and not sym[k].endswith(tuple('_' + x for x in TSH)):
+                txt = sym[k][:4]
+                break
+    if txt:
+        col = sym[0] if sym[0] in TC else col
+        if not col:
+            return None
+        kind = 'txtf' if len(sym) > 1 and sym[1] == col else 'txt'   # txtf: színes alapon fehér betű (pl. M10)
+        return {'c': TC[col][0], 'mk': f'{col}_{kind}_{txt}', 'lab': TC[col][1] + txt, 'd': 1, 'col': col, 'shape': kind + '_' + txt}
     shape = '_'.join(fg[1:]) or 'bar'
     if not col:
         return None
     # ismeretlen forma: inkább szaggatott, mint hogy sáv jelzésnek (pl. Kéktúrának) látsszon
-    sh = TSH.get(shape, ('?', 1))
+    sh = TSH.get(shape, ('', 1))   # ismeretlen alak: csak a színbetű, szaggatott vonal
     return {'c': TC[col][0], 'mk': f'{col}_{shape}', 'lab': TC[col][1] + sh[0], 'd': sh[1],
             'col': col, 'shape': shape}
 
@@ -63,9 +80,18 @@ class Rels(osmium.SimpleHandler):
                 if mem.type == 'w':
                     self.way_bike.setdefault(mem.ref, []).append(r.id)
             return
-        if t.get('route') not in ('hiking', 'foot'):
-            return
+        if t.get('route') not in ('hiking', 'foot') or t.get('state') in ('proposed', 'disused', 'abandoned'):
+            return   # tervezett (még nem felfestett) útvonal nem kerül a térképre
         m = mark(t)
+        if not m and t.get('jel'):
+            # osmc:symbol nélküli/hibás magyar reláció: a jel=* első betűje a szín (k, p, s, z, l), a többi az alak
+            j = t['jel'].lower()
+            col = {'k': 'blue', 'p': 'red', 's': 'yellow', 'z': 'green', 'l': 'purple', 'f': 'black'}.get(j[:1])
+            sh = {'': 'bar', '+': 'cross', '3': 'triangle', 'q': 'rectangle', 'b': 'L', 'l': 'L', 'c': 'circle', 't': 'turned_T'}.get(j[1:])
+            if col and j[1:] == 'm':
+                m = mark({'osmc:symbol': f'{col}:white:::M:{col}'})
+            elif col and sh:
+                m = mark({'osmc:symbol': f'{col}:white:{col}_{sh}'})
         if not m:
             return
         m['rank'] = RANK.get(t.get('network', ''), 1)

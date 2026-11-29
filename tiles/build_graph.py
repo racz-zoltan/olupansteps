@@ -167,17 +167,22 @@ class Ways(osmium.SimpleHandler):
 MIL_BIT = 1 << 11
 
 
-def military_polys(path):
-    """A katonai területek sokszögei (shapely), a pyosmium területösszeállítójával (zárt vonalak és multipoligonok)."""
+SHADE_SHIFT = 12     # 2 bit: az út hányad része halad erdőben/fás területen (0 = alig, 1 ≈ harmad, 2 ≈ kétharmad, 3 ≈ szinte végig)
+
+
+def military_polys(path, pred=None):
+    """Területek sokszögei (shapely), a pyosmium területösszeállítójával (zárt vonalak és multipoligonok).
+    Alapból a katonai területek; pred(tags) más szűrést ad (pl. erdő)."""
     import osmium.geom
     from shapely import wkb
     fab = osmium.geom.WKBFactory()
     out = []
+    pred = pred or (lambda t: t.get('landuse') == 'military' or t.get('military') in ('danger_area', 'range', 'training_area'))
 
     class A(osmium.SimpleHandler):
         def area(self, a):
             t = a.tags
-            if t.get('landuse') == 'military' or t.get('military') in ('danger_area', 'range', 'training_area'):
+            if pred(t):
                 try:
                     out.append(wkb.loads(fab.create_multipolygon(a), hex=True))
                 except Exception:
@@ -209,13 +214,50 @@ def mark_military(simp, polys):
     return int(hit.sum())
 
 
+def is_wood(t):
+    return t.get('landuse') == 'forest' or t.get('natural') == 'wood'
+
+
+def mark_shade(simp, polys):
+    """Az utak erdős hányada (a megtartott, kb. 30 m-enként lévő pontok alapján) a SHADE_SHIFT bitekre."""
+    import numpy as np
+    import shapely
+    xs, ys, wi = [], [], []
+    for k, (wid, hw, kept, at) in enumerate(simp):
+        # a szakaszok felezőpontjai is, hogy a kétpontos utak se csak a végpontjukon múljanak
+        for i, p in enumerate(kept):
+            xs.append(p[2]); ys.append(p[1]); wi.append(k)
+            if i:
+                q = kept[i - 1]
+                xs.append((p[2] + q[2]) / 2); ys.append((p[1] + q[1]) / 2); wi.append(k)
+    pts = shapely.points(np.array(xs), np.array(ys))
+    wi = np.array(wi)
+    inside = np.zeros(len(xs), dtype=bool)
+    tree = shapely.STRtree(polys)
+    pi, _ = tree.query(pts, predicate='intersects')
+    inside[pi] = True
+    tot = np.bincount(wi, minlength=len(simp))
+    hit = np.bincount(wi, weights=inside, minlength=len(simp))
+    n = 0
+    for k in range(len(simp)):
+        if not tot[k]:
+            continue
+        lv = int(round(3 * hit[k] / tot[k]))
+        if lv:
+            wid, hw, kept, at = simp[k]
+            simp[k] = (wid, hw, kept, at | lv << SHADE_SHIFT)
+            n += 1
+    return n
+
+
 def main():
     if len(sys.argv) < 5:
-        sys.exit('használat: build_graph.py highways.osm.pbf routes.osm.pbf <országkód> kimenet.bin [dem.pmtiles [nagyítás [military.osm.pbf]]]')
+        sys.exit('használat: build_graph.py highways.osm.pbf routes.osm.pbf <országkód> kimenet.bin [dem.pmtiles [nagyítás [military.osm.pbf [wood.osm.pbf]]]]')
     hw_pbf, rt_pbf, cc, out = sys.argv[1:5]
     dem = sys.argv[5] if len(sys.argv) > 5 and sys.argv[5] else None
     dem_z = int(sys.argv[6]) if len(sys.argv) > 6 and sys.argv[6] else 12
     mil = sys.argv[7] if len(sys.argv) > 7 and sys.argv[7] else None
+    wood = sys.argv[8] if len(sys.argv) > 8 and sys.argv[8] else None
     t0 = time.time()
     R = Routes()
     R.apply_file(rt_pbf)
@@ -269,6 +311,13 @@ def main():
             print(f'{cc}: {len(polys)} katonai terület, {n} út halad át rajtuk', flush=True)
         except Exception as e:
             print(f'::warning::{cc}: a katonai területek nem olvashatók ({e})', flush=True)
+    if wood:
+        try:
+            polys = military_polys(wood, is_wood)
+            n = mark_shade(simp, polys)
+            print(f'{cc}: {len(polys)} erdő/fás terület, {n} út halad (részben) erdőben, {time.time() - t0:.0f} mp', flush=True)
+        except Exception as e:
+            print(f'::warning::{cc}: az erdők nem olvashatók ({e})', flush=True)
     ele = {}
     if dem:
         ids = list(coords)

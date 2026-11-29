@@ -117,6 +117,8 @@
   S.heading=()=>mode==='head';
   // követés (menetirány felül) kikapcsolása kívülről, pl. a „túra egészben” gombnál
   S.stopFollow=()=>{if(mode==='head')stopHead()};
+  // követés bekapcsolása kívülről (aktív túra „Követés” gombja); ha már követ, visszaugrik a helyzetedre
+  S.startFollow=()=>{if(mode!=='head')startHead();else{pauseUntil=0;follow()}};
 
   /* ---------- iránytű-ablak: az iránytű gomb hosszú nyomására áttetsző lapon nagy iránytű, koordináta, pontosság, magasság, napkelte/napnyugta ---------- */
   const CARD=['É','ÉK','K','DK','D','DNY','NY','ÉNY'],card=h=>CARD[Math.round(h/45)%8];
