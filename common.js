@@ -97,7 +97,8 @@
   // induló képernyő: amint minden betöltődött (térképkönyvtár, betűk), elhalványul; legalább 0,6 mp-ig látszik, hogy ne villanjon
   (function(){const t0=performance.now();const hide=()=>{const sp=document.getElementById('splash');if(!sp||sp.classList.contains('out'))return;
       setTimeout(()=>{sp.classList.add('out');setTimeout(()=>sp.remove(),400)},Math.max(0,600-(performance.now()-t0)))};
-    if(document.readyState==='complete')hide();else addEventListener('load',hide);setTimeout(hide,10000)})();
+    // data-hold: az oldal maga jelzi (splashdone esemény), ha kész a térkép is
+    const hold=document.getElementById('splash')?.dataset.hold;if(hold)addEventListener('splashdone',hide);else if(document.readyState==='complete')hide();else addEventListener('load',hide);setTimeout(hide,hold?12000:10000)})();
   const Wait=(()=>{let depth=0,failed=false,el=null,okT=null;
     const q=s=>el.querySelector(s);
     function ensure(){if(el)return;el=document.createElement('div');el.id='waitOv';el.setAttribute('role','alertdialog');el.setAttribute('aria-live','polite');

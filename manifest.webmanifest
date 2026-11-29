@@ -1,24 +1,57 @@
 {
-  "name": "Túraterv és Nyomozós séta",
-  "short_name": "Túraterv",
-  "description": "Saját AI-val tervezett túrák és helyszíni nyomozós séták egy appban, közös térképpel és lépésszámlálóval.",
+  "name": "Mony by Olupan",
+  "short_name": "Mony",
+  "description": "Túratervezés és nyomozós séták egy appban, saját AI-val, közös térképpel és lépésszámlálóval.",
   "lang": "hu",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#111923",
-  "theme_color": "#111923",
+  "background_color": "#22C3E6",
+  "theme_color": "#22C3E6",
   "icons": [
-    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
-    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png"},
-    {"src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+    {
+      "src": "icons/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ],
   "shortcuts": [
-    {"name": "Túraterv", "url": "./turaterv.html"},
-    {"name": "Nyomozás: Czigler elveszett terve", "url": "./nyomozas.html#czigler"},
-    {"name": "Nyomozás: Steindl utolsó levele", "url": "./nyomozas.html#steindl"},
-    {"name": "Nyomozás: Az aranykocsi rozettája", "url": "./nyomozas.html#dunakeszi"},
-    {"name": "Nyomozás: A koronázó templom köve", "url": "./nyomozas.html#fehervar"}
+    {
+      "name": "Túraterv",
+      "url": "./turaterv.html"
+    },
+    {
+      "name": "Nyomozás: Czigler elveszett terve",
+      "url": "./nyomozas.html#czigler"
+    },
+    {
+      "name": "Nyomozás: Steindl utolsó levele",
+      "url": "./nyomozas.html#steindl"
+    },
+    {
+      "name": "Nyomozás: Az aranykocsi rozettája",
+      "url": "./nyomozas.html#dunakeszi"
+    },
+    {
+      "name": "Nyomozás: A koronázó templom köve",
+      "url": "./nyomozas.html#fehervar"
+    }
   ]
 }
