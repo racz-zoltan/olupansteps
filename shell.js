@@ -96,11 +96,11 @@
 })();
 
   /* ---------- iránytű: 1. koppintás észak felül, 2. koppintás menetirány felül (a térkép forog, előtted az út), 3. vissza ---------- */
-  let mode='free',me=null,hd=null,wId=null,lastEase=0,gpsHd=null;
+  let mode='free',me=null,hd=null,wId=null,lastEase=0,gpsHd=null,pauseUntil=0;
   function setMode(m){mode=m;const b=$('#northBtn');if(!b)return;b.classList.toggle('on',m==='head');
     $('#northIc')&&($('#northIc').innerHTML=m==='head'?'<path d="M12 3 19 20 12 16 5 20z" fill="currentColor"/>':'<circle cx="12" cy="12" r="10"/><path d="m12 5 3 9h-6z" fill="currentColor"/>');
     b.setAttribute('aria-label',m==='head'?'Menetirány felül (koppints: észak felül)':'Észak felül')}
-  function follow(){if(mode!=='head'||!me||!S.map)return;const n=Date.now();if(n-lastEase<250)return;lastEase=n;
+  function follow(){if(mode!=='head'||!me||!S.map)return;const n=Date.now();if(n<pauseUntil||n-lastEase<250)return;lastEase=n;
     const b=gpsHd!=null?gpsHd:hd,H=S.map.getContainer().clientHeight;
     S.map.easeTo({center:[me[1],me[0]],bearing:b??S.map.getBearing(),offset:[0,Math.round(H*.22)],zoom:Math.max(S.map.getZoom(),16),pitch:0,duration:300})}
   function onOri(e){let h=null;if(e.webkitCompassHeading!=null)h=e.webkitCompassHeading;else if(e.absolute&&e.alpha!=null)h=360-e.alpha;if(h==null)return;
@@ -192,7 +192,8 @@
       else if(Math.abs(M.getBearing())>1||M.getPitch()>1){M.easeTo({bearing:0,pitch:0,duration:400})}
       else startHead()};
     M.on('rotate',()=>{const ic=$('#northIc');if(ic&&mode!=='head')ic.style.transform=`rotate(${-M.getBearing()}deg)`;else if(ic)ic.style.transform=''});
-    M.on('dragstart',e=>{if(mode==='head'&&e.originalEvent){stopHead();S.toast('Követés kikapcsolva',1500)}});
+    // játék közben (S.keepFollow) a térkép elhúzása csak szünetelteti a követést: 10 mp múlva visszaáll a helyzetedre
+    M.on('dragstart',e=>{if(mode==='head'&&e.originalEvent){if(S.keepFollow?.()){pauseUntil=Date.now()+10000;S.toast('A követés 10 mp múlva folytatódik',1500)}else{stopHead();S.toast('Követés kikapcsolva',1500)}}});
     const lb=$('#locBtn');
     if(lb)lb.onclick=()=>{if(!navigator.geolocation){S.toast('Ez a böngésző nem ad helyadatot.');return}
       S.toast('Helyzet keresése…');navigator.geolocation.getCurrentPosition(p=>{me=[p.coords.latitude,p.coords.longitude];S.onMe?.(me[0],me[1]);

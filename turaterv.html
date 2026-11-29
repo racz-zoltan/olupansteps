@@ -380,8 +380,8 @@ dialog#swap::backdrop{background:#0008}
       <div id="pkList"></div>
       <div class="btns sm"><button class="b" id="pkImp">Visszatöltés fájlból (.ttpack)</button></div><input type="file" id="pkFile" accept=".ttpack,application/octet-stream" hidden>
       <div id="pkInfo" class="hint"></div></div>
-    <div class="full"><label for="r2Base" style="font-weight:600">Saját térképszerver (R2)</label>
-      <div style="display:flex;gap:8px"><input id="r2Base" style="min-width:0;flex:1" placeholder="https://pub-….r2.dev" autocomplete="off"><button class="b" id="r2Btn" style="flex:none;white-space:nowrap">Mentés</button></div></div>
+    <div class="full"><label for="r2Base" style="font-weight:600">Térképszerver</label> <span class="hint">csak teszteléshez vagy költözéskor kell átírni; üresen hagyva a beépített cím érvényes</span>
+      <div style="display:flex;gap:8px"><input id="r2Base" style="min-width:0;flex:1" placeholder="https://tiles.olupan.com" autocomplete="off"><button class="b" id="r2Btn" style="flex:none;white-space:nowrap">Mentés</button></div></div>
     <p class="hint full" id="mapMsg"></p>
     <p class="hint full" id="tilesInfo"></p>
   </div>
@@ -593,6 +593,9 @@ const DEM_URL='https://elevation-tiles-prod.s3.amazonaws.com/terrarium/{z}/{x}/{
 const OSM_ATTR='© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> közreműködők';
 const ls=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem('tt_'+k));localStorage.setItem('tt_'+k,JSON.stringify(v))}catch(e){return null}};
 const opt=Object.assign({base:'carto',punch:true,hs:true,ct:true,tr:true,bk:true,pmUrl:'',trUrl:'',demUrl:'',brUrl:'',brOn:true},ls('opt')||{});
+// a térképszerver beépített címe (nyilvános, nem titok); a Beállításokban felülírható, üresen hagyva ez érvényes
+const DEF_R2='https://tiles.olupan.com';
+if(!opt.pmUrl&&!opt.trUrl)Object.assign(opt,{pmUrl:DEF_R2+'/basemap-hu.pmtiles',trUrl:DEF_R2+'/trails-hu.pmtiles',base:'pm'});
 /* ===== Offline tár (IndexedDB): a „Környék mentése offline” által letöltött PMTiles-csempék =====
    A pmtiles:// kéréseket mindig először innen próbáljuk, így a mentett területen térerő nélkül is megy a térkép. */
 let offDBp=null;
@@ -1207,17 +1210,17 @@ $('#pkImp').onclick=()=>$('#pkFile').click();$('#pkFile').onchange=e=>{const f=e
 pkIndex().then(pkRender);},0);
 // Saját térképszerver (R2): egy alapcímből jön az alaptérkép, a turistajelzések és a domborzat (ugyanaz a fájlnév, mint a munkafolyamatban)
 const R2B=(opt.trUrl||opt.pmUrl||'').replace(/\/(trails-hu|basemap-hu)\.pmtiles$/,'');
-$('#r2Base').value=R2B;
+$('#r2Base').value=R2B===DEF_R2?'':R2B;
 $('#r2Btn').onclick=async()=>{const u=$('#r2Base').value.trim().replace(/\/+$/,'');
-  if(!u){Object.assign(opt,{pmUrl:'',trUrl:'',demUrl:'',base:'carto'});ls('opt',opt);location.reload();return}
+  if(!u||u===DEF_R2){Object.assign(opt,{pmUrl:'',trUrl:'',demUrl:''});ls('opt',opt);location.reload();return} // vissza a beépített címre
   if(!/^https:\/\//.test(u)){$('#mapMsg').textContent='https:// kezdetű címet adj meg.';return}
-  $('#mapMsg').textContent='Ellenőrzés…';const has=async f=>{try{const r=await fetch(u+'/'+f,{headers:{Range:'bytes=0-15'},cache:'no-store'});return r.ok}catch(e){return false}};
-  const bm=await has('basemap-hu.pmtiles'),tr=await has('trails-hu.pmtiles');let dm=null;
-  try{const r=await fetch(u+'/dem/meta.json',{cache:'no-store'});if(r.ok)dm=await r.json()}catch(e){}
-  if(!bm&&!tr&&!dm){$('#mapMsg').innerHTML='Ezen a címen most nem értük el a térképfájlokat. Ha a cím biztosan jó (pl. csak a DNS-váltás még nem ért el hozzád), elmentheted így is: <button class="b" id="r2Force" style="margin-top:6px">Mentés így is</button>';
+  $('#mapMsg').textContent='Ellenőrzés…';
+  // a szerveren az országcsomagok jegyzéke (offline/index.json) kell legyen
+  let ok=false;try{const r=await fetch(u+'/offline/index.json',{cache:'no-store'});ok=r.ok}catch(e){}
+  const bm=ok,tr=ok,dm=null;
+  if(!ok){$('#mapMsg').innerHTML='Ezen a címen most nem értük el az országcsomagok jegyzékét. Ha a cím biztosan jó (pl. csak a DNS-váltás még nem ért el hozzád), elmentheted így is: <button class="b" id="r2Force" style="margin-top:6px">Mentés így is</button>';
     $('#r2Force').onclick=()=>{Object.assign(opt,{pmUrl:u+'/basemap-hu.pmtiles',trUrl:u+'/trails-hu.pmtiles',demUrl:u+'/dem',base:'pm'});ls('opt',opt);location.reload()};return}
-  Object.assign(opt,{pmUrl:bm?u+'/basemap-hu.pmtiles':'',trUrl:tr?u+'/trails-hu.pmtiles':'',demUrl:dm?u+'/dem':''});if(bm)opt.base='pm';else opt.base='carto';
-  if(dm)ls('demmeta',dm);ls('opt',opt);location.reload()};
+  Object.assign(opt,{pmUrl:u+'/basemap-hu.pmtiles',trUrl:u+'/trails-hu.pmtiles',demUrl:'',base:'pm'});ls('opt',opt);location.reload()};
 
 $('#base').value=opt.base;$('#optBk').checked=opt.bk!==false;$('#optBk').onchange=e=>{opt.bk=e.target.checked;ls('opt',opt);vis(['bike-line','bike-lab'],opt.bk)};$('#optHs').checked=opt.hs;$('#optCt').checked=opt.ct;$('#optTr').checked=opt.tr;
 $('#baseRow').hidden=!pmSrc;$('#trBtn').hidden=TRVT;
