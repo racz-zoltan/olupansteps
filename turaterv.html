@@ -86,9 +86,9 @@ ol#stops{list-style:none;padding:0;margin:0}
 .mv button{width:40px;height:34px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font-size:calc(16px*var(--fs,1))}
 dialog#swap{width:min(560px,94vw);border:0;border-radius:14px;padding:18px;background:var(--bg);color:var(--ink);box-shadow:0 10px 40px #0005}
 dialog#swap::backdrop{background:#0008}
-#undoT{position:fixed;left:12px;right:12px;bottom:calc(var(--tabH) + 76px);z-index:2500;display:flex;align-items:center;gap:12px;justify-content:space-between;background:var(--t-panel);color:var(--t-text);border:1px solid var(--t-line);border-radius:14px;padding:8px 8px 8px 16px;box-shadow:0 6px 20px rgba(0,0,0,.25);font-weight:600}
+#undoT{position:fixed;left:12px;right:12px;bottom:calc(var(--tabH) + 60px);z-index:2500;display:flex;align-items:center;gap:12px;justify-content:space-between;background:var(--t-panel);color:var(--t-text);border:1px solid var(--t-line);border-radius:14px;padding:8px 8px 8px 16px;box-shadow:0 6px 20px rgba(0,0,0,.25);font-weight:600}
 #undoT[hidden]{display:none}#undoT .b{min-height:48px}
-body .maplibregl-ctrl-bottom-left{bottom:calc(var(--tabH) + 58px)}body.bare .maplibregl-ctrl-bottom-left{bottom:10px}
+body .maplibregl-ctrl-bottom-left{bottom:calc(var(--tabH) + 52px)}body.bare .maplibregl-ctrl-bottom-left{bottom:10px}
 .sbar{pointer-events:none;margin:0 0 4px 6px!important;background:none!important}
 #go{position:fixed;inset:auto 0 0 0;background:var(--t-panel);color:var(--t-text);border-top:1px solid var(--t-line);border-radius:18px 18px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.25);
   padding:12px 14px calc(10px + env(safe-area-inset-bottom));display:none;z-index:2000}
@@ -194,10 +194,10 @@ body.going #wxChip{top:calc(env(safe-area-inset-top) + 12px)}
 #safetyList b{display:block;margin-bottom:2px}
 /* oldalspecifikus kiegészítések a közös kerethez (shell.css) */
 .pkrow{padding:8px 0;border-bottom:1px solid var(--t-line)}.pkrow:last-child{border-bottom:0}.pkhd{margin-bottom:6px}.pkbar{height:8px;border-radius:4px;background:var(--t-panel2);border:1px solid var(--t-line);overflow:hidden;margin:4px 0 8px}.pkbar i{display:block;height:100%;background:var(--t-acc)}
-#drawBar{left:50%;transform:translateX(-50%);bottom:calc(var(--tabH) + 16px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:26px;background:var(--t-panel);border:1px solid var(--t-line);box-shadow:var(--t-shadow);z-index:1550}#drawBar .b{min-height:44px;padding:0 16px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}#drawBar #dbN{color:var(--t-muted);font-size:calc(13px*var(--fs,1));white-space:nowrap}
+#drawBar{left:50%;transform:translateX(-50%);bottom:calc(var(--tabH) + 12px);display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:26px;background:var(--t-panel);border:1px solid var(--t-line);box-shadow:var(--t-shadow);z-index:1550}#drawBar .b{min-height:44px;padding:0 16px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}#drawBar #dbN{color:var(--t-muted);font-size:calc(13px*var(--fs,1));white-space:nowrap}
 #qForm{flex:1;margin:0}#q{width:100%;border:0;background:transparent;color:var(--t-text);padding:8px 4px;font-weight:500;outline:0;-webkit-appearance:none}
 #q::placeholder{color:var(--t-muted)}
-#qRes{top:calc(68px + env(safe-area-inset-top));left:12px;right:68px;list-style:none;margin:0;padding:6px;border-radius:14px;background:var(--t-panel);border:1px solid var(--t-line);box-shadow:var(--fsh);max-height:50vh;overflow:auto;z-index:950}
+#qRes{top:calc(74px + env(safe-area-inset-top));left:12px;right:68px;list-style:none;margin:0;padding:6px;border-radius:14px;background:var(--t-panel);border:1px solid var(--t-line);box-shadow:var(--fsh);max-height:50vh;overflow:auto;z-index:950}
 #qRes li{padding:10px 12px;border-radius:10px;cursor:pointer;font-size:calc(15px*var(--fs,1))}#qRes li small{display:block;color:var(--t-muted);font-size:calc(12.5px*var(--fs,1))}#qRes li:active{background:var(--t-panel2)}
 .sheet #ttl{font-size:calc(17px*var(--fs,1));margin:0 0 8px}
 .acts{display:flex;gap:8px;margin:0 0 10px}.acts .b{gap:6px}.acts .b svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linejoin:round}
@@ -220,6 +220,8 @@ body.going #wxChip{top:calc(env(safe-area-inset-top) + 12px)}
 .sheet.mini{max-height:calc(env(safe-area-inset-bottom) + 112px)!important;overflow:hidden}.sheet.mini .sh-h{cursor:pointer}
 .tipl li{grid-template-columns:30px 1fr auto!important}.tipl li .tgo{grid-column:3;grid-row:1/3;align-self:center;min-height:34px;padding:0 10px;font-size:calc(13px*var(--fs,1))}
 .dayhd{display:flex!important;align-items:baseline;gap:10px;padding:14px 0 6px!important;grid-template-columns:none!important}.dayhd span{background:var(--t-warn);color:#fff;font-weight:800;padding:3px 12px;border-radius:12px;font-size:calc(14px*var(--fs,1))}:root[data-theme="dark"] .dayhd span{color:#1B1405}.dayhd small{color:var(--t-muted);font-size:calc(13px*var(--fs,1))}
+.tipl li .tacts{grid-column:3;grid-row:1/3;align-self:center;display:flex;gap:6px;align-items:center}.tipl li .tgm{min-height:34px;width:38px;padding:0;justify-content:center}
+.oh{font-weight:600}.oh.on{color:var(--t-ok)}.oh.off{color:var(--t-bad)}.cpop{display:flex;flex-direction:column;gap:4px;font-size:14px}.cpop .btns{margin-top:6px;display:flex;gap:6px;flex-wrap:wrap}
 .tipl{list-style:none;margin:0;padding:0}.tipl li{display:grid;grid-template-columns:30px 1fr;grid-template-rows:auto auto;column-gap:8px;padding:9px 4px;border-bottom:1px solid var(--t-line);cursor:pointer}
 .tipl li span{grid-row:1/3;font-size:calc(20px*var(--fs,1));align-self:center}.tipl li small{color:var(--t-muted)}
 #abA,#abB{width:100%;box-sizing:border-box}
@@ -706,7 +708,7 @@ const PKK={eat:'étel-ital',shop:'élelmiszer',water:'ivóvíz',pharmacy:'gyógy
 const PKW={eat:4,shop:4,pharmacy:4,hotel:4,guesthouse:4,hostel:4,tram:5,water:6,toilets:6,city:0,town:0,village:1,suburb:2,peak:2,viewpoint:2,alpine_hut:2,station:3,hamlet:3,saddle:3,spring:3,cave_entrance:3,castle:3,ruins:3,wilderness_hut:3,shelter:4,camp_site:4,attraction:4,museum:4,ferry:4,locality:5,bus:5};
 const PKP=new Map();
 async function pkPlaces(){await PK.loadP;const out=[];for(const m of pkReady('places')){let L=PKP.get(m.id);
-    if(!L||L.__mod!==m.modified){try{const j=await pkGunzip((await new PkSource(m).getBytes(0,m.size)).data);L=j.p.map(x=>({n:x[0],k:norm(x[0]),la:x[1]/1e5,lo:x[2]/1e5,t:x[3],s:x[4]||''}));L.__mod=m.modified;PKP.set(m.id,L)}catch(e){logL?.('warn','Helyjegyzék olvasási hiba: '+e.message);continue}}
+    if(!L||L.__mod!==m.modified){try{const j=await pkGunzip((await new PkSource(m).getBytes(0,m.size)).data);L=j.p.map(x=>({n:x[0],k:norm(x[0]),la:x[1]/1e5,lo:x[2]/1e5,t:x[3],s:x[4]||'',oh:x[5]||''}));L.__mod=m.modified;PKP.set(m.id,L)}catch(e){logL?.('warn','Helyjegyzék olvasási hiba: '+e.message);continue}}
     out.push(L)}return out}
 async function pkSearch(q){const Ls=await pkPlaces();if(!Ls.length)return[];const nq=norm(q).trim();if(nq.length<2)return[];const c=map.getCenter(),res=[];
   for(const L of Ls)for(const x of L){if(!x.k)continue;const i=x.k.indexOf(nq);if(i<0)continue;const sc=(x.k===nq?0:i===0?1:/[\s,(-]/.test(x.k[i-1])?2:3)*10+(PKW[x.t]??5);res.push([sc+hav([c.lat,c.lng],[x.la,x.lo])/2e5,x])}
@@ -836,7 +838,7 @@ async function pkOffer(){try{if(map.getZoom()<8.5||navigator.onLine===false||!pk
   const hit=(PK.idx?.countries||[]).find(x=>x.shape?x.shape.some(r=>pkInPoly(p,r)):x.bbox&&p[0]>=x.bbox[0]&&p[0]<=x.bbox[2]&&p[1]>=x.bbox[1]&&p[1]<=x.bbox[3]);
   if(!hit||pkAsked.has(hit.cc)||ls('pkNo_'+hit.cc)||PK.run.has(hit.cc))return;const st=pkState(hit);if(st.complete&&!st.old)return;pkAsked.add(hit.cc);
   const d=document.createElement('div');d.id='pkOffer';d.setAttribute('role','dialog');d.setAttribute('aria-label','Országcsomag letöltése');
-  d.style.cssText='position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 74px);z-index:955;background:var(--t-panel,#fff);color:var(--t-text,#222);border:1px solid var(--t-line,#ddd);border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.25);padding:12px 14px;font-size:calc(14px*var(--fs,1))';
+  d.style.cssText='position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 80px);z-index:955;background:var(--t-panel,#fff);color:var(--t-text,#222);border:1px solid var(--t-line,#ddd);border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.25);padding:12px 14px;font-size:calc(14px*var(--fs,1))';
   d.innerHTML=`<b>${esc(hit.name)}: offline térkép</b><div style="margin:4px 0 8px">${st.old?'Frissebb változat érhető el (csak a változások töltődnek le)':st.started?'A letöltés félbemaradt':'Itt a részletes térképhez, a kereséshez és a tervezéshez le kell tölteni az országcsomagot'} (${fmtMB(hit.total)}). Utána net nélkül is működik. Wifin érdemes.</div>
     <div class="btns sm"><button class="b p" data-o="get">${st.old?'Frissítés':st.started?'Folytatás':'Letöltés'}</button><button class="b" data-o="later">Most nem</button><button class="b" data-o="never">Ne kérdezd</button></div>`;
   d.onclick=e=>{const o=e.target.closest('[data-o]')?.dataset.o;if(!o)return;d.remove();
@@ -848,7 +850,7 @@ setTimeout(()=>map.on('moveend',()=>{clearTimeout(pkOfferT);pkOfferT=setTimeout(
 async function pkGate(){await PK.loadP;await PK.idxP;if(!pkBase()||pkReady('basemap').length||[...PK.run.keys()].length||document.getElementById('pkGate'))return;
   const C=PK.idx?.countries||[];if(!C.length)return;
   const d=document.createElement('div');d.id='pkGate';d.setAttribute('role','dialog');d.setAttribute('aria-label','Országcsomag letöltése');
-  d.style.cssText='position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 74px);z-index:956;background:var(--t-panel,#fff);color:var(--t-text,#222);border:1px solid var(--t-line,#ddd);border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.25);padding:12px 14px;font-size:calc(14px*var(--fs,1))';
+  d.style.cssText='position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 80px);z-index:956;background:var(--t-panel,#fff);color:var(--t-text,#222);border:1px solid var(--t-line,#ddd);border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.25);padding:12px 14px;font-size:calc(14px*var(--fs,1))';
   d.innerHTML=`<b>Melyik országot töltsük le?</b><div style="margin:4px 0 8px">A részletes térkép, a turistautak, a keresés és az útvonaltervezés a telefonra letöltött országcsomagból működik, net nélkül is. Letöltés nélkül csak az áttekintő térkép látszik. Wifin érdemes.</div>
     <div class="btns sm" style="flex-wrap:wrap">${C.map(c=>`<button class="b p" data-g="${c.cc}">${esc(c.name)} · ${fmtMB(c.total)}</button>`).join('')}<button class="b" data-g="">Most nem</button></div>`;
   d.onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;d.remove();const cc=b.dataset.g;
@@ -2585,7 +2587,7 @@ ${SCHEMA}`;aiCopyFlow(txt,'plan')}
   h.addEventListener('touchstart',e=>{y0=e.touches[0].clientY},{passive:true});h.addEventListener('touchend',e=>{if(y0!=null&&e.changedTouches[0].clientY-y0<-25)pickMini(false);y0=null},{passive:true});
   $('#sh-pick .grab')?.addEventListener('click',()=>pickMini(false))}
 $('#pickTips').onclick=e=>{const go=e.target.closest('[data-go]');if(go){e.stopPropagation();const[a,b]=go.dataset.go.split(',').map(Number),nm=go.dataset.nm,src=pickP;
-    planAB({name:src.name||placeCtx?.name||'Kiindulás',p:[src[0],src[1]]},{name:nm,p:[a,b]},'hike',{origin:placeCtx,offroad:true,desc:'A tipp célpontja; az utolsó szakasz jelöletlen is lehet.'});return}const li=e.target.closest('[data-tp]');if(!li)return;const[a,b]=li.dataset.tp.split(',').map(Number);map.easeTo({center:[b,a],zoom:Math.max(map.getZoom(),15)})};
+    planAB({name:src.name||placeCtx?.name||'Kiindulás',p:[src[0],src[1]]},{name:nm,p:[a,b]},'hike',{origin:placeCtx,offroad:true,desc:'A tipp célpontja; az utolsó szakasz jelöletlen is lehet.'});return}if(e.target.closest('a'))return;const li=e.target.closest('[data-tp]');if(!li)return;const[a,b]=li.dataset.tp.split(',').map(Number);map.easeTo({center:[b,a],zoom:Math.max(map.getZoom(),15)})};
 addEventListener('sheetclose',()=>{});
 // ===== Kategóriás keresés: a kiválasztott hely körül, az aktuális térképrészleten kiemeljük a kategória helyeit =====
 // Net nélkül a letöltött országcsomag helyjegyzékéből, neten az OpenStreetMapből (Overpass API) keresünk.
@@ -2611,7 +2613,7 @@ function catMenu(){$('#pickTips').innerHTML=`<p class="hint" style="margin:6px 0
 function catArea(p){const b=map.getBounds(),sw=[b.getSouth(),b.getWest()],ne=[b.getNorth(),b.getEast()];
   if(hav(sw,ne)<=12000)return{b:[sw[0],sw[1],ne[0],ne[1]],note:''};const dl=3000/111320,dn=dl/Math.cos(p[0]*Math.PI/180);
   return{b:[p[0]-dl,p[1]-dn,p[0]+dl,p[1]+dn],note:'A térkép most nagy területet mutat, ezért a kiválasztott hely 3 km-es körzetében kerestünk.'}}
-async function catPack(c,b){const out=[];for(const L of await pkPlaces())for(const x of L)if(c.pk.includes(x.t)&&x.la>=b[0]&&x.la<=b[2]&&x.lo>=b[1]&&x.lo<=b[3])out.push({k:CATPOI[x.t]||x.t,n:x.n,p:[x.la,x.lo]});return out}
+async function catPack(c,b){const out=[];for(const L of await pkPlaces())for(const x of L)if(c.pk.includes(x.t)&&x.la>=b[0]&&x.la<=b[2]&&x.lo>=b[1]&&x.lo<=b[3])out.push({k:CATPOI[x.t]||x.t,n:x.n,p:[x.la,x.lo],s:x.s,oh:x.oh});return out}
 let catSel=null;
 async function catRun(id){const c=PCATS.find(x=>x.id===id),p=pickP;if(!c||!p)return;catSel=id;const el=$('#catRes');
   document.querySelectorAll('[data-cat]').forEach(b=>b.classList.toggle('p',b.dataset.cat===id));el.innerHTML='<p class="hint">Keresés…</p>';
@@ -2619,11 +2621,35 @@ async function catRun(id){const c=PCATS.find(x=>x.id===id),p=pickP;if(!c||!p)ret
   if(pkReady('places').length){L=await catPack(c,A.b);src='letöltött országcsomag'}
   if(catSel!==id)return;
   const seen=new Set();L=L.filter(x=>{const k=(x.n||x.k)+'|'+Math.round(x.p[0]*3e3)+'|'+Math.round(x.p[1]*3e3);if(seen.has(k))return false;seen.add(k);return true});
-  for(const x of L){x.d=hav(p,x.p);if(!x.n)x.n=POI[x.k]?.[2]||c.n}L.sort((a,b)=>a.d-b.d);
+  for(const x of L){x.d=hav(p,x.p);if(!x.n)x.n=POI[x.k]?.[2]||c.n}L.sort((a,b)=>a.d-b.d);catL=L;
   setOV('catpoi',{type:'FeatureCollection',features:L.slice(0,400).map((x,i)=>({type:'Feature',properties:{k:x.k,n:x.n,r:i},geometry:{type:'Point',coordinates:[x.p[1],x.p[0]]}}))});
   if(!L.length){el.innerHTML=`<p class="hint">${src?'Ezen a térképrészleten nem találtunk ilyen helyet.':'Ehhez töltsd le vagy frissítsd az országcsomagot (Beállítások → Országcsomagok).'} ${A.note}</p>`;return}
-  el.innerHTML=`<p class="hint" style="margin:6px 0">${L.length} találat. ${A.note}</p><div class="btns sm" style="margin-bottom:6px"><button class="b sm p" data-catmap>Mutasd a térképen</button><button class="b sm" data-catx>Kiemelés törlése</button></div><ul class="tipl">${L.slice(0,40).map(x=>`<li data-tp="${x.p}"><span>${poiSvg(x.k)||poiSvg(c.ic)}</span><button class="b sm tgo" data-go="${x.p}" data-nm="${esc(x.n)}">Ide megyek</button><b>${esc(x.n)}</b><small>${x.n===POI[x.k]?.[2]?'':esc(POI[x.k]?.[2]||'')+' · '}${fmtD(x.d)}</small></li>`).join('')}</ul>`}
-function catClear(){catSel=null;setOV('catpoi',FC());document.querySelectorAll('[data-cat]').forEach(b=>b.classList.remove('p'));const el=$('#catRes');if(el)el.innerHTML=''}
+  el.innerHTML=`<p class="hint" style="margin:6px 0">${L.length} találat. ${A.note}</p><div class="btns sm" style="margin-bottom:6px"><button class="b sm p" data-catmap>Mutasd a térképen</button><button class="b sm" data-catx>Kiemelés törlése</button></div><ul class="tipl">${L.slice(0,40).map(x=>`<li data-tp="${x.p}"><span>${poiSvg(x.k)||poiSvg(c.ic)}</span><div class="tacts"><a class="b sm tgm" href="${gmUrl(x)}" target="_blank" rel="noopener" aria-label="${esc(x.n)} megnyitása a Google Térképen">${GMI}</a><button class="b sm tgo" data-go="${x.p}" data-nm="${esc(x.n)}">Ide megyek</button></div><b>${esc(x.n)}</b><small>${x.n===POI[x.k]?.[2]?'':esc(POI[x.k]?.[2]||'')+' · '}${fmtD(x.d)}${x.oh?' · '+ohHtml(x.oh):''}</small></li>`).join('')}</ul>`}
+// OSM-nyitvatartás (opening_hours) egyszerű értelmezése: napok (Mo–Su, tartományok, felsorolás), idősávok, off, 24/7.
+// Ünnepnapot, hónapot, hetet nem kezel: ilyenkor csak a nyers szöveget mutatjuk (nem találgatunk).
+const OHD=['Mo','Tu','We','Th','Fr','Sa','Su'],OHHU=['H','K','Sze','Cs','P','Szo','V'];
+function ohParse(raw,now=new Date()){if(!raw)return null;const s=raw.trim();if(s==='24/7')return{open:true,today:'0–24 óra'};
+  const day=(now.getDay()+6)%7,mins=now.getHours()*60+now.getMinutes();let today=null,ok=true;
+  for(const rule of s.split(';').map(x=>x.trim()).filter(Boolean).filter(r=>!/^PH\b/.test(r))){/* ünnepnapi szabály: kimarad */const m=rule.match(/^((?:(?:Mo|Tu|We|Th|Fr|Sa|Su)(?:-(?:Mo|Tu|We|Th|Fr|Sa|Su))?,?)+)?\s*(.*)$/);if(!m){ok=false;break}
+    let days=[0,1,2,3,4,5,6];if(m[1]){days=[];for(const part of m[1].split(',').filter(Boolean)){const[a,b]=part.split('-').map(d=>OHD.indexOf(d));if(b==null||b<0)days.push(a);else for(let d=a;;d=(d+1)%7){days.push(d);if(d===b)break}}}
+    const t=m[2].trim();let spans;if(/^(off|closed)$/.test(t))spans=[];else{spans=[];for(const r of t.split(',')){const q=r.trim().match(/^(\d{1,2}):(\d\d)-(\d{1,2}):(\d\d)$/);if(!q){ok=false;break}spans.push([+q[1]*60+ +q[2],+q[3]*60+ +q[4]])}}
+    if(!ok)break;if(days.includes(day))today=spans}
+  if(!ok)return{raw:s};if(today==null)return{open:false,today:'ma zárva'};if(!today.length)return{open:false,today:'ma zárva'};
+  const f=v=>`${Math.floor(v/60)%24}:${String(v%60).padStart(2,'0')}`;const open=today.some(([a,b])=>b>a?mins>=a&&mins<b:mins>=a||mins<b);
+  return{open,today:'ma '+today.map(([a,b])=>f(a)+'–'+(b===1440?'24:00':f(b))).join(', ')}}
+function ohHtml(raw){const o=ohParse(raw);if(!o)return'';if(o.raw)return`<span class="oh">Nyitvatartás: ${esc(o.raw)}</span>`;
+  return`<span class="oh ${o.open?'on':'off'}">${o.open?'Nyitva':'Zárva'}</span> · ${esc(o.today)}`}
+// a hely megnyitása a Google Térképen (a felhasználó koppintására; névvel és településsel keresünk, név nélkül koordinátával)
+const gmUrl=x=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(x.n&&x.n!==POI[x.k]?.[2]?[x.n,x.s].filter(Boolean).join(', '):x.p[0].toFixed(6)+','+x.p[1].toFixed(6));
+const GMI='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>';
+let catL=[],catPopup=null;
+function catPop(i){const x=catL[i];if(!x)return;catPopup?.remove();const d=document.createElement('div');d.className='cpop';
+  d.innerHTML=`<b>${esc(x.n)}</b><div class="hint">${esc(POI[x.k]?.[2]||'')} · ${fmtD(x.d)}</div>${x.oh?`<div class="hint">${ohHtml(x.oh)}</div>`:''}<div class="btns sm"><a class="b sm" href="${gmUrl(x)}" target="_blank" rel="noopener">${GMI} Google Térkép</a><button class="b sm p" data-go="${x.p}" data-nm="${esc(x.n)}">Ide megyek</button></div>`;
+  d.querySelector('[data-go]').onclick=e=>{catPopup?.remove();const src=pickP;planAB({name:src.name||placeCtx?.name||'Kiindulás',p:[src[0],src[1]]},{name:x.n,p:x.p},'hike',{origin:placeCtx,offroad:true,desc:'A tipp célpontja; az utolsó szakasz jelöletlen is lehet.'})};
+  catPopup=new maplibregl.Popup({closeButton:true,maxWidth:'280px',offset:18}).setLngLat([x.p[1],x.p[0]]).setDOMContent(d).addTo(map)}
+map.on('click','catpoi',e=>{const f=e.features?.[0];if(f)catPop(+f.properties.r)});
+map.on('mouseenter','catpoi',()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave','catpoi',()=>map.getCanvas().style.cursor='');
+function catClear(){catPopup?.remove();catSel=null;setOV('catpoi',FC());document.querySelectorAll('[data-cat]').forEach(b=>b.classList.remove('p'));const el=$('#catRes');if(el)el.innerHTML=''}
 $('#pickTips').addEventListener('click',e=>{const b=e.target.closest('[data-cat]');if(b){e.stopPropagation();catSel===b.dataset.cat?catClear():catRun(b.dataset.cat);return}
   if(e.target.closest('[data-catx]')){e.stopPropagation();catClear()}
   if(e.target.closest('[data-catmap]')){e.stopPropagation();pickMini(true)}},true);

@@ -25,6 +25,8 @@
   function wire(){
     $$('[data-sh]').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.sh;if(!k){S.close();return}S.toggle(k)}));
     $$('[data-close]').forEach(b=>b.onclick=()=>S.close());
+    // alsó sáv: csak ikon; a felirat aria-label és title lesz, a szöveg képernyőolvasónak rejtve marad
+    $$('#tabbar>button,#tabbar>a').forEach(b=>{const t=[...b.childNodes].filter(n=>n.nodeType===3&&n.textContent.trim());const tx=t.map(n=>n.textContent.trim()).join(' ');if(!tx)return;t.forEach(n=>{const sp=document.createElement('span');sp.className='sr';sp.textContent=n.textContent;n.replaceWith(sp)});if(!b.getAttribute('aria-label'))b.setAttribute('aria-label',tx);b.title=tx});
     $('#sheetBg')&&($('#sheetBg').onclick=()=>S.close());
     addEventListener('keydown',e=>{if(e.key==='Escape')S.close()});
     // Koppintás a húzás helyett (kesztyűben, hidegben is): a fogantyúra vagy a lap fejlécére koppintva a félig nyitott lap teljes magasságúra nyílik, újabb koppintásra visszacsukódik
@@ -220,21 +222,25 @@
       if(M.loaded())wxLoad()}}
 
   /* ---------- időjárás a térkép közepén (Open-Meteo, kulcs nélkül; a hely két tizedesre kerekítve megy ki) ---------- */
-  const WMO=c=>c===0?['☀️','derült']:c<=2?['🌤️','gyengén felhős']:c===3?['☁️','borult']:c<=48?['🌫️','köd']:c<=57?['🌦️','szitálás']:c<=67?['🌧️','eső']:c<=77?['❄️','havazás']:c<=82?['🌦️','zápor']:c<=86?['🌨️','hózápor']:['⛈️','zivatar'];
+  // időjárás-ikonok: Lucide (ISC licenc), az időjárás szerint színezve; éjjel hold
+  const WXP={"sun":"M8.0 12.0a4.0 4.0 0 1 0 8.0 0a4.0 4.0 0 1 0 -8.0 0M12 2v2M12 20v2m4.93 4.93 1.41 1.41m17.66 17.66 1.41 1.41M2 12h2M20 12h2m6.34 17.66-1.41 1.41m19.07 4.93-1.41 1.41","moon":"M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401","cloud-sun":"M12 2v2m4.93 4.93 1.41 1.41M20 12h2m19.07 4.93-1.41 1.41M15.947 12.65a4 4 0 0 0-5.925-4.128M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6Z","cloud-moon":"M13 16a3 3 0 0 1 0 6H7a5 5 0 1 1 4.9-6zM18.376 14.512a6 6 0 0 0 3.461-4.127c.148-.625-.659-.97-1.248-.714a4 4 0 0 1-5.259-5.26c.255-.589-.09-1.395-.716-1.248a6 6 0 0 0-4.594 5.36","cloud":"M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z","fog":"M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242M16 17H7M17 21H9","drizzle":"M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242M8 19v1M8 14v1M16 19v1M16 14v1M12 21v1M12 16v1","rain":"M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242M16 14v6M8 14v6M12 16v6","snow":"m10 20-1.25-2.5L6 18M10 4 8.75 6.5 6 6m14 20 1.25-2.5L18 18m14 4 1.25 2.5L18 6m17 21-3-6h-4m17 3-3 6 1.5 3M2 12h6.5L10 9m20 10-1.5 2 1.5 2M22 12h-6.5L14 15m4 10 1.5 2L4 14m7 21 3-6-1.5-3m7 3 3 6h4","shower":"M12 2v2m4.93 4.93 1.41 1.41M20 12h2m19.07 4.93-1.41 1.41M15.947 12.65a4 4 0 0 0-5.925-4.128M3 20a5 5 0 1 1 8.9-4H13a3 3 0 0 1 2 5.24M11 20v2M7 19v2","snowshower":"M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242M8 15h.01M8 19h.01M12 17h.01M12 21h.01M16 15h.01M16 19h.01","storm":"M6 16.326A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 .5 8.973m13 12-3 5h4l-3 5"},WXC={sun:'#F2A900',moon:'#C7B9FF','cloud-sun':'#F2A900','cloud-moon':'#A9B6FF',cloud:'#8FA3B8',fog:'#94A3B8',drizzle:'#4FA3E0',rain:'#2F80D1',snow:'#7CC8F2',shower:'#2F80D1',snowshower:'#7CC8F2',storm:'#8B5CF6'};
+  const wxSvg=(k,sz=22)=>`<svg viewBox="0 0 24 24" width="${sz}" height="${sz}" aria-hidden="true" fill="none" stroke="${WXC[k]}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block"><path d="${WXP[k]}"/></svg>`;
+  const WMOk=(c,day=1)=>c===0?(day?'sun':'moon'):c<=2?(day?'cloud-sun':'cloud-moon'):c===3?'cloud':c<=48?'fog':c<=57?'drizzle':c<=67?'rain':c<=77?'snow':c<=82?'shower':c<=86?'snowshower':'storm';
+  const WMO=(c,day=1,sz)=>[wxSvg(WMOk(c,day),sz),c===0?(day?'derült':'tiszta ég'):c<=2?'gyengén felhős':c===3?'borult':c<=48?'köd':c<=57?'szitálás':c<=67?'eső':c<=77?'havazás':c<=82?'zápor':c<=86?'hózápor':'zivatar'];
   let WX=null,wxAt=null,wxBusy=false;
   async function wxLoad(force){if(wxBusy||!S.map)return;const c=S.map.getCenter(),la=+c.lat.toFixed(2),lo=+c.lng.toFixed(2);
     if(!force&&WX&&wxAt&&Date.now()-wxAt.t<30*6e4&&hav([wxAt.la,wxAt.lo],[la,lo])<8000)return;
-    wxBusy=true;try{const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${la}&longitude=${lo}&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,precipitation&hourly=temperature_2m,precipitation_probability,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,sunrise,sunset&timezone=auto&forecast_days=3`);
+    wxBusy=true;try{const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${la}&longitude=${lo}&current=temperature_2m,apparent_temperature,weather_code,is_day,wind_speed_10m,precipitation&hourly=temperature_2m,precipitation_probability,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,sunrise,sunset&timezone=auto&forecast_days=3`);
       if(!r.ok)throw new Error('HTTP '+r.status);WX=await r.json();wxAt={t:Date.now(),la,lo};
-      $('#wxIc').textContent=WMO(WX.current.weather_code)[0];$('#wxT').textContent=Math.round(WX.current.temperature_2m)+'°';$('#wxChip').hidden=false;if(S.cur==='wx')wxRender()}
+      $('#wxIc').innerHTML=WMO(WX.current.weather_code,WX.current.is_day??1)[0];$('#wxT').textContent=Math.round(WX.current.temperature_2m)+'°';$('#wxChip').hidden=false;if(S.cur==='wx')wxRender()}
     catch(e){if(!WX)$('#wxChip').hidden=true}finally{wxBusy=false}}
   function wxRender(){const b=$('#wxBody');if(!b)return;if(!WX){b.innerHTML='<p class="wxnote">Az időjárás most nem érhető el.</p>';return}
-    const C=WX.current,[ic,tx]=WMO(C.weather_code),H=WX.hourly,now=Date.now(),hm=s=>s.slice(11,16);
+    const C=WX.current,[ic,tx]=WMO(C.weather_code,C.is_day??1,44),H=WX.hourly,now=Date.now(),hm=s=>s.slice(11,16);
     let i0=H.time.findIndex(t=>new Date(t).getTime()>=now-36e5);if(i0<0)i0=0;
-    const hrs=H.time.slice(i0,i0+12).map((t,k)=>{const i=i0+k;return`<div><b>${hm(t)}</b><span>${WMO(H.weather_code[i])[0]}</span>${Math.round(H.temperature_2m[i])}°<br><small>${H.precipitation_probability[i]??0}%</small></div>`}).join('');
+    const hrs=H.time.slice(i0,i0+12).map((t,k)=>{const i=i0+k;return`<div><b>${hm(t)}</b><span>${WMO(H.weather_code[i],H.is_day?.[i]??1,24)[0]}</span>${Math.round(H.temperature_2m[i])}°<br><small>${H.precipitation_probability[i]??0}%</small></div>`}).join('');
     const D=WX.daily,dn=t=>new Date(t+'T12:00').toLocaleDateString('hu-HU',{weekday:'long'});
     b.innerHTML=`<div class="wxnow"><span class="big">${ic}</span><div><b>${Math.round(C.temperature_2m)}°</b><div>${tx}, hőérzet ${Math.round(C.apparent_temperature)}°</div><div class="wxnote">Szél ${Math.round(C.wind_speed_10m)} km/h${C.precipitation?` · csapadék ${C.precipitation} mm`:''}</div></div></div>
       <div class="wxh">${hrs}</div>
-      <ul class="wxd">${D.time.map((t,i)=>`<li><b>${i?dn(t):'Ma'}</b><span>${WMO(D.weather_code[i])[0]}</span><span class="mt">${D.precipitation_probability_max[i]??0}% · ${D.precipitation_sum[i]} mm</span><span>${Math.round(D.temperature_2m_min[i])}° / <b>${Math.round(D.temperature_2m_max[i])}°</b></span></li>`).join('')}</ul>
+      <ul class="wxd">${D.time.map((t,i)=>`<li><b>${i?dn(t):'Ma'}</b><span>${WMO(D.weather_code[i],1,24)[0]}</span><span class="mt">${D.precipitation_probability_max[i]??0}% · ${D.precipitation_sum[i]} mm</span><span>${Math.round(D.temperature_2m_min[i])}° / <b>${Math.round(D.temperature_2m_max[i])}°</b></span></li>`).join('')}</ul>
       <p class="wxnote">Napkelte ${hm(D.sunrise[0])}, napnyugta ${hm(D.sunset[0])}. A térkép közepére vonatkozik (Open-Meteo).</p>`}
 })();

@@ -8,48 +8,48 @@
 html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 #modeBar{display:none!important}
 #map{position:fixed!important;inset:0;height:auto!important;min-height:0!important;z-index:0}
-:root{--chip:var(--t-panel);--chipLine:var(--t-line);--tabH:calc(60px + env(safe-area-inset-bottom));--fsh:0 2px 10px rgba(0,0,0,.35);--accSoft:color-mix(in srgb,var(--t-acc) 16%,transparent)}
+:root{--chip:var(--t-panel);--chipLine:var(--t-line);--tabH:calc(46px + max(4px, env(safe-area-inset-bottom) - 20px));--fsh:0 2px 10px rgba(0,0,0,.35);--accSoft:color-mix(in srgb,var(--t-acc) 16%,transparent)}
 :root[data-theme="light"]{--fsh:0 2px 10px rgba(28,26,22,.18)}
 @media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--fsh:0 2px 10px rgba(28,26,22,.18)}}
 .fl{position:fixed;z-index:900}
 .rb{width:44px;height:44px;border-radius:50%;border:0;background:transparent;color:var(--t-text);display:grid;place-items:center;flex:none;position:relative;cursor:pointer;padding:0}
 .rb svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.fab{width:48px;height:48px;background:var(--chip);border:1px solid var(--chipLine);box-shadow:var(--fsh)}
+.fab{width:44px;height:44px;background:var(--chip);border:1px solid var(--chipLine);box-shadow:var(--fsh)}
 .fab.on{color:var(--t-acc);border-color:var(--t-acc)}
 .bdg{position:absolute;top:3px;right:3px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--t-bad);color:#fff;font:700 calc(11px*var(--fs,1))/17px system-ui;font-style:normal}
 .dotn{position:absolute;top:-3px;right:6px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--t-bad);color:#fff;font:700 calc(10px*var(--fs,1))/16px system-ui;font-style:normal;text-align:center}
 
-#topbar{top:calc(10px + env(safe-area-inset-top));left:12px;right:68px;display:flex;align-items:center;gap:4px;height:52px;padding:0 4px;border-radius:26px;background:var(--chip);border:1px solid var(--chipLine);box-shadow:var(--fsh)}
+#topbar{top:calc(16px + env(safe-area-inset-top));left:12px;right:68px;display:flex;align-items:center;gap:4px;height:52px;padding:0 4px;border-radius:26px;background:var(--chip);border:1px solid var(--chipLine);box-shadow:var(--fsh)}
 #topbar .mid{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;line-height:1.2;padding:0 4px}
 #topbar .mid b{font-size:calc(15px*var(--fs,1));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #topbar .mid small{font-size:calc(12.5px*var(--fs,1));color:var(--t-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #topbar .mid small b{font-size:calc(12.5px*var(--fs,1));color:var(--t-text)}
-#tst{top:calc(70px + env(safe-area-inset-top));z-index:960;left:50%;transform:translateX(-50%);max-width:min(92vw,520px);padding:9px 14px;border-radius:12px;background:var(--t-panel2);border:1px solid var(--t-line);color:var(--t-text);font:600 calc(14px*var(--fs,1))/1.35 system-ui;box-shadow:var(--fsh);z-index:960}
-#wxChip{top:calc(72px + env(safe-area-inset-top));left:12px;height:44px;padding:0 14px 0 10px;border-radius:22px;border:1px solid var(--chipLine);background:var(--chip);color:var(--t-text);display:flex;align-items:center;gap:6px;font:600 calc(16px*var(--fs,1)) system-ui;box-shadow:var(--fsh);cursor:pointer}
-#wxIc{font-size:21px;line-height:1}
-#rcol{top:calc(130px + env(safe-area-inset-top));right:12px;display:flex;flex-direction:column;gap:10px}
+#tst{top:calc(76px + env(safe-area-inset-top));z-index:960;left:50%;transform:translateX(-50%);max-width:min(92vw,520px);padding:9px 14px;border-radius:12px;background:var(--t-panel2);border:1px solid var(--t-line);color:var(--t-text);font:600 calc(14px*var(--fs,1))/1.35 system-ui;box-shadow:var(--fsh);z-index:960}
+#wxChip{top:calc(78px + env(safe-area-inset-top));left:12px;height:44px;padding:0 14px 0 10px;border-radius:22px;border:1px solid var(--chipLine);background:var(--chip);color:var(--t-text);display:flex;align-items:center;gap:6px;font:600 calc(16px*var(--fs,1)) system-ui;box-shadow:var(--fsh);cursor:pointer}
+#wxIc{font-size:21px;line-height:1;display:grid;place-items:center}
+.wxh span,.wxd span:nth-child(2){display:grid;place-items:center}
+#rcol{top:calc(132px + env(safe-area-inset-top));right:12px;display:flex;flex-direction:column;gap:12px}
 #northIc{transition:transform .2s}
-#locBtn{position:fixed;right:12px;bottom:calc(var(--tabH) + 64px);width:56px;height:56px}
+#locBtn{position:fixed;right:12px;bottom:calc(var(--tabH) + 58px);width:48px;height:48px}
 
 #pills{left:0;right:0;bottom:calc(var(--tabH) + 8px);display:flex;gap:8px;overflow-x:auto;overflow-y:hidden;padding:2px 12px 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch;touch-action:pan-x;overscroll-behavior-x:contain}
 #pills::-webkit-scrollbar{display:none}
-.pill{flex:none;display:flex;align-items:center;gap:8px;height:46px;padding:0 16px 0 8px;border-radius:23px;border:1px solid var(--chipLine);background:var(--chip);color:var(--t-text);font:600 calc(15px*var(--fs,1)) system-ui;box-shadow:var(--fsh);cursor:pointer;position:relative;touch-action:pan-x}
-.pill i{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--c,var(--t-acc)) 16%,transparent);color:var(--c,var(--t-acc))}
+.pill{flex:none;display:flex;align-items:center;gap:8px;height:40px;padding:0 14px 0 6px;border-radius:20px;border:1px solid var(--chipLine);background:var(--chip);color:var(--t-text);font:600 calc(15px*var(--fs,1)) system-ui;box-shadow:var(--fsh);cursor:pointer;position:relative;touch-action:pan-x}
+.pill i{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--c,var(--t-acc)) 16%,transparent);color:var(--c,var(--t-acc))}
 .pill i svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .pill.go{background:var(--t-acc);border-color:var(--t-acc);color:var(--t-accText)}.pill.go i{background:rgba(0,0,0,.16);color:inherit}
 .pill.on{border-color:var(--t-acc)}
 
-#tabbar{left:0;right:0;bottom:0;height:var(--tabH);padding:0 4px env(safe-area-inset-bottom);display:flex;background:var(--t-bg);border-top:1px solid var(--t-line);z-index:1600}
+#tabbar{left:0;right:0;bottom:0;height:var(--tabH);padding:0 4px max(4px, env(safe-area-inset-bottom) - 20px);display:flex;background:var(--t-bg);border-top:1px solid var(--t-line);z-index:1600}
 #tabbar>*{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--t-muted);font:600 calc(11px*var(--fs,1)) system-ui;text-decoration:none;border:0;background:none;cursor:pointer;padding:0;position:relative}
-#tabbar .tic{width:56px;height:30px;border-radius:15px;display:grid;place-items:center;position:relative}
+#tabbar .tic{width:60px;height:36px;border-radius:18px;display:grid;place-items:center;position:relative}
 #tabbar .tic svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #tabbar .on{color:var(--t-text)}#tabbar .on .tic{background:var(--accSoft);color:var(--t-acc)}
 #tabbar .busy .tic svg{opacity:.25}
 #tabbar .busy .tic::after{content:"";position:absolute;width:22px;height:22px;border-radius:50%;border:2.5px solid var(--t-acc);border-right-color:transparent;animation:shspin .7s linear infinite}
 /* módváltó (Túraterv ⇄ Nyomozás): jobb felül, másodlagos (borostyán) színnel; váltás közben töltésjelző */
-#modeSw{position:fixed;top:calc(12px + env(safe-area-inset-top));right:12px;width:48px;height:48px;background:var(--t-warn);border-color:var(--t-warn);color:#fff;text-decoration:none;view-transition-name:modesw;z-index:910}
-:root[data-theme="dark"] #modeSw{color:#1B1405}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #modeSw{color:#1B1405}}
+/* módváltó: olyan, mint a többi gomb; csak az ikon színes */
+#modeSw{position:fixed;top:calc(18px + env(safe-area-inset-top));right:12px;width:48px;height:48px;color:var(--t-warn);text-decoration:none;view-transition-name:modesw;z-index:910}
 #modeSw svg{width:24px;height:24px}
 #modeSw.busy svg{opacity:.25}
 #modeSw.busy::after{content:"";position:absolute;inset:11px;border-radius:50%;border:3px solid currentColor;border-right-color:transparent;animation:shspin .7s linear infinite}
@@ -72,7 +72,7 @@ body.bare #rcol>*:not(#fsBtn){display:none!important}
 body.bare #fsBtn{opacity:.75}
 body.bare .maplibregl-ctrl-bottom-left,body.bare .maplibregl-ctrl-bottom-right{bottom:10px}
 
-.maplibregl-ctrl-bottom-left{bottom:calc(var(--tabH) + 60px)}.maplibregl-ctrl-bottom-right{bottom:calc(var(--tabH) + 60px);right:76px}
+.maplibregl-ctrl-bottom-left{bottom:calc(var(--tabH) + 52px)}.maplibregl-ctrl-bottom-right{bottom:calc(var(--tabH) + 52px);right:70px}
 
 /* időjárás lap */
 .wxnow{display:flex;align-items:center;gap:14px;margin:4px 0 10px}.wxnow .big{font-size:44px;line-height:1}.wxnow b{font-size:30px}
@@ -118,8 +118,11 @@ body.bare .maplibregl-ctrl-bottom-left,body.bare .maplibregl-ctrl-bottom-right{b
 .sheet.peek .sh-h{cursor:pointer}
 .sheet.peek.full{max-height:calc(90dvh - var(--tabH))}
 #zoomPair{height:auto;border-radius:24px;display:flex;flex-direction:column;align-items:center;padding:2px 0}
-#zoomPair .rb{width:46px;height:46px}#zoomPair .rb svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round}
+#zoomPair .rb{width:44px;height:44px}#zoomPair .rb svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round}
 #zoomPair .rb+.rb{border-top:1px solid var(--chipLine);border-radius:0 0 24px 24px}
 /* gyors egymás utáni koppintás (pl. kétszer a + gombra) ne nagyítsa az egész oldalt: a kezelőfelületen nincs dupla koppintásos oldalnagyítás.
    A térkép saját nagyítása és a kétujjas oldalnagyítás (akadálymentesség) megmarad. */
 button,a,input,select,label,summary,[role=button],.rb,.fab,.pill,#rcol,#zoomPair,#tabbar,#topbar,.sheet,#drawBar,.maplibregl-popup{touch-action:manipulation}
+
+/* alsó sáv: csak ikonok (a felirat a képernyőolvasónak megmarad) */
+.sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}

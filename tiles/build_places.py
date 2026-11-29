@@ -64,6 +64,9 @@ def kind(t):
     return None
 
 
+OHK = {'eat', 'shop', 'pharmacy', 'toilets', 'hotel', 'guesthouse', 'hostel'}
+
+
 class H(osmium.SimpleHandler):
     def __init__(self):
         super().__init__()
@@ -76,7 +79,9 @@ class H(osmium.SimpleHandler):
         nm = t.get('name:hu') or t.get('name') or ''
         if not nm and k not in NONAME:
             return
-        self.items.append([nm, round(lat * 1e5), round(lon * 1e5), k])
+        # nyitvatartás (OSM opening_hours) a kategóriás helyeknél: az app ebből írja ki, nyitva van-e most
+        oh = (t.get('opening_hours') or '')[:120] if k in OHK else ''
+        self.items.append([nm, round(lat * 1e5), round(lon * 1e5), k, oh])
 
     def node(self, n):
         if n.tags and n.location.valid():
@@ -116,7 +121,10 @@ def main():
         if key in seen:
             continue
         seen.add(key)
-        res.append(x + ([''] if x[3] in PLACE.values() else [near(x[1], x[2])]))
+        row = x[:4] + ([''] if x[3] in PLACE.values() else [near(x[1], x[2])])
+        if x[4]:
+            row.append(x[4])   # 6. mező: opening_hours (csak ha van)
+        res.append(row)
     data = json.dumps({'v': 1, 'p': res}, ensure_ascii=False, separators=(',', ':')).encode()
     with open(out, 'wb') as f:
         f.write(gzip.compress(data, 9))

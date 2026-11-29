@@ -981,7 +981,7 @@ async function routeTo(i){const st=SCEN.stations[i];if(!st)return;if(!me){Shell.
   const C=[me,...P,st.pos];let d=0;for(let k=1;k<C.length;k++)d+=hav(C[k-1],C[k]);
   RT={type:'FeatureCollection',features:[{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:C.map(p=>[p[1],p[0]])}}]};setSrc('rt',RT);
   let bar=$('#rtBar');if(!bar){bar=document.createElement('div');bar.id='rtBar';document.body.appendChild(bar)}
-  bar.style.cssText='position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 96px);z-index:955;display:flex;align-items:center;gap:10px;background:var(--t-panel,#1e2530);color:var(--t-text,#eef1f4);border:1px solid var(--t-line,#333);border-radius:14px;padding:8px 12px;box-shadow:0 6px 20px rgba(0,0,0,.3);font-size:calc(14px*var(--fs,1))';
+  bar.style.cssText='position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 102px);z-index:955;display:flex;align-items:center;gap:10px;background:var(--t-panel,#1e2530);color:var(--t-text,#eef1f4);border:1px solid var(--t-line,#333);border-radius:14px;padding:8px 12px;box-shadow:0 6px 20px rgba(0,0,0,.3);font-size:calc(14px*var(--fs,1))';
   bar.innerHTML=`<span style="flex:1"><b>${i+1}. állomás:</b> ${fmtD(d)} gyalog, kb. ${Math.max(1,Math.round(d/1000/4.5*60))} perc</span><button class="btn" id="rtX">Elvetés</button>`;
   $('#rtX').onclick=rtClear;
   const lo=C.map(p=>p[1]),la=C.map(p=>p[0]);map.fitBounds([[Math.min(...lo),Math.min(...la)],[Math.max(...lo),Math.max(...la)]],{padding:{top:150,bottom:280,left:40,right:40},duration:500,maxZoom:17})}
