@@ -1,0 +1,5 @@
+{
+  "v": 1,
+  "_leírás": "Visszatérő (évente ugyanakkor esedékes) korlátozások. A napi javítócsomag mindet továbbadja, az app a dátum alapján dönt. Csak ellenőrzött, forrással igazolt területet vegyél fel. Mezők: id, cc (hu|at|si|sk), name, from és to (HH-NN, évente ismétlődik; átnyúlhat az év végén), action: warn (figyelmeztetés) | avoid (a tervező kerüli), source (a hivatalos közlemény linkje), area: GeoJSON Polygon koordináták [[[lon,lat],…]].",
+  "items": []
+}

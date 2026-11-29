@@ -1,0 +1,83 @@
+# Napi összesített javítócsomag (Túraterv): a heti úthálózat óta lezárt, építés alá került vagy törölt utak,
+# és a visszatérő korlátozások. Mindig a heti alap óta történt összes változás van benne (nem láncolt különbözet),
+# így aki napokig nem nyitotta meg az appot, annak is elég ez az egy kis fájl.
+name: Napi javítócsomag (R2)
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '41 4 * * *'   # naponta 04:41 UTC (a Geofabrik napi változásfájlja addigra elkészül)
+
+env:
+  OFFLINE: 'hungary:hu:HUN slovenia:si:SVN austria:at:AUT slovakia:sk:SVK'
+
+concurrency:
+  group: offline-patch
+  cancel-in-progress: false
+
+jobs:
+  patch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+      AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+      AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_BUCKET: ${{ secrets.R2_BUCKET }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Eszközök
+        run: pip install --quiet osmium shapely
+      - name: Javítócsomagok országonként
+        run: |
+          set -euo pipefail
+          EP="https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
+          aws s3 cp "s3://${R2_BUCKET}/offline/index.json" index.json --endpoint-url "$EP" --only-show-errors
+          STAMP=$(date -u +%Y%m%d%H)
+          mkdir -p out
+          echo '{}' > patch_list.json
+          for X in $OFFLINE; do
+            C=$(echo "$X" | cut -d: -f1); CC=$(echo "$X" | cut -d: -f2)
+            read -r GF VER SEQ < <(python3 -c "
+          import json,sys
+          for c in json.load(open('index.json')).get('countries',[]):
+              if c['cc']=='$CC':
+                  g=c['files'].get('graph',{});print(g.get('file',''),g.get('ver',''),g.get('seq',''));break
+          else: print('- - -')")
+            if [ -z "$SEQ" ] || [ "$SEQ" = "-" ] || [ -z "$VER" ] || [ "$VER" = "-" ]; then echo "::warning::$C: nincs verziózott alap vagy replikációs sorszám, kimarad"; continue; fi
+            LAST=$(curl -sSf --retry 4 --retry-delay 30 "https://download.geofabrik.de/europe/$C-updates/state.txt" | sed -n 's/^sequenceNumber=//p')
+            echo "$C: alap $VER (sorszám $SEQ), legfrissebb napi változás: $LAST"
+            OSCS=""
+            for ((S=SEQ+1; S<=LAST; S++)); do
+              P=$(printf '%09d' "$S"); F="osc-$CC-$S.osc.gz"
+              curl -sSf --retry 4 --retry-delay 30 -o "$F" "https://download.geofabrik.de/europe/$C-updates/${P:0:3}/${P:3:3}/${P:6:3}.osc.gz"
+              OSCS="$OSCS $F"
+            done
+            aws s3 cp "s3://${R2_BUCKET}/$GF" graph.bin --endpoint-url "$EP" --only-show-errors
+            OUT="out/patch-$CC-$VER-$STAMP.json"
+            python3 tiles/build_patch.py graph.bin "$CC" "$VER" tiles/restrictions.json "$OUT" $OSCS
+            rm -f graph.bin osc-*.osc.gz
+            python3 - "$CC" "$OUT" "$VER" <<'PY'
+          import json, os, sys
+          cc, out, ver = sys.argv[1:]
+          L = json.load(open('patch_list.json')); p = json.load(open(out))
+          L[cc] = {'file': 'offline/' + os.path.basename(out), 'base': ver, 'built': p['built'], 'size': os.path.getsize(out), 'blocked': len(p['blocked'])}
+          json.dump(L, open('patch_list.json', 'w'))
+          PY
+          done
+          for F in out/*.json; do
+            [ -e "$F" ] || continue
+            aws s3 cp "$F" "s3://${R2_BUCKET}/offline/$(basename "$F")" --endpoint-url "$EP" --only-show-errors \
+              --content-type application/json --cache-control 'public, max-age=31536000, immutable'
+          done
+          python3 -c "import json,time;json.dump({'v':1,'built':time.strftime('%Y-%m-%dT%H:%MZ',time.gmtime()),'countries':json.load(open('patch_list.json'))},open('patch.json','w'),ensure_ascii=False,indent=1)"
+          cat patch.json
+          aws s3 cp patch.json "s3://${R2_BUCKET}/offline/patch.json" --endpoint-url "$EP" --only-show-errors \
+            --content-type application/json --cache-control 'no-cache, max-age=0'
+          # a 3 napnál régebbi javítócsomagok törlése (a jegyzék mindig csak a legfrissebbre mutat)
+          LIM=$(date -u -d '-3 day' +%Y-%m-%d)
+          aws s3 ls "s3://${R2_BUCKET}/offline/" --endpoint-url "$EP" | awk -v lim="$LIM" '$4 ~ /^patch-/ && $1 < lim {print $4}' | while read -r F; do
+            aws s3 rm "s3://${R2_BUCKET}/offline/$F" --endpoint-url "$EP" --only-show-errors && echo "törölve: $F"; done

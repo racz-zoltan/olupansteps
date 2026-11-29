@@ -1,14 +1,13 @@
 // Túraterv + Nyomozós séta – közös service worker
 // Az app héját (HTML, ikonok, MapLibre) gyorsítótárazza, így gyenge térerőnél is indul.
 // A térképcsempék és betűk is cache-be kerülnek, amikor egyszer letöltődtek.
-const V = 'turaterv-nyomozas-v91';
+const V = 'turaterv-nyomozas-v93';
 const SHELL = ['./', './index.html', './turaterv.html', './nyomozas.html', './common.js', './shell.js', './shell.css', './anim.css', './fonts/rovas.woff2', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/badge-96.png',
-  'https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js',
-  'https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.css',
-  'https://unpkg.com/pmtiles@4.5.0/dist/pmtiles.js',
-  'https://unpkg.com/@protomaps/basemaps@5.7.2/dist/basemaps.js',
-  'https://unpkg.com/maplibre-contour@0.1.1/dist/index.min.js'];
+  // a térképkönyvtárak, betűk és ikonok az app saját fájljai (nem külső CDN-ről)
+  './lib/maplibre-gl.js', './lib/maplibre-gl.css', './lib/pmtiles.js', './lib/basemaps.js', './lib/contour.js',
+  './assets/sprites/v4/light.json', './assets/sprites/v4/light.png', './assets/sprites/v4/light@2x.json', './assets/sprites/v4/light@2x.png',
+  ...['Noto Sans Regular', 'Noto Sans Medium', 'Noto Sans Italic'].flatMap(f => ['0-255', '256-511'].map(r => `./assets/fonts/${f}/${r}.pbf`))];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => Promise.allSettled(SHELL.map(u => c.add(u)))).then(() => self.skipWaiting()));
@@ -37,6 +36,11 @@ self.addEventListener('fetch', e => {
   if (/\/audio\/index\.json$/.test(u.pathname)) return; // mindig friss
   // élő adatforrások (Nominatim, Overpass, Open-Meteo, domborzat): mindig hálózatról
   if (/nominatim|photon|overpass|open-meteo|elevation-tiles|amazonaws/.test(u.host)) return;
+  // az app saját könyvtárai, betűi és ikonjai: cache-first (a verzióváltáskor a SHELL újratöltődik)
+  if (u.origin === self.location.origin && /\/(lib|assets)\//.test(u.pathname)) {
+    e.respondWith(caches.match(r).then(hit => hit || fetch(r).then(res => { if (res.ok) { const cp = res.clone(); caches.open(V).then(c => c.put(r, cp)); } return res; })));
+    return;
+  }
   // HTML: előbb hálózat (hogy a frissítés megérkezzen), ha nincs net, a cache
   if (r.mode === 'navigate') {
     const key = new URL(u.pathname, self.location).href;

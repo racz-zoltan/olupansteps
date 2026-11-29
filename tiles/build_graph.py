@@ -4,16 +4,19 @@
 Bemenet:  highways.osm.pbf  (osmium tags-filter w/highway w/route=ferry kivonat egy országról)
           routes.osm.pbf    (a turistajelzések relációi: route=hiking|foot, a csempékhez már kivágott kivonat)
           dem.pmtiles       (nem kötelező) Terrarium-kódolású domborzat: ebből kap minden csomópont magasságot
+          military.osm.pbf  (nem kötelező) katonai területek (landuse=military, military=*): az ezeken átmenő utak jelölést kapnak
 Kimenet:  graph-<cc>.bin    egyetlen fájl, cellákra bontva, hogy a telefon csak a szükséges részt olvassa be.
 
 Fájlformátum (kicsi és véletlen eléréssel olvasható):
   'TTG1' | uint32 LE: a fejléc hossza | fejléc JSON | cellák gzip-pelt JSON-jai egymás után
-  fejléc: {"v":2,"cc":"hu","cell":0.1,"built":"…","ele":true|false,"cells":{"<x>_<y>":[eltolás,hossz],…}}
+  fejléc: {"v":2,"cc":"hu","cell":0.1,"built":"…","ele":true|false,"cells":{"<x>_<y>":[eltolás,hossz,ujjlenyomat],…}}
+          ujjlenyomat: a cella tartalmának rövid kivonata (SHA-1, 12 hexa); a heti frissítésnél a telefon csak az eltérő cellákat tölti le
   cella:  {"n":[[id,lat*1e5,lon*1e5,magasság m|null],…], "w":[[id,"highway",jel,[node id,…],tulajdonságok],…]}
           jel: 0 = nincs jelzés, 1 = nemzetközi/országos, 2 = regionális, 3 = helyi, 4 = egyéb jelzett út
           tulajdonságok (bitmező): 0–2. bit sac_scale (0 nincs, 1 hiking … 6 difficult_alpine_hiking),
             3–5. bit tracktype (0 nincs, 1–5 grade1–5), 6–8. bit burkolat (0 ismeretlen, 1 szilárd, 2 tömörített/murva,
-            3 földes/füves, 4 nehéz: sár, homok, kő, törmelék), 9–10. bit trail_visibility (0 jó/ismeretlen, 1 bad, 2 horrible, 3 no)
+            3 földes/füves, 4 nehéz: sár, homok, kő, törmelék), 9–10. bit trail_visibility (0 jó/ismeretlen, 1 bad, 2 horrible, 3 no),
+            11. bit: katonai területen halad át (lő- és gyakorlótér: lőgyakorlat idején életveszélyes)
 (Az 1-es változatban a csomópont magassága és az út tulajdonságai hiányoznak; az app mindkettőt olvassa.)
 A cellakulcs: x = floor(lon/cell), y = floor(lat/cell). Egy út minden olyan cellába bekerül, amelyet érint (a teljes
 egyszerűsített pontsorával), így a cellahatáron átmenő élek mindkét oldalon megvannak; az app az azonos azonosítókat egyszer veszi.
@@ -21,7 +24,7 @@ egyszerűsített pontsorával), így a cellahatáron átmenő élek mindkét old
 Az app ugyanazzal a tervezővel számol rajta, mint az Overpass-adaton (buildGraph/astar): a jelzett utak előnyben,
 jelöletlen ösvény csak végszükségben, lépcső kerülhető.
 """
-import gzip, json, math, struct, sys, time
+import gzip, hashlib, json, math, struct, sys, time
 from collections import defaultdict
 
 import osmium
@@ -161,12 +164,58 @@ class Ways(osmium.SimpleHandler):
             self.use[p[0]] += 2 if i in (0, len(pts) - 1) else 1
 
 
+MIL_BIT = 1 << 11
+
+
+def military_polys(path):
+    """A katonai területek sokszögei (shapely), a pyosmium területösszeállítójával (zárt vonalak és multipoligonok)."""
+    import osmium.geom
+    from shapely import wkb
+    fab = osmium.geom.WKBFactory()
+    out = []
+
+    class A(osmium.SimpleHandler):
+        def area(self, a):
+            t = a.tags
+            if t.get('landuse') == 'military' or t.get('military') in ('danger_area', 'range', 'training_area'):
+                try:
+                    out.append(wkb.loads(fab.create_multipolygon(a), hex=True))
+                except Exception:
+                    pass
+    A().apply_file(path, locations=True, idx='flex_mem')
+    return out
+
+
+def mark_military(simp, polys):
+    """A katonai területen áthaladó utak tulajdonságaiba beállítja a MIL_BIT-et; visszaadja az érintett utak számát."""
+    import numpy as np
+    import shapely
+    ids, xs, ys, wi = [], [], [], []
+    for k, (wid, hw, kept, at) in enumerate(simp):
+        for p in kept:
+            xs.append(p[2]); ys.append(p[1]); wi.append(k)
+    xs, ys, wi = np.array(xs), np.array(ys), np.array(wi)
+    hit = np.zeros(len(simp), dtype=bool)
+    for g in polys:
+        x0, y0, x1, y1 = g.bounds
+        m = (xs >= x0) & (xs <= x1) & (ys >= y0) & (ys <= y1)
+        if not m.any():
+            continue
+        inside = shapely.contains_xy(g, xs[m], ys[m])
+        hit[wi[m][inside]] = True
+    for k in np.nonzero(hit)[0]:
+        wid, hw, kept, at = simp[k]
+        simp[k] = (wid, hw, kept, at | MIL_BIT)
+    return int(hit.sum())
+
+
 def main():
     if len(sys.argv) < 5:
-        sys.exit('használat: build_graph.py highways.osm.pbf routes.osm.pbf <országkód> kimenet.bin [dem.pmtiles [nagyítás]]')
+        sys.exit('használat: build_graph.py highways.osm.pbf routes.osm.pbf <országkód> kimenet.bin [dem.pmtiles [nagyítás [military.osm.pbf]]]')
     hw_pbf, rt_pbf, cc, out = sys.argv[1:5]
     dem = sys.argv[5] if len(sys.argv) > 5 and sys.argv[5] else None
-    dem_z = int(sys.argv[6]) if len(sys.argv) > 6 else 12
+    dem_z = int(sys.argv[6]) if len(sys.argv) > 6 and sys.argv[6] else 12
+    mil = sys.argv[7] if len(sys.argv) > 7 and sys.argv[7] else None
     t0 = time.time()
     R = Routes()
     R.apply_file(rt_pbf)
@@ -213,6 +262,13 @@ def main():
     if links:
         print(f'{cc}: {links} kompvég összekötve az úthálózattal', flush=True)
     W.ways = None
+    if mil:
+        try:
+            polys = military_polys(mil)
+            n = mark_military(simp, polys)
+            print(f'{cc}: {len(polys)} katonai terület, {n} út halad át rajtuk', flush=True)
+        except Exception as e:
+            print(f'::warning::{cc}: a katonai területek nem olvashatók ({e})', flush=True)
     ele = {}
     if dem:
         ids = list(coords)
@@ -239,8 +295,8 @@ def main():
     blobs, index, off = [], {}, 0
     for (x, y), c in sorted(cells.items()):
         js = json.dumps({'n': [[i, a, b, e] for i, (a, b, e) in c['n'].items()], 'w': c['w']}, separators=(',', ':')).encode()
-        gz = gzip.compress(js, 9)
-        index[f'{x}_{y}'] = [off, len(gz)]
+        gz = gzip.compress(js, 9, mtime=0)
+        index[f'{x}_{y}'] = [off, len(gz), hashlib.sha1(js).hexdigest()[:12]]
         off += len(gz)
         blobs.append(gz)
     head = json.dumps({'v': 2, 'cc': cc, 'ele': bool(ele), 'cell': CELL, 'built': time.strftime('%Y-%m-%dT%H:%MZ', time.gmtime()), 'cells': index},

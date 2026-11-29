@@ -5,6 +5,11 @@ name: Térképcsempék (R2)
 
 on:
   workflow_dispatch:
+    inputs:
+      full:
+        description: 'A havi térkép és jelzésréteg újragenerálása most (különben havonta egyszer)'
+        type: boolean
+        default: false
   schedule:
     - cron: '17 2 * * 1'   # hétfőnként 02:17 UTC
 
@@ -26,6 +31,12 @@ env:
   # az offline úthálózat csomópontjainak magassága ebből a domborzatból (Mapterhorn, Terrarium-kódolás); ha lassú a futás, 11 is elég
   DEM_SRC: 'https://download.mapterhorn.com/planet.pmtiles'
   OFFLINE_DEM_ZOOM: '12'
+  # az országcsomag domborzata (árnyékolás, szintvonalak a telefonon): ennyi zoomig; egyszer készül el, mert nem változik
+  DEM_PACK_ZOOM: '11'
+
+  # áttekintő térkép a csomag nélküli állapothoz (országválasztás): ennyi zoomig, ezen a téglalapon
+  OVERVIEW_BBOX: '8.0,43.0,25.5,51.5'
+  OVERVIEW_MAXZOOM: '8'
 
 jobs:
   tiles:
@@ -58,6 +69,11 @@ jobs:
           echo "Protomaps build: $BUILD"
           SRC="https://build.protomaps.com/$BUILD.pmtiles"
           # 1) Európa áttekintő zoomokon (0–EU_MAXZOOM), 2) a részletes régió a további zoomokon; a két rész nem fedi egymást, így egy fájllá fűzhető
+          mkdir -p offline
+          # a csomagfájlok verziója (dátum): a futás elején egyszer, hogy éjfélen átnyúló futásnál se csússzon el
+          VER=$(date -u +%Y%m%d); echo "VER=$VER" >> "$GITHUB_ENV"
+          # áttekintő térkép (kicsi): ezt látja, akinek még nincs letöltött országcsomagja
+          pmtiles extract "$SRC" "offline/overview-$VER.pmtiles" --bbox="$OVERVIEW_BBOX" --maxzoom="$OVERVIEW_MAXZOOM"
           pmtiles extract "$SRC" eu.pmtiles --bbox="$EU_BBOX" --maxzoom="$EU_MAXZOOM"
           pmtiles extract "$SRC" hu.pmtiles --region="$REGION" --minzoom="$((EU_MAXZOOM + 1))" --maxzoom="$MAXZOOM"
           ls -lh eu.pmtiles hu.pmtiles
@@ -97,6 +113,16 @@ jobs:
                 nw/historic=castle,ruins,fort,monument,memorial n/natural=spring n/man_made=water_well -o "osmcache/p-$C.osm.pbf" --overwrite
               # az offline útvonaltervezéshez: minden út (a járhatóságot a build_graph.py szűri); nem kerül a gyorsítótárba, csak ehhez a futáshoz kell
               osmium tags-filter "$C.osm.pbf" w/highway w/route=ferry -o "hw-$C.osm.pbf" --overwrite
+              # a kivonat replikációs sorszáma: a napi javítócsomag innen kezdve olvassa a Geofabrik napi változásait
+              osmium fileinfo -g header.option.osmosis_replication_sequence_number "$C.osm.pbf" > "seq-$C.txt" 2>/dev/null || echo "::warning::$C: nincs replikációs sorszám"
+              # katonai területek (lő- és gyakorlóterek): az ezeken átmenő utak jelölést kapnak
+              osmium tags-filter "$C.osm.pbf" nwr/landuse=military nwr/military -o "mil-$C.osm.pbf" --overwrite
+              # névjegyzék (az AI-túrák állomásainak ellenőrzéséhez): nevesített helyek a lenti kulcsokkal, a hivatkozott pontokkal
+              osmium tags-filter "$C.osm.pbf" nwr/name nwr/checkpoint -o nm0.osm.pbf --overwrite
+              osmium tags-filter nm0.osm.pbf nwr/tourism nwr/historic nwr/man_made nwr/amenity nwr/leisure nwr/natural nwr/building nwr/railway \
+                nwr/shop nwr/place nwr/office nwr/craft nwr/aerialway nwr/memorial nwr/healthcare nwr/sport nwr/club nwr/checkpoint n/highway=bus_stop \
+                -o "nm-$C.osm.pbf" --overwrite
+              rm -f nm0.osm.pbf
               # offline helykereső: települések, csúcsok, kilátók, források, menedékházak, megállók
               osmium tags-filter "$C.osm.pbf" n/place nw/natural=peak,saddle,spring,cave_entrance,volcano \
                 nw/tourism=viewpoint,alpine_hut,wilderness_hut,camp_site,attraction,museum,hotel,guest_house,hostel,motel,apartment,chalet \
@@ -129,29 +155,57 @@ jobs:
             --attribution='© OpenStreetMap contributors' --force -P
           ls -lh "$TRAILS_NAME"
 
-      - name: Offline csomagok országonként (alaptérkép, jelzésréteg, úthálózat)
+      - name: Offline csomagok országonként (térkép, jelzésréteg, úthálózat, hely- és névjegyzék)
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          FULL: ${{ inputs.full && '1' || '0' }}
         run: |
           set -euo pipefail
           mkdir -p offline
+          VER=${VER:-$(date -u +%Y%m%d)}
+          # az előző jegyzék: ebből derül ki, kell-e új havi térkép, és melyik fájlok maradnak
+          aws s3 cp "s3://${R2_BUCKET}/offline/index.json" prev_index.json --endpoint-url "https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com" --only-show-errors || echo '{}' > prev_index.json
           curl -sSfL --retry 4 -o ne_countries.geojson https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_admin_0_countries.geojson
           PAIRS=""; for X in $OFFLINE; do PAIRS="$PAIRS $(echo "$X" | cut -d: -f2):$(echo "$X" | cut -d: -f3)"; done
           python3 tiles/country_regions.py ne_countries.geojson offline $PAIRS
           for X in $OFFLINE; do
             C=$(echo "$X" | cut -d: -f1); CC=$(echo "$X" | cut -d: -f2)
-            pmtiles extract "$BASEMAP_NAME" "offline/basemap-$CC.pmtiles" --region="offline/$CC.geojson" --maxzoom="$OFFLINE_MAXZOOM"
-            pmtiles extract "$TRAILS_NAME" "offline/trails-$CC.pmtiles" --region="offline/$CC.geojson"
+            # térkép és jelzésréteg: havonta (vagy kézi indításnál, ha kérik)
+            if [ "$(python3 tiles/offline_index.py check prev_index.json "$CC" basemap "$VER" "$FULL")" = build ]; then
+              pmtiles extract "$BASEMAP_NAME" "offline/basemap-$CC-$VER.pmtiles" --region="offline/$CC.geojson" --maxzoom="$OFFLINE_MAXZOOM"
+            else echo "$C: a havi térkép marad"; fi
+            if [ "$(python3 tiles/offline_index.py check prev_index.json "$CC" trails "$VER" "$FULL")" = build ]; then
+              pmtiles extract "$TRAILS_NAME" "offline/trails-$CC-$VER.pmtiles" --region="offline/$CC.geojson"
+            else echo "$C: a havi jelzésréteg marad"; fi
+            if [ "$(python3 tiles/offline_index.py check prev_index.json "$CC" dem "$VER" "$FULL")" = build ]; then
+              pmtiles extract "$DEM_SRC" "offline/dem-$CC-$VER.pmtiles" --region="offline/$CC.geojson" --maxzoom="$DEM_PACK_ZOOM" \
+                || echo "::warning::$C: a csomag domborzata nem készült el (a következő futás újra próbálja)"
+            else echo "$C: a domborzat marad (nem változik)"; fi
             if [ -s "hw-$C.osm.pbf" ]; then
               # domborzat az országra: ebből kap magasságot minden csomópont (offline szintprofil, emelkedő a költségben)
               DEM=""
               if pmtiles extract "$DEM_SRC" "dem-$CC.pmtiles" --region="offline/$CC.geojson" --maxzoom="$OFFLINE_DEM_ZOOM"; then DEM="dem-$CC.pmtiles"; ls -lh "$DEM"
               else echo "::warning::$C: a domborzat nem tölthető le, az úthálózat magasság nélkül készül"; fi
-              python3 tiles/build_graph.py "hw-$C.osm.pbf" "osmcache/r-$C.osm.pbf" "$CC" "offline/graph-$CC.bin" "$DEM" "$OFFLINE_DEM_ZOOM"
-              rm -f "hw-$C.osm.pbf" "dem-$CC.pmtiles"
+              MIL=""; [ -s "mil-$C.osm.pbf" ] && MIL="mil-$C.osm.pbf"
+              python3 tiles/build_graph.py "hw-$C.osm.pbf" "osmcache/r-$C.osm.pbf" "$CC" "offline/graph-$CC-$VER.bin" "$DEM" "$OFFLINE_DEM_ZOOM" "$MIL"
+              rm -f "hw-$C.osm.pbf" "dem-$CC.pmtiles" "mil-$C.osm.pbf"
+              [ -s "seq-$C.txt" ] && mv "seq-$C.txt" "offline/seq-$CC.txt" || true
             else
-              echo "::warning::$C: nincs friss úthálózat (a Geofabrik nem volt elérhető), az R2-n az előző hét fájlja marad"
+              echo "::warning::$C: nincs friss úthálózat (a Geofabrik nem volt elérhető), az előző hét fájlja marad"
             fi
-            [ -s "places-$C.json.gz" ] && mv "places-$C.json.gz" "offline/places-$CC.json.gz" || true
+            if [ -s "nm-$C.osm.pbf" ]; then
+              python3 tiles/build_names.py "nm-$C.osm.pbf" "$CC" "offline/names-$CC-$VER.bin" || echo "::warning::$C: a névjegyzék nem készült el"
+              rm -f "nm-$C.osm.pbf"
+            fi
+            [ -s "places-$C.json.gz" ] && mv "places-$C.json.gz" "offline/places-$CC-$VER.json.gz" || true
           done
+          python3 tiles/offline_index.py build prev_index.json offline "$VER" "$OFFLINE" "$OFFLINE_MAXZOOM" > offline_index.json
           ls -lh offline/
 
       - name: Szűrt OSM-kivonatok mentése a következő futásokhoz
@@ -181,44 +235,29 @@ jobs:
           for F in "$BASEMAP_NAME" "$TRAILS_NAME"; do
             up "$F" "s3://${R2_BUCKET}/$F" --content-type application/octet-stream --cache-control 'public, max-age=86400'
           done
-          # offline csomagok: országonként külön fájlok az offline/ mappában, és egy jegyzék (index.json) a méretekkel
-          for F in offline/*.pmtiles offline/*.bin offline/*.json.gz; do
+          # offline csomagok: dátummal verziózott fájlnevek → a Cloudflare hosszan (immutable) gyorsítótárazhatja őket;
+          # csak a kis jegyzék (index.json) friss mindig
+          for F in offline/*-"$VER".pmtiles offline/*-"$VER".bin offline/*-"$VER".json.gz; do
             [ -e "$F" ] || continue
-            up "$F" "s3://${R2_BUCKET}/$F" --content-type application/octet-stream --cache-control 'public, max-age=86400'
+            up "$F" "s3://${R2_BUCKET}/$F" --content-type application/octet-stream --cache-control 'public, max-age=31536000, immutable'
           done
-          aws s3 ls "s3://${R2_BUCKET}/offline/" --endpoint-url "$EP" > offline_ls.txt
-          python3 - <<'PY'
-          import json, os, time
-          names = {'hu': 'Magyarország', 'at': 'Ausztria', 'si': 'Szlovénia', 'sk': 'Szlovákia'}
-          files = {}
-          for line in open('offline_ls.txt'):
-              p = line.split()
-              if len(p) >= 4: files[p[3]] = {'size': int(p[2]), 'modified': f'{p[0]}T{p[1]}'}
-          out = []
-          for X in os.environ['OFFLINE'].split():
-              cc = X.split(':')[1]; f = {}
-              for kind in ('basemap', 'trails', 'graph', 'places'):
-                  fn = f'{kind}-{cc}.' + {'graph': 'bin', 'places': 'json.gz'}.get(kind, 'pmtiles')
-                  if fn in files: f[kind] = dict(file='offline/' + fn, **files[fn])
-              if not f: continue
-              e = {'cc': cc, 'name': names.get(cc, cc), 'files': f, 'total': sum(v['size'] for v in f.values())}
-              # az ország körvonala (egyszerűsítve): az app ebből tudja, mikor ajánlja fel a letöltést
-              try:
-                  from shapely.geometry import shape, mapping
-                  g = shape(json.load(open(f'offline/{cc}.geojson'))['features'][0]['geometry']).simplify(0.02)
-                  e['bbox'] = [round(v, 3) for v in g.bounds]
-                  rnd = lambda c: [[round(x, 3), round(y, 3)] for x, y in c]
-                  polys = [g] if g.geom_type == 'Polygon' else list(g.geoms)
-                  e['shape'] = [rnd(pl.exterior.coords) for pl in polys if pl.area > 0.01]
-              except Exception as ex:
-                  print('::warning::', cc, 'körvonal nélkül:', ex)
-              out.append(e)
-          json.dump({'built': time.strftime('%Y-%m-%dT%H:%MZ', time.gmtime()), 'maxzoom': int(os.environ['OFFLINE_MAXZOOM']), 'countries': out},
-                    open('offline_index.json', 'w'), ensure_ascii=False, indent=1)
-          for c in out: print(c['name'], round(c['total'] / 1e6), 'MB', {k: round(v['size'] / 1e6, 1) for k, v in c['files'].items()})
-          PY
           aws s3 cp offline_index.json "s3://${R2_BUCKET}/offline/index.json" --endpoint-url "$EP" \
             --content-type application/json --cache-control 'no-cache, max-age=0'
+          # takarítás: a jegyzékben már nem szereplő, 10 napnál régebbi offline fájlok törlése (a félbehagyott letöltések addig befejezhetők)
+          python3 tiles/offline_index.py keep offline_index.json > keep.txt
+          aws s3 ls "s3://${R2_BUCKET}/offline/" --endpoint-url "$EP" > offline_ls.txt
+          python3 - <<'PY' > del.txt
+          import datetime
+          keep = set(open('keep.txt').read().split())
+          lim = (datetime.datetime.utcnow() - datetime.timedelta(days=10)).strftime('%Y-%m-%d')
+          for line in open('offline_ls.txt'):
+              p = line.split()
+              if len(p) < 4: continue
+              f = 'offline/' + p[3]
+              if f in keep or p[3] in ('index.json', 'patch.json') or p[3].startswith('patch-'): continue
+              if p[0] < lim: print(f)
+          PY
+          while read -r F; do [ -n "$F" ] && aws s3 rm "s3://${R2_BUCKET}/$F" --endpoint-url "$EP" --only-show-errors && echo "törölve: $F"; done < del.txt
           # verziójelző: az app ennek alapján tölti le az új heti fájlt (a régi a telefon gyorsítótárában maradhatna)
           printf '{"built":"%s","run":"%s"}\n' "$(date -u +%Y-%m-%dT%H:%MZ)" "$GITHUB_RUN_ID" > version.json
           aws s3 cp version.json "s3://${R2_BUCKET}/version.json" --endpoint-url "$EP" \

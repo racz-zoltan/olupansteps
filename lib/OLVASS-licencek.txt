@@ -1,0 +1,7 @@
+Harmadik féltől származó, az apphoz csomagolt fájlok (változatlanul, az npm-csomagokból):
+- maplibre-gl 5.24.0 (lib/maplibre-gl.js, .css) – BSD 3-Clause, lásd maplibre-LICENSE.txt
+- pmtiles 4.5.0 (lib/pmtiles.js) – BSD 3-Clause, https://github.com/protomaps/PMTiles
+- @protomaps/basemaps 5.7.2 (lib/basemaps.js) – BSD 3-Clause, https://github.com/protomaps/basemaps
+- maplibre-contour 0.1.1 (lib/contour.js) – BSD 3-Clause, lásd maplibre-contour-LICENSE.txt
+- assets/fonts: Noto Sans (térképfeliratok, a protomaps/basemaps-assets tárolóból) – SIL Open Font License, lásd assets/fonts/OFL.txt
+- assets/sprites/v4: a protomaps/basemaps-assets ikonjai – a tangrams/icons alapján, MIT licenc (https://github.com/tangrams/icons/blob/master/LICENSE.md)

@@ -16,7 +16,7 @@
 <link rel="stylesheet" href="shell.css">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.css">
+<link rel="stylesheet" href="lib/maplibre-gl.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -251,9 +251,9 @@ button{touch-action:manipulation}
 
 <script src="common.js"></script>
 <script src="shell.js"></script>
-<script src="https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js"></script>
-<script src="https://unpkg.com/pmtiles@4.5.0/dist/pmtiles.js"></script>
-<script src="https://unpkg.com/@protomaps/basemaps@5.7.2/dist/basemaps.js"></script>
+<script src="lib/maplibre-gl.js"></script>
+<script src="lib/pmtiles.js"></script>
+<script src="lib/basemaps.js"></script>
 <script>
 {
 /* ================= PÁLYA (kézzel írt, helyszínen ellenőrizendő) =================
@@ -890,22 +890,41 @@ function apply(){S=state();render()}
 // CARTO Dark Matter vektoros stílus: kulcs nélkül tölthető (a raszteres CARTO-csempék 2026 ősze óta API-kulcsot kérnek)
 // Ha a Túratervben be van állítva saját PMTiles-térkép (pl. R2-ről), itt is azt használjuk, sötét változatban
 // A térkép követi a sötét/világos módot (sötét: Dark Matter, világos: Voyager)
+// A részletes térkép a Túratervben letöltött országcsomagból jön (ugyanaz az IndexedDB: tt-pack), net nélkül is.
+// Csomag nélkül a nagy online térképfájlokat nem töltjük: sima háttér marad, és szólunk, hogy töltsd le az országcsomagot.
+const NPK={C:8*1024*1024,metas:[],d:null};
+function npkDB(){return new Promise((res,rej)=>{const r=indexedDB.open('tt-pack',1);r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains('chunks'))d.createObjectStore('chunks');if(!d.objectStoreNames.contains('meta'))d.createObjectStore('meta',{keyPath:'id'})};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+async function npkLoad(){try{NPK.d=await npkDB();NPK.metas=await new Promise(res=>{const q=NPK.d.transaction('meta').objectStore('meta').getAll();q.onsuccess=()=>res(q.result||[]);q.onerror=()=>res([])})}catch(e){NPK.metas=[]}return NPK.metas}
+const npkGet=k=>new Promise(res=>{const q=NPK.d.transaction('chunks').objectStore('chunks').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>res(null)});
+class NPkSource{constructor(m){this.m=m}getKey(){return'npk:'+this.m.id+':'+this.m.modified}
+  async getBytes(off,len){const C=NPK.C,k=this.m.key||this.m.id,i0=Math.floor(off/C),i1=Math.floor((off+len-1)/C),parts=[];
+    for(let i=i0;i<=i1;i++){const b=await npkGet(k+'|'+i);if(!b)throw new Error('a csomag hiányos');parts.push(b)}
+    return{data:await new Blob(parts).slice(off-i0*C,off-i0*C+len).arrayBuffer()}}}
+const npkBase=()=>NPK.metas.filter(m=>m.kind==='basemap'&&m.complete);
+const NPM=new Map();const npkPM=m=>{let p=NPM.get(m.id);if(!p||p.__mod!==m.modified){p=new pmtiles.PMTiles(new NPkSource(m));p.__mod=m.modified;NPM.set(m.id,p)}return p};
 let pmReg=false;
+function npkProto(){if(pmReg)return;pmReg=true;
+  maplibregl.addProtocol('ttpack',async(p)=>{const m=/\/(\d+)\/(\d+)\/(\d+)$/.exec(p.url),L=npkBase();
+    if(!m){const h=await npkPM(L[0]).getHeader(),md=await npkPM(L[0]).getMetadata().catch(()=>({}));
+      return{data:{tilejson:'3.0.0',tiles:['ttpack://basemap/{z}/{x}/{y}'],vector_layers:md.vector_layers||[],minzoom:0,maxzoom:Math.min(...L.map(x=>x.maxzoom??h.maxZoom))}}}
+    const z=+m[1],x=+m[2],y=+m[3],n=2**z,lo=(x+.5)/n*360-180,la=Math.atan(Math.sinh(Math.PI*(1-2*(y+.5)/n)))*180/Math.PI;
+    for(const q of L){const b=q.bounds;if(b&&(lo<b[0]||lo>b[2]||la<b[1]||la>b[3]))continue;try{const r=await npkPM(q).getZxy(z,x,y);if(r&&r.data)return{data:r.data}}catch(e){}}
+    return{data:new ArrayBuffer(0)}})}
 function mapStyle(){const dk=window.AppTheme?(AppTheme.mapDark?AppTheme.mapDark():AppTheme.isDark()):!matchMedia('(prefers-color-scheme: light)').matches,fl=dk?'dark':'light';
-  try{const o=JSON.parse(localStorage.getItem('tt_opt'))||{};
-  if(o.pmUrl&&window.pmtiles&&window.basemaps){if(!pmReg){let pr=new pmtiles.Protocol(),rs=0; // átmeneti hálózati hiba után friss példánnyal újrapróbál (a PMTiles a hibás fejlécet is megjegyezné)
-      maplibregl.addProtocol('pmtiles',async(p,a)=>{try{return await pr.tile(p,a)}catch(e){if(e?.name==='AbortError'||Date.now()-rs<8000)throw e;rs=Date.now();pr=new pmtiles.Protocol();return await pr.tile(p,a)}});pmReg=true}
-    return{version:8,glyphs:'https://protomaps.github.io/basemaps-assets/fonts/{fontstack}/{range}.pbf',sprite:'https://protomaps.github.io/basemaps-assets/sprites/v4/'+fl,
-      sources:{pm:{type:'vector',url:'pmtiles://'+o.pmUrl+(()=>{try{const v=JSON.parse(localStorage.getItem('tt_tilesV')||'""');return v?'?v='+encodeURIComponent(v):''}catch(e){return''}})(),attribution:'<a href="https://openstreetmap.org/copyright">© OpenStreetMap</a> · Protomaps'}},
-      layers:basemaps.layers('pm',(()=>{const b=basemaps.namedFlavor(fl);return window.AppTheme?.isCvd?.()&&window.cvdFlavor?cvdFlavor(b,dk):b})(),{lang:'hu'})}}}catch(e){}
-  return `https://basemaps.cartocdn.com/gl/${dk?'dark-matter':'voyager'}-gl-style/style.json`}
+  const G=new URL('assets/fonts/',location.href).href+'{fontstack}/{range}.pbf';
+  if(npkBase().length&&window.pmtiles&&window.basemaps){npkProto();
+    return{version:8,glyphs:G,sprite:new URL('assets/sprites/v4/',location.href).href+fl,
+      sources:{pm:{type:'vector',url:'ttpack://basemap',attribution:'<a href="https://openstreetmap.org/copyright">© OpenStreetMap</a> · Protomaps'}},
+      layers:basemaps.layers('pm',(()=>{const b=basemaps.namedFlavor(fl);return window.AppTheme?.isCvd?.()&&window.cvdFlavor?cvdFlavor(b,dk):b})(),{lang:'hu'})}}
+  setTimeout(()=>{try{Shell.toast('A részletes térképhez töltsd le az országcsomagot a Túratervben (Beállítások → Országcsomagok). A játék térkép nélkül is végigjátszható.',8000)}catch(e){}},1500);
+  return{version:8,glyphs:G,sources:{},layers:[{id:'bg',type:'background',paint:{'background-color':dk?'#1b2027':'#e9e4d8'}}]}}
 const map=new maplibregl.Map({container:'map',center:[19.0565,47.4982],zoom:15.6,attributionControl:{compact:true}});
 // erőteljesebb színek és vonalak (közös: shell.js), a Túraterv beállítását követve
 const mapDark=()=>window.AppTheme?(AppTheme.mapDark?AppTheme.mapDark():AppTheme.isDark()):!matchMedia('(prefers-color-scheme: light)').matches;
 function applyStyle(){let pu=true;try{pu=(JSON.parse(localStorage.getItem('tt_opt'))||{}).punch!==false}catch(e){}
   const big=!!window.AppTheme?.isBig?.()&&window.bigText;
   map.setStyle(mapStyle(),{transformStyle:(p,n)=>{let L=n.layers;if(pu&&window.Shell?.punch)L=Shell.punch(L,mapDark());if(big)L=bigText(L);return Object.assign({},n,{layers:L})}})}
-applyStyle();
+npkLoad().finally(()=>applyStyle());
 addEventListener('apptheme',()=>{try{applyStyle()}catch(e){}});
 function addOverlays(){
   const ACC=getComputedStyle(document.documentElement).getPropertyValue('--t-acc').trim()||'#e0a526';
@@ -931,7 +950,7 @@ map.on('style.load',()=>{addOverlays();
     map.fitBounds([[Math.min(...lo),Math.min(...la)],[Math.max(...lo),Math.max(...la)]],{padding:40,duration:0})}
   render()});
 // ha az online stílus nem jön le (nincs net, blokkolt), sima háttérrel megy tovább a játék
-setTimeout(()=>{if(!ready){map.setStyle({version:8,glyphs:'https://protomaps.github.io/basemaps-assets/fonts/{fontstack}/{range}.pbf',sources:{},layers:[{id:'bg',type:'background',paint:{'background-color':'#1b2027'}}]})}},6000);
+setTimeout(()=>{if(!ready){map.setStyle({version:8,glyphs:new URL('assets/fonts/',location.href).href+'{fontstack}/{range}.pbf',sources:{},layers:[{id:'bg',type:'background',paint:{'background-color':'#1b2027'}}]})}},6000);
 
 /* ================= HELYZET ================= */
 let me=null,watchId=null;

@@ -1,0 +1,99 @@
+#!/usr/bin/env python3
+"""Névjegyzék egy országra (Túraterv): minden nevesített hely, amelyet egy AI által javasolt túraállomás jelenthet
+(látnivaló, épület, templom, szobor, emléktábla, kút, étterem, bolt, megálló, település, pecsételőhely…).
+Az app ebből teszi a helyére az AI-túra állomásait, net nélkül és külső szolgáltatás nélkül.
+
+használat: build_names.py names.osm.pbf <országkód> names-<cc>.bin
+  (a names.osm.pbf egy osmium tags-filter kivonat: előbb nwr/name nwr/checkpoint, majd a lenti kulcsokra szűrve,
+   a hivatkozott pontokkal együtt, így a területként rajzolt helyek a középpontjukkal kerülnek be)
+
+Fájlformátum (mint az úthálózaté, cellákra bontva, véletlen eléréssel olvasható):
+  'TTN1' | uint32 LE: a fejléc hossza | fejléc JSON | cellák gzip-pelt JSON-jai egymás után
+  fejléc: {"v":1,"cc":"hu","cell":0.1,"built":"…","cells":{"<x>_<y>":[eltolás,hossz,ujjlenyomat],…}}
+  cella:  {"p":[[név, lat*1e5, lon*1e5, "kulcs=érték", ref, pecsételőhely(0/1)],…]}
+"""
+import gzip, hashlib, json, math, struct, sys, time
+from collections import defaultdict
+
+import osmium
+
+CELL = 0.1
+KEYS = ('tourism', 'historic', 'man_made', 'amenity', 'leisure', 'natural', 'building', 'railway', 'shop', 'place',
+        'office', 'craft', 'aerialway', 'memorial', 'healthcare', 'sport', 'club')
+SKIP_BUILDING = {'house', 'detached', 'residential', 'apartments', 'garage', 'garages', 'shed', 'roof', 'hut', 'barn',
+                 'farm_auxiliary', 'semidetached_house', 'terrace', 'yes'}
+
+
+def kind(t):
+    if t.get('checkpoint'):
+        return 'checkpoint=' + t['checkpoint']
+    if t.get('highway') == 'bus_stop':
+        return 'highway=bus_stop'
+    for k in KEYS:
+        v = t.get(k)
+        if v and not (k == 'building' and v in SKIP_BUILDING and len(t) <= 3):
+            return f'{k}={v}'
+    return None
+
+
+class H(osmium.SimpleHandler):
+    def __init__(self):
+        super().__init__()
+        self.items = []
+
+    def add(self, t, lat, lon):
+        nm = t.get('name:hu') or t.get('name') or ''
+        ck = 1 if t.get('checkpoint') else 0
+        ref = t.get('ref', '')
+        if not nm and not ck:
+            return
+        k = kind(t)
+        if not k:
+            return
+        self.items.append([nm, round(lat * 1e5), round(lon * 1e5), k, ref[:20], ck])
+
+    def node(self, n):
+        if n.tags and n.location.valid():
+            self.add(n.tags, n.location.lat, n.location.lon)
+
+    def way(self, w):
+        if len(w.tags) == 0:
+            return
+        pts = [(n.lat, n.lon) for n in w.nodes if n.location.valid()]
+        if pts:
+            self.add(w.tags, sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts))
+
+
+def main():
+    src, cc, out = sys.argv[1:4]
+    t0 = time.time()
+    h = H()
+    h.apply_file(src, locations=True, idx='flex_mem')
+    seen, cells = set(), defaultdict(list)
+    for x in h.items:
+        key = (x[0], x[1] // 30, x[2] // 30)   # ugyanaz a hely pontként és területként is: egyszer
+        if key in seen:
+            continue
+        seen.add(key)
+        cells[(math.floor(x[2] / 1e5 / CELL), math.floor(x[1] / 1e5 / CELL))].append(x)
+    blobs, index, off = [], {}, 0
+    for (cx, cy), L in sorted(cells.items()):
+        L.sort(key=lambda r: (r[1], r[2], r[0]))
+        js = json.dumps({'p': L}, ensure_ascii=False, separators=(',', ':')).encode()
+        gz = gzip.compress(js, 9, mtime=0)
+        index[f'{cx}_{cy}'] = [off, len(gz), hashlib.sha1(js).hexdigest()[:12]]
+        off += len(gz)
+        blobs.append(gz)
+    head = json.dumps({'v': 1, 'cc': cc, 'cell': CELL, 'built': time.strftime('%Y-%m-%dT%H:%MZ', time.gmtime()), 'cells': index},
+                      separators=(',', ':')).encode()
+    with open(out, 'wb') as f:
+        f.write(b'TTN1')
+        f.write(struct.pack('<I', len(head)))
+        f.write(head)
+        for b in blobs:
+            f.write(b)
+    print(f'{cc}: {len(seen)} nevesített hely, {len(cells)} cella, {(8 + len(head) + off) / 1e6:.1f} MB → {out}, {time.time() - t0:.0f} mp')
+
+
+if __name__ == '__main__':
+    main()
