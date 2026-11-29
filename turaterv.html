@@ -424,6 +424,7 @@ body.going #wxChip{top:calc(env(safe-area-inset-top) + 12px)}
     <p class="hint full" id="mapMsg"></p>
     <p class="hint full" id="tilesInfo"></p>
   </div>
+  <details id="vpBox" class="logbox"><summary>Kijelző-adatok (hibakereséshez)</summary><pre id="vpInfo" style="white-space:pre-wrap;font-size:12px;margin:6px 0"></pre></details>
   <details id="logBox" class="logbox"><summary>Lépésenkénti napló</summary>
     <ol id="logList"></ol><div class="btns sm"><button class="b" id="logCopy">Napló másolása</button><button class="b" id="logClear">Törlés</button></div></details>
 </section>
@@ -2517,6 +2518,12 @@ $('#cancelPill').onclick=cancelTour;
 function mapReset(){if(!confirm('Biztosan alaphelyzetbe állítod a térképet? A betöltött túra eltűnik a térképről; a Túráim között elmentettek megmaradnak.'))return;
   clearTourMap();setOV('pick',FC());placeCtx=null}
 $('#resetPill').onclick=mapReset;
+// kijelző-adatok: a telefonon a látható terület, a képernyő és a biztonsági sávok mérete (az alsó üres sáv hibájának felderítéséhez)
+$('#vpBox')?.addEventListener('toggle',()=>{if(!$('#vpBox').open)return;const pr=document.createElement('div');pr.style.cssText='position:fixed;left:0;top:0;width:1px;height:1px;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom) 0;visibility:hidden';document.body.appendChild(pr);const cs=getComputedStyle(pr);
+  const tb=$('#tabbar')?.getBoundingClientRect(),mp=$('#map').getBoundingClientRect();
+  $('#vpInfo').textContent=[`innerHeight ${innerHeight} · innerWidth ${innerWidth}`,`screen ${screen.width}×${screen.height} · dpr ${devicePixelRatio}`,`visualViewport ${Math.round(visualViewport?.height||0)} (offsetTop ${Math.round(visualViewport?.offsetTop||0)})`,
+    `documentElement ${document.documentElement.clientHeight} · body ${document.body.clientHeight}`,`safe-area felül ${cs.paddingTop} · alul ${cs.paddingBottom}`,`térkép alja ${Math.round(mp.bottom)} · menüsor ${tb?Math.round(tb.top)+'–'+Math.round(tb.bottom):'–'}`,
+    `standalone ${matchMedia('(display-mode: standalone)').matches||!!navigator.standalone}`,navigator.userAgent].join('\n');pr.remove()});
 // a kiválasztott hely lapjának bezárásával (X) a jelölő is eltűnik a térképről
 $('#sh-pick [data-close]')?.addEventListener('click',()=>{setOV('pick',FC());setOV('search',FC());placeCtx=null});
 // a „kikeresett hely” állapot: ide tér vissza a Mégse (keresés vagy hosszú nyomás után)

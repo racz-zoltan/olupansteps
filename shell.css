@@ -3,9 +3,11 @@
    Teljes képernyős térkép, lebegő gombok, alulról nyíló lapok. Színek: Helyzetterem (sötét) / Hírszoba (világos). */
 @view-transition{navigation:auto}
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.18s}
-#topbar{view-transition-name:topbar}#tabbar{view-transition-name:tabbar}#wxChip{view-transition-name:wxchip}#rcol{view-transition-name:rcol}
+#topbar{view-transition-name:topbar}#rcol{view-transition-name:rcol}
 
 html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+/* iOS PWA: a gyökérelem így ér le a képernyő aljáig (különben alul az állapotsor magasságnyi üres sáv marad) */
+html{min-height:calc(100% + env(safe-area-inset-top))}
 #modeBar{display:none!important}
 #map{position:fixed!important;inset:0;bottom:calc(0px - var(--vpFix));height:auto!important;min-height:0!important;z-index:0}
 :root{--chip:var(--t-panel);--chipLine:var(--t-line);--vpFix:0px;--tabB:max(8px, calc(env(safe-area-inset-bottom) - 12px));--tabReal:calc(52px + var(--tabB) + 6px);--tabH:var(--tabReal);--glass:color-mix(in srgb,var(--t-panel) 76%,transparent);--fsh:0 2px 10px rgba(0,0,0,.35);--accSoft:color-mix(in srgb,var(--t-acc) 16%,transparent)}
@@ -40,7 +42,7 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 .pill.go{background:var(--t-acc);border-color:var(--t-acc);color:var(--t-accText)}.pill.go i{background:rgba(0,0,0,.16);color:inherit}
 .pill.on{border-color:var(--t-acc)}
 
-#tabbar{left:0;right:0;bottom:var(--tabB);height:52px;padding:0 12px;display:flex;justify-content:space-between;gap:8px;background:none;border:0;pointer-events:none;z-index:1600}
+#tabbar{left:0;right:0;bottom:var(--tabB);height:52px;padding:0 12px;display:flex;justify-content:space-between;gap:8px;background:none;border:0;pointer-events:none;z-index:1450}
 #tabbar>*{flex:none;width:56px;height:52px;border-radius:16px;background:var(--glass);border:1px solid var(--chipLine);box-shadow:var(--fsh);-webkit-backdrop-filter:blur(10px) saturate(1.2);backdrop-filter:blur(10px) saturate(1.2);pointer-events:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--t-muted);font:600 calc(11px*var(--fs,1)) system-ui;text-decoration:none;border:0;background:none;cursor:pointer;padding:0;position:relative}
 #tabbar .tic{width:100%;height:100%;border-radius:16px;display:grid;place-items:center;position:relative}
 #tabbar .tic svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -136,3 +138,11 @@ button,a,input,select,label,summary,[role=button],.rb,.fab,.pill,#rcol,#zoomPair
 #zoomPair{background:var(--glass);-webkit-backdrop-filter:blur(10px) saturate(1.2);backdrop-filter:blur(10px) saturate(1.2)}
 body .maplibregl-ctrl-bottom-left{bottom:calc(var(--tabH) + 48px)}body .maplibregl-ctrl-bottom-right{bottom:calc(var(--tabH) + 48px);right:64px}
 body.bare .maplibregl-ctrl-bottom-left,body.bare .maplibregl-ctrl-bottom-right{bottom:10px}
+
+/* a lapok (modalok) a fő menüsor elé kerülnek, a képernyő aljáig */
+.sheet{bottom:0;z-index:1700;padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+#tabbar{z-index:1450}
+/* a menügombok háttere ugyanaz, mint az oldalsó gomboké; sötétben kevésbé áttetsző, világosabb kerettel */
+#tabbar>*{background:var(--glass);color:var(--t-text)}
+html[data-theme=dark]{--glass:color-mix(in srgb,var(--t-panel) 90%,transparent);--chipLine:color-mix(in srgb,var(--t-text) 22%,transparent)}
+@media (prefers-color-scheme:dark){html:not([data-theme=light]){--glass:color-mix(in srgb,var(--t-panel) 90%,transparent);--chipLine:color-mix(in srgb,var(--t-text) 22%,transparent)}}
