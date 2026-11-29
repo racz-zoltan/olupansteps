@@ -3,7 +3,7 @@
 Mony by Olupan – túratervező és nyomozós séta
 Copyright (C) 2026 Rácz Zoltán (Olupan)
 
-A térképcsempe-munkafolyamatok és a Python-szkriptek a
+Az app saját forráskódja (HTML, CSS, JavaScript, a munkafolyamatok és a Python-szkriptek) a
 **GNU Affero General Public License 3.0 vagy későbbi** (AGPL-3.0-or-later) licenc alatt áll: lásd a LICENSE fájlt.
 Ez azt jelenti, hogy aki módosított változatot ad tovább vagy szolgáltatásként (weboldalként) futtat,
 annak a módosított forráskódot is közzé kell tennie ugyanezen licenc alatt.
