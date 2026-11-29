@@ -8,13 +8,13 @@
 html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 #modeBar{display:none!important}
 #map{position:fixed!important;inset:0;bottom:calc(0px - var(--vpFix));height:auto!important;min-height:0!important;z-index:0}
-:root{--chip:var(--t-panel);--chipLine:var(--t-line);--vpFix:0px;--tabReal:calc(46px + max(4px, env(safe-area-inset-bottom) - 20px));--tabH:calc(var(--tabReal) - var(--vpFix));--fsh:0 2px 10px rgba(0,0,0,.35);--accSoft:color-mix(in srgb,var(--t-acc) 16%,transparent)}
+:root{--chip:var(--t-panel);--chipLine:var(--t-line);--vpFix:0px;--tabB:max(8px, calc(env(safe-area-inset-bottom) - 12px));--tabReal:calc(52px + var(--tabB) + 6px);--tabH:var(--tabReal);--glass:color-mix(in srgb,var(--t-panel) 76%,transparent);--fsh:0 2px 10px rgba(0,0,0,.35);--accSoft:color-mix(in srgb,var(--t-acc) 16%,transparent)}
 :root[data-theme="light"]{--fsh:0 2px 10px rgba(28,26,22,.18)}
 @media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--fsh:0 2px 10px rgba(28,26,22,.18)}}
 .fl{position:fixed;z-index:900}
 .rb{width:44px;height:44px;border-radius:50%;border:0;background:transparent;color:var(--t-text);display:grid;place-items:center;flex:none;position:relative;cursor:pointer;padding:0}
 .rb svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.fab{width:44px;height:44px;background:var(--chip);border:1px solid var(--chipLine);box-shadow:var(--fsh)}
+.fab{width:44px;height:44px;background:var(--glass);-webkit-backdrop-filter:blur(10px) saturate(1.2);backdrop-filter:blur(10px) saturate(1.2);border:1px solid var(--chipLine);box-shadow:var(--fsh)}
 .fab.on{color:var(--t-acc);border-color:var(--t-acc)}
 .bdg{position:absolute;top:3px;right:3px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--t-bad);color:#fff;font:700 calc(11px*var(--fs,1))/17px system-ui;font-style:normal}
 .dotn{position:absolute;top:-3px;right:6px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--t-bad);color:#fff;font:700 calc(10px*var(--fs,1))/16px system-ui;font-style:normal;text-align:center}
@@ -28,21 +28,21 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 #wxChip{top:calc(78px + env(safe-area-inset-top));left:12px;height:44px;padding:0 14px 0 10px;border-radius:22px;border:1px solid var(--chipLine);background:var(--chip);color:var(--t-text);display:flex;align-items:center;gap:6px;font:600 calc(16px*var(--fs,1)) system-ui;box-shadow:var(--fsh);cursor:pointer}
 #wxIc{font-size:21px;line-height:1;display:grid;place-items:center}
 .wxh span,.wxd span:nth-child(2){display:grid;place-items:center}
-#rcol{top:calc(132px + env(safe-area-inset-top));right:12px;display:flex;flex-direction:column;gap:12px}
+#rcol{top:calc(84px + env(safe-area-inset-top));right:12px;display:flex;flex-direction:column;gap:12px}
 #northIc{transition:transform .2s}
-#locBtn{position:fixed;right:12px;bottom:calc(var(--tabH) + 58px);width:48px;height:48px}
+#locBtn{position:fixed;right:12px;bottom:calc(var(--tabH) + 54px);width:48px;height:48px}
 
-#pills{left:0;right:0;bottom:calc(var(--tabH) + 8px);display:flex;gap:8px;overflow-x:auto;overflow-y:hidden;padding:2px 12px 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch;touch-action:pan-x;overscroll-behavior-x:contain}
+#pills{left:0;right:0;bottom:calc(var(--tabH) + 2px);display:flex;gap:8px;overflow-x:auto;overflow-y:hidden;padding:2px 12px 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch;touch-action:pan-x;overscroll-behavior-x:contain}
 #pills::-webkit-scrollbar{display:none}
-.pill{flex:none;display:flex;align-items:center;gap:8px;height:40px;padding:0 14px 0 6px;border-radius:20px;border:1px solid var(--chipLine);background:var(--chip);color:var(--t-text);font:600 calc(15px*var(--fs,1)) system-ui;box-shadow:var(--fsh);cursor:pointer;position:relative;touch-action:pan-x}
+.pill{flex:none;display:flex;align-items:center;gap:8px;height:40px;padding:0 14px 0 6px;border-radius:20px;border:1px solid var(--chipLine);background:var(--glass);-webkit-backdrop-filter:blur(10px) saturate(1.2);backdrop-filter:blur(10px) saturate(1.2);color:var(--t-text);font:600 calc(15px*var(--fs,1)) system-ui;box-shadow:var(--fsh);cursor:pointer;position:relative;touch-action:pan-x}
 .pill i{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--c,var(--t-acc)) 16%,transparent);color:var(--c,var(--t-acc))}
 .pill i svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .pill.go{background:var(--t-acc);border-color:var(--t-acc);color:var(--t-accText)}.pill.go i{background:rgba(0,0,0,.16);color:inherit}
 .pill.on{border-color:var(--t-acc)}
 
-#tabbar{left:0;right:0;bottom:calc(0px - var(--vpFix));height:var(--tabReal);padding:0 4px max(4px, env(safe-area-inset-bottom) - 20px);display:flex;background:var(--t-bg);border-top:1px solid var(--t-line);z-index:1600}
-#tabbar>*{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--t-muted);font:600 calc(11px*var(--fs,1)) system-ui;text-decoration:none;border:0;background:none;cursor:pointer;padding:0;position:relative}
-#tabbar .tic{width:60px;height:36px;border-radius:18px;display:grid;place-items:center;position:relative}
+#tabbar{left:0;right:0;bottom:var(--tabB);height:52px;padding:0 12px;display:flex;justify-content:space-between;gap:8px;background:none;border:0;pointer-events:none;z-index:1600}
+#tabbar>*{flex:none;width:56px;height:52px;border-radius:16px;background:var(--glass);border:1px solid var(--chipLine);box-shadow:var(--fsh);-webkit-backdrop-filter:blur(10px) saturate(1.2);backdrop-filter:blur(10px) saturate(1.2);pointer-events:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--t-muted);font:600 calc(11px*var(--fs,1)) system-ui;text-decoration:none;border:0;background:none;cursor:pointer;padding:0;position:relative}
+#tabbar .tic{width:100%;height:100%;border-radius:16px;display:grid;place-items:center;position:relative}
 #tabbar .tic svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #tabbar .on{color:var(--t-text)}#tabbar .on .tic{background:var(--accSoft);color:var(--t-acc)}
 #tabbar .busy .tic svg{opacity:.25}
@@ -72,7 +72,7 @@ body.bare #rcol>*:not(#fsBtn){display:none!important}
 body.bare #fsBtn{opacity:.75}
 body.bare .maplibregl-ctrl-bottom-left,body.bare .maplibregl-ctrl-bottom-right{bottom:10px}
 
-.maplibregl-ctrl-bottom-left{bottom:calc(var(--tabH) + 52px)}.maplibregl-ctrl-bottom-right{bottom:calc(var(--tabH) + 52px);right:70px}
+.maplibregl-ctrl-bottom-left{bottom:calc(var(--tabH) + 48px)}.maplibregl-ctrl-bottom-right{bottom:calc(var(--tabH) + 48px);right:70px}
 
 /* időjárás lap */
 .wxnow{display:flex;align-items:center;gap:14px;margin:4px 0 10px}.wxnow .big{font-size:44px;line-height:1}.wxnow b{font-size:30px}
@@ -130,3 +130,9 @@ button,a,input,select,label,summary,[role=button],.rb,.fab,.pill,#rcol,#zoomPair
    ezért a lent rögzített elemek alatt üres sáv maradt. A shell.js kiméri a különbséget (--vpFix), és ennyivel lejjebb nyújtjuk
    a térképet, az alsó sávot és a teljes képernyős rétegeket. Ha az iOS javítja a hibát, a különbség 0, és semmi sem változik. */
 #sheetBg,.cmpm,#splash,#waitOv{bottom:calc(0px - var(--vpFix))}
+/* időjárás a keresősáv jobb szélén (a shell.js teszi át a sávba) */
+#topbar #wxChip{position:static;flex:none;height:38px;margin-left:auto;padding:0 10px 0 8px;border:0;border-radius:19px;background:color-mix(in srgb,var(--t-text) 7%,transparent);box-shadow:none;font-size:calc(15px*var(--fs,1))}
+#topbar #wxChip[hidden]{display:none}
+#zoomPair{background:var(--glass);-webkit-backdrop-filter:blur(10px) saturate(1.2);backdrop-filter:blur(10px) saturate(1.2)}
+body .maplibregl-ctrl-bottom-left{bottom:calc(var(--tabH) + 48px)}body .maplibregl-ctrl-bottom-right{bottom:calc(var(--tabH) + 48px);right:64px}
+body.bare .maplibregl-ctrl-bottom-left,body.bare .maplibregl-ctrl-bottom-right{bottom:10px}

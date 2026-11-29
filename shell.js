@@ -25,6 +25,8 @@
   function wire(){
     $$('[data-sh]').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.sh;if(!k){S.close();return}S.toggle(k)}));
     $$('[data-close]').forEach(b=>b.onclick=()=>S.close());
+    // az időjárás a keresősáv (felső sáv) jobb szélére kerül
+    {const tb=$('#topbar'),wx=$('#wxChip');if(tb&&wx){wx.classList.remove('fl');tb.appendChild(wx)}}
     // alsó sáv: csak ikon; a felirat aria-label és title lesz, a szöveg képernyőolvasónak rejtve marad
     $$('#tabbar>button,#tabbar>a').forEach(b=>{const t=[...b.childNodes].filter(n=>n.nodeType===3&&n.textContent.trim());const tx=t.map(n=>n.textContent.trim()).join(' ');if(!tx)return;t.forEach(n=>{const sp=document.createElement('span');sp.className='sr';sp.textContent=n.textContent;n.replaceWith(sp)});if(!b.getAttribute('aria-label'))b.setAttribute('aria-label',tx);b.title=tx});
     $('#sheetBg')&&($('#sheetBg').onclick=()=>S.close());
@@ -123,12 +125,20 @@
   /* iOS (főleg telepített PWA-ban) a zsebmód, a képernyőzár vagy a háttérből visszatérés után néha „elgörgeti” a dokumentumot,
      bár az overflow:hidden. Ilyenkor a gombok a helyükön látszanak, de az érintés máshová esik (a hangot az iránytű kapcsolja,
      vagy semmi sem reagál). Minden ilyen alkalom után visszaállítjuk a görgetést. */
-  // telepített appban a látható terület és a képernyő különbsége (iOS 26 hiba: alul üres sáv) → --vpFix
-  const vpFix=()=>{let f=0;try{const sa=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
-      const portrait=innerHeight>innerWidth,sh=portrait?Math.max(screen.width,screen.height):Math.min(screen.width,screen.height);
-      if(sa&&/iP(hone|ad|od)|Macintosh/.test(navigator.userAgent))f=Math.max(0,Math.min(80,Math.round(sh-innerHeight)))}catch(e){}
-    document.documentElement.style.setProperty('--vpFix',f+'px')};
-  vpFix();addEventListener('resize',vpFix);addEventListener('orientationchange',()=>setTimeout(vpFix,300));addEventListener('pageshow',vpFix);
+  /* iOS (telepített PWA) hiba: a billentyűzet első megnyitása után a látható terület alul beszűkül és nem nő vissza,
+     a lent rögzített elemek feljebb úsznak, alattuk üres sáv marad. Ha a terület kisebb a képernyőnél, egy teljes magasságú
+     elem (a térkép) ki-be kapcsolásával újraszámoltatjuk a nézetet. */
+  let vpPeak=innerHeight;
+  const vpFull=()=>{const p=innerHeight>innerWidth;return p?Math.max(screen.width,screen.height):Math.min(screen.width,screen.height)};
+  const vpSA=()=>{try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone}catch(e){return false}};
+  S.vpRestore=()=>{if(!vpSA())return;const ref=Math.max(vpPeak,vpFull());if(ref-innerHeight<=4)return;
+    if(/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName))return;
+    const m=document.getElementById('map');if(!m)return;const st=m.style.display;m.style.display='none';void m.offsetHeight;m.style.display=st;
+    setTimeout(()=>{try{S.map?.resize()}catch(e){}},50)};
+  addEventListener('resize',()=>{vpPeak=Math.max(vpPeak,innerHeight)});
+  document.addEventListener('focusout',e=>{if(/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName))setTimeout(S.vpRestore,140)});
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(S.vpRestore,200)});
+  addEventListener('pageshow',()=>setTimeout(S.vpRestore,300));setTimeout(()=>S.vpRestore(),800);
   S.fixView=()=>{const f=()=>{try{if(scrollX||scrollY)scrollTo(0,0);const d=document.scrollingElement||document.documentElement;d.scrollTop=0;d.scrollLeft=0;document.body.scrollTop=0;document.body.scrollLeft=0}catch(e){}};
     f();requestAnimationFrame(f);setTimeout(f,120);setTimeout(f,400)};
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')S.fixView()});
