@@ -118,6 +118,21 @@
   // követés (menetirány felül) kikapcsolása kívülről, pl. a „túra egészben” gombnál
   S.stopFollow=()=>{if(mode==='head')stopHead()};
   // követés bekapcsolása kívülről (aktív túra „Követés” gombja); ha már követ, visszaugrik a helyzetedre
+  /* iOS (főleg telepített PWA-ban) a zsebmód, a képernyőzár vagy a háttérből visszatérés után néha „elgörgeti” a dokumentumot,
+     bár az overflow:hidden. Ilyenkor a gombok a helyükön látszanak, de az érintés máshová esik (a hangot az iránytű kapcsolja,
+     vagy semmi sem reagál). Minden ilyen alkalom után visszaállítjuk a görgetést. */
+  S.fixView=()=>{const f=()=>{try{if(scrollX||scrollY)scrollTo(0,0);const d=document.scrollingElement||document.documentElement;d.scrollTop=0;d.scrollLeft=0;document.body.scrollTop=0;document.body.scrollLeft=0}catch(e){}};
+    f();requestAnimationFrame(f);setTimeout(f,120);setTimeout(f,400)};
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')S.fixView()});
+  addEventListener('pageshow',()=>S.fixView());addEventListener('orientationchange',()=>setTimeout(S.fixView,300));
+  window.visualViewport?.addEventListener('resize',()=>S.fixView());
+  document.addEventListener('focusout',e=>{if(/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName))setTimeout(S.fixView,60)});
+  // zsebmód-réteg: kilépés dupla koppintással. Az érintést magunk kezeljük (preventDefault), így nincs nagyítás,
+  // és a második koppintásból nem lesz „szellem-kattintás” az alatta lévő gombra.
+  S.pocket=(el,onExit)=>{let last=0;const exit=()=>{el.classList.remove('on');S.fixView();onExit?.()};
+    el.addEventListener('touchend',e=>{e.preventDefault();const n=Date.now();if(n-last<450){last=0;setTimeout(exit,60)}else last=n},{passive:false});
+    el.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
+    el.addEventListener('click',()=>{const n=Date.now();if(n-last<450){last=0;exit()}else last=n})};
   S.startFollow=()=>{if(mode!=='head')startHead();else{pauseUntil=0;follow()}};
 
   /* ---------- iránytű-ablak: az iránytű gomb hosszú nyomására áttetsző lapon nagy iránytű, koordináta, pontosság, magasság, napkelte/napnyugta ---------- */

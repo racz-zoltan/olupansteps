@@ -1057,7 +1057,7 @@ const VOICE={on:localStorage.getItem('ny_tts')!=='0',url:new Map(),el:null,wired
 document.addEventListener('visibilitychange',()=>{if(document.hidden)VOICE.stop()});
 VOICE.prep().then(()=>{try{renderInbox()}catch(e){}});
 function spkBtn(){const b=$('#callSpk');b.setAttribute('aria-pressed',String(VOICE.on));b.textContent=VOICE.on?'🔊 Hangosan':'🔇 Némítva'}
-function showCall(m){$('#pocket').classList.remove('on');$('#callWho').textContent=m.from;$('#callSub').textContent='Bejövő hívás…';$('#callTx').hidden=true;$('#callActs').hidden=false;$('#callEnd').hidden=true;$('#call').classList.add('on');startRing();
+function showCall(m){if($('#pocket').classList.contains('on')){$('#pocket').classList.remove('on');Shell.fixView()}$('#callWho').textContent=m.from;$('#callSub').textContent='Bejövő hívás…';$('#callTx').hidden=true;$('#callActs').hidden=false;$('#callEnd').hidden=true;$('#call').classList.add('on');startRing();
   $('#callAcc').onclick=()=>{stopRing();$('#callSub').textContent='Hívásban';$('#callActs').hidden=true;$('#callTx').hidden=false;$('#callEnd').hidden=false;typeOut($('#callTx'),m.text);
     $('#callSpk').hidden=!VOICE.has(m);spkBtn();if(VOICE.on)VOICE.play(m)}; // a fogadás koppintása engedélyezi a hangot (iPhone-on csak érintésre indulhat)
   $('#callSpk').onclick=()=>{VOICE.on=!VOICE.on;try{localStorage.setItem('ny_tts',VOICE.on?'1':'0')}catch(e){}spkBtn();if(VOICE.on)VOICE.play(m);else VOICE.stop()};
@@ -1338,7 +1338,7 @@ let pocketTap=0;
 $('#pocketBtn').onclick=()=>{wakeOn();$('#pocket').classList.add('on')};
 function sndUi(){const b=$('#sndBtn');b.classList.toggle('off',!SND);b.setAttribute('aria-pressed',String(SND));b.setAttribute('aria-label',SND?'Hang kikapcsolása':'Hang bekapcsolása')}
 $('#sndBtn').onclick=()=>{SND=!SND;try{localStorage.setItem('ny_snd',SND?'1':'0')}catch(e){}if(!SND)try{VOICE.stop()}catch(e){}sndUi();Shell.toast(SND?'Hang bekapcsolva':'Hang kikapcsolva')};sndUi();
-$('#pocket').onclick=()=>{const n=Date.now();if(n-pocketTap<450)$('#pocket').classList.remove('on');pocketTap=n};
+Shell.pocket($('#pocket'));
 let swReg=null;
 if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').then(r=>swReg=r).catch(()=>{});
 async function askNotify(){try{if('Notification' in window&&Notification.permission==='default')await Notification.requestPermission()}catch(e){}}

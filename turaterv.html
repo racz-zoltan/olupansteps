@@ -2284,8 +2284,8 @@ $('#goPause').onclick=()=>{const on=!$('#go').classList.contains('pause');$('#go
   else{goWatch();try{Steps.resume?.()}catch(e){}}};
 $('#goFollow').onclick=()=>{acOn();Shell.startFollow?.()};
 $('#goLay').onclick=()=>$('#layBtn').click();
-let pocketTap=0;$('#goPocket').onclick=()=>{acOn();$('#tPocket').classList.add('on')};
-$('#tPocket').onclick=()=>{const n=Date.now();if(n-pocketTap<450){$('#tPocket').classList.remove('on')}pocketTap=n};
+$('#goPocket').onclick=()=>{acOn();$('#tPocket').classList.add('on')};
+Shell.pocket($('#tPocket'));
 // feloldáskor (akár 20 perc után) azonnal: az utolsó ismert állapot, majd friss helymeghatározás – hol vagy az útvonalhoz képest
 document.addEventListener('visibilitychange',async()=>{if(document.visibilityState!=='visible'||!$('#go').classList.contains('on'))return;
   if(!wake){try{wake=await navigator.wakeLock?.request('screen')}catch(e){}}
