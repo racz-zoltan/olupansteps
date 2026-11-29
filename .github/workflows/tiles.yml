@@ -62,6 +62,8 @@ jobs:
       - name: Alaptérkép kivágása a Protomaps napi buildjéből
         run: |
           set -euo pipefail
+          # távoli kivágás újrapróbálással: a letöltés közben a szerver néha megszakítja a kapcsolatot (pl. „stream error … INTERNAL_ERROR”)
+          pmx(){ for i in 1 2 3 4; do pmtiles extract "$@" && return 0; echo "::warning::pmtiles extract megszakadt ($i. próba): $2"; rm -f "$2"; sleep $((60 * i)); done; return 1; }
           for i in $(seq 0 10); do
             D=$(date -u -d "-$i day" +%Y%m%d)
             if curl -sfI "https://build.protomaps.com/$D.pmtiles" >/dev/null; then BUILD=$D; break; fi
@@ -73,9 +75,9 @@ jobs:
           # a csomagfájlok verziója (dátum): a futás elején egyszer, hogy éjfélen átnyúló futásnál se csússzon el
           VER=$(date -u +%Y%m%d); echo "VER=$VER" >> "$GITHUB_ENV"
           # áttekintő térkép (kicsi): ezt látja, akinek még nincs letöltött országcsomagja
-          pmtiles extract "$SRC" "offline/overview-$VER.pmtiles" --bbox="$OVERVIEW_BBOX" --maxzoom="$OVERVIEW_MAXZOOM"
-          pmtiles extract "$SRC" eu.pmtiles --bbox="$EU_BBOX" --maxzoom="$EU_MAXZOOM"
-          pmtiles extract "$SRC" hu.pmtiles --region="$REGION" --minzoom="$((EU_MAXZOOM + 1))" --maxzoom="$MAXZOOM"
+          pmx "$SRC" "offline/overview-$VER.pmtiles" --bbox="$OVERVIEW_BBOX" --maxzoom="$OVERVIEW_MAXZOOM"
+          pmx "$SRC" eu.pmtiles --bbox="$EU_BBOX" --maxzoom="$EU_MAXZOOM"
+          pmx "$SRC" hu.pmtiles --region="$REGION" --minzoom="$((EU_MAXZOOM + 1))" --maxzoom="$MAXZOOM"
           ls -lh eu.pmtiles hu.pmtiles
           pmtiles merge eu.pmtiles hu.pmtiles "$BASEMAP_NAME"
           rm -f eu.pmtiles hu.pmtiles   # hely kell az offline csomagoknak
@@ -167,6 +169,8 @@ jobs:
           FULL: ${{ inputs.full && '1' || '0' }}
         run: |
           set -euo pipefail
+          # távoli kivágás újrapróbálással: a letöltés közben a szerver néha megszakítja a kapcsolatot (pl. „stream error … INTERNAL_ERROR”)
+          pmx(){ for i in 1 2 3 4; do pmtiles extract "$@" && return 0; echo "::warning::pmtiles extract megszakadt ($i. próba): $2"; rm -f "$2"; sleep $((60 * i)); done; return 1; }
           mkdir -p offline
           VER=${VER:-$(date -u +%Y%m%d)}
           # az előző jegyzék: ebből derül ki, kell-e új havi térkép, és melyik fájlok maradnak
@@ -184,13 +188,13 @@ jobs:
               pmtiles extract "$TRAILS_NAME" "offline/trails-$CC-$VER.pmtiles" --region="offline/$CC.geojson"
             else echo "$C: a havi jelzésréteg marad"; fi
             if [ "$(python3 tiles/offline_index.py check prev_index.json "$CC" dem "$VER" "$FULL")" = build ]; then
-              pmtiles extract "$DEM_SRC" "offline/dem-$CC-$VER.pmtiles" --region="offline/$CC.geojson" --maxzoom="$DEM_PACK_ZOOM" \
+              pmx "$DEM_SRC" "offline/dem-$CC-$VER.pmtiles" --region="offline/$CC.geojson" --maxzoom="$DEM_PACK_ZOOM" \
                 || echo "::warning::$C: a csomag domborzata nem készült el (a következő futás újra próbálja)"
             else echo "$C: a domborzat marad (nem változik)"; fi
             if [ -s "hw-$C.osm.pbf" ]; then
               # domborzat az országra: ebből kap magasságot minden csomópont (offline szintprofil, emelkedő a költségben)
               DEM=""
-              if pmtiles extract "$DEM_SRC" "dem-$CC.pmtiles" --region="offline/$CC.geojson" --maxzoom="$OFFLINE_DEM_ZOOM"; then DEM="dem-$CC.pmtiles"; ls -lh "$DEM"
+              if pmx "$DEM_SRC" "dem-$CC.pmtiles" --region="offline/$CC.geojson" --maxzoom="$OFFLINE_DEM_ZOOM"; then DEM="dem-$CC.pmtiles"; ls -lh "$DEM"
               else echo "::warning::$C: a domborzat nem tölthető le, az úthálózat magasság nélkül készül"; fi
               MIL=""; [ -s "mil-$C.osm.pbf" ] && MIL="mil-$C.osm.pbf"
               python3 tiles/build_graph.py "hw-$C.osm.pbf" "osmcache/r-$C.osm.pbf" "$CC" "offline/graph-$CC-$VER.bin" "$DEM" "$OFFLINE_DEM_ZOOM" "$MIL"

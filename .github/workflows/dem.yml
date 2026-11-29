@@ -32,7 +32,8 @@ jobs:
         run: |
           set -euo pipefail
           pmtiles show "$DEM_SRC" | head -30 || true
-          pmtiles extract "$DEM_SRC" dem-hu.pmtiles --region="$REGION" --maxzoom="$DEM_MAXZOOM"
+          pmx(){ for i in 1 2 3 4; do pmtiles extract "$@" && return 0; echo "::warning::pmtiles extract megszakadt ($i. próba)"; rm -f "$2"; sleep $((60 * i)); done; return 1; }
+          pmx "$DEM_SRC" dem-hu.pmtiles --region="$REGION" --maxzoom="$DEM_MAXZOOM"
           ls -lh dem-hu.pmtiles
 
       - name: Csempékre bontás
