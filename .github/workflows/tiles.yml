@@ -50,6 +50,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          # tartalék memória: a nagy országok (Ausztria) gráfépítése a ~8 GB-os futtatón szűkösen fér el
+          sudo fallocate -l 10G /mnt/swapfile && sudo chmod 600 /mnt/swapfile && sudo mkswap /mnt/swapfile >/dev/null && sudo swapon /mnt/swapfile || true
+          free -m
           sudo apt-get update -qq
           sudo apt-get install -y -qq osmium-tool build-essential libsqlite3-dev zlib1g-dev
           gh release download --repo protomaps/go-pmtiles --pattern '*Linux_x86_64.tar.gz' -O pmtiles.tgz
@@ -119,8 +122,7 @@ jobs:
               osmium fileinfo -g header.option.osmosis_replication_sequence_number "$C.osm.pbf" > "seq-$C.txt" 2>/dev/null || echo "::warning::$C: nincs replikációs sorszám"
               # katonai területek (lő- és gyakorlóterek): az ezeken átmenő utak jelölést kapnak
               osmium tags-filter "$C.osm.pbf" nwr/landuse=military nwr/military -o "mil-$C.osm.pbf" --overwrite
-              # erdők, fás területek: az útvonal árnyékoltságának becsléséhez (az utak erdős hányada a gráfba kerül)
-              osmium tags-filter "$C.osm.pbf" wr/landuse=forest wr/natural=wood -o "wood-$C.osm.pbf" --overwrite
+              # az erdőárnyék külön munkafolyamatban készül (shade.yml), itt csak a kész táblázatot olvassuk be
               # névjegyzék (az AI-túrák állomásainak ellenőrzéséhez): nevesített helyek a lenti kulcsokkal, a hivatkozott pontokkal
               osmium tags-filter "$C.osm.pbf" nwr/name nwr/checkpoint -o nm0.osm.pbf --overwrite
               osmium tags-filter nm0.osm.pbf nwr/tourism nwr/historic nwr/man_made nwr/amenity nwr/leisure nwr/natural nwr/building nwr/railway \
@@ -200,9 +202,12 @@ jobs:
               if pmx "$DEM_SRC" "dem-$CC.pmtiles" --region="offline/$CC.geojson" --maxzoom="$OFFLINE_DEM_ZOOM"; then DEM="dem-$CC.pmtiles"; ls -lh "$DEM"
               else echo "::warning::$C: a domborzat nem tölthető le, az úthálózat magasság nélkül készül"; fi
               MIL=""; [ -s "mil-$C.osm.pbf" ] && MIL="mil-$C.osm.pbf"
-              WOOD=""; [ -s "wood-$C.osm.pbf" ] && WOOD="wood-$C.osm.pbf"
+              # erdőárnyék-táblázat a shade.yml-ből (ha még nincs, az árnyékjelzés kimarad, a gráf elkészül)
+              WOOD=""
+              if aws s3 cp "s3://${R2_BUCKET}/build/shade-$CC.shd" "shade-$CC.shd" --endpoint-url "https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com" --only-show-errors 2>/dev/null; then WOOD="shade-$CC.shd"
+              else echo "::warning::$C: nincs erdőárnyék-táblázat (futtasd az „Erdőárnyék (R2)” munkafolyamatot), az árnyékjelzés kimarad"; fi
               python3 tiles/build_graph.py "hw-$C.osm.pbf" "osmcache/r-$C.osm.pbf" "$CC" "offline/graph-$CC-$VER.bin" "$DEM" "$OFFLINE_DEM_ZOOM" "$MIL" "$WOOD"
-              rm -f "hw-$C.osm.pbf" "dem-$CC.pmtiles" "mil-$C.osm.pbf" "wood-$C.osm.pbf"
+              rm -f "hw-$C.osm.pbf" "dem-$CC.pmtiles" "mil-$C.osm.pbf" "shade-$CC.shd"
               [ -s "seq-$C.txt" ] && mv "seq-$C.txt" "offline/seq-$CC.txt" || true
             else
               echo "::warning::$C: nincs friss úthálózat (a Geofabrik nem volt elérhető), az előző hét fájlja marad"

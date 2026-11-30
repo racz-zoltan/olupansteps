@@ -291,6 +291,18 @@ def mark_shade(simp, polys, batch=120000):
     return n
 
 
+def load_shade(path):
+    """A shade.yml által készített erdőárnyék-táblázat (build_shade.py): {OSM-útazonosító: szint 1–3}."""
+    import numpy as np
+    import struct
+    with open(path, 'rb') as f:
+        if f.read(4) != b'SHD1':
+            raise ValueError('nem erdőárnyék-táblázat')
+        n = struct.unpack('<I', f.read(4))[0]
+        ids = np.frombuffer(f.read(8 * n), dtype='<i8'); lv = np.frombuffer(f.read(n), dtype=np.uint8)
+    return dict(zip(ids.tolist(), lv.tolist()))
+
+
 def peak_mb():
     try:
         import resource
@@ -372,7 +384,19 @@ def main():
             print(f'{cc}: {len(polys)} katonai terület, {n} út halad át rajtuk', flush=True)
         except Exception as e:
             print(f'::warning::{cc}: a katonai területek nem olvashatók ({e})', flush=True)
-    if wood:
+    if wood and wood.endswith('.shd'):
+        # kész táblázat a külön futó erdőárnyék-munkafolyamatból (kis memória)
+        try:
+            tab = load_shade(wood); n = 0
+            for k, (wid, hw, kept, at) in enumerate(simp):
+                lv = tab.get(wid)
+                if lv:
+                    simp[k] = (wid, hw, kept, at | lv << SHADE_SHIFT); n += 1
+            del tab
+            print(f'{cc}: erdőárnyék a táblázatból, {n} útszakasz halad (részben) erdőben, csúcsmemória {peak_mb()} MB', flush=True)
+        except Exception as e:
+            print(f'::warning::{cc}: az erdőárnyék-táblázat nem olvasható ({e})', flush=True)
+    elif wood:
         try:
             polys = military_polys(wood, is_wood, tol=0.00007)
             print(f'{cc}: {len(polys)} erdő/fás terület beolvasva, csúcsmemória {peak_mb()} MB', flush=True)

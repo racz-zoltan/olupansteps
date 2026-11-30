@@ -1,0 +1,53 @@
+# Erdőárnyék-táblázatok (Túraterv) az R2-re: országonként, mennyi része halad egy útnak erdőben.
+# Külön fut a heti térképcsempéktől, mert az erdő-sokszögek sok memóriát kérnek (Ausztria: ~7 GB).
+# A heti gráfépítés a kész táblázatot olvassa be (build/shade-<cc>.shd); ha nincs, az árnyékjelzés kimarad.
+# Az erdők lassan változnak: havonta elég, vagy kézzel (Actions → „Erdőárnyék (R2)” → Run workflow).
+name: Erdőárnyék (R2)
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 1 1 * *'   # minden hónap 1-jén 01:23 UTC
+
+concurrency:
+  group: offline-shade
+  cancel-in-progress: false
+
+jobs:
+  shade:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        country: ['hungary:hu', 'slovenia:si', 'austria:at', 'slovakia:sk']
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+      AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+      AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_BUCKET: ${{ secrets.R2_BUCKET }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tartalék memória (lapozófájl) és eszközök
+        run: |
+          set -euo pipefail
+          sudo fallocate -l 8G /mnt/swapfile && sudo chmod 600 /mnt/swapfile && sudo mkswap /mnt/swapfile >/dev/null && sudo swapon /mnt/swapfile || true
+          free -m
+          sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
+          pip install --quiet osmium shapely numpy
+      - name: Táblázat
+        run: |
+          set -euo pipefail
+          C=${{ matrix.country }}; CC=${C#*:}; C=${C%%:*}
+          curl -sSfL --retry 8 --retry-delay 60 --retry-all-errors --retry-connrefused --connect-timeout 30 -o "$C.osm.pbf" "https://download.geofabrik.de/europe/$C-latest.osm.pbf"
+          osmium tags-filter "$C.osm.pbf" w/highway w/route=ferry -o hw.osm.pbf --overwrite
+          osmium tags-filter "$C.osm.pbf" wr/landuse=forest wr/natural=wood -o wood.osm.pbf --overwrite
+          rm -f "$C.osm.pbf"
+          cd tiles && python3 build_shade.py ../hw.osm.pbf ../wood.osm.pbf "$CC" "../shade-$CC.shd" && cd ..
+          ls -lh "shade-$CC.shd"
+          aws s3 cp "shade-$CC.shd" "s3://${R2_BUCKET}/build/shade-$CC.shd" --endpoint-url "https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com" \
+            --content-type application/octet-stream --only-show-errors
