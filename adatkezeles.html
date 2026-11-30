@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Adatkezelési tájékoztató – Mony by Olupan</title><meta name="theme-color" content="#1C2128"><link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<title>Adatkezelési tájékoztató – Olupan Séta</title><meta name="theme-color" content="#1C2128"><link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <script>try{var t=localStorage.getItem('app_theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
 <style>
 :root{color-scheme:light dark;--bg:#F5F2EA;--fg:#1d2126;--mut:#5b6470;--line:#ddd6c8;--acc:#0E7FA0;--box:#ffffff}
@@ -20,7 +20,7 @@ footer{margin-top:32px;color:var(--mut);font-size:14px}
 <a class="back" href="turaterv.html" onclick="if(history.length>1&&document.referrer){history.back();return false}">← Vissza az apphoz</a>
 <h1>Adatkezelési tájékoztató</h1>
 <p class="meta">Hatályos: 2026. november 29.</p>
-<div class="callout">Ez a tájékoztató a Mony by Olupan túratervező és nyomozós séta alkalmazás (Túraterv és Nyomozás, a továbbiakban: App) adatkezelésére vonatkozik. <strong>Az Európai Parlament és a Tanács (EU) 2016/679 rendelete (GDPR)</strong>, valamint <strong>az információs önrendelkezési jogról és az információszabadságról szóló 2011. évi CXII. törvény (Infotv.)</strong> alapján készült.</div>
+<div class="callout">Ez a tájékoztató a Olupan Séta túratervező és nyomozós séta alkalmazás (Túraterv és Nyomozás, a továbbiakban: App) adatkezelésére vonatkozik. <strong>Az Európai Parlament és a Tanács (EU) 2016/679 rendelete (GDPR)</strong>, valamint <strong>az információs önrendelkezési jogról és az információszabadságról szóló 2011. évi CXII. törvény (Infotv.)</strong> alapján készült.</div>
 <p class="lead">Az App a böngésződben fut, és a készülékeden tárol mindent, amit létrehozol: a túráidat, a beállításaidat, a letöltött országcsomagokat, a játékállást és a lépésszámot. Nincs fiók, regisztráció vagy szinkronizálás, és nincs olyan szerverünk, amely ezeket fogadná. Ez a tájékoztató leírja, mikor és milyen adat hagyja el mégis a készülékedet.</p>
 
 <h2>1. Ki az adatkezelő?</h2>
@@ -42,13 +42,13 @@ footer{margin-top:32px;color:var(--mut);font-size:14px}
 <tr><th>Mi történik</th><th>Kinél</th><th>Milyen adat jut el</th></tr>
 <tr><td>Az App fájljainak betöltése, frissítése</td><td>Vercel Inc. (USA) tárhelyszolgáltatás</td><td>IP-cím, időpont, kért fájl, böngésző- és rendszertípus (technikai napló)</td></tr>
 <tr><td>Országcsomag letöltése és frissítése, áttekintő térkép, napi javítócsomag (lezárt utak)</td><td>A saját térképszerverünk (tiles.olupan.com): Cloudflare, Inc. (USA) tárhelye és tartalomkézbesítő hálózata</td><td>IP-cím, időpont, kért fájl (például melyik ország csomagja), böngészőtípus. Az áttekintő térkép csempéi alapján nagyjából látható, melyik nagy területet nézed.</td></tr>
-<tr><td>Időjárás a térkép közepére</td><td>Open-Meteo (open-meteo.com)</td><td>A térkép közepének koordinátája két tizedesre kerekítve (kb. 1 km pontosság), IP-cím. Ha a térkép a helyzetedet követi, ez a helyzeted környéke.</td></tr>
+
 </table>
 <p>Ezen kívül az App nem küld adatot sehova. Útvonaltervezéshez, kereséshez és a turistajelzésekhez nem használ külső szolgáltatást.</p>
 <ul>
-<li><strong>Cél és jogalap:</strong> az App működtetése, a térképadatok kézbesítése, valamint a visszaélések megelőzése – jogos érdek, GDPR 6. cikk (1) f). Az időjárás-lekérdezés a térkép használatához tartozik. Ha a helyzetedet nem engeded meg, csak a térkép általad mozgatott közepe kerül lekérdezésre.</li>
+<li><strong>Cél és jogalap:</strong> az App működtetése, a térképadatok kézbesítése, valamint a visszaélések megelőzése – jogos érdek, GDPR 6. cikk (1) f). </li>
 <li><strong>Megőrzés:</strong> a szolgáltatók naplómegőrzési gyakorlata szerint, rövid ideig. Mi ezeket a naplókat nem használjuk azonosításra, elemzésre vagy profilalkotásra.</li>
-<li><strong>Adattovábbítás az EU-n kívülre:</strong> a Vercel és a Cloudflare az uniós jog által elismert garanciákat alkalmazza. Részletek: <a href="https://vercel.com/legal/privacy-policy" rel="noopener noreferrer">Vercel</a>, <a href="https://www.cloudflare.com/privacypolicy/" rel="noopener noreferrer">Cloudflare</a>, <a href="https://open-meteo.com/en/terms" rel="noopener noreferrer">Open-Meteo</a>.</li>
+<li><strong>Adattovábbítás az EU-n kívülre:</strong> a Vercel és a Cloudflare az uniós jog által elismert garanciákat alkalmazza. Részletek: <a href="https://vercel.com/legal/privacy-policy" rel="noopener noreferrer">Vercel</a>, <a href="https://www.cloudflare.com/privacypolicy/" rel="noopener noreferrer">Cloudflare</a>.</li>
 </ul>
 <p>Az első megnyitás után az App a készüléken tárolódik (service worker), és a letöltött országcsomaggal internet nélkül is működik.</p>
 
@@ -58,7 +58,7 @@ footer{margin-top:32px;color:var(--mut);font-size:14px}
 <li><strong>AI tervező:</strong> az App egy kérést másol a vágólapra (a túra témája, helye, hossza és a beállított igények), amelyet <strong>te</strong> illesztesz be a saját AI-asszisztensedbe, a saját fiókoddal. Amit ott leírsz, a szolgáltatóhoz kerül, és az ő adatkezelési szabályai érvényesek. Az Appba csak az kerül, amit visszamásolsz.</li>
 <li><strong>Megnyitás a Google Térképen, Apple Térképen, OpenStreetMapen:</strong> a gomb a hely nevét vagy koordinátáját tartalmazó linket nyit meg. Csak akkor jut el a szolgáltatóhoz, ha rákoppintasz.</li>
 <li><strong>Megosztás, GPX- és fájlexport:</strong> a telefon megosztás menüje adja át a fájlt vagy linket az általad választott alkalmazásnak vagy tárhelynek.</li>
-<li><strong>Értesítések (Nyomozás):</strong> a játék üzeneteit a készüléked operációs rendszere jeleníti meg. Nincs push-szerver, és az engedély bármikor visszavonható.</li>
+<li><strong>Értesítések:</strong> a nyomozós játék üzeneteit, valamint – ha bekapcsolod – a háttérben futó túra letérés- és érkezésjelzését a készüléked operációs rendszere jeleníti meg, helyben. Nincs push-szerver, a helyzeted ehhez sem kerül el, és az engedély bármikor visszavonható.</li>
 </ul>
 
 <h2>5. Kapcsolatfelvétel e-mailben</h2>
@@ -75,11 +75,11 @@ footer{margin-top:32px;color:var(--mut);font-size:14px}
 <h2>7. Beépített és alapértelmezett adatvédelem (GDPR 25. cikk)</h2>
 <ul>
 <li><strong>Helyben számol:</strong> a keresés, az útvonaltervezés, a navigáció és a játék logikája a készülékeden fut, a letöltött adatokból.</li>
-<li><strong>Adattakarékos:</strong> az időjárás-lekérdezés kerekített koordinátával megy, a pontos helyzeted nem hagyja el a készüléket.</li>
+<li><strong>Adattakarékos:</strong> időjárást és más helyfüggő adatot nem kérdezünk le külső szolgáltatótól; a helyzeted nem hagyja el a készüléket.</li>
 <li><strong>Külső kód nélkül:</strong> betűtípus, ikon és programkönyvtár sem töltődik külső szolgáltatóról.</li>
 </ul>
 
 <h2>8. Változások</h2>
 <p>Ha a tájékoztató módosul, az új változatot ezen az oldalon tesszük közzé a hatálybalépés dátumával. Új adatkezelés bevezetése előtt külön tájékoztatást adunk.</p>
-<footer>Mony by Olupan · Rácz Zoltán · <a href="mailto:olupan@proton.me">olupan@proton.me</a> · <a href="adatkezeles.html">Adatkezelési tájékoztató</a> · <a href="jogi-nyilatkozat.html">Jogi nyilatkozat</a></footer>
+<footer>Olupan Séta · Rácz Zoltán · <a href="mailto:olupan@proton.me">olupan@proton.me</a> · <a href="adatkezeles.html">Adatkezelési tájékoztató</a> · <a href="jogi-nyilatkozat.html">Jogi nyilatkozat</a></footer>
 </main></body></html>

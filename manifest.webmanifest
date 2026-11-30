@@ -1,6 +1,6 @@
 {
-  "name": "Mony by Olupan",
-  "short_name": "Mony",
+  "name": "Olupan Séta",
+  "short_name": "Séta",
   "description": "Túratervezés és nyomozós séták egy appban, saját AI-val, közös térképpel és lépésszámlálóval.",
   "lang": "hu",
   "start_url": "./index.html",

@@ -25,6 +25,11 @@
   function wire(){
     $$('[data-sh]').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.sh;if(!k){S.close();return}S.toggle(k)}));
     $$('[data-close]').forEach(b=>b.onclick=()=>S.close());
+    // szerkeszthető mezők: belekoppintva az előző érték eltűnik (gépelhetsz újat), üresen elhagyva visszaáll
+    document.addEventListener('focusin',e=>{const el=e.target;if(!(el instanceof HTMLInputElement)||!/^(text|search|number|url|email|tel|)$/.test(el.type)||el.readOnly||el.disabled||el.dataset.keep!=null)return;
+      if(el.value!==''){el.dataset.prev=el.value;el.value='';el.placeholder=el.dataset.ph??(el.dataset.ph=el.placeholder,el.placeholder);el.setAttribute('placeholder',el.dataset.prev)}});
+    document.addEventListener('focusout',e=>{const el=e.target;if(!(el instanceof HTMLInputElement)||el.dataset.prev==null)return;const pv=el.dataset.prev;delete el.dataset.prev;el.setAttribute('placeholder',el.dataset.ph||'');
+      if(el.value===''){el.value=pv}});
     // az időjárás a keresősáv (felső sáv) jobb szélére kerül
     {const tb=$('#topbar'),wx=$('#wxChip');if(tb&&wx){wx.classList.remove('fl');tb.appendChild(wx)}}
     // alsó sáv: csak ikon; a felirat aria-label és title lesz, a szöveg képernyőolvasónak rejtve marad
@@ -113,12 +118,13 @@
     try{if(window.DeviceOrientationEvent?.requestPermission){const r=await DeviceOrientationEvent.requestPermission();if(r!=='granted')S.toast('Iránytű nélkül a haladási irányt a GPS-ből számoljuk.')}}catch(e){}
     addEventListener('deviceorientationabsolute',onOri);addEventListener('deviceorientation',onOri);
     if(navigator.geolocation&&wId==null)wId=navigator.geolocation.watchPosition(p=>{me=[p.coords.latitude,p.coords.longitude];
-      gpsHd=(p.coords.speed>1.2&&p.coords.heading!=null&&!isNaN(p.coords.heading))?p.coords.heading:null;S.onMe?.(me[0],me[1]);follow()},
+      gpsHd=(p.coords.speed>1.2&&p.coords.heading!=null&&!isNaN(p.coords.heading))?p.coords.heading:null;S.onMe?.(me[0],me[1],p.coords.accuracy,gpsHd??hd);follow()},
       e=>S.toast('Nincs helyadat: '+e.message),{enableHighAccuracy:true,maximumAge:2000});
     setMode('head');S.toast('Menetirány felül: a térkép veled fordul, előtted az út.',3000)}
   function stopHead(){removeEventListener('deviceorientationabsolute',onOri);removeEventListener('deviceorientation',onOri);
     if(wId!=null){navigator.geolocation.clearWatch(wId);wId=null}setMode('free')}
   S.heading=()=>mode==='head';
+  S.hd=()=>gpsHd??hd;
   // követés (menetirány felül) kikapcsolása kívülről, pl. a „túra egészben” gombnál
   S.stopFollow=()=>{if(mode==='head')stopHead()};
   // követés bekapcsolása kívülről (aktív túra „Követés” gombja); ha már követ, visszaugrik a helyzetedre
@@ -231,7 +237,7 @@
     M.on('dragstart',e=>{if(mode==='head'&&e.originalEvent){if(S.keepFollow?.()){pauseUntil=Date.now()+10000;S.toast('A követés 10 mp múlva folytatódik',1500)}else{stopHead();S.toast('Követés kikapcsolva',1500)}}});
     const lb=$('#locBtn');
     if(lb)lb.onclick=()=>{if(!navigator.geolocation){S.toast('Ez a böngésző nem ad helyadatot.');return}
-      S.toast('Helyzet keresése…');navigator.geolocation.getCurrentPosition(p=>{me=[p.coords.latitude,p.coords.longitude];S.onMe?.(me[0],me[1]);
+      S.toast('Helyzet keresése…');navigator.geolocation.getCurrentPosition(p=>{me=[p.coords.latitude,p.coords.longitude];S.onMe?.(me[0],me[1],p.coords.accuracy);
         M.flyTo({center:[me[1],me[0]],zoom:Math.max(M.getZoom(),15)});S.toast('')},e=>S.toast('Nincs helyadat: '+e.message),{enableHighAccuracy:true,timeout:15000,maximumAge:30000})};
     if($('#wxChip')){$('#wxChip').onclick=()=>S.toggle('wx');
       M.on('load',()=>wxLoad());let t=0;M.on('moveend',()=>{clearTimeout(t);t=setTimeout(()=>wxLoad(),1500)});setInterval(()=>wxLoad(),30*6e4);
@@ -244,7 +250,8 @@
   const WMOk=(c,day=1)=>c===0?(day?'sun':'moon'):c<=2?(day?'cloud-sun':'cloud-moon'):c===3?'cloud':c<=48?'fog':c<=57?'drizzle':c<=67?'rain':c<=77?'snow':c<=82?'shower':c<=86?'snowshower':'storm';
   const WMO=(c,day=1,sz)=>[wxSvg(WMOk(c,day),sz),c===0?(day?'derült':'tiszta ég'):c<=2?'gyengén felhős':c===3?'borult':c<=48?'köd':c<=57?'szitálás':c<=67?'eső':c<=77?'havazás':c<=82?'zápor':c<=86?'hózápor':'zivatar'];
   let WX=null,wxAt=null,wxBusy=false;
-  async function wxLoad(force){if(wxBusy||!S.map)return;const c=S.map.getCenter(),la=+c.lat.toFixed(2),lo=+c.lng.toFixed(2);
+  // időjárás: kikapcsolva (nem kérdezünk le külső szolgáltatást – adatvédelmi döntés)
+  async function wxLoad(force){return;if(wxBusy||!S.map)return;const c=S.map.getCenter(),la=+c.lat.toFixed(2),lo=+c.lng.toFixed(2);
     if(!force&&WX&&wxAt&&Date.now()-wxAt.t<30*6e4&&hav([wxAt.la,wxAt.lo],[la,lo])<8000)return;
     wxBusy=true;try{const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${la}&longitude=${lo}&current=temperature_2m,apparent_temperature,weather_code,is_day,wind_speed_10m,precipitation&hourly=temperature_2m,precipitation_probability,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,sunrise,sunset&timezone=auto&forecast_days=3`);
       if(!r.ok)throw new Error('HTTP '+r.status);WX=await r.json();wxAt={t:Date.now(),la,lo};
