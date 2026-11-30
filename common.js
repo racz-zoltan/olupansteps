@@ -3,6 +3,14 @@
    - lépésszámláló GPS-ből (megtett táv / lépéshossz), napi összesítő, mindkét mód ugyanabba gyűjt
    - service worker regisztráció (közös offline gyorsítótár)
    Minden adat csak ezen az eszközön, localStorage-ban van. */
+/* Térképszerver-kérések saját jelzéssel (?o=<alkalmazás címe>): a Cloudflare gyorsítótára így minden címnek (seta.olupan.com,
+   olupansteps.vercel.app) külön példányt tart, mindig az adott címnek szóló CORS-fejléccel. Az R2 a lekérdező paramétert figyelmen kívül hagyja. */
+(function(){try{const hosts=new Set(['tiles.olupan.com']);try{const o=JSON.parse(localStorage.getItem('tt_opt')||'{}');for(const u of[o.pmUrl,o.trUrl,o.demUrl])if(u)hosts.add(new URL(u).hostname)}catch(e){}
+  const tag='o='+encodeURIComponent((location.hostname.split('.')[0]||'app').toLowerCase()),of=window.fetch.bind(window);
+  const mark=u=>{try{const x=new URL(u,location.href);if(!hosts.has(x.hostname)||x.searchParams.has('o'))return null;x.searchParams.set('o',tag.slice(2));return x.href}catch(e){return null}};
+  window.R2tag=u=>mark(u)||u;
+  window.fetch=function(i,o){try{if(typeof i==='string'||i instanceof URL){const m=mark(String(i));if(m)i=m}else if(i&&i.url){const m=mark(i.url);if(m)i=new Request(m,i)}}catch(e){}return of(i,o)}}catch(e){}})();
+
 (function(){
   const MODE=document.documentElement.dataset.mode||'turaterv';
   try{localStorage.setItem('app_mode',MODE)}catch(e){}
