@@ -1,0 +1,53 @@
+# R2 tárhely-jelentés: mappánként és a legnagyobb fájlokkal (Actions → „R2 tárhely” → Run workflow).
+# Ha a „delete_prefix” mezőbe írsz egy mappát (pl. dem/), a jelentés után azt a mappát törli. Üresen csak jelentést ad.
+name: R2 tárhely
+
+on:
+  workflow_dispatch:
+    inputs:
+      delete_prefix:
+        description: 'Törlendő mappa (pl. dem/). Üresen hagyva csak jelentés készül.'
+        type: string
+        default: ''
+
+jobs:
+  report:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_BUCKET: ${{ secrets.R2_BUCKET }}
+      DEL: ${{ inputs.delete_prefix }}
+    steps:
+      - name: Jelentés
+        run: |
+          set -euo pipefail
+          EP="https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
+          aws s3 ls "s3://${R2_BUCKET}/" --recursive --endpoint-url "$EP" > ls.txt
+          python3 - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          from collections import defaultdict
+          tot = defaultdict(int); cnt = defaultdict(int); files = []
+          for line in open('ls.txt'):
+              p = line.split(None, 3)
+              if len(p) < 4: continue
+              size, key = int(p[2]), p[3].strip()
+              top = key.split('/')[0] + '/' if '/' in key else '(gyökér) ' + key
+              tot[top] += size; cnt[top] += 1; files.append((size, key, p[0]))
+          G = lambda b: f'{b / 1e9:.2f} GB' if b >= 1e8 else f'{b / 1e6:.1f} MB'
+          print('### Mappánként\n\n| mappa / fájl | méret | darab |\n|---|---:|---:|')
+          for k, v in sorted(tot.items(), key=lambda x: -x[1]):
+              print(f'| {k} | {G(v)} | {cnt[k]} |')
+          print(f'\n**Összesen: {G(sum(tot.values()))}**\n\n### A 25 legnagyobb fájl\n\n| fájl | méret | dátum |\n|---|---:|---|')
+          for s, k, d in sorted(files, reverse=True)[:25]:
+              print(f'| {k} | {G(s)} | {d} |')
+          PY
+      - name: Mappa törlése (csak ha megadtad)
+        if: ${{ inputs.delete_prefix != '' }}
+        run: |
+          set -euo pipefail
+          case "$DEL" in ""|"/"|"*"|offline/|offline) echo "::error::Ezt a mappát nem törlöm: '$DEL'"; exit 1;; esac
+          aws s3 rm "s3://${R2_BUCKET}/${DEL}" --recursive --endpoint-url "https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com" --only-show-errors
+          echo "törölve: ${DEL}" | tee -a "$GITHUB_STEP_SUMMARY"

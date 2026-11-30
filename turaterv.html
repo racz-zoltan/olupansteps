@@ -467,8 +467,8 @@ body.going #wxChip{top:calc(env(safe-area-inset-top) + 12px)}
     <div class="full btns sm"><button class="b" id="gpxBtn">GPX letöltés</button><a class="b" id="gmBtn" target="_blank" rel="noopener">Google Maps</a></div>
     <div class="full btns sm"><button class="b" id="themeRow">Téma: automatikus</button><button class="b" id="stepsRow">👣 Lépések</button></div>
     <div class="full btns sm"><button class="b" id="cvdRow" aria-pressed="false">Színtévesztő mód: ki</button><button class="b" id="bigRow" aria-pressed="false">Nagy betűk: ki</button></div>
-    <div class="full offbox"><b>Offline térkép</b> <span class="hint">a túra környéke, kb. 2 km-es sávval</span>
-      <div class="btns sm"><button class="b p" id="offSave">Környék mentése</button><button class="b" id="offClear">Törlés</button></div>
+    <div class="full offbox" id="offBox" hidden><b>Régi offline mentés</b> <span class="hint">a korábbi „Környék mentése” csempéi; az országcsomag mindent tartalmaz, ezek törölhetők</span>
+      <div class="btns sm"><button class="b" id="offClear">Törlés</button></div>
       <div id="offList" class="hint"></div></div>
     <div class="full offbox"><b>Országcsomagok</b> <span class="hint">a részletes térkép, a turistautak, a keresés, a tippek és az útvonaltervezés az országcsomagból működik, net nélkül is. Az első letöltés nagyobb (wifin érdemes); a heti frissítés után csak a változások jönnek le, a térkép havonta frissül. A lezárt utakról naponta kis javítás érkezik.</span>
       <div id="pkList"></div>
@@ -1385,7 +1385,7 @@ function fit(pts,anim){if(!pts.length)return;if(pts.length===1){map.jumpTo({cent
   map.fitBounds([[Math.min(...lo),Math.min(...la)],[Math.max(...lo),Math.max(...la)]],{padding:{top:130,bottom:Math.min(bot,H-220),left:30,right:76},maxZoom:16,bearing:0,pitch:0,duration:anim?600:0})}
 
 /* vezérlők */
-$('#offSave').onclick=()=>offSave();$('#offClear').onclick=()=>offClear();offRenderList();
+$('#offClear').onclick=()=>offClear();offRenderList();
 setTimeout(()=>{ // az országcsomagok kódja lejjebb van a fájlban: a teljes szkript lefutása után kötjük be
 $('#pkList').addEventListener('click',e=>{const b=e.target.closest('[data-pk]');if(!b)return;const cc=b.dataset.cc,a=b.dataset.pk;
   if(a==='get')pkDownload(cc);else if(a==='pause'){const r=PK.run.get(cc);if(r)r.stop=true}else if(a==='del')pkDelete(cc);else if(a==='exp')pkExport(cc)});
@@ -1797,34 +1797,10 @@ function offBox(){const pts=tour?.route?.legs?.length?tour.route.legs.flatMap(l=
 function tilesIn(b,z0,z1){const t=[];for(let z=z0;z<=z1;z++){const x0=lon2x(b[0],z),x1=lon2x(b[2],z),y0=lat2y(b[3],z),y1=lat2y(b[1],z);for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++)t.push([z,x,y])}return t}
 async function offRenderList(){const el=$('#offList');if(!el)return;try{const d=await offDB();const all=await new Promise(res=>{const q=d.transaction('areas').objectStore('areas').getAll();q.onsuccess=()=>res(q.result||[]);q.onerror=()=>res([])});
   let est='';try{const e=await navigator.storage?.estimate?.();if(e)est=` · tárhely: ${(e.usage/1e6).toFixed(0)} MB foglalt`}catch(e){}
-  el.textContent=all.length?`Mentett területek: ${all.map(a=>`${a.name} (${(a.bytes/1e6).toFixed(1)} MB)`).join('; ')}${est}`:'Még nincs mentett terület.'}catch(e){el.textContent=''}}
+  {const bx=$('#offBox');if(bx)bx.hidden=!all.length}el.textContent=all.length?`Mentett területek: ${all.map(a=>`${a.name} (${(a.bytes/1e6).toFixed(1)} MB)`).join('; ')}${est}`:'Még nincs mentett terület.'}catch(e){el.textContent=''}}
 // a régi „környék mentése” (csempék a nagy online térképfájlokból) helyett az országcsomag: az mindent tartalmaz, és nem terheli a szervert
 async function offSave(){if(pkReady('basemap').length){Shell.toast('A letöltött országcsomag net nélkül is működik, külön mentés nem kell.');return true}
   Shell.toast('Az offline használathoz töltsd le az országcsomagot: Beállítások → Országcsomagok.',6000);return false}
-async function offSaveOld(bx){const b=Array.isArray(bx)?bx:offBox();if(!b){$('#mapMsg').textContent='Előbb tölts be egy túrát.';return false}
-  const jobs=[],pmU=[];if(opt.pmUrl)pmU.push([opt.pmUrl,8,15]);if(opt.trUrl)pmU.push([opt.trUrl,8,14]);
-  if(!pmU.length&&!opt.demUrl){$('#mapMsg').textContent='Offline térképhez add meg a saját térképszervert (R2) itt, a Beállításokban.';return false}
-  W.open('A térkép mentése offline használatra','hare');logRun('Offline mentés indul');
-  try{try{await navigator.storage?.persist?.()}catch(e){}
-    for(const[u,z0,z1]of pmU){const P=new pmtiles.PMTiles(vq(u));let mz=z1;try{const h=await P.getHeader();mz=Math.min(z1,h.maxZoom)}catch(e){}
-      try{const tj=await pmProto.tile({url:'pmtiles://'+u,type:'json'},new AbortController());if(tj?.data)await offPut([[`${u}|json`,tj.data]])}catch(e){}
-      for(const t of tilesIn(b,z0,mz))jobs.push({k:'pm',P,u,t})}
-    if(opt.demUrl)for(const t of tilesIn(b,8,DEM_MZ))jobs.push({k:'dem',url:DEM_T.replace('{z}',t[0]).replace('{x}',t[1]).replace('{y}',t[2])});
-    if(jobs.length>8000){W.fail(`Ez túl nagy terület (${jobs.length} csempe). Ments kisebb túrát, vagy szakaszonként.`);return false}
-    // feliratok betűkészletei és ikonok (a Protomaps-stílushoz), hogy offline is legyenek nevek
-    const extra=[];for(const f of['Noto Sans Regular','Noto Sans Medium','Noto Sans Italic'])for(const r of['0-255','256-511','8192-8447'])extra.push(GLYPHS.replace('{fontstack}',encodeURIComponent(f)).replace('{range}',r));
-    for(const x of['.json','.png','@2x.json','@2x.png'])extra.push(SPRITE+x);
-    let done=0,bytes=0,miss=0;const cache=await caches.open('tt-offline'),buf=[];
-    const step=()=>W.step(`Letöltés: ${done}/${jobs.length} csempe · ${(bytes/1e6).toFixed(1)} MB`);
-    const work=async j=>{try{if(j.k==='pm'){const r=await j.P.getZxy(j.t[0],j.t[1],j.t[2]);if(r&&r.data){buf.push([`${j.u}|${j.t.join('/')}`,r.data]);bytes+=r.data.byteLength}else miss++}
-        else{const r=await fetch(j.url);if(r.ok){const c=r.clone();await cache.put(j.url,c);bytes+=+(r.headers.get('content-length')||0)||(await r.arrayBuffer()).byteLength}else miss++}}catch(e){miss++}
-      done++;if(buf.length>=40)await offPut(buf.splice(0));if(done%10===0)step()};
-    step();let i=0;await Promise.all(Array.from({length:6},async()=>{while(i<jobs.length)await work(jobs[i++])}));if(buf.length)await offPut(buf.splice(0));
-    for(const u of extra)try{await fetch(u)}catch(e){}
-    await offPut([{id:tour.title+'|'+Date.now(),name:tour.title,bbox:b,n:jobs.length,bytes,at:Date.now()}],'areas');
-    logL('ok',`Offline mentés kész: ${jobs.length} csempe, ${(bytes/1e6).toFixed(1)} MB, hiányzó: ${miss}`);
-    W.close(`Kész! ${(bytes/1e6).toFixed(1)} MB mentve, a térkép net nélkül is megjelenik.`);offRenderList();return true}
-  catch(e){W.fail('Az offline mentés megszakadt: '+e.message,()=>offSave());offRenderList();return false}}
 async function offClear(){if(!confirm('Törlöd az összes offline mentett térképet?'))return;try{const d=await offDB();await new Promise(res=>{const tx=d.transaction(['tiles','areas'],'readwrite');tx.objectStore('tiles').clear();tx.objectStore('areas').clear();tx.oncomplete=res;tx.onerror=res});await caches.delete('tt-offline')}catch(e){}offRenderList()}
 
 async function computeRoute(){

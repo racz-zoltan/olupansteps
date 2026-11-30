@@ -245,8 +245,10 @@ jobs:
           aws configure set default.s3.multipart_chunksize 64MB
           aws configure set default.s3.max_concurrent_requests 4
           up(){ for i in 1 2 3 4; do aws s3 cp "$@" --endpoint-url "$EP" --only-show-errors && return 0; echo "::warning::$2: feltöltés sikertelen ($i. próba), újra 20 mp múlva"; sleep 20; done; return 1; }
+          # a régiós alaptérkép és jelzésréteg (a gyökérben) csak az országcsomagok kivágásához kell, helyben: nem töltjük fel,
+          # a korábban feltöltött példányokat töröljük (az app csak a letöltött országcsomagokból és a kis áttekintőből rajzol)
           for F in "$BASEMAP_NAME" "$TRAILS_NAME"; do
-            up "$F" "s3://${R2_BUCKET}/$F" --content-type application/octet-stream --cache-control 'public, max-age=86400'
+            aws s3 rm "s3://${R2_BUCKET}/$F" --endpoint-url "$EP" --only-show-errors 2>/dev/null && echo "törölve a gyökérből: $F" || true
           done
           # offline csomagok: dátummal verziózott fájlnevek → a Cloudflare hosszan (immutable) gyorsítótárazhatja őket;
           # csak a kis jegyzék (index.json) friss mindig
