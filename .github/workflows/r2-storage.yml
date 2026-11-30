@@ -6,9 +6,13 @@ on:
   workflow_dispatch:
     inputs:
       delete_prefix:
-        description: 'Törlendő mappa (pl. dem/). Üresen hagyva csak jelentés készül.'
+        description: 'Törlendő mappák vagy fájlok szóközzel elválasztva (pl. dem/ basemap-hu.pmtiles trails-hu.pmtiles). Üresen: csak jelentés.'
         type: string
         default: ''
+      legacy:
+        description: 'Az offline/ régi, dátum nélküli fájljainak törlése (pl. offline/basemap-at.pmtiles); a dátumosakat és a jegyzékeket nem bántja'
+        type: boolean
+        default: false
 
 jobs:
   report:
@@ -21,6 +25,7 @@ jobs:
       R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
       R2_BUCKET: ${{ secrets.R2_BUCKET }}
       DEL: ${{ inputs.delete_prefix }}
+      LEGACY: ${{ inputs.legacy && '1' || '0' }}
     steps:
       - name: Jelentés
         run: |
@@ -44,10 +49,19 @@ jobs:
           for s, k, d in sorted(files, reverse=True)[:25]:
               print(f'| {k} | {G(s)} | {d} |')
           PY
-      - name: Mappa törlése (csak ha megadtad)
-        if: ${{ inputs.delete_prefix != '' }}
+      - name: Törlés (csak ha megadtad)
+        if: ${{ inputs.delete_prefix != '' || inputs.legacy }}
         run: |
           set -euo pipefail
-          case "$DEL" in ""|"/"|"*"|offline/|offline) echo "::error::Ezt a mappát nem törlöm: '$DEL'"; exit 1;; esac
-          aws s3 rm "s3://${R2_BUCKET}/${DEL}" --recursive --endpoint-url "https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com" --only-show-errors
-          echo "törölve: ${DEL}" | tee -a "$GITHUB_STEP_SUMMARY"
+          EP="https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
+          for D in $DEL; do
+            case "$D" in "/"|"*"|offline/|offline|offline/*) echo "::error::Ezt nem törlöm: '$D' (az offline/ csomagokhoz csak a legacy kapcsoló nyúlhat)"; exit 1;; esac
+            aws s3 rm "s3://${R2_BUCKET}/${D}" --recursive --endpoint-url "$EP" --only-show-errors
+            echo "törölve: ${D}" | tee -a "$GITHUB_STEP_SUMMARY"
+          done
+          if [ "$LEGACY" = 1 ]; then
+            # régi, dátum nélküli csomagfájlok: <fajta>-<országkód>.<kiterjesztés>, pl. basemap-at.pmtiles, graph-hu.bin, places-sk.json.gz
+            awk '{print $4}' ls.txt | grep -E '^offline/[a-z]+-[a-z]{2}\.(pmtiles|bin|json\.gz)$' | sort -u > legacy.txt || true
+            echo "Régi, dátum nélküli fájlok: $(wc -l < legacy.txt)"
+            while read -r F; do [ -n "$F" ] && aws s3 rm "s3://${R2_BUCKET}/$F" --endpoint-url "$EP" --only-show-errors && echo "törölve: $F" | tee -a "$GITHUB_STEP_SUMMARY"; done < legacy.txt
+          fi
