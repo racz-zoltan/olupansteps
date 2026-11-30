@@ -44,6 +44,33 @@ SURF = {**{k: 1 for k in ('paved', 'asphalt', 'concrete', 'concrete:plates', 'co
 VIS = {'bad': 1, 'horrible': 2, 'no': 3}
 
 
+RDP_M = 2.0           # a kanyarpontok megtartásának tűrése (m): ennél jobban eltérő köztes pont megmarad
+
+
+def rdp(pts, a0, b0, keep):
+    """Douglas–Peucker a pts[a0..b0] szakaszon (helyi síkvetületben, verem, nem rekurzió): a tűrésnél jobban kiugró pontokat keep-be jelöli."""
+    kx = 111320 * math.cos(math.radians(pts[a0][1]))
+    st = [(a0, b0)]
+    while st:
+        a, b = st.pop()
+        if b - a < 2:
+            continue
+        ax, ay = pts[a][2] * kx, pts[a][1] * 110540
+        dx, dy = pts[b][2] * kx - ax, pts[b][1] * 110540 - ay
+        l2 = dx * dx + dy * dy
+        best, bi = -1.0, -1
+        for i in range(a + 1, b):
+            px, py = pts[i][2] * kx - ax, pts[i][1] * 110540 - ay
+            t = 0.0 if l2 == 0 else max(0.0, min(1.0, (px * dx + py * dy) / l2))
+            d = math.hypot(px - t * dx, py - t * dy)
+            if d > best:
+                best, bi = d, i
+        if best > RDP_M:
+            keep[bi] = True
+            st.append((a, bi))
+            st.append((bi, b))
+
+
 def attrs(t):
     tt = t.get('tracktype', '')
     tt = int(tt[5]) if tt.startswith('grade') and tt[5:6] in '12345' and len(tt) == 6 else 0
@@ -267,10 +294,22 @@ def main():
 
     simp, coords = [], {}
     for wid, hw, pts, at in W.ways:
+        # megtartjuk: a végpontokat és a közös (csomó)pontokat; a kanyarokat (Douglas–Peucker, RDP_M tűrés), hogy a kirajzolt
+        # útvonal ne vágja le a sarkokat; és legalább KEEP_M méterenként egy pontot (a szintprofilhoz)
+        keep = [False] * len(pts)
+        keep[0] = keep[-1] = True
+        for i in range(1, len(pts) - 1):
+            if W.use[pts[i][0]] > 1:
+                keep[i] = True
+        a = 0
+        for b in range(1, len(pts)):
+            if keep[b]:
+                rdp(pts, a, b, keep)
+                a = b
         kept = [pts[0]]
         for i in range(1, len(pts) - 1):
             p = pts[i]
-            if W.use[p[0]] > 1 or hav(kept[-1][1:], p[1:]) >= KEEP_M:
+            if keep[i] or hav(kept[-1][1:], p[1:]) >= KEEP_M:
                 kept.append(p)
         kept.append(pts[-1])
         simp.append((wid, hw, kept, at))

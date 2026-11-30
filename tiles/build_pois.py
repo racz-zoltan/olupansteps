@@ -58,6 +58,24 @@ def kind(t):
     return None
 
 
+
+def dw_state(t, default='u'):
+    """Ihatóság az OSM-címkékből: y iható, n nem iható, c feltételesen (saját felelősségre, forralva), u ismeretlen;
+    utána 's', ha időszakos (kiszáradhat). Forrás: drinking_water, drinking_water:legal, seasonal, intermittent."""
+    dw, lg = t.get('drinking_water', ''), t.get('drinking_water:legal', '')
+    if dw == 'no' or lg == 'no':
+        s = 'n'
+    elif dw in ('yes', 'treated') or lg == 'yes':
+        s = 'y'
+    elif dw in ('conditional', 'boil', 'untreated'):
+        s = 'c'
+    else:
+        s = default
+    if t.get('seasonal') == 'yes' or t.get('intermittent') == 'yes' or t.get('drinking_water:seasonal') == 'yes':
+        s += 's'
+    return s
+
+
 class H(osmium.SimpleHandler):
     def __init__(self, out):
         super().__init__()
@@ -78,6 +96,8 @@ class H(osmium.SimpleHandler):
         props = {'k': k}
         if nm:
             props['n'] = nm
+        if k in ('water', 'spring', 'well'):
+            props['dw'] = dw_state(t, 'y' if t.get('amenity') == 'drinking_water' else 'u')
         self.out.write(json.dumps({'type': 'Feature', 'tippecanoe': {'minzoom': z}, 'properties': props,
                                    'geometry': {'type': 'Point', 'coordinates': [round(lon, 6), round(lat, 6)]}},
                                   ensure_ascii=False) + '\n')

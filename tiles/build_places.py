@@ -67,6 +67,24 @@ def kind(t):
 OHK = {'eat', 'shop', 'pharmacy', 'toilets', 'hotel', 'guesthouse', 'hostel'}
 
 
+
+def dw_state(t, default='u'):
+    """Ihatóság az OSM-címkékből: y iható, n nem iható, c feltételesen (saját felelősségre, forralva), u ismeretlen;
+    utána 's', ha időszakos (kiszáradhat). Forrás: drinking_water, drinking_water:legal, seasonal, intermittent."""
+    dw, lg = t.get('drinking_water', ''), t.get('drinking_water:legal', '')
+    if dw == 'no' or lg == 'no':
+        s = 'n'
+    elif dw in ('yes', 'treated') or lg == 'yes':
+        s = 'y'
+    elif dw in ('conditional', 'boil', 'untreated'):
+        s = 'c'
+    else:
+        s = default
+    if t.get('seasonal') == 'yes' or t.get('intermittent') == 'yes' or t.get('drinking_water:seasonal') == 'yes':
+        s += 's'
+    return s
+
+
 class H(osmium.SimpleHandler):
     def __init__(self):
         super().__init__()
@@ -81,7 +99,8 @@ class H(osmium.SimpleHandler):
             return
         # nyitvatartás (OSM opening_hours) a kategóriás helyeknél: az app ebből írja ki, nyitva van-e most
         oh = (t.get('opening_hours') or '')[:120] if k in OHK else ''
-        self.items.append([nm, round(lat * 1e5), round(lon * 1e5), k, oh])
+        dw = dw_state(t, 'y' if t.get('amenity') in ('drinking_water', 'water_point') else 'u') if k in ('water', 'spring') else ''
+        self.items.append([nm, round(lat * 1e5), round(lon * 1e5), k, oh, dw])
 
     def node(self, n):
         if n.tags and n.location.valid():
@@ -122,8 +141,10 @@ def main():
             continue
         seen.add(key)
         row = x[:4] + ([''] if x[3] in PLACE.values() else [near(x[1], x[2])])
-        if x[4]:
-            row.append(x[4])   # 6. mező: opening_hours (csak ha van)
+        if x[4] or x[5]:
+            row.append(x[4])   # 6. mező: opening_hours (üres, ha nincs)
+        if x[5]:
+            row.append(x[5])   # 7. mező: ihatóság (y/n/c/u, +s időszakos) a vízvételi helyeknél
         res.append(row)
     data = json.dumps({'v': 1, 'p': res}, ensure_ascii=False, separators=(',', ':')).encode()
     with open(out, 'wb') as f:
