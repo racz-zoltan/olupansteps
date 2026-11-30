@@ -41,7 +41,7 @@ env:
 jobs:
   tiles:
     runs-on: ubuntu-24.04
-    timeout-minutes: 240
+    timeout-minutes: 350   # a GitHub által adott runneren egy feladat legfeljebb 6 óráig futhat
     steps:
       - uses: actions/checkout@v4
 
@@ -182,6 +182,7 @@ jobs:
           python3 tiles/country_regions.py ne_countries.geojson offline $PAIRS
           for X in $OFFLINE; do
             C=$(echo "$X" | cut -d: -f1); CC=$(echo "$X" | cut -d: -f2)
+            echo "::notice::$C: kezdés a lépés $((SECONDS/60)). percében"
             # térkép és jelzésréteg: havonta (vagy kézi indításnál, ha kérik)
             if [ "$(python3 tiles/offline_index.py check prev_index.json "$CC" basemap "$VER" "$FULL")" = build ]; then
               pmtiles extract "$BASEMAP_NAME" "offline/basemap-$CC-$VER.pmtiles" --region="offline/$CC.geojson" --maxzoom="$OFFLINE_MAXZOOM"

@@ -39,6 +39,10 @@ jobs:
           STAMP=$(date -u +%Y%m%d%H)
           mkdir -p out
           echo '{}' > patch_list.json
+          CURL="--retry 8 --retry-delay 60 --retry-all-errors --retry-connrefused --connect-timeout 30 --max-time 900"
+          KEEP=""
+          # az előző jegyzék: ha egy ország ma kimarad, a tegnapi bejegyzése megmarad
+          aws s3 cp "s3://${R2_BUCKET}/offline/patch.json" prev_patch.json --endpoint-url "$EP" --only-show-errors 2>/dev/null || echo '{"countries":{}}' > prev_patch.json
           for X in $OFFLINE; do
             C=$(echo "$X" | cut -d: -f1); CC=$(echo "$X" | cut -d: -f2)
             read -r GF VER SEQ < <(python3 -c "
@@ -48,14 +52,17 @@ jobs:
                   g=c['files'].get('graph',{});print(g.get('file',''),g.get('ver',''),g.get('seq',''));break
           else: print('- - -')")
             if [ -z "$SEQ" ] || [ "$SEQ" = "-" ] || [ -z "$VER" ] || [ "$VER" = "-" ]; then echo "::warning::$C: nincs verziózott alap vagy replikációs sorszám, kimarad"; continue; fi
-            LAST=$(curl -sSf --retry 4 --retry-delay 30 "https://download.geofabrik.de/europe/$C-updates/state.txt" | sed -n 's/^sequenceNumber=//p')
+            # a Geofabrik időnként átmenetileg nem fogad kapcsolatot: többször, hosszabb szünettel próbálkozunk, és ha így sem megy, az ország kimarad (a többi elkészül)
+            LAST=$(curl -sSf $CURL "https://download.geofabrik.de/europe/$C-updates/state.txt" | sed -n 's/^sequenceNumber=//p' || true)
+            if [ -z "$LAST" ]; then echo "::warning::$C: a Geofabrik nem érhető el, ma kimarad (a tegnapi javítócsomag marad érvényben)"; KEEP="$KEEP $CC"; continue; fi
             echo "$C: alap $VER (sorszám $SEQ), legfrissebb napi változás: $LAST"
-            OSCS=""
+            OSCS="";OK=1
             for ((S=SEQ+1; S<=LAST; S++)); do
               P=$(printf '%09d' "$S"); F="osc-$CC-$S.osc.gz"
-              curl -sSf --retry 4 --retry-delay 30 -o "$F" "https://download.geofabrik.de/europe/$C-updates/${P:0:3}/${P:3:3}/${P:6:3}.osc.gz"
+              if ! curl -sSf $CURL -o "$F" "https://download.geofabrik.de/europe/$C-updates/${P:0:3}/${P:3:3}/${P:6:3}.osc.gz"; then OK=0; break; fi
               OSCS="$OSCS $F"
             done
+            if [ "$OK" = 0 ]; then echo "::warning::$C: a napi változásfájl nem tölthető le, ma kimarad"; rm -f osc-*.osc.gz; KEEP="$KEEP $CC"; continue; fi
             aws s3 cp "s3://${R2_BUCKET}/$GF" graph.bin --endpoint-url "$EP" --only-show-errors
             OUT="out/patch-$CC-$VER-$STAMP.json"
             python3 tiles/build_patch.py graph.bin "$CC" "$VER" tiles/restrictions.json "$OUT" $OSCS
@@ -73,6 +80,13 @@ jobs:
             aws s3 cp "$F" "s3://${R2_BUCKET}/offline/$(basename "$F")" --endpoint-url "$EP" --only-show-errors \
               --content-type application/json --cache-control 'public, max-age=31536000, immutable'
           done
+          python3 - $KEEP <<'PY'
+          import json, sys
+          L = json.load(open('patch_list.json')); P = json.load(open('prev_patch.json')).get('countries', {})
+          for cc in sys.argv[1:]:
+              if cc in P and cc not in L: L[cc] = P[cc]
+          json.dump(L, open('patch_list.json', 'w'))
+          PY
           python3 -c "import json,time;json.dump({'v':1,'built':time.strftime('%Y-%m-%dT%H:%MZ',time.gmtime()),'countries':json.load(open('patch_list.json'))},open('patch.json','w'),ensure_ascii=False,indent=1)"
           cat patch.json
           aws s3 cp patch.json "s3://${R2_BUCKET}/offline/patch.json" --endpoint-url "$EP" --only-show-errors \
