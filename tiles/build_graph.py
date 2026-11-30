@@ -197,10 +197,11 @@ MIL_BIT = 1 << 11
 SHADE_SHIFT = 12     # 2 bit: az út hányad része halad erdőben/fás területen (0 = alig, 1 ≈ harmad, 2 ≈ kétharmad, 3 ≈ szinte végig)
 
 
-def military_polys(path, pred=None):
+def military_polys(path, pred=None, tol=None):
     """Területek sokszögei (shapely), a pyosmium területösszeállítójával (zárt vonalak és multipoligonok).
     Alapból a katonai területek; pred(tags) más szűrést ad (pl. erdő)."""
     import osmium.geom
+    import shapely
     from shapely import wkb
     fab = osmium.geom.WKBFactory()
     out = []
@@ -211,7 +212,12 @@ def military_polys(path, pred=None):
             t = a.tags
             if pred(t):
                 try:
-                    out.append(wkb.loads(fab.create_multipolygon(a), hex=True))
+                    g = wkb.loads(fab.create_multipolygon(a), hex=True)
+                    if tol:  # erdőknél egyszerűsítés (~7 m): a nagy erdő-sokszögek így töredék memóriát foglalnak
+                        g = shapely.simplify(g, tol)
+                        if g.is_empty:
+                            return
+                    out.append(g)
                 except Exception:
                     pass
     A().apply_file(path, locations=True, idx='flex_mem')
@@ -245,36 +251,52 @@ def is_wood(t):
     return t.get('landuse') == 'forest' or t.get('natural') == 'wood'
 
 
-def mark_shade(simp, polys):
-    """Az utak erdős hányada (a megtartott, kb. 30 m-enként lévő pontok alapján) a SHADE_SHIFT bitekre."""
+def mark_shade(simp, polys, batch=120000):
+    """Az utak erdős hányada (a megtartott, kb. 30 m-enként lévő pontok alapján) a SHADE_SHIFT bitekre.
+    Darabokban dolgozik (batch út egyszerre): egy nagy, erdős országnál (pl. Ausztria, 2 millió út) az összes pont
+    egyszerre több tízmillió geometria lenne, ami kifogyasztja a futtató gép memóriáját."""
     import numpy as np
     import shapely
-    xs, ys, wi = [], [], []
-    for k, (wid, hw, kept, at) in enumerate(simp):
-        # a szakaszok felezőpontjai is, hogy a kétpontos utak se csak a végpontjukon múljanak
-        for i, p in enumerate(kept):
-            xs.append(p[2]); ys.append(p[1]); wi.append(k)
-            if i:
-                q = kept[i - 1]
-                xs.append((p[2] + q[2]) / 2); ys.append((p[1] + q[1]) / 2); wi.append(k)
-    pts = shapely.points(np.array(xs), np.array(ys))
-    wi = np.array(wi)
-    inside = np.zeros(len(xs), dtype=bool)
     tree = shapely.STRtree(polys)
-    pi, _ = tree.query(pts, predicate='intersects')
-    inside[pi] = True
-    tot = np.bincount(wi, minlength=len(simp))
-    hit = np.bincount(wi, weights=inside, minlength=len(simp))
     n = 0
-    for k in range(len(simp)):
-        if not tot[k]:
+    for s0 in range(0, len(simp), batch):
+        part = simp[s0:s0 + batch]
+        xs, ys, wi = [], [], []
+        for k, (wid, hw, kept, at) in enumerate(part):
+            # a szakaszok felezőpontjai is, hogy a kétpontos utak se csak a végpontjukon múljanak
+            for i, p in enumerate(kept):
+                xs.append(p[2]); ys.append(p[1]); wi.append(k)
+                if i:
+                    q = kept[i - 1]
+                    xs.append((p[2] + q[2]) / 2); ys.append((p[1] + q[1]) / 2); wi.append(k)
+        if not xs:
             continue
-        lv = int(round(3 * hit[k] / tot[k]))
-        if lv:
-            wid, hw, kept, at = simp[k]
-            simp[k] = (wid, hw, kept, at | lv << SHADE_SHIFT)
-            n += 1
+        pts = shapely.points(np.array(xs), np.array(ys))
+        wi = np.array(wi, dtype=np.int32)
+        del xs, ys
+        inside = np.zeros(len(wi), dtype=bool)
+        pi, _ = tree.query(pts, predicate='intersects')
+        inside[pi] = True
+        del pts, pi
+        tot = np.bincount(wi, minlength=len(part))
+        hit = np.bincount(wi, weights=inside, minlength=len(part))
+        for k in range(len(part)):
+            if not tot[k]:
+                continue
+            lv = int(round(3 * hit[k] / tot[k]))
+            if lv:
+                wid, hw, kept, at = simp[s0 + k]
+                simp[s0 + k] = (wid, hw, kept, at | lv << SHADE_SHIFT)
+                n += 1
     return n
+
+
+def peak_mb():
+    try:
+        import resource
+        return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss // 1024
+    except Exception:
+        return -1
 
 
 def main():
@@ -352,9 +374,11 @@ def main():
             print(f'::warning::{cc}: a katonai területek nem olvashatók ({e})', flush=True)
     if wood:
         try:
-            polys = military_polys(wood, is_wood)
+            polys = military_polys(wood, is_wood, tol=0.00007)
+            print(f'{cc}: {len(polys)} erdő/fás terület beolvasva, csúcsmemória {peak_mb()} MB', flush=True)
             n = mark_shade(simp, polys)
-            print(f'{cc}: {len(polys)} erdő/fás terület, {n} út halad (részben) erdőben, {time.time() - t0:.0f} mp', flush=True)
+            del polys
+            print(f'{cc}: {n} út halad (részben) erdőben, {time.time() - t0:.0f} mp, csúcsmemória {peak_mb()} MB', flush=True)
         except Exception as e:
             print(f'::warning::{cc}: az erdők nem olvashatók ({e})', flush=True)
     ele = {}
