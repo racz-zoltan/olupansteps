@@ -68,7 +68,8 @@
     // akadálymentességi kapcsolók (a világos/sötét témától függetlenek): színtévesztő mód és nagy betűk
     flag(k){try{return localStorage.getItem('map_'+k)==='1'}catch(e){return false}},
     setFlag(k,v){try{v?localStorage.setItem('map_'+k,'1'):localStorage.removeItem('map_'+k)}catch(e){}if(k==='big')this.apply();dispatchEvent(new CustomEvent('apptheme'))},
-    isPsy(){return false},isCvd(){return this.flag('cvd')},isBig(){return this.flag('big')},
+    isPsy(){return false},isCvd(){return true}, // a színtévesztők számára is jól megkülönböztethető színek az egyetlen színkészlet (nem kapcsolható)
+    isBig(){return this.flag('big')},
     mapDark(){return this.isDark()},
     set(t){try{t==='auto'?localStorage.removeItem('app_theme'):localStorage.setItem('app_theme',t)}catch(e){}this.apply();dispatchEvent(new CustomEvent('apptheme'))},
     apply(){const t=this.get(),r=document.documentElement;if(t==='auto')delete r.dataset.theme;else r.dataset.theme=t;if(this.isBig())r.dataset.big='1';else delete r.dataset.big;

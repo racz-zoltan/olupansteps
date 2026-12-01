@@ -227,7 +227,7 @@ button{touch-action:manipulation}
 <section class="sheet" id="sh-vLog"><div class="grab"></div><div class="sh-h"><span class="shi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8"/></svg></span><b class="sht">Napló</b><button class="rb" data-close aria-label="Bezárás"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div><div><div class="ltabs" role="tablist"><button role="tab" data-lt="log" class="on">Napló</button><button role="tab" data-lt="set">Beállítások</button><button role="tab" data-lt="perf">Teljesítmény</button></div>
     <div class="lpane" data-lp="log"><div id="bgStat" class="hint" hidden></div><div id="log" class="mut"></div>
     <div class="row"><button class="btn" id="pauseBtn" hidden>Szünet</button><button class="btn" id="wakeBtn" hidden title="Képernyő ébren tartása">☀ Ébren</button></div></div>
-    <div class="lpane" data-lp="set" hidden><div class="row" style="margin:0 0 10px"><button class="btn" id="themeRow">Téma</button><button class="btn" id="stepsRow">👣 Lépések napi bontásban</button></div><div class="row" style="margin:0 0 10px"><button class="btn" id="cvdRow" aria-pressed="false">Színtévesztő mód: ki</button><button class="btn" id="bigRow" aria-pressed="false">Nagy betűk: ki</button></div>
+    <div class="lpane" data-lp="set" hidden><div class="row" style="margin:0 0 10px"><button class="btn" id="themeRow">Téma</button><button class="btn" id="stepsRow">👣 Lépések napi bontásban</button></div><div class="row" style="margin:0 0 10px"><button class="btn" id="bigRow" aria-pressed="false">Nagy betűk: ki</button></div>
     <div class="row" style="margin:0 0 10px"><button class="btn" id="devRow" aria-pressed="false">Fejlesztői mód: ki</button><span class="mut" style="align-self:center;font-size:calc(13px*var(--fs,1))">bekapcsolva az „Itt vagyok” gomb távolságtól függetlenül látszik</span></div>
     <label for="strideSet" class="lbl">✎ Lépéshossz (méter) – átírható</label>
     <div class="row" style="margin-top:4px"><input id="strideSet" class="editIn" type="number" inputmode="decimal" step="0.01" min="0.4" max="1.2"><button class="btn" id="strideSave">Mentés</button></div>
@@ -1327,8 +1327,8 @@ addEventListener('lepes',()=>{if(!$('#perf').closest('.lpane').hidden)renderPerf
 const themeLbl=()=>{const t=window.AppTheme?.get?.()||'auto';$('#themeRow').textContent='Téma: '+({auto:'automatikus',light:'világos',dark:'sötét'}[t]||t)};
 $('#themeRow').onclick=()=>{document.getElementById('themeBtn')?.click();setTimeout(themeLbl,50)};setTimeout(themeLbl,300);
 // térképkapcsolók: színtévesztő mód és Kaleidoszkóp (a világos/sötét témától függetlenül; egyszerre csak az egyik lehet bekapcsolva)
-const mapFlagsLbl=()=>{for(const[k,id,t]of[['cvd','#cvdRow','Színtévesztő mód'],['big','#bigRow','Nagy betűk']]){const b=$(id);if(!b)continue;const on=!!window.AppTheme?.flag?.(k);b.textContent=`${t}: ${on?'be':'ki'}`;b.setAttribute('aria-pressed',String(on));b.classList.toggle('p',on)}};
-for(const[k,id]of[['cvd','#cvdRow'],['big','#bigRow']])if($(id))$(id).onclick=()=>{window.AppTheme?.setFlag?.(k,!AppTheme.flag(k));mapFlagsLbl()};
+const mapFlagsLbl=()=>{for(const[k,id,t]of[['big','#bigRow','Nagy betűk']]){const b=$(id);if(!b)continue;const on=!!window.AppTheme?.flag?.(k);b.textContent=`${t}: ${on?'be':'ki'}`;b.setAttribute('aria-pressed',String(on));b.classList.toggle('p',on)}};
+for(const[k,id]of[['big','#bigRow']])if($(id))$(id).onclick=()=>{window.AppTheme?.setFlag?.(k,!AppTheme.flag(k));mapFlagsLbl()};
 setTimeout(mapFlagsLbl,300);
 
 $('#stepsRow').onclick=()=>document.getElementById('stepChip')?.click();

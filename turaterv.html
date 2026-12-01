@@ -214,6 +214,14 @@ body.going #wxChip{top:calc(env(safe-area-inset-top) + 12px)}
 .sheet{overflow-x:hidden;overflow-wrap:anywhere}.sheet *{min-width:0;max-width:100%}.sheet svg,.sheet canvas{max-width:none}
 #stops li>*,.ov>*,.alts>*{min-width:0}#stops .meta,#stops .desc,.ovt small,.ovd small{overflow-wrap:anywhere;word-break:break-word}
 #pills.empty{display:none}
+/* betöltött túránál három fix gomb: Útvonal – Indulás (legszélesebb) – Törlés; téglalaposabb forma, nem görgethető */
+#pills.tri{display:grid;grid-template-columns:1fr 1.45fr 1fr;gap:8px;overflow:visible;padding:2px 12px 4px}
+#pills.tri .pill{width:100%;min-width:0;justify-content:center;height:46px;padding:0 10px;border-radius:12px;gap:7px}
+#pills.tri .pill[hidden]{display:none}#pills.tri .ai{grid-column:1/-1}
+#pills.tri .pill i{width:auto;height:auto;background:none!important;border-radius:0}
+.pill.rt{--c:var(--t-warn);background:color-mix(in srgb,var(--t-warn) 20%,var(--glass));border-color:color-mix(in srgb,var(--t-warn) 34%,transparent)}
+.pill.del{--c:var(--t-bad);background:color-mix(in srgb,var(--t-bad) 11%,var(--glass));border-color:color-mix(in srgb,var(--t-bad) 26%,transparent);color:var(--t-bad)}
+@media (max-width:430px){#sh-route .sh-h .shi{display:none}}
 .pill.ai{border:2px solid var(--t-warn);box-shadow:0 0 0 3px color-mix(in srgb,var(--t-warn) 28%,transparent);font-weight:700}
 .aimenu{position:fixed;z-index:1700;display:flex;gap:6px;flex-wrap:wrap;max-width:calc(100vw - 16px);padding:8px;border-radius:16px;background:var(--t-panel);border:1px solid var(--t-line);box-shadow:0 8px 24px rgba(0,0,0,.25)}
 .aimenu .b{min-height:40px}
@@ -288,12 +296,9 @@ body.going #wxChip{top:calc(env(safe-area-inset-top) + 12px)}
 
 <div id="pills" class="fl">
   <button class="pill ai" id="aiPill" hidden style="--c:var(--t-warn)"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.94 14.06 4 20M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6z"/><path d="M19 15l.7 1.8 1.8.7-1.8.7L19 20l-.7-1.8-1.8-.7 1.8-.7z"/></svg></i>AI válasza</button>
-  <button class="pill go" id="goBtn" data-need="tour"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 22 2l-9 19-2-8-8-2z"/></svg></i>Indulás</button>
-  <button class="pill" data-sh="route" data-need="tour" style="--c:var(--t-acc)"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h8.5a1 1 0 010 7h-11a1 1 0 000 7H15"/><circle cx="18" cy="19" r="3"/><circle cx="6" cy="5" r="3"/></svg></i>Útvonal</button>
-  <button class="pill" id="cancelPill" data-need="tour" style="--c:var(--t-muted)"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></i>Mégse</button>
-  <button class="pill" id="offPill" data-need="tour" style="--c:var(--t-ok)"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg></i>Offline mentés</button>
-  <button class="pill" id="sharePill" data-need="route" style="--c:var(--t-acc)"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 6l-4-4-4 4M12 2v13"/></svg></i>Megosztás</button>
-  <button class="pill" id="resetPill" data-need="tour" style="--c:var(--t-bad)"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/></svg></i>Térkép alaphelyzetbe</button>
+  <button class="pill tb rt" data-sh="route" data-need="tour"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h8.5a1 1 0 010 7h-11a1 1 0 000 7H15"/><circle cx="18" cy="19" r="3"/><circle cx="6" cy="5" r="3"/></svg></i>Útvonal</button>
+  <button class="pill tb go" id="goBtn" data-need="tour"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 22 2l-9 19-2-8-8-2z"/></svg></i>Indulás</button>
+  <button class="pill tb del" id="resetPill" data-need="tour"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg></i>Törlés</button>
 </div>
 <div id="aiMenu" class="fl aimenu" hidden><button class="b p" id="aiPaste">Beillesztés</button><button class="b" id="aiOpen">Kézi beillesztés</button><button class="b" id="aiDrop">Elvetés</button></div>
 
@@ -329,7 +334,7 @@ body.going #wxChip{top:calc(env(safe-area-inset-top) + 12px)}
   </div>
   <div id="pickTips"></div>
 </section>
-<section class="sheet peek" id="sh-route"><div class="grab"></div><div class="sh-h"><span class="shi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/><path d="M8 17h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7"/></svg></span><b class="sht">Útvonalterv</b><span class="rhb"><button class="rh" id="revBtn" type="button" aria-label="Irány megfordítása" title="Irány megfordítása"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21 16-4 4-4-4M17 20V4M3 8l4-4 4 4M7 4v16"/></svg></button><button class="rh" id="viaBtn" type="button" aria-label="Köztes cél, megállók sorrendje" title="Köztes cél, sorrend"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.9 11.1A7.3 7.3 0 0 0 20 10a8 8 0 0 0-16 0c0 5 5.5 10.2 7.4 11.8a1 1 0 0 0 1.2 0l.8-.7"/><circle cx="12" cy="10" r="3"/><path d="M16 18h6M19 15v6"/></svg></button><button class="rh" id="roptBtn" type="button" aria-label="Útvonal beállításai" title="Útvonal beállításai"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></svg></button><button class="sv sm" id="saveBtn" aria-label="Mentés a Túráim közé"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg><span>Mentés</span></button></span><button class="rb" data-close aria-label="Bezárás"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+<section class="sheet peek" id="sh-route"><div class="grab"></div><div class="sh-h"><span class="shi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/><path d="M8 17h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7"/></svg></span><b class="sht">Útvonalterv</b><span class="rhb"><button class="rh" id="revBtn" type="button" aria-label="Irány megfordítása" title="Irány megfordítása"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21 16-4 4-4-4M17 20V4M3 8l4-4 4 4M7 4v16"/></svg></button><button class="rh" id="viaBtn" type="button" aria-label="Köztes cél, megállók sorrendje" title="Köztes cél, sorrend"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.9 11.1A7.3 7.3 0 0 0 20 10a8 8 0 0 0-16 0c0 5 5.5 10.2 7.4 11.8a1 1 0 0 0 1.2 0l.8-.7"/><circle cx="12" cy="10" r="3"/><path d="M16 18h6M19 15v6"/></svg></button><button class="rh" id="shareBtn" type="button" aria-label="Megosztás (GPX)" title="Megosztás (GPX)" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 6l-4-4-4 4M12 2v13"/></svg></button><button class="rh" id="roptBtn" type="button" aria-label="Útvonal beállításai" title="Útvonal beállításai"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></svg></button><button class="sv sm" id="saveBtn" aria-label="Mentés a Túráim közé"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg><span>Mentés</span></button></span><button class="rb" data-close aria-label="Bezárás"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
   <h2 id="ttl">Még nincs betöltött túra</h2>
   <p class="hint" id="verMsg"></p>
   <div class="rtabs" role="tablist"><button role="tab" data-rt="sum" class="on" aria-selected="true">Áttekintés</button><button role="tab" data-rt="prof" aria-selected="false">Szintprofil</button><button role="tab" data-rt="terr" aria-selected="false">Terep</button><button role="tab" data-rt="desc" aria-selected="false">Leírás</button></div>
@@ -468,7 +473,7 @@ body.going #wxChip{top:calc(env(safe-area-inset-top) + 12px)}
     <div class="full btns sm"><button class="b" id="replanBtn">Helyek újraellenőrzése</button></div>
     <div class="full btns sm"><button class="b" id="gpxBtn">GPX letöltés</button><a class="b" id="gmBtn" target="_blank" rel="noopener">Google Maps</a></div>
     <div class="full btns sm"><button class="b" id="themeRow">Téma: automatikus</button><button class="b" id="stepsRow">👣 Lépések</button></div>
-    <div class="full btns sm"><button class="b" id="cvdRow" aria-pressed="false">Színtévesztő mód: ki</button><button class="b" id="bigRow" aria-pressed="false">Nagy betűk: ki</button></div>
+    <div class="full btns sm"><button class="b" id="bigRow" aria-pressed="false">Nagy betűk: ki</button></div>
     <div class="full offbox" id="offBox" hidden><b>Régi offline mentés</b> <span class="hint">a korábbi „Környék mentése” csempéi; az országcsomag mindent tartalmaz, ezek törölhetők</span>
       <div class="btns sm"><button class="b" id="offClear">Törlés</button></div>
       <div id="offList" class="hint"></div></div>
@@ -1142,7 +1147,7 @@ const toast=t=>Shell.toast(t);
 $('#layBtn').onclick=()=>Shell.toggle('layers');
 $('#fitBtn').onclick=()=>{Shell.stopFollow?.();if(!tour){if(placeCtx?.p)map.flyTo({center:[placeCtx.p[1],placeCtx.p[0]],zoom:Math.max(map.getZoom(),14),bearing:0,pitch:0});return}
   const R=tour.route,pts=R?.legs?.length?R.legs.flatMap(l=>l.c):tour.stops.map(pos).filter(Boolean);fit(pts,true)};
-$('#offPill').onclick=()=>{if(tour){saveTour().then(()=>{if(tour?.savedSig)Shell.toast('Elmentve a Túráim közé')})}else offSave()};
+
 
 // a lap alján lévő üzenetsor rövid értesítésként a térképen is megjelenik, ha a lap zárva van
 new MutationObserver(()=>{const t=$('#verMsg').textContent.trim();if(t&&Shell.cur!=='route'&&!W.active?.())toast(t)}).observe($('#verMsg'),{childList:true,characterData:true,subtree:true});
@@ -1199,8 +1204,8 @@ const abMode=m=>{AB.m=m;ls('abMode',m);$$('#abMode button').forEach(b=>{const on
 $$('#abMode button').forEach(b=>b.onclick=()=>abMode(b.dataset.m));abMode(AB.m);
 async function planAB(A,B,m,o={}){
   tour={title:`${A.name} – ${B.name}`,area:B.name,mode:m,ab:true,origin:o.origin||null,
-    stops:[{name:A.name,category:'kiindulás',description:A.me?'A saját helyzeted a tervezéskor.':'Kiindulópont.',ai:A.p,ver:A.p,vst:'ok',stayMinutes:0},
-           {name:B.name,category:o.cat||'cél',description:o.desc||'Úti cél.',ai:B.p,ver:B.p,vst:'ok',stayMinutes:0,offroadOk:!!o.offroad}]};
+    stops:[{name:A.name,category:'kiindulás',description:A.me?'A saját helyzeted a tervezéskor.':'Kiindulópont.',ai:A.p,ver:A.p,vst:'ok',stayMinutes:0,user:true},
+           {name:B.name,category:o.cat||'cél',description:o.desc||'Úti cél.',ai:B.p,ver:B.p,vst:'ok',stayMinutes:0,offroadOk:!!o.offroad,user:true}]};
   Shell.close();save();render();fit([A.p,B.p],true);await computeRoute();if(tour.route)openSheet('route')}
 $('#abGo').onclick=async()=>{const{A,B,m}=AB;if(!A||!B)return;
   if(hav(A.p,B.p)<60){$('#abMsg').textContent='A kiindulás és a cél szinte ugyanott van: válassz távolabbi célt.';return}
@@ -1209,8 +1214,8 @@ $('#abGo').onclick=async()=>{const{A,B,m}=AB;if(!A||!B)return;
 const themeLbl=()=>{const t=window.AppTheme?.get?.()||'auto';$('#themeRow').textContent='Téma: '+({auto:'automatikus',light:'világos',dark:'sötét'}[t]||t)};
 $('#themeRow').onclick=()=>{document.getElementById('themeBtn')?.click();setTimeout(themeLbl,50)};setTimeout(themeLbl,300);
 // térképkapcsolók: színtévesztő mód és Kaleidoszkóp (a világos/sötét témától függetlenül; egyszerre csak az egyik lehet bekapcsolva)
-const mapFlagsLbl=()=>{for(const[k,id,t]of[['cvd','#cvdRow','Színtévesztő mód'],['big','#bigRow','Nagy betűk']]){const b=$(id);if(!b)continue;const on=!!window.AppTheme?.flag?.(k);b.textContent=`${t}: ${on?'be':'ki'}`;b.setAttribute('aria-pressed',String(on));b.classList.toggle('p',on)}};
-for(const[k,id]of[['cvd','#cvdRow'],['big','#bigRow']])if($(id))$(id).onclick=()=>{window.AppTheme?.setFlag?.(k,!AppTheme.flag(k));mapFlagsLbl()};
+const mapFlagsLbl=()=>{for(const[k,id,t]of[['big','#bigRow','Nagy betűk']]){const b=$(id);if(!b)continue;const on=!!window.AppTheme?.flag?.(k);b.textContent=`${t}: ${on?'be':'ki'}`;b.setAttribute('aria-pressed',String(on));b.classList.toggle('p',on)}};
+for(const[k,id]of[['big','#bigRow']])if($(id))$(id).onclick=()=>{window.AppTheme?.setFlag?.(k,!AppTheme.flag(k));mapFlagsLbl()};
 setTimeout(mapFlagsLbl,300);
 
 $('#stepsRow').onclick=()=>document.getElementById('stepChip')?.click();
@@ -1387,7 +1392,7 @@ function movePoint(i,o={}){const s=tour.stops[i],p=pos(s);if(!p)return;Shell.clo
   b.firstChild.textContent=o.label||`${mvState.loop?'Kiindulás és cél':i===0?'Kiindulás':i===tour.stops.length-1?'Cél':(i+1)+'. megálló'}: húzd a térképet, hogy a kereszt az új helyre kerüljön.`;x.hidden=b.hidden=false}
 async function mvEnd(ok){const st=mvState;mvState=null;document.body.classList.remove('moving');$('#mvX').hidden=$('#mvBar').hidden=true;if(!st)return;
   if(!ok){map.easeTo({center:st.view.c,zoom:st.view.z,duration:400});if(st.o?.onCancel){st.o.onCancel();save();render()}return}
-  const c=map.getCenter(),q=[+c.lat.toFixed(6),+c.lng.toFixed(6)],set=k=>Object.assign(tour.stops[k],{ai:q,ver:q,vst:'ok'});
+  const c=map.getCenter(),q=[+c.lat.toFixed(6),+c.lng.toFixed(6)],set=k=>Object.assign(tour.stops[k],{ai:q,ver:q,vst:'ok',moved:true});
   set(st.i);if(st.loop)set(st.i===0?tour.stops.length-1:0);
   if(tour.vias?.length){/* a rajz köztes pontjai közül a régi végponthoz nagyon közeliek kimaradnak */}
   if(st.o?.onOk)await st.o.onOk(q);
@@ -1936,7 +1941,8 @@ function drawProf(){
   const E=tour?.route?.elev,box=$('#prof'),s=$('#profSvg');
   if(!E){box.hidden=true;$('#profNone').hidden=false;$('#profRead').textContent='';return}
   box.hidden=false;$('#profNone').hidden=true;const W=s.clientWidth,Hh=s.clientHeight;if(!W)return;
-  const pl=38,pr=8,pt=10,pb=22,lo=Math.min(...E.h),hi=Math.max(...E.h),pad=Math.max(5,(hi-lo)*.1),y0=lo-pad,y1=hi+pad,tot=E.d.at(-1)||1;
+  // a függőleges skála legalább 150 m: egy lapos városi túra 10–20 m-es hullámzása ne látsszon akkorának, mint 400 m terepen (a túraappok is így rajzolják)
+  const pl=38,pr=8,pt=10,pb=22,lo=Math.min(...E.h),hi=Math.max(...E.h),span=Math.max(150,(hi-lo)*1.15),y0=lo-Math.max(5,(hi-lo)*.05),y1=y0+span,tot=E.d.at(-1)||1;
   const X=d=>pl+(W-pl-pr)*d/tot,Y=h=>pt+(Hh-pt-pb)*(1-(h-y0)/(y1-y0));
   const line=E.d.map((d,i)=>`${X(d).toFixed(1)},${Y(E.h[i]).toFixed(1)}`).join(' ');
   const hAt=d=>{let i=E.d.findIndex(x=>x>=d);return E.h[i<0?E.h.length-1:i]};
@@ -2002,7 +2008,9 @@ const toksOf=t=>norm(t).split(/[^a-z0-9]+/).filter(w=>w.length>=3&&!STOPW.has(w)
 const isPlaceHit=h=>(h.class||h.category)==='place'||/^(city|town|village|hamlet|suburb|municipality|borough)$/.test(h.addresstype||h.type||'');
 // régi mentéseknél nincs s.place: ha a találat neve maga a megálló neve, és utána járás/vármegye jön, az település
 const isSett=s=>!!s&&(s.place||/telepules|falu|varos|kozseg|helyseg/.test(norm(s.category||''))||(()=>{const m=(s.match||'').split(',').map(x=>norm(x.trim()));return m.length>1&&m[0]===norm(s.name||'')&&/jaras|kerulet|varmegye|megye/.test(m[1]||'')})());
-const stopTol=i=>isSett(tour?.stops?.[i])?1500:tour?.stops?.[i]?.offroadOk?400:40;
+// a felhasználó maga választotta pont (Honnan, hová?, rajzolt túra, köztes cél, áthelyezett pont): nem kérünk rá cserét, a legközelebbi úthoz kötjük
+const userPick=s=>!!s&&(s.user||s.via||s.moved||tour?.ab||tour?.drawn);
+const stopTol=i=>{const s=tour?.stops?.[i];return isSett(s)?1500:userPick(s)?1500:s?.offroadOk?400:40};
 // Az AI-túra állomásainak helyre tétele a letöltött név- és helyjegyzékből (külső szolgáltatás nélkül, net nélkül is).
 // Az AI koordinátája csak a környéket adja meg: a név alapján a valódi objektum koordinátáját használjuk.
 const PLACEK=/^place=(city|town|village|hamlet|suburb|quarter|neighbourhood|isolated_dwelling|locality)$/;
@@ -2812,16 +2820,16 @@ $('#aiPaste').onclick=async()=>{$('#aiMenu').hidden=true;let t='';try{t=await na
 $('#aiOpen').onclick=()=>{$('#aiMenu').hidden=true;aiPend()?.kind==='fix'&&tour?openPanel('warn'):openAi('paste')};
 $('#aiDrop').onclick=()=>{$('#aiMenu').hidden=true;setPend(null)};
 // pirulák: üres térképen csak az „AI válasza” (ha vár), betöltött túránál Indulás, Útvonal, Offline mentés, Megosztás
-function pillState(){const has=!!tour,hasR=!!tour?.route;$('#aiPill').hidden=!aiPend();
+function pillState(){const has=!!tour,hasR=!!tour?.route;$('#aiPill').hidden=!aiPend();const sb=$('#shareBtn');if(sb)sb.hidden=!hasR;
   $$('#pills [data-need]').forEach(b=>b.hidden=b.dataset.need==='route'?!hasR:!has);
-  $('#pills').classList.toggle('empty',![...$$('#pills .pill')].some(b=>!b.hidden))}
+  $('#pills').classList.toggle('empty',![...$$('#pills .pill')].some(b=>!b.hidden));$('#pills').classList.toggle('tri',has)}
 // megosztás: GPX fájl (iPhone-on megosztási lap), máshol letöltés
 function gpxText(){const pts=tour.stops.filter(pos),L=tour.route?.legs?.flatMap(l=>l.c)||[];
   return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Turaterv" xmlns="http://www.topografix.com/GPX/1/1">\n<metadata><name>${esc(tour.title)}</name></metadata>\n${pts.map(s=>`<wpt lat="${pos(s)[0]}" lon="${pos(s)[1]}"><name>${esc(s.name)}</name></wpt>`).join('\n')}\n${L.length?`<trk><name>${esc(tour.title)}</name><trkseg>${L.map(p=>`<trkpt lat="${p[0]}" lon="${p[1]}"/>`).join('')}</trkseg></trk>`:''}\n</gpx>`}
 async function shareTour(){if(!tour)return;const fn=(tour.name||tour.title||'tura').replace(/[^\p{L}\d]+/gu,'_')+'.gpx',file=new File([gpxText()],fn,{type:'application/gpx+xml'});
   try{if(navigator.canShare?.({files:[file]})){await navigator.share({files:[file],title:tour.name||tour.title});return}}catch(e){if(e.name==='AbortError')return}
   const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=fn;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
-$('#sharePill').onclick=shareTour;
+$('#shareBtn').onclick=shareTour;
 try{atab(sessionStorage.getItem('atab')||'loop')}catch(e){atab('loop')}
 
 /* ===== hosszú nyomás a térképen: zöld jelölő, a legközelebbi cím/hely, teendők ===== */
@@ -2867,8 +2875,9 @@ async function cancelTour(){if(!tour)return;const o=tour.origin,unsaved=!o&&!tou
   if(o?.p)pickAt([o.p[0],o.p[1]],{name:o.name,sub:o.sub,mini:true,noFly:true})}
 function goHome(){const bp=()=>map.flyTo({center:[19.04,47.497],zoom:12});
   try{navigator.permissions?.query({name:'geolocation'}).then(st=>{if(st.state!=='granted')return bp();navigator.geolocation.getCurrentPosition(p=>map.flyTo({center:[p.coords.longitude,p.coords.latitude],zoom:14}),bp,{maximumAge:6e4,timeout:8000})}).catch(bp)}catch(e){bp()}}
-$('#cancelPill').onclick=cancelTour;
-function mapReset(){if(!confirm('Biztosan alaphelyzetbe állítod a térképet? A betöltött túra eltűnik a térképről; a Túráim között elmentettek megmaradnak.'))return;
+
+function mapReset(){if(!confirm(tour?.savedSig?'Leveszed a túrát a térképről? A Túráim között elmentve megmarad.':'Leveszed a túrát a térképről? Ez a terv nincs elmentve, ezért elvész (a fejléc könyvjelző ikonjával mentheted).'))return;
+  try{if(watch!=null||window.Steps?.active())$('#stopGo').click()}catch(e){}
   clearTourMap();setOV('pick',FC());placeCtx=null}
 $('#resetPill').onclick=mapReset;
 $('#optBg').checked=opt.bg!==false;$('#optBg').onchange=e=>{opt.bg=e.target.checked;ls('opt',opt);if(opt.bg)try{Notification.requestPermission?.()}catch(_){}};
