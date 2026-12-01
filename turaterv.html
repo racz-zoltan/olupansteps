@@ -743,10 +743,11 @@ async function pkGraphHead(m){let h=PKG.get(m.id);if(h&&h.__mod===m.modified)ret
 const pkCellKeys=(b,cs)=>{const k=[];for(let x=Math.floor(b[1]/cs);x<=Math.floor(b[3]/cs);x++)for(let y=Math.floor(b[0]/cs);y<=Math.floor(b[2]/cs);y++)k.push(x+'_'+y);return k};
 async function pkGunzip(buf){const ds=new DecompressionStream('gzip');return JSON.parse(await new Response(new Blob([buf]).stream().pipeThrough(ds)).text())}
 // b: [délkelet szél., ..] = [minLat,minLon,maxLat,maxLon]; null, ha nincs a területre letöltött úthálózat
+const PKBAD=new Map(); // sérült (hiányos) csomagok: id → hibaüzenet
 async function pkGraphEls(b){await PK.loadP;const ms=pkReady('graph');if(!ms.length)return null;const N=new Map(),Wy=new Map();let hit=0,need=0;
-  for(const m of ms){let h;try{h=await pkGraphHead(m)}catch(e){logL?.('warn','Úthálózat-csomag olvasási hiba: '+e.message);continue}
+  for(const m of ms){let h;try{h=await pkGraphHead(m)}catch(e){PKBAD.set(m.id,e.message);logL?.('warn','Úthálózat-csomag olvasási hiba: '+e.message);continue}
     for(const k of pkCellKeys(b,h.cell||0.1)){need++;const c=h.cells[k];if(!c)continue;hit++;
-      const cell=await pkGunzip((await h.__src.getBytes(h.__base+c[0],c[1])).data);
+      let cell;try{cell=await pkGunzip((await h.__src.getBytes(h.__base+c[0],c[1])).data)}catch(e){PKBAD.set(m.id,e.message);logL?.('warn','Úthálózat-csomag olvasási hiba: '+e.message);hit--;continue}
       for(const[i,a,o,z]of cell.n)N.set(i,[a/1e5,o/1e5,z]);for(const w of cell.w)if(!Wy.has(w[0]))Wy.set(w[0],w)}}
   if(!hit)return null;const els=[],rel={1:[],2:[],3:[],4:[]};
   for(const[i,[la,lo,z]]of N)els.push(z==null?{type:'node',id:i,lat:la,lon:lo}:{type:'node',id:i,lat:la,lon:lo,ele:z});
@@ -835,8 +836,8 @@ async function pkDownload(cc){const idx=await pkIndex()||PK.idx,c=idx?.countries
   try{for(const kind of PKINDS){const f=c.files[kind];if(!f)continue;const id=cc+'|'+kind,cur=PK.meta.get(id);
       if(cur?.complete&&cur.modified===f.modified)continue;
       const tid=id+'|new',url=B+'/'+f.file;let T=PK.meta.get(tid);
-      if(T&&T.modified!==f.modified){await pkDropChunks(T.key,T.n);await pkDelMeta(tid);T=null}
-      if(!T){T={id:tid,cc,kind:'pending',real:kind,size:f.size,modified:f.modified,ver:f.ver||'',file:f.file,key:id+'@'+(f.ver||f.modified),n:Math.ceil(f.size/PK.C),done:[],complete:false};await pkSaveMeta(T)}
+      if(T&&T.modified!==f.modified){if(!cur||(cur.key||cur.id)!==T.key)await pkDropChunks(T.key,T.n);await pkDelMeta(tid);T=null}
+      if(!T){T={id:tid,cc,kind:'pending',real:kind,size:f.size,modified:f.modified,ver:f.ver||'',file:f.file,key:id+'@'+(f.ver||f.modified)+'~'+Date.now().toString(36),n:Math.ceil(f.size/PK.C),done:[],complete:false};await pkSaveMeta(T)} // egyedi jelölés: a frissítés soha nem írhatja felül vagy törölheti a használt csomag darabjait, akkor sem, ha a verziója azonos
       let ok=T.complete;
       if(!ok&&cur?.complete&&(kind==='graph'||kind==='names')&&!T.done.some(Boolean)){try{ok=await pkCellUpdate(url,cur,T,ctl)}catch(e){logL('warn',`${f.file}: a cellánkénti frissítés nem sikerült (${e.message}), teljes letöltés`);T.done=[];T.n=Math.ceil(f.size/PK.C);T.size=f.size}}
       if(!ok&&!ctl.stop){let i=0,last=Date.now();
@@ -854,6 +855,9 @@ async function pkDownload(cc){const idx=await pkIndex()||PK.idx,c=idx?.countries
     if(!ctl.stop){logL('ok',`Országcsomag kész: ${c.name}`);Shell.toast(`${c.name}: a térkép, a keresés és a tervezés kész, net nélkül is működik.`,6000);restyle();pkPatchCheck(true)}}
   catch(e){logL('bad','Országcsomag letöltése megszakadt: '+e.message);Shell.toast('A letöltés megszakadt ('+e.message+'). A Folytatás gombbal onnan megy tovább, ahol abbamaradt.',7000)}
   finally{PK.run.delete(cc);try{wl?.release()}catch(e){}pkRender()}}
+// sérült csomag javítása: csak a hibás fájl kerül ki, és ha van net, az országcsomag letöltése pótolja (a többi, ép fájl nem töltődik újra)
+async function pkRepair(ids){const ccs=new Set();for(const id of ids){const m=PK.meta.get(id);if(!m)continue;ccs.add(m.cc);await pkDrop(id,m);logL('warn',`Sérült csomag eltávolítva: ${id}`)}
+  pkRender();if(navigator.onLine!==false)for(const cc of ccs)pkDownload(cc);else Shell.toast('Az úthálózat-csomag sérült. Ha lesz net, a Beállítások → Országcsomagok részben töltsd le újra.',7000)}
 async function pkDrop(id,m){await pkDropChunks(m?.key||id,m?.n||0);await pkDelMeta(id);PK.pm.delete(id);PKG.delete(id)}
 async function pkDelete(cc){const c=PK.idx?.countries?.find(x=>x.cc===cc);if(!confirm(`Törlöd a(z) ${c?.name||cc} offline csomagot a telefonról?`.replace('a(z) ',/^[AEIOUÁÉÍÓÖŐÚÜŰ]/i.test(c?.name||'')?'az ':'a ')))return;
   for(const m of [...PK.meta.values()].filter(m=>m.cc===cc))await pkDrop(m.id,m);restyle();pkRender()}
@@ -1541,7 +1545,7 @@ $('#stops').onclick=e=>{const {u,d,x,w}=e.target.dataset;if(w!=null){openSwap(+w
 $('#revBtn').onclick=()=>{if(!tour)return;reverseTour();Shell.toast('Irány megfordítva.',1800)};
 $('#noSteps').onchange=()=>{opt.noSteps=$('#noSteps').checked;ls('opt',opt);if(tour)changed()};$('#noSteps').checked=!!opt.noSteps;
 let rcT=null;
-function changed(){tour.route=null;save();render();clearTimeout(rcT);rcT=setTimeout(()=>recalc(),700)}
+function changed(){if(tour.route)tour._prev={route:tour.route,alts:tour.routeAlts,sel:tour.routeSel,sig:stopSig()};tour.route=null;save();render();clearTimeout(rcT);rcT=setTimeout(()=>recalc(),700)}
 
 /* --- gyalogos útvonal: Overpass + A* --- */
 // Több nyilvános Overpass-szerver: ha az egyik túlterhelt (429/504) vagy nem válaszol, jön a következő.
@@ -1828,6 +1832,7 @@ async function computeRoute(){
   try{
     $('#verMsg').textContent='Útvonaltervezés a letöltött úthálózatból…';await sleep(20);
     let j=null,ovErr=null;try{j=await pkGraphEls(bA)}catch(e){ovErr=e}
+    if(!j&&PKBAD.size){const ids=[...PKBAD.keys()];PKBAD.clear();W.fail('Az úthálózat-csomag sérült (valószínűleg egy félbemaradt frissítés miatt). A hibás részt újratöltjük; ha kész, számold újra az útvonalat.',()=>computeRoute());failed=true;pkRepair(ids);throw 'done'}
     if(!j){W.fail(pkReady('graph').length?'Ez a terület nincs a letöltött országcsomagokban, ezért itt nem tudunk útvonalat tervezni. Az app Magyarország, Ausztria, Szlovénia és Szlovákia területén működik: töltsd le a megfelelő országot a Beállításokban.':'Útvonaltervezéshez előbb töltsd le az országcsomagot (Beállítások → Országcsomagok).',()=>computeRoute());failed=true;
       if(ovErr)logL('bad','Úthálózat olvasási hiba: '+ovErr.message);throw 'done'}
     if(j.cover<1)logL('warn',`Az útvonal területének csak ${Math.round(j.cover*100)}%-a esik a letöltött úthálózatba`);
@@ -2648,7 +2653,11 @@ async function addDetour(k){const D=DET[k],R=tour.route;if(!R?.legs?.length||tou
   if(!best)return false;const x=best.x,at=best.li+1,dd=dayAt(at);
   tour.stops.splice(at,0,{name:x.n||D.nm,category:D.cat,description:`Kitérő ${D.txt} (${fmtD(best.d)}-re az útvonaltól). Az Útvonal beállításaiban kikapcsolható, vagy a megállók között törölhető.`,ai:[x.la,x.lo],ver:[x.la,x.lo],vst:'ok',stayMinutes:D.stay,auto:k,...(x.oh?{oh:x.oh}:{}),...(dd?{day:dd}:{})});
   return true}
-async function routeWithDetours(){if(!tour)return;if(tour.stops.some(s=>s.auto))tour.stops=tour.stops.filter(s=>!s.auto);
+const stopSig=()=>JSON.stringify((tour?.stops||[]).filter(s=>!s.auto).map(s=>pos(s)?.map(v=>+v.toFixed(5))));
+async function routeWithDetours(){if(!tour)return;try{await routeWithDetours0()}finally{
+  // ha az újraszámítás nem sikerült, és a megállók nem változtak (csak egy beállítás), a korábbi útvonal marad
+  const P=tour?._prev;if(tour){delete tour._prev;if(!tour.route&&P&&P.route&&P.sig===stopSig()){tour.route=P.route;tour.routeAlts=P.alts;tour.routeSel=P.sel;save();render();Shell.toast('Az új útvonalat nem sikerült kiszámolni, a korábbi maradt.',5000)}}}}
+async function routeWithDetours0(){if(!tour)return;if(tour.stops.some(s=>s.auto))tour.stops=tour.stops.filter(s=>!s.auto);
   await computeRoute();if(!tour?.route||(tour.vias?.length&&tour.stops.length===2))return;
   let n=0;for(const k of['water','food']){if(!opt[k==='water'?'rWater':'rFood'])continue;try{if(await addDetour(k))n++}catch(e){logL('warn','Kitérő: '+e.message)}}
   if(n){save();render();await computeRoute();stEdRender()}}
