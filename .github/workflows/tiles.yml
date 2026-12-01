@@ -51,8 +51,12 @@ jobs:
         run: |
           set -euo pipefail
           # tartalék memória: a nagy országok (Ausztria) gráfépítése a ~8 GB-os futtatón szűkösen fér el
-          sudo fallocate -l 10G /mnt/swapfile && sudo chmod 600 /mnt/swapfile && sudo mkswap /mnt/swapfile >/dev/null && sudo swapon /mnt/swapfile || true
-          free -m
+          # hely a lemezen: az előre telepített, itt nem használt eszközök törlése (~25–30 GB); utána kisebb lapozófájl
+          df -h / | tail -1
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/share/swift || true
+          sudo docker image prune --all --force >/dev/null 2>&1 || true
+          sudo fallocate -l 6G /swapfile2 && sudo chmod 600 /swapfile2 && sudo mkswap /swapfile2 >/dev/null && sudo swapon /swapfile2 || true
+          df -h / | tail -1; free -m
           sudo apt-get update -qq
           sudo apt-get install -y -qq osmium-tool build-essential libsqlite3-dev zlib1g-dev
           gh release download --repo protomaps/go-pmtiles --pattern '*Linux_x86_64.tar.gz' -O pmtiles.tgz
