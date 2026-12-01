@@ -224,7 +224,7 @@ body.going #wxChip{top:calc(env(safe-area-inset-top) + 12px)}
 #sh-route .sh-h{gap:8px}#sh-route .sh-h .sht{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#sh-route .sh-h .rb{width:38px;height:38px}
 .rhb .rh,.rhb .sv.sm{width:36px;height:38px;min-height:38px;border-radius:50%;border:0;background:transparent;color:var(--t-text);display:grid;place-items:center;cursor:pointer;padding:0;margin:0;flex:none}
 .rhb .rh svg,.rhb .sv svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.rhb .rh:active,.rhb .sv:active{background:var(--chipLine)}.rhb .sv.done{color:var(--ok)}
+.rhb .rh:active,.rhb .sv:active{background:var(--chipLine)}.rhb .sv.done{color:var(--ok)}.rhb .sv.done svg{fill:currentColor;stroke:currentColor}
 .rhb .sv span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 #rcBusy{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 74px);transform:translateX(-50%);z-index:1800;display:flex;align-items:center;gap:7px;height:30px;padding:0 12px 0 9px;border-radius:15px;background:var(--glass);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--chipLine);color:var(--t-text);font:600 calc(12.5px*var(--fs,1)) system-ui;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.15)}
 #rcBusy[hidden]{display:none}#rcBusy svg{width:15px;height:15px;stroke:var(--t-acc);fill:none;stroke-width:2.6;stroke-linecap:round;animation:rcs .9s linear infinite}
@@ -351,6 +351,8 @@ body.going #wxChip{top:calc(env(safe-area-inset-top) + 12px)}
     <label class="full"><input type="checkbox" id="noSteps">Lépcsők kerülése</label>
     <div class="full"><p class="rosub">Terep</p><div class="seg" id="roSurf" role="radiogroup" aria-label="Terep"><button data-v="" role="radio">Mindegy</button><button data-v="paved" role="radio">Burkolt</button><button data-v="unpaved" role="radio">Burkolatlan</button></div>
       <p class="hint" style="margin-top:6px">A választott burkolatú utakat részesítjük előnyben; a jelzett turistautak elsőbbsége megmarad.</p></div>
+    <div class="full"><p class="rosub">Szintemelkedés</p><div class="seg" id="roClimb" role="radiogroup" aria-label="Szintemelkedés"><button data-v="" role="radio">Mindegy</button><button data-v="low" role="radio">Kevés emelkedő</button></div>
+      <p class="hint" style="margin-top:6px">Kevés emelkedőnél a hegynek fel (és a meredek lejtőn le) vezető szakaszokat kerüljük, akár egy kis kerülő árán is.</p></div>
     <label class="full"><input type="checkbox" id="roWater">Kitérő vízvételi helyhez (közkút, iható forrás)</label>
     <label class="full"><input type="checkbox" id="roFood">Kitérő élelmiszerbolthoz</label>
     <p class="hint full" style="margin-top:-6px">Csak akkor teszünk be kitérőt, ha az útvonal mentén nincs ilyen hely, és legfeljebb 1 km-re van tőle. A kitérő megállóként jelenik meg, törölheted.</p>
@@ -462,7 +464,7 @@ body.going #wxChip{top:calc(env(safe-area-inset-top) + 12px)}
 <section class="sheet" id="sh-set"><div class="grab"></div><div class="sh-h"><span class="shi" style="--c:var(--t-muted)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg></span><b class="sht">Beállítások</b><button class="rb" data-close aria-label="Bezárás"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
   <div class="ctl">
     <label class="full"><input type="checkbox" id="optBg">Letérés-jelzés háttérben is (kísérleti)</label>
-    <p class="hint full" style="margin-top:-6px">Indulás után az app halk hanggal ébren tartja magát, és értesítést küld, ha letérsz az útvonalról vagy megérkeztél. Lezárt képernyőnél az iOS a helymeghatározást leállíthatja.</p>
+    <p class="hint full" style="margin-top:-6px">Indulás után az app egy hallhatatlan hanggal ébren tartja magát (a zenét nem állítja le), és értesítést küld, ha letérsz az útvonalról vagy megérkeztél. iPhone-on csak a kezdőképernyőre tett appban működik. Visszaváltáskor megmutatjuk, érkezett-e helyadat a háttérben: ha nem, azt a telefon rendszere állította le.</p>
     <div class="full btns sm"><button class="b" id="replanBtn">Helyek újraellenőrzése</button></div>
     <div class="full btns sm"><button class="b" id="gpxBtn">GPX letöltés</button><a class="b" id="gmBtn" target="_blank" rel="noopener">Google Maps</a></div>
     <div class="full btns sm"><button class="b" id="themeRow">Téma: automatikus</button><button class="b" id="stepsRow">👣 Lépések</button></div>
@@ -696,7 +698,7 @@ const SPRITE=new URL('assets/sprites/v4/light',location.href).href;
 const DEM_URL='https://elevation-tiles-prod.s3.amazonaws.com/terrarium/{z}/{x}/{y}.png';
 const OSM_ATTR='© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> közreműködők';
 const ls=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem('tt_'+k));localStorage.setItem('tt_'+k,JSON.stringify(v))}catch(e){return null}};
-const opt=Object.assign({base:'carto',punch:true,hs:true,ct:true,tr:true,bk:false,rAlt:true,rStops:true,pmUrl:'',trUrl:'',demUrl:'',brUrl:'',brOn:true},ls('opt')||{});
+const opt=Object.assign({bg:true,base:'carto',punch:true,hs:true,ct:true,tr:true,bk:false,rAlt:true,rStops:true,pmUrl:'',trUrl:'',demUrl:'',brUrl:'',brOn:true},ls('opt')||{});
 if(!opt.m115){opt.bk=false;opt.m115=1;ls('opt',opt)} // a kerékpárút-réteg alapból kikapcsolva (a korábban mentett beállításokban is)
 // a térképszerver beépített címe (nyilvános, nem titok); a Beállításokban felülírható, üresen hagyva ez érvényes
 const DEF_R2='https://tiles.olupan.com';
@@ -1091,8 +1093,8 @@ function buildStyle(){
       'text-field':['step',['zoom'],'',14,['get','n']],'text-font':FM,'text-size':11,'text-offset':[0,1.3],'text-anchor':'top','text-optional':true},
       paint:{'text-color':N?'#E6ECEF':'#26323b','text-halo-color':N?'#111923':'#ffffff','text-halo-width':1.8}},
     {id:'stops-pin',type:'symbol',source:'stops',layout:{'icon-image':['concat','pin-',['get','ic'],['case',['get','ok'],'-ok','-un']],'icon-anchor':'bottom','icon-allow-overlap':true,'icon-ignore-placement':true,'symbol-sort-key':['get','n']}},
-    {id:'stops-badge',type:'circle',source:'stops',paint:{'circle-radius':8,'circle-color':'#13202a','circle-stroke-color':'#ffffff','circle-stroke-width':1.5,'circle-translate':[13,-36]}},
-    {id:'stops-t',type:'symbol',source:'stops',layout:{'text-field':['to-string',['get','n']],'text-font':FM,'text-size':10,'text-allow-overlap':true,'text-ignore-placement':true},paint:{'text-color':'#ffffff','text-translate':[13,-36]}},
+    {id:'stops-badge',type:'circle',source:'stops',paint:{'circle-radius':['case',['==',['get','m'],1],12,8],'circle-color':'#13202a','circle-stroke-color':'#ffffff','circle-stroke-width':1.5,'circle-translate':[13,-36]}},
+    {id:'stops-t',type:'symbol',source:'stops',layout:{'text-field':['to-string',['get','n']],'text-font':FM,'text-size':['case',['==',['get','m'],1],9,10],'text-allow-overlap':true,'text-ignore-placement':true},paint:{'text-color':'#ffffff','text-translate':[13,-36]}},
     {id:'search-halo',type:'circle',source:'search',paint:{'circle-radius':22,'circle-color':'#ff3d00','circle-opacity':.18,'circle-stroke-color':'#ff3d00','circle-stroke-width':1.5,'circle-stroke-opacity':.5}},
     {id:'search-pt',type:'circle',source:'search',paint:{'circle-radius':9,'circle-color':'#ff3d00','circle-stroke-color':'#ffffff','circle-stroke-width':3.5}},
     {id:'pick-pt',type:'symbol',source:'pick',layout:{'icon-image':'pick-pin','icon-anchor':'bottom','icon-allow-overlap':true,'icon-ignore-placement':true}},
@@ -1353,15 +1355,21 @@ function stopCard(s,i){
   return d}
 map.on('click','alt-hit',e=>{const f=e.features[0];if(f)selectAlt(f.properties.i)});
 map.on('mouseenter','alt-hit',()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave','alt-hit',()=>map.getCanvas().style.cursor='');
-map.on('click','stops-pin',e=>{const f=e.features[0],s=tour?.stops[f.properties.i];if(!s)return;
-  // rajzolt túra kezdő- vagy végpontja: áthelyezés nagyított térképen, célkereszttel
-  if(tour.drawn&&(f.properties.i===0||f.properties.i===tour.stops.length-1)){movePoint(f.properties.i);return}
+map.on('click','stops-pin',e=>{const f=e.features[0];if(!f||!tour)return;
+  // az egy helyre eső és a képernyőn egymást takaró jelölők megállói mind (sorrendben)
+  const pt=e.point,hits=map.queryRenderedFeatures([[pt.x-20,pt.y-46],[pt.x+20,pt.y+6]],{layers:['stops-pin']});
+  const is=[...new Set([f,...hits].flatMap(x=>String(x.properties.is??x.properties.i).split(',').map(Number)))].filter(i=>tour.stops[i]).sort((a,b)=>a-b);
+  if(!is.length)return;
+  // rajzolt túra kezdő- vagy végpontja (egymagában): áthelyezés nagyított térképen, célkereszttel
+  if(is.length===1&&tour.drawn&&(is[0]===0||is[0]===tour.stops.length-1)){movePoint(is[0]);return}
   // a kártya ne bújjon a térképkeret mögé: a pontot a térkép alsó részére visszük, a kártya fölötte nyílik, és ha hosszú, görgethető
   const H=map.getContainer().clientHeight,ll=f.geometry.coordinates;
   map.easeTo({center:ll,offset:[0,Math.round(H*.34)],duration:350});
-  const card=stopCard(s,f.properties.i),mv=document.createElement('button');mv.className='b sm';mv.style.marginTop='8px';mv.textContent='Pont áthelyezése';
-  mv.onclick=()=>{pp.remove();movePoint(f.properties.i)};card.appendChild(mv);
-  const pp=new maplibregl.Popup({offset:[0,-40],maxWidth:'280px',anchor:'bottom'}).setLngLat(ll).setDOMContent(card).addTo(map);
+  const box=document.createElement('div');let pp;
+  if(is.length>1){const h=document.createElement('div');h.className='hint';h.style.marginBottom='6px';h.textContent=`${is.length} megálló esik ide: ${is.map(i=>i+1).join(', ')}.`;box.appendChild(h)}
+  is.forEach((i,k)=>{const card=stopCard(tour.stops[i],i),mv=document.createElement('button');mv.className='b sm';mv.style.marginTop='8px';mv.textContent='Pont áthelyezése';
+    mv.onclick=()=>{pp.remove();movePoint(i)};card.appendChild(mv);if(k){card.style.borderTop='1px solid var(--line)';card.style.marginTop='10px';card.style.paddingTop='10px'}box.appendChild(card)});
+  pp=new maplibregl.Popup({offset:[0,-40],maxWidth:'280px',anchor:'bottom'}).setLngLat(ll).setDOMContent(box).addTo(map);
   const pc=pp.getElement()?.querySelector('.maplibregl-popup-content');if(pc){pc.style.maxHeight=Math.max(160,Math.round(H*.84)-56)+'px';pc.style.overflowY='auto'}});
 map.on('mouseenter','stops-pin',()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave','stops-pin',()=>map.getCanvas().style.cursor='');
 const tourLoop=()=>{const S=tour?.stops||[];return S.length>1&&pos(S[0])&&pos(S.at(-1))&&hav(pos(S[0]),pos(S.at(-1)))<5};
@@ -1478,7 +1486,7 @@ let busy='';
 const fmtD=m=>m<1000?Math.round(m)+' m':(m/1000).toFixed(1).replace('.',',')+' km';
 // Csak az számít, hogy megtaláltuk-e: a pozíció-korrekciót nem írjuk ki. Ami nincs meg, arra javítást kell kérni.
 const found=s=>s.vst==='ok'||s.vst==='warn';
-function stOf(s){if(found(s))return['ok','✓ Megtaláltuk a térképen'];if(s.vst==='bad')return['bad','✗ Nem találtuk meg, kérj rá javítást (Figyelem)'];
+function stOf(s){if(s.vst==='ok')return['ok','✓ Megtaláltuk a térképen'];if(s.vst==='warn'&&s.how==='anchor')return['warn',`? Nem ellenőrzött: ezen a néven nem találtuk a térképen, a megadott helyen hagytuk (${s.match}). Nézd meg; ha nem jó, kérj rá javítást.`];if(s.vst==='warn'&&s.how==='moved')return['ok',`✓ Megtaláltuk név szerint: ${s.match}. A megadott koordináta ${fmtD(s.diff||0)}-rel pontatlan volt, a térkép szerinti helyre tettük.`];if(s.vst==='warn'&&s.how==='ref')return['ok',`✓ Megtaláltuk a pecsételőhely kódja (${esc(String(s.ref))}) alapján: ${s.match}`];if(s.vst==='warn')return['warn',s.how==='fuzzy'||s.how==='near'||s.how==='far'?`≈ Nem pontos egyezés, ezt találtuk: ${s.match||'?'}. Nézd meg, ez-e a kért hely; ha nem, kérj rá javítást.`:`✓ Megtaláltuk: ${s.match||'?'}${s.diff>250?` (${fmtD(s.diff)}-re a megadott ponttól)`:''}`];if(s.vst==='bad')return['bad',s.kindRej?`✗ Ezen a néven csak más fajta helyet találtunk („${s.kindRej.m}”, ${s.kindRej.kh}), ${s.kindRej.acc} nem. Kérj rá javítást (Figyelem).`:'✗ Nem találtuk meg, kérj rá javítást (Figyelem)'];
   if(s.err)return['unk','? Most nem sikerült ellenőrizni'];return['unk','']}
 function render(){try{pillState()}catch(e){}try{if($('#sh-stops')?.classList.contains('on'))stEdRender()}catch(e){}try{if($('[data-rp=terr]')&&!$('[data-rp=terr]').hidden)drawTerrain()}catch(e){}
   if(!tour){setOV('route',FC());setOV('stops',FC());$('#fixBox').hidden=true;return}
@@ -1486,7 +1494,9 @@ function render(){try{pillState()}catch(e){}try{if($('#sh-stops')?.classList.con
   try{renderFix()}catch(e){}
   const pts=tour.stops.map(pos).filter(Boolean);
   // körtúránál a kezdő- és végpont egybeesik: csak egy jelölő (1) látszik, ez mozgatja mindkettőt
-  const loopT=tourLoop();setOV('stops',FC(tour.stops.map((s,i)=>pos(s)&&!(loopT&&i===tour.stops.length-1)&&{type:'Feature',properties:{n:i+1,i,ok:found(s),ic:catIcon(s)},geometry:{type:'Point',coordinates:ll(pos(s))}}).filter(Boolean)));
+  // egy helyre (25 m-en belül) eső megállók egy jelölőt kapnak, a számuk együtt látszik („3·4”), a kártyán mindegyik megjelenik
+  const loopT=tourLoop(),GR=[];tour.stops.forEach((s,i)=>{const p=pos(s);if(!p||(loopT&&i===tour.stops.length-1))return;const g=GR.find(g=>hav(g.p,p)<25);if(g)g.is.push(i);else GR.push({p,is:[i]})});
+  setOV('stops',FC(GR.map(g=>{const S0=tour.stops[g.is[0]];return{type:'Feature',properties:{n:g.is.map(i=>i+1).join('·'),i:g.is[0],is:g.is.join(','),m:g.is.length>1?1:0,ok:g.is.every(i=>found(tour.stops[i])),ic:catIcon(S0)},geometry:{type:'Point',coordinates:ll(g.p)}}})));
   if(tour.trails&&OV.trails!==tour.trails)setOV('trails',tour.trails);
   const R=tour.route,m=MODES[tour.mode]||MODES.walk;
   let dist=0;
@@ -1606,7 +1616,7 @@ function tagCost(t,mode){if(!t)return 1;let f=t.military?2:1;/* katonai terület
   return f}
 // a beállított terep-előny: burkolt vagy burkolatlan út (a felszín-kategória szerint, mint a Terep fülön)
 function surfPref(hw,t){const p=opt.rSurf;if(!p||hw==='steps'||hw==='ferry')return 1;const k=surfCat(hw,t?.surface||'',t?.tracktype||'');
-  if(p==='paved')return k==='path'||k==='dirt'?1.5:k==='gravel'?1.2:1;if(p==='unpaved')return k==='paved'?1.5:k==='gravel'?1.1:1;return 1}
+  if(p==='paved')return k==='path'||k==='dirt'?2.2:k==='gravel'?1.4:1;if(p==='unpaved')return k==='paved'?2.2:k==='gravel'?1.15:1;return 1}
 // emelkedő és lejtő költsége (egyenértékű vízszintes méterben, méterenként): kb. a túraidő-szabályok szerint
 // (gyalog óránként kb. 4 km vagy 300–400 m szint), a lejtő enyhébb; a DEM-zaj ellen hiszterézis
 const CLIMB={walk:[10,3],hike:[9,2.5],bike:[14,0],car:[0,0]};
@@ -1621,7 +1631,9 @@ class Heap{constructor(){this.a=[]}get size(){return this.a.length}
 // komp: a vízi szakasz a hosszával számít, plusz egy fix „várakozás” (kb. 15 perc gyaloglásnyi), hogy csak akkor válassza, ha érdemes
 const FERRY_WAIT=1200;
 function buildGraph(els,mode,noSteps){
-  const N=new Map(),A=new Map(),marked=new Set(),wayRel=new Map(),wayF=new Map(),Z=new Map(),ferry=new Set(),mil=new Set(),WT=new Map(),[cu,cd]=CLIMB[mode]||CLIMB.walk;
+  const N=new Map(),A=new Map(),marked=new Set(),wayRel=new Map(),wayF=new Map(),Z=new Map(),ferry=new Set(),mil=new Set(),WT=new Map(),[cu0,cd0]=CLIMB[mode]||CLIMB.walk,
+    // „Kevés emelkedő” (Útvonal beállításai): az emelkedő méterei 3,5-szer, a meredek lejtőé 1,8-szor drágábbak
+    cu=opt.rClimb==='low'?cu0*3.5:cu0,cd=opt.rClimb==='low'?Math.max(cd0*1.8,cd0+2):cd0;
     // A jelzett utak rangja (OSM network): országos/nemzetközi (pl. Országos Kéktúra) > regionális > helyi > egyéb jelzett.
   // Minél magasabb rendű, annál „olcsóbb”, így az útkereső elsősorban azon visz; a többi utat csak az eléréséhez használja.
   for(const e of els)if(e.type==='relation'){const nw=(e.tags||{}).network||'',f=/^(iwn|nwn)$/.test(nw)?0.42:nw==='rwn'?0.55:nw==='lwn'?0.68:0.75;
@@ -1873,6 +1885,7 @@ async function computeRoute(){
       const ka=keysOf(A),same=routes.some(r=>{const kr=keysOf(r);let sh=0;for(const[key,dd]of ka)if(kr.has(key))sh+=dd;return sh/la>0.75});
       if(!same)routes.push(A)}
     for(const r of routes)for(const l of r.legs)delete l.ek;
+    surfOrder(routes,lenOf);
     routes.forEach((r,i)=>{r.at=Date.now();r.alt=i});
     tour.routeAlts=routes;tour.routeSel=0;tour.route=routes[0];save();render();
     for(const r of routes)r.src='pack';tour.route.src='pack';
@@ -1995,7 +2008,9 @@ async function localLabel(x){const pl=await pkNearestPlace(x.p,6000);const kh=ki
 // név szerint a környéken: pontos egyezés előnyben, különben a szótövek legalább fele egyezzen (pl. „Hősök kapuja” ~ „Hősök tornya”)
 async function localName(name,at,r){const L=await pkNamesNear(at,r);if(!L)return undefined;const qn=norm(name).trim(),qt=toksOf(name);let best=null;
   for(const x of L){if(!x.n)continue;const xn=norm(x.n).trim();let hit=xn===qn?1.5:0;
-    if(!hit&&qt.length){const ct=new Set(toksOf(x.n));hit=qt.filter(t=>ct.has(t)).length/qt.length;if(hit<.5)continue}else if(!hit)continue;
+    if(!hit&&qt.length){const ct=new Set(toksOf(x.n));hit=qt.filter(t=>ct.has(t)).length/qt.length;if(hit<.5)continue;
+      // részleges egyezés csak közelről (600 m), vagy ha a név nagy része (¾) egyezik: egy távoli „Nagy-Hideg-hegy …” nem írhatja felül a jó AI-pontot
+      if(hit<.75&&x.d>600)continue}else if(!hit)continue;
     const sc=hit-x.d/15000;if(!best||sc>best.sc)best=Object.assign({sc,exact:hit>1},x)}
   return best}
 // település vagy helynév (csúcs, kilátó…) a helyjegyzékből, a környékhez legközelebbi
@@ -2014,9 +2029,9 @@ async function resolve(s){
   s.how='name';
   if(s.ai){const f=await localName(s.name,s.ai,3000);
     if(f===undefined&&!pkReady('names').length)s.err='a helyek ellenőrzéséhez frissítsd az országcsomagot (névjegyzék)';
-    if(f){if(!f.exact)s.how='fuzzy';s.match=await localLabel(f);s.place=PLACEK.test(f.k);return f.p}}
+    if(f){if(!f.exact)s.how='fuzzy';s.match=await localLabel(f);s.mk=f.k;s.mn=f.n;s.place=PLACEK.test(f.k);return f.p}}
   // település vagy helynév (pl. egy csúcs, kilátó): a helyjegyzékből
-  const pl=await localPlace(s.name,s.ai||ref);if(pl&&(!s.ai||pl.d<=MAXJUMP)){s.match=[pl.n,PKK[pl.t],pl.s].filter(Boolean).join(', ');s.place=/^(city|town|village|hamlet|suburb)$/.test(pl.t);return pl.p}
+  const pl=await localPlace(s.name,s.ai||ref);if(pl&&(!s.ai||pl.d<=MAXJUMP)){s.match=[pl.n,PKK[pl.t],pl.s].filter(Boolean).join(', ');s.mk='place='+pl.t;s.mn=pl.n;s.place=/^(city|town|village|hamlet|suburb)$/.test(pl.t);return pl.p}
   if(town&&s.ai){const f=await localName(s.name+' '+town,s.ai,3000);if(f&&f.exact){s.match=await localLabel(f);return f.p}}
   s.match=null;return null;
 }
@@ -2031,17 +2046,53 @@ async function nearMatch(s){const SS=nameStems(s.name),isStamp=/pecs[eé]t/i.tes
   if(!SS.length&&!isStamp&&!s.ref)return null;const L=await pkNamesNear(s.ai,1500);if(!L)return null;
   const txt=x=>[x.n,x.ref].filter(Boolean).join(' '),nHit=x=>SS.filter(w=>new RegExp(w.replace(/[\\^$.*+?()[\]{}|]/g,''),'i').test(txt(x))).length;
   // a több névrészre illeszkedő találat előbbre kerül (pl. „Püspökvár” egy „Püspökvár-Toronykilátó” kérésre)
-  let c=L.filter(x=>SS.length&&nHit(x)>0).sort((a,b)=>(b.ck-a.ck)||(nHit(b)-nHit(a))||a.d-b.d)[0];
+  // több részből álló névnél legalább két rész egyezzen (egy „Hideg-völgy” nem „Nagy-Hideg-hegy”)
+  const need=Math.min(2,SS.length);let c=L.filter(x=>SS.length&&nHit(x)>=need).sort((a,b)=>(b.ck-a.ck)||(nHit(b)-nHit(a))||a.d-b.d)[0];
   if(!c&&s.ref)c=L.find(x=>x.ref===String(s.ref));
   if(!c&&isStamp)c=L.filter(x=>x.ck&&x.d<500).sort((a,b)=>a.d-b.d)[0];
   if(!c)return null;const nm=c.n||c.ref||(c.ck?'pecsételőhely':'hely');
-  return{p:c.p,m:`${nm} (közeli egyezés${c.ck?', pecsételőhely':''}, ${fmtD(c.d)}-re az AI pontjától)`}}
+  return{p:c.p,k:c.k,n:c.n,m:`${nm} (közeli egyezés${c.ck?', pecsételőhely':''}, ${fmtD(c.d)}-re az AI pontjától)`}}
+// névadó hely az AI-pont mellett (300 m): egy másik, már megtalált megálló vagy a névjegyzék egy eleme, amelynek a neve
+// (jellegzetes részei mind) benne van ennek a megállónak a nevében, de nem azonos vele
+// a hely teljes neve benne van a megálló nevében (minden szava egy megálló-szó eleje): „Nagy-Hideg-hegy” ⊂ „Nagy-Hideg-hegyi turistaház”, de „Hideg-völgy” nem
+function inNameOf(s,n){const qt=toksOf(s.name),nt=toksOf(n);return nt.length>=1&&nt.length<qt.length&&nameStems(n).length>0&&nt.every(t=>qt.some(q=>q.startsWith(t)))}
+async function anchorOf(s){const R=300,inName=n=>inNameOf(s,n);
+  const L=await pkNamesNear(s.ai,R);if(!L)return null;const c=L.filter(x=>x.n&&inName(x.n)).sort((a,b)=>a.d-b.d)[0];
+  return c?`${c.n}${kindHu(c.k)?' ('+kindHu(c.k)+')':''}`:null}
+// a megálló kért fajtája a kategóriája (és a szállásjelölés) alapján; ha nem egyértelmű, nincs fajta-ellenőrzés
+const EXK={
+  lodging:{re:/szállás|turistaház|menedékház|kulcsosház|panzió|szálló|vendégház|hotel|hostel|kemping|üdülő/i,k:/^(tourism=(alpine_hut|wilderness_hut|hostel|guest_house|hotel|motel|camp_site|chalet|apartment)|building=(hotel|hut|cabin))$/,n:/turistaház|menedékház|kulcsosház|túraközpont|szálló|szállás|panzió|vendégház|hotel|hostel|kemping|üdülő/i,lab:'szálláshely',acc:'szálláshelyet'},
+  view:{re:/kilátó/i,k:/^(tourism=viewpoint|man_made=(tower|observation_tower))$/,n:/kilátó/i,lab:'kilátó',acc:'kilátót'},
+  church:{re:/templom|kápolna|bazilika|székesegyház/i,k:/^(amenity=place_of_worship|building=(church|chapel|cathedral))$/,n:/templom|kápolna|bazilika|székesegyház/i,lab:'templom vagy kápolna',acc:'templomot vagy kápolnát'},
+  spring:{re:/forrás|ivóvíz|\bkút\b/i,k:/^(natural=spring|amenity=(drinking_water|fountain|water_point)|man_made=water_well)$/,n:/forrás|kút/i,lab:'forrás vagy kút',acc:'forrást vagy kutat'},
+  castle:{re:/\bvár\b|várrom|erőd|romok?\b/i,k:/^historic=(castle|ruins|fort|archaeological_site|manor)$/,n:/vár|rom|erőd/i,lab:'vár vagy rom',acc:'várat vagy romot'},
+  peak:{re:/csúcs/i,k:/^natural=(peak|hill|volcano)$/,n:/csúcs\b|bérc\b/i,lab:'csúcs',acc:'csúcsot'},
+  eat:{re:/étterem|vendéglő|csárda|büfé|kávézó|cukrászda|kocsma|söröző/i,k:/^(amenity=(restaurant|cafe|pub|bar|fast_food|biergarten|ice_cream)|shop=(bakery|pastry|confectionery))$/,n:/étterem|vendéglő|csárda|büfé|kávézó|cukrászda|kocsma|söröző|bisztró/i,lab:'vendéglátóhely',acc:'vendéglátóhelyet'}};
+function expKind(s){const c=s.category||'';for(const v of Object.values(EXK))if(v.re.test(c))return v;if(s.overnight)return EXK.lodging;
+  // általános kategória (pecsételőhely, látnivaló, pihenőhely): a név árulja el (pl. „…-i turistaház” → szálláshely)
+  if(/pecsét|látnivaló|pihenő/i.test(c)||!c)for(const v of Object.values(EXK))if(v.n.test(s.name||''))return v;return null}
+function kindOk(EX,k,n){if(!k&&!n)return true;return(k&&EX.k.test(k))||(n&&EX.n.test(n))}
+// a kért fajtájú hely tágabb körben (10 km): a név jellegzetes részei közül legalább kettő (egyrészes névnél az az egy) egyezzen,
+// és a szomszédos megállókhoz mérve ne vigyen el a túrától
+// pecsételőhely a kódja (ref, pl. OKTPH_81) alapján, 20 km-en belül: a kód egyedi, ez a legerősebb bizonyíték
+async function refMatch(s){const R=String(s.ref||'').replace(/\s+/g,'').toUpperCase();if(!R)return null;const L=await pkNamesNear(s.ai,20000);if(!L)return null;
+  const c=L.filter(x=>x.ref&&String(x.ref).replace(/\s+/g,'').toUpperCase()===R).sort((a,b)=>a.d-b.d)[0];if(!c)return null;
+  return{p:c.p,k:c.k,n:c.n,m:`${await localLabel(c)} (${fmtD(c.d)}-re az AI pontjától)`}}
+async function kindMatch(s,EX){const SS=nameStems(s.name);if(!SS.length)return null;const L=await pkNamesNear(s.ai,15000);if(!L)return null;
+  const need=Math.min(2,SS.length),rx=SS.map(w=>new RegExp(w.replace(/[\\^$.*+?()[\]{}|]/g,''),'i'));
+  const C=L.filter(x=>x.n&&kindOk(EX,x.k,null)||x.n&&EX.n.test(x.n)).map(x=>Object.assign({h:rx.filter(r=>r.test(x.n)).length,kk:x.k&&EX.k.test(x.k)?1:0},x)).filter(x=>x.h>=need).sort((a,b)=>(b.kk-a.kk)||(b.h-a.h)||(a.d-b.d));
+  if(!C.length)return null;const c=C[0];if(C.some(x=>x!==c&&x.kk===c.kk&&x.h===c.h&&x.d<c.d*1.3&&hav(x.p,c.p)>1000))return null;
+  const S=tour?.stops||[],i=S.indexOf(s),qn=norm(s.name),nb=[];
+  for(let j=i-1;j>=0;j--){const t=S[j];if(norm(t.name||'')===qn)continue;const q=t.ver||t.ai;if(q){nb.push(q);break}}
+  for(let j=i+1;j<S.length;j++){const t=S[j];if(norm(t.name||'')===qn)continue;const q=t.ver||t.ai;if(q){nb.push(q);break}}
+  for(const q of nb){const a=hav(s.ai,q),b=hav(c.p,q);if(b>Math.max(a*2,a+8000))return null}
+  return{p:c.p,k:c.k,n:c.n,m:`${await localLabel(c)} (${EX.lab}, hasonló néven, ${fmtD(c.d)}-re az AI pontjától)`}}
 // Tágabb keresés (FARR-en belül): csak ha a megálló teljes neve (a jellegzetes névrésszel együtt) egyezik, a találat egyértelmű,
 // és a szomszédos megállókhoz képest nem visz el a túrától: így egy elcsúszott AI-pont helyett a valódi helyet kapjuk.
 const FARR=15000;
 async function farMatch(s){const SS=nameStems(s.name),qt=toksOf(s.name);if(!SS.length||!qt.length)return null;
   const L=await pkNamesNear(s.ai,FARR);if(!L)return null;const qn=norm(s.name).trim();
-  const C=L.filter(x=>{if(!x.n)return false;if(norm(x.n).trim()===qn)return true;const ct=new Set(toksOf(x.n));return qt.every(t=>ct.has(t))}).sort((a,b)=>a.d-b.d);
+  const C=L.filter(x=>{if(!x.n)return false;if(norm(x.n).trim()===qn)return true;const ct=new Set(toksOf(x.n));return qt.every(t=>ct.has(t))}).sort((a,b)=>((norm(b.n).trim()===qn)-(norm(a.n).trim()===qn))||(a.d-b.d)); // a pontosan azonos nevű előre
   if(!C.length)return null;const c=C[0];
   // egyértelműség: egy másik, hasonló távolságú és tőle messze lévő azonos nevű hely esetén nem választunk
   if(C.some(x=>x!==c&&x.d<c.d*1.5&&hav(x.p,c.p)>1000))return null;
@@ -2050,17 +2101,27 @@ async function farMatch(s){const SS=nameStems(s.name),qt=toksOf(s.name);if(!SS.l
   for(let j=i-1;j>=0;j--){const t=S[j];if(norm(t.name||'')===qn)continue;const q=t.ver||t.ai;if(q){nb.push(q);break}}
   for(let j=i+1;j<S.length;j++){const t=S[j];if(norm(t.name||'')===qn)continue;const q=t.ver||t.ai;if(q){nb.push(q);break}}
   for(const q of nb){const a=hav(s.ai,q),b=hav(c.p,q);if(b>Math.max(a*2,a+8000))return null}
-  return{p:c.p,m:`${await localLabel(c)} (a név alapján, ${fmtD(c.d)}-re az AI pontjától)`}}
+  return{p:c.p,k:c.k,n:c.n,ex:norm(c.n).trim()===qn,m:`${await localLabel(c)} (a név alapján, ${fmtD(c.d)}-re az AI pontjától)`}}
 async function verifyOne(s){
   if(s.fixed&&s.ai){s.err=null;s.rej=null;s.ver=s.ai;s.diff=0;s.how='fixed';s.match='nyomozós pálya pontja (ellenőrzött koordináta)';s.vst='ok';return}
-  s.err=null;let p=await resolve(s);s.rej=null;
-  // ha név szerint nem lett meg (vagy túl messze): közeli keresés a jellegzetes névrész és a pecsételőhelyek alapján
-  if((!p||s.ai&&hav(s.ai,p)>MAXJUMP)&&s.ai){try{const q=await nearMatch(s);if(q){p=q.p;s.match=q.m;s.how='near'}}catch(e){logL('bad','Közeli keresés: '+e.message)}}
-  // még mindig nincs meg: a teljes névre illeszkedő, egyértelmű hely tágabb körben (az AI néha km-ekkel mellé teszi a pontot, pl. Kisinóci Turistaház)
-  if((!p||s.ai&&hav(s.ai,p)>MAXJUMP)&&s.ai&&s.kind!=='start'){try{const q=await farMatch(s);if(q){p=q.p;s.match=q.m;s.how='far'}}catch(e){logL('bad','Tágabb keresés: '+e.message)}}
+  s.err=null;s.mk=s.mn=s.kindRej=null;let p=await resolve(s);s.rej=null;
+  // Az OSM az igazság, az AI koordinátája csak tipp. Ha név szerint nem lett meg pontosan, a bizonyítékok erősség szerint:
+  // 1) Kéktúra-kód (ref) a teljes környéken, 2) a kért fajtájú, hasonló nevű hely a túrakörzetben (a turistaház OSM-neve lehet
+  // „Nagy-Hideg-hegy Sí- és Túraközpont”), 3) csak ezek után a közeli, részleges egyezések. Az AI-pont közelsége csak döntetlennél számít.
+  const EX=expKind(s),exact=!!p&&s.how==='name';
+  if(s.ai&&s.kind!=='start'&&!exact){
+    if(s.ref){try{const q=await refMatch(s);if(q){p=q.p;s.match=q.m;s.mk=q.k;s.mn=q.n;s.how='ref'}}catch(e){logL('bad','Kód szerinti keresés: '+e.message)}}
+    // a pontosan (minden szavában) egyező név a túrakörzetben előbb jön, mint a hasonló nevű vagy a közeli, részben egyező
+    if(s.how!=='ref'){try{const q=await farMatch(s);if(q&&(!EX||kindOk(EX,q.k,q.n))){p=q.p;s.match=q.ex?(q.n+(kindHu(q.k)?', '+kindHu(q.k):'')):q.m;s.mk=q.k;s.mn=q.n;s.how=q.ex?'moved':'far'}}catch(e){logL('bad','Tágabb keresés: '+e.message)}}
+    if(s.how!=='ref'&&s.how!=='far'&&s.how!=='moved'&&EX){try{const q=await kindMatch(s,EX);if(q){p=q.p;s.match=q.m;s.mk=q.k;s.mn=q.n;s.how='far'}}catch(e){logL('bad','Fajta szerinti keresés: '+e.message)}}
+    if(!p||hav(s.ai,p)>MAXJUMP){try{const q=await nearMatch(s);if(q){p=q.p;s.match=q.m;s.mk=q.k;s.mn=q.n;s.how='near'}}catch(e){logL('bad','Közeli keresés: '+e.message)}}}
+  // a talált hely fajtája egyezzen a kérttel: egy turistaház-kérésre csúcs, forrás vagy település nem fogadható el (a kód szerinti találatnál nem kell)
+  if(p&&EX&&s.how!=='start'&&s.how!=='ref'&&!kindOk(EX,s.mk,s.mn)){s.kindRej={m:s.mn||s.match,kh:kindHu(s.mk)||'más fajta hely',lab:EX.lab,acc:EX.acc};logL('warn',`${s.name}: a talált „${s.mn||s.match}” nem ${EX.lab} (${s.mk||'?'}), elvetve`);p=null;s.match=null;s.how='name'}
+  // végső tartalék: semmi nem igazolja, de az AI-pont közvetlenül egy névadó hely mellett van a térképen: a pont marad, „nem ellenőrzött” jelzéssel
+  if(!p&&s.ai&&s.kind!=='start'){try{const an=await anchorOf(s);if(an){p=s.ai;s.how='anchor';s.mk=s.mn=null;s.kindRej=null;s.match=`${an} mellett`}}catch(e){}}
   if(!p){s.vst='bad';s.ver=null}
   // 5 km-nél távolabbi találat szinte biztosan egy másik, azonos nevű hely (pl. egy másik Kulacs Vendéglő): elvetjük, marad az AI-pont
-  else if(s.ai&&hav(s.ai,p)>MAXJUMP&&s.how!=='far'){s.vst='bad';s.ver=null;s.rej=`${s.match} (${fmtD(hav(s.ai,p))}-re)`;s.match=null}
+  else if(s.ai&&hav(s.ai,p)>MAXJUMP&&s.how!=='far'&&s.how!=='ref'&&s.how!=='moved'){s.vst='bad';s.ver=null;s.rej=`${s.match} (${fmtD(hav(s.ai,p))}-re)`;s.match=null}
   else{s.ver=p;s.diff=s.ai?hav(s.ai,p):0;s.vst=s.how==='start'?'ok':(s.diff>250||s.how!=='name')?'warn':'ok'}}
 // betöltés után automatikusan: OSM-ellenőrzés, majd gyalogos útvonal, szint és jelzések
 let prepping=false;
@@ -2086,11 +2147,21 @@ const W={open:(...a)=>QUIET?busyChip(true):W0.open(...a),step:(...a)=>QUIET?0:W0
 const altName=i=>`${i+1}. alternatíva`;
 function selectAlt(i){if(!tour?.routeAlts?.[i])return;tour.routeSel=i;tour.route=tour.routeAlts[i];save();render()}
 // egy útvonal adatai az összehasonlításhoz: táv, fel/le, idő, legmeredekebb kb. 200 m-es szakasz, fő jelzések aránya
+// a választott terephez (Útvonal beállításai → Terep) legjobban illő alternatíva kerül előre (legfeljebb 25%-kal hosszabb a legrövidebbnél)
+function surfShare(r){let pv=0,un=0,gr=0,t=0;for(const l of r.legs)for(const[k,v]of Object.entries(l.sf||{})){t+=v;if(k==='paved')pv+=v;else if(k==='path'||k==='dirt')un+=v;else if(k==='gravel')gr+=v}
+  return t?{pv:pv/t,un:un/t,gr:gr/t}:null}
+// az alternatíva emelkedője a csomópontok magasságából (a szintprofil még nem készült el ekkor); 3 m-es tűréssel a zaj ellen
+function climbUp(r){let up=0;for(const l of r.legs){const h=l.h;if(!Array.isArray(h)||h.length<2)continue;let b=h[0];for(const z of h){if(z==null)continue;if(z>b+3){up+=z-b;b=z}else if(z<b-3)b=z}}return up}
+function surfOrder(routes,lenOf){const p=opt.rSurf,lc=opt.rClimb==='low';if((!p&&!lc)||routes.length<2)return;const mn=Math.min(...routes.map(lenOf));
+  const ups=routes.map(climbUp),mx=Math.max(1,...ups);
+  const sc=r=>{const s=surfShare(r);if(lenOf(r)>mn*1.25)return -1;let v=0;if(p&&s)v+=p==='paved'?s.pv+s.gr*.5:s.un+s.gr*.5;if(lc)v+=1-ups[routes.indexOf(r)]/mx;return v};
+  let bi=0,bs=sc(routes[0]);routes.forEach((r,i)=>{const v=sc(r);if(v>bs+0.05){bs=v;bi=i}});if(bi)routes.unshift(routes.splice(bi,1)[0])}
 function altStats(r,m){const d=r.legs.reduce((a,l)=>a+l.d,0),E=r.elev,hasE=r.legs.every(l=>l.up!=null);
   const t=r.legs.reduce((a,l)=>a+(l.t??l.d/1000/m.v*60),0);let g=null;
   if(E&&E.d.length>2){g=0;let j=0;for(let i=0;i<E.d.length;i++){while(j<E.d.length-1&&E.d[j]-E.d[i]<200)j++;const dx=E.d[j]-E.d[i];if(dx>=150)g=Math.max(g,Math.abs(E.h[j]-E.h[i])/dx)}g=Math.round(g*100)}
   const by=new Map();for(const l of r.legs)for(const k of l.marks||[])by.set(k.name,(by.get(k.name)||0)+k.d);
-  const mk=[...by].sort((a,b)=>b[1]-a[1]).slice(0,3).filter(x=>x[1]/d>=.05).map(([n,v])=>`${n} ${Math.round(v/d*100)}%`).join(' · ');
+  const ss=surfShare(r),sfT=ss?[`burkolt ${Math.round(ss.pv*100)}%`,`földút, ösvény ${Math.round(ss.un*100)}%`,ss.gr>=.05?`murva ${Math.round(ss.gr*100)}%`:''].filter(Boolean).join(' · '):'';
+  const mk=[sfT,...[...by].sort((a,b)=>b[1]-a[1]).slice(0,3).filter(x=>x[1]/d>=.05).map(([n,v])=>`${n} ${Math.round(v/d*100)}%`)].filter(Boolean).join(' · ');
   return{d,t,up:hasE?r.legs.reduce((a,l)=>a+l.up,0):null,dn:hasE?r.legs.reduce((a,l)=>a+l.down,0):null,g,mk}}
 function routeSummary(){const R=tour?.route;if(!R?.legs?.length)return 'Kész!';const d=R.legs.reduce((a,l)=>a+l.d,0),up=R.legs.reduce((a,l)=>a+(l.up||0),0),t=R.legs.reduce((a,l)=>a+(l.t||0),0);
   return `Kész! ${fmtD(d)}${up?` · ↑ ${Math.round(up)} m`:''}${t?` · kb. ${fmtT(t)} gyaloglás`:''}`}
@@ -2235,7 +2306,7 @@ ${STOP_SCHEMA}`}
 const FIXR=['a megadott koordináta közelében nem találtuk (lehet, hogy rossz a koordináta vagy más a neve; ha létezik, add meg a pontos helyét, ha bezárt, adj helyette mást)','nem vezet hozzá járható út (sem jelzett, sem jelöletlen)','véglegesen bezárt','zárva lesz, amikor odaérek','rossz helyen van','mást szeretnék helyette'];
 let fixMsg='';
 function fixItems(){if(!tour)return[];const F=tour.fix||(tour.fix={items:[]}),verifying=/^Helyek/.test(busy||'');
-  if(!verifying)tour.stops.forEach(s=>{if(s.vst==='bad'&&!F.items.some(x=>x.name===s.name))F.items.push({name:s.name,reason:FIXR[0],auto:true})});
+  if(!verifying)tour.stops.forEach(s=>{if(s.vst==='bad'&&!F.items.some(x=>x.name===s.name))F.items.push({name:s.name,reason:s.kindRej?`ezen a néven a közelben csak „${s.kindRej.m}” (${s.kindRej.kh}) van, ${s.kindRej.lab} nincs; add meg a valódi ${s.kindRej.lab} pontos nevét (ahogy a térképen szerepel) és koordinátáját, vagy adj helyette másikat`:FIXR[0],auto:true})});
   if(tour.route)for(const m of tour.route.legs.flatMap(l=>l.miss||[]).filter(m=>!m.beeline&&m.d>stopTol(m.stop))){const st=tour.stops[m.stop];if(st&&!F.items.some(x=>x.name===st.name))F.items.push({name:st.name,reason:FIXR[1],auto:true})}
   for(const x of tour._planIssues||[]){const st=tour.stops[x.stop];if(st&&!F.items.some(y=>y.name===st.name))F.items.push({name:st.name,reason:FIXR[4],auto:true})}
   F.items=F.items.filter(x=>tour.stops.some(s=>s.name===x.name));
@@ -2345,21 +2416,44 @@ let watch=null,wake=null,next=0,GO=null;
 const brg=(a,b)=>{const r=x=>x*Math.PI/180,y=Math.sin(r(b[1]-a[1]))*Math.cos(r(b[0])),x=Math.cos(r(a[0]))*Math.sin(r(b[0]))-Math.sin(r(a[0]))*Math.cos(r(b[0]))*Math.cos(r(b[1]-a[1]));return(Math.atan2(y,x)*180/Math.PI+360)%360};
 const dir=d=>['É','ÉK','K','DK','D','DNy','Ny','ÉNy'][Math.round(d/45)%8];
 // hangjelzés (Web Audio): a felhasználói koppintáskor (Indulás) nyitjuk meg, különben az iOS nem enged hangot
-let AC=null;const acOn=()=>{try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume?.()}catch(e){}};
-function beep(seq){if(!AC)return;let t=AC.currentTime+.02;for(const[f,d,g]of seq){if(f){const o=AC.createOscillator(),v=AC.createGain();o.type='square';o.frequency.value=f;v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(g||.25,t+.01);v.gain.setValueAtTime(g||.25,t+d-.02);v.gain.linearRampToValueAtTime(0,t+d);o.connect(v).connect(AC.destination);o.start(t);o.stop(t+d)}t+=d}}
+/* ===== Hang és háttérben futás (az Olupan edzésnapló bevált módszere) =====
+   Az iOS a háttérbe tett webappot néhány másodperc után felfüggeszti, kivéve, ha hang szól belőle. Navigáció alatt egy
+   hallhatatlan (40 Hz, 0,0001-es erősítés ≈ −80 dB) Web Audio-hang tartja ébren; teljesen néma hangot az iOS felismerne.
+   „ambient” hangmunkamenet: keveredik a háttérzenével (nem állítja le), az iOS némító kapcsolója a csipogást némítja,
+   a rezgést és a rendszerértesítést nem. */
+let AC=null,KA=null,acStale=false;
+try{if(navigator.audioSession)navigator.audioSession.type='ambient'}catch(e){}
+function audioCtx(){if(!AC){const K=window.AudioContext||window.webkitAudioContext;if(!K)return null;try{AC=new K()}catch(e){return null}}return AC}
+const acOn=()=>{const a=audioCtx();try{if(a&&a.state!=='running')a.resume().catch(()=>{})}catch(e){}};
+function keepAlive(on){if(!on||opt.bg===false){if(KA){try{KA.stop()}catch(e){}KA=null}return}if(KA)return;const ac=audioCtx();if(!ac)return;
+  if(ac.state!=='running')ac.resume().catch(()=>{});
+  try{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=40;g.gain.value=0.0001;o.connect(g);g.connect(ac.destination);o.start();KA=o}catch(e){KA=null}}
+// iOS: háttérbe tétel után a hangkörnyezet „running”-nak mutathatja magát, mégis néma, és nem tart ébren: a visszatérés utáni első érintés frisset nyit
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&AC)acStale=true});
+function unlockAudio(){let ac=audioCtx();if(!ac)return;
+  if(acStale||ac.state==='interrupted'||ac.state==='closed'){acStale=false;KA=null;try{ac.close()}catch(e){}AC=null;ac=audioCtx();if(!ac)return}
+  if(typeof watch!=='undefined'&&watch!=null&&!KA)keepAlive(true);
+  if(ac.state==='running')return;ac.resume().catch(()=>{try{AC.close()}catch(e){}AC=null});
+  try{const b=ac.createBuffer(1,1,22050),src=ac.createBufferSource();src.buffer=b;src.connect(ac.destination);src.start(0)}catch(e){}}
+['pointerdown','touchend','keydown'].forEach(t=>document.addEventListener(t,unlockAudio,{passive:true,capture:true}));
+function beep(seq){const AC=audioCtx();if(!AC)return;let t=AC.currentTime+.02;for(const[f,d,g]of seq){if(f){const o=AC.createOscillator(),v=AC.createGain();o.type='square';o.frequency.value=f;v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(g||.25,t+.01);v.gain.setValueAtTime(g||.25,t+d-.02);v.gain.linearRampToValueAtTime(0,t+d);o.connect(v).connect(AC.destination);o.start(t);o.stop(t+d)}t+=d}}
 // háttérfigyelés (kísérleti): halk, ismétlődő hang tartja életben az oldalt; értesítés a szolgáltatásmunkáson (service worker) át
-const BG={el:null,beepEl:null};
-function wav(sec,fn){const sr=22050,n=Math.round(sr*sec),b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,t)=>[...t].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
-  w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
-  for(let i=0;i<n;i++)v.setInt16(44+i*2,Math.max(-32767,Math.min(32767,fn(i/sr))),true);return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
-function bgStart(){if(!opt.bg)return;try{navigator.audioSession&&(navigator.audioSession.type='playback')}catch(e){}
-  if(!BG.el){BG.el=new Audio(wav(2,t=>Math.sin(t*2*Math.PI*30)*2));BG.el.loop=true;BG.el.setAttribute('playsinline','')}
-  if(!BG.beepEl)BG.beepEl=new Audio(wav(1.1,t=>{const on=(t<.18)||(t>.26&&t<.44)||(t>.52&&t<.9);return on?Math.sin(t*2*Math.PI*(t>.5?660:880))*9000:0}));
-  BG.el.play().catch(()=>{});try{Notification.requestPermission?.()}catch(e){}}
-function bgStop(){try{BG.el?.pause()}catch(e){}}
-async function bgNotify(title,body){if(!opt.bg)return;try{BG.beepEl&&(BG.beepEl.currentTime=0,BG.beepEl.play().catch(()=>{}))}catch(e){}
-  if(!document.hidden||!('Notification' in window)||Notification.permission!=='granted')return;
-  try{const r=await navigator.serviceWorker?.getRegistration();const o={body,tag:'go',renotify:true,vibrate:[300,150,300],icon:'icons/icon-192.png',badge:'icons/badge-96.png'};if(r?.showNotification)await r.showNotification(title,o);else new Notification(title,o)}catch(e){}}
+// háttérjelzés: ébrentartó hang navigáció alatt, a jelzés hangja a beep(), a rendszerértesítés a service workeren át (csak ha az app nem látható)
+function bgStart(){acOn();keepAlive(true);if(opt.bg!==false&&'Notification' in window&&Notification.permission==='default')try{Notification.requestPermission().catch(()=>{})}catch(e){}}
+function bgStop(){keepAlive(false)}
+async function bgNotify(title,body){if(opt.bg===false||!('Notification' in window)||!('serviceWorker' in navigator))return;
+  if(Notification.permission!=='granted'||document.visibilityState==='visible')return;
+  try{const r=await navigator.serviceWorker.getRegistration();const o={body,tag:'go',renotify:true,vibrate:[300,150,300],icon:'icons/icon-192.png',badge:'icons/badge-96.png'};if(r)await r.showNotification(title,o);else new Notification(title,o)}catch(e){}}
+// háttér-mérés: érkezik-e helyadat, amíg az app a háttérben van (az iOS a webappnak a háttérben nem mindig ad helyzetet)
+const BGD={hidAt:0,n:0,last:0};
+document.addEventListener('visibilitychange',()=>{const now=Date.now();
+  if(document.visibilityState==='hidden'){if(watch!=null){BGD.hidAt=now;BGD.n=0}return}
+  if(BGD.hidAt&&watch!=null&&opt.bg!==false&&now-BGD.hidAt>60000){const m=Math.round((now-BGD.hidAt)/60000);
+    Shell.toast(BGD.n?`A háttérben ${m} perc alatt ${BGD.n} helyzetfrissítés érkezett: a letérés-jelzés működik.`:`A háttérben ${m} percig nem érkezett helyadat: ez a telefon a háttérben leállította a helymeghatározást, ezért a letérést csak visszaváltáskor tudtuk jelezni.`,7000);
+    logL(BGD.n?'ok':'warn',`Háttér: ${m} perc, ${BGD.n} helyzet`)}
+  BGD.hidAt=0});
+// ha a háttérben a folyamatos helyfigyelés elhallgat, időnként egyszeri lekérdezéssel próbálkozunk (amíg az ébrentartó hang fut, a JavaScript fut)
+setInterval(()=>{if(watch==null||!document.hidden||Date.now()-BGD.last<20000)return;try{navigator.geolocation.getCurrentPosition(p=>goFix(p),()=>{},{enableHighAccuracy:true,maximumAge:5000,timeout:12000})}catch(e){}},15000);
 function goArrive(){const G=GO;if(!G||G.arrived)return;G.arrived=true;beep([[660,.15],[0,.05],[880,.15],[0,.05],[1175,.35]]);navigator.vibrate?.([200,100,200,100,400]);
   const min=Math.round((Date.now()-(G.t0||Date.now()))/60000);bgNotify('Megérkeztél! 🏁',`${tour.title||tour.name||'A túra'} véget ért.`);
   let d=$('#goArr');if(!d){d=document.createElement('div');d.id='goArr';d.setAttribute('role','dialog');d.setAttribute('aria-label','Megérkeztél');document.body.appendChild(d)}
@@ -2391,7 +2485,7 @@ function goPtAt(G,L,i0=0){let i=Math.max(0,Math.min(i0,G.c.length-2));while(i<G.
 const DIRW=d=>['észak','északkelet','kelet','délkelet','dél','délnyugat','nyugat','északnyugat'][Math.round(d/45)%8];
 const goArrow=deg=>{$('#goArrow').style.transform=`rotate(${deg}deg)`};
 let goLast=null;
-function goFix(p){if(!document.body.classList.contains('going'))return;const here=[p.coords.latitude,p.coords.longitude],acc=p.coords.accuracy||20;goLast=p;
+function goFix(p){BGD.last=Date.now();if(document.hidden)BGD.n++;if(!document.body.classList.contains('going'))return;const here=[p.coords.latitude,p.coords.longitude],acc=p.coords.accuracy||20;goLast=p;
   drawMe(here[0],here[1],acc,(p.coords.speed>1.2&&p.coords.heading!=null&&!isNaN(p.coords.heading))?p.coords.heading:CMP.hd);
   let s=tour.stops[next];while(s&&!pos(s)){next++;s=tour.stops[next]}
   if(!s){$('#goDist').textContent='Megérkeztél';$('#goNext').textContent='Vége a túrának';$('#goRem').textContent='';$('#goState').textContent='';goArrow(0);goArrive();return}
@@ -2518,6 +2612,7 @@ $('#viaMap').onclick=()=>{if(!tour)return;const c=map.getCenter(),q=[+c.lat.toFi
 // --- beállítások
 const roSync=()=>{$('#roFerry').checked=!!opt.rFerry;$('#roWater').checked=!!opt.rWater;$('#roFood').checked=!!opt.rFood;$('#roAlt').checked=opt.rAlt!==false;$('#roStops').checked=opt.rStops!==false;$('#noSteps').checked=!!opt.noSteps;
   $$('#roSurf button').forEach(b=>{const on=(opt.rSurf||'')===b.dataset.v;b.classList.toggle('on',on);b.setAttribute('aria-checked',String(on))});
+  $$('#roClimb button').forEach(b=>{const on=(opt.rClimb||'')===b.dataset.v;b.classList.toggle('on',on);b.setAttribute('aria-checked',String(on))});
   $$('#sh-ropt [data-mirror]').forEach(c=>{const o=document.getElementById(c.dataset.mirror);if(o)c.checked=o.checked})};
 $('#roptBtn').onclick=()=>{roSync();openSheet('ropt')};
 const roRoute=()=>{ls('opt',opt);if(tour?.route||tour?.stops?.length>1)changed()};
@@ -2525,6 +2620,7 @@ $('#roFerry').onchange=e=>{opt.rFerry=e.target.checked;roRoute()};
 $('#roWater').onchange=e=>{opt.rWater=e.target.checked;if(tour)tour.skipDet=null;roRoute()};
 $('#roFood').onchange=e=>{opt.rFood=e.target.checked;if(tour)tour.skipDet=null;roRoute()};
 $$('#roSurf button').forEach(b=>b.onclick=()=>{opt.rSurf=b.dataset.v||'';roSync();roRoute()});
+$$('#roClimb button').forEach(b=>b.onclick=()=>{opt.rClimb=b.dataset.v||'';roSync();roRoute()});
 $('#roAlt').onchange=e=>{opt.rAlt=e.target.checked;ls('opt',opt);applyRL()};
 $('#roStops').onchange=e=>{opt.rStops=e.target.checked;ls('opt',opt);applyRL()};
 $$('#sh-ropt [data-mirror]').forEach(c=>c.onchange=()=>{const o=document.getElementById(c.dataset.mirror);if(o){o.checked=c.checked;o.dispatchEvent(new Event('change'))}});
@@ -2766,7 +2862,7 @@ $('#cancelPill').onclick=cancelTour;
 function mapReset(){if(!confirm('Biztosan alaphelyzetbe állítod a térképet? A betöltött túra eltűnik a térképről; a Túráim között elmentettek megmaradnak.'))return;
   clearTourMap();setOV('pick',FC());placeCtx=null}
 $('#resetPill').onclick=mapReset;
-$('#optBg').checked=!!opt.bg;$('#optBg').onchange=e=>{opt.bg=e.target.checked;ls('opt',opt);if(opt.bg)try{Notification.requestPermission?.()}catch(_){}};
+$('#optBg').checked=opt.bg!==false;$('#optBg').onchange=e=>{opt.bg=e.target.checked;ls('opt',opt);if(opt.bg)try{Notification.requestPermission?.()}catch(_){}};
 // kijelző-adatok: a telefonon a látható terület, a képernyő és a biztonsági sávok mérete (az alsó üres sáv hibájának felderítéséhez)
 $('#vpBox')?.addEventListener('toggle',()=>{if(!$('#vpBox').open)return;const pr=document.createElement('div');pr.style.cssText='position:fixed;left:0;top:0;width:1px;height:1px;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom) 0;visibility:hidden';document.body.appendChild(pr);const cs=getComputedStyle(pr);
   const tb=$('#tabbar')?.getBoundingClientRect(),mp=$('#map').getBoundingClientRect();
