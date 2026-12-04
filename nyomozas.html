@@ -176,19 +176,42 @@ button{touch-action:manipulation}
 @keyframes tick{from{transform:translateY(var(--dy,8px))}to{transform:none}}
 @media (prefers-reduced-motion:reduce){.win.tick span,.padlock .shackle,.padlock.shake{animation:none;transition:none}}
 @media (display-mode:standalone){#installBtn{display:none!important}}
+
+/* ===== v132: egykezes elrendezés, egységes lapok, smaragd világos mód ===== */
+:root[data-theme="light"]{--t-acc:#00A86B;--t-accText:#04241A;--accSoft:#CCFBEF}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--t-acc:#00A86B;--t-accText:#04241A;--accSoft:#CCFBEF}}
+:root{--tabReal:calc(60px + var(--tabB) + 8px)!important}
+#topbar{right:12px!important}
+#tabbar{padding:0 26px!important;gap:10px!important}
+#tabbar>*{flex:1 1 0!important;width:auto!important;max-width:84px;height:58px!important;border:0!important;font:600 calc(11px*var(--fs,1))/1.1 Inter,system-ui;gap:1px}
+#tabbar .tic{height:30px!important}
+#tabbar{height:58px!important}
+.setrow{display:flex;align-items:center;gap:12px;min-height:54px;padding:0 4px;margin:0 0 10px;border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none;font:600 calc(16px*var(--fs,1)) Inter,system-ui}
+.setrow .si{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--accSoft);color:var(--acc)}
+.setrow svg,.tgrow .chev{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.setrow b{flex:1}.setrow .chev,.tgrow .chev{color:var(--mut)}
+.sgh{margin:16px 2px 6px;font:700 calc(13px*var(--fs,1)) Inter,system-ui;color:var(--mut)}
+.sgl{border-radius:14px;background:var(--panel2);overflow:hidden}
+.tgrow{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:50px;padding:0 14px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:500 calc(15.5px*var(--fs,1)) Inter,system-ui;text-align:left;cursor:pointer}
+.sgl>.tgrow:last-child{border-bottom:0}
+.tgrow.tg::after{content:"";flex:none;width:44px;height:26px;border-radius:13px;background:color-mix(in srgb,var(--ink) 20%,transparent);box-shadow:inset 0 0 0 2px transparent;transition:background .2s;
+  background-image:radial-gradient(circle at 13px 13px,#fff 10px,transparent 10.5px)}
+.tgrow.tg[aria-pressed=true]::after{background-color:var(--acc);background-image:radial-gradient(circle at 31px 13px,#fff 10px,transparent 10.5px)}
+#map{bottom:auto!important;height:max(100%,100lvh)!important}
+#splash .anim{width:min(100vw,540px)!important;max-width:none!important;height:auto!important}
 </style>
 </head>
 <body>
-<div id="splash" role="status" aria-label="Betöltés" data-hold="map"><!-- betöltés: körbejáró nagyító, a lencséjében tűnnek fel a séta részletei (lábnyom, kavics, fa, virág, ösvény, pad, hegy) --><svg class="anim" viewBox="0 0 240 140" aria-hidden="true"><defs><clipPath id="lensClip"><circle cx="0" cy="0" r="21"><animateMotion dur="9s" repeatCount="indefinite" path="M120,34 A72,30 0 1 1 119.99,34"/></circle></clipPath></defs><ellipse cx="120" cy="64" rx="72" ry="30" fill="none" stroke="var(--t-line,#2A3440)" stroke-width="2" stroke-dasharray="2 7" stroke-linecap="round"/><g clip-path="url(#lensClip)"><ellipse cx="120" cy="64" rx="102" ry="60" fill="var(--t-panel,#1A2430)"/><g transform="translate(120.0 34.0)"><g fill="currentColor"><ellipse cx="-6" cy="4" rx="4" ry="7" transform="rotate(-12 -6 4)"/><circle cx="-9" cy="-6" r="1.6"/><circle cx="-5.5" cy="-7.4" r="1.4"/><circle cx="-2.4" cy="-6.6" r="1.2"/><ellipse cx="7" cy="-3" rx="4" ry="7" transform="rotate(12 7 -3)"/><circle cx="3.6" cy="-13" r="1.4"/><circle cx="7" cy="-14" r="1.6"/><circle cx="10.4" cy="-12.6" r="1.2"/></g></g><g transform="translate(176.3 45.3)"><g fill="currentColor" opacity=".9"><ellipse cx="-7" cy="5" rx="6" ry="4"/><ellipse cx="5" cy="6" rx="4.5" ry="3.2"/><ellipse cx="0" cy="-2" rx="3.5" ry="2.6"/><ellipse cx="9" cy="-4" rx="3" ry="2.2"/><ellipse cx="-9" cy="-5" rx="2.6" ry="2"/></g></g><g transform="translate(190.2 70.7)"><g><path d="M-8,-12 L-15,4 L-1,4Z M7,-14 L-1,6 L15,6Z" fill="var(--t-acc,#3DDCFF)"/><path d="M-8,4 V10 M7,6 V12" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></g></g><g transform="translate(151.2 91.0)"><circle cx="-3.8" cy="-1.0" r="2.3" fill="#F2B8C6"/><circle cx="-6.0" cy="2.0" r="2.3" fill="#F2B8C6"/><circle cx="-9.6" cy="0.9" r="2.3" fill="#F2B8C6"/><circle cx="-9.6" cy="-2.9" r="2.3" fill="#F2B8C6"/><circle cx="-6.0" cy="-4.0" r="2.3" fill="#F2B8C6"/><circle cx="-7" cy="-1" r="1.6" fill="#fff"/><path d="M-7,3 V12" stroke="#5FAF6B" stroke-width="1.6"/><circle cx="9.2" cy="3.0" r="2.3" fill="#FFD166"/><circle cx="7.0" cy="6.0" r="2.3" fill="#FFD166"/><circle cx="3.4" cy="4.9" r="2.3" fill="#FFD166"/><circle cx="3.4" cy="1.1" r="2.3" fill="#FFD166"/><circle cx="7.0" cy="-0.0" r="2.3" fill="#FFD166"/><circle cx="6" cy="3" r="1.6" fill="#fff"/><path d="M6,7 V12" stroke="#5FAF6B" stroke-width="1.6"/><circle cx="3.2" cy="-9.0" r="2.3" fill="#F2B8C6"/><circle cx="1.0" cy="-6.0" r="2.3" fill="#F2B8C6"/><circle cx="-2.6" cy="-7.1" r="2.3" fill="#F2B8C6"/><circle cx="-2.6" cy="-10.9" r="2.3" fill="#F2B8C6"/><circle cx="1.0" cy="-12.0" r="2.3" fill="#F2B8C6"/><circle cx="0" cy="-9" r="1.6" fill="#fff"/><path d="M0,-5 V12" stroke="#5FAF6B" stroke-width="1.6"/></g><g transform="translate(88.8 91.0)"><path d="M-14,12 C-6,4 6,6 2,-2 C-2,-9 8,-12 14,-14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="3 4"/><path d="M-10,12 C-2,6 10,8 6,0" fill="none" stroke="var(--t-acc,#3DDCFF)" stroke-width="1.6" opacity=".7"/></g><g transform="translate(49.8 70.7)"><g stroke="currentColor" stroke-width="2.6" stroke-linecap="round" fill="none"><path d="M-13,-3 H13 M-13,2 H13 M-11,2 V9 M11,2 V9 M-13,-8 H13 M-10,-8 V2 M10,-8 V2"/></g></g><g transform="translate(63.7 45.3)"><path d="M-16,10 L-5,-8 L1,1 L6,-5 L16,10Z" fill="currentColor" opacity=".85"/><path d="M-5,-8 L-8,-3 L-2,-3Z" fill="#fff"/></g></g><g><animateMotion dur="9s" repeatCount="indefinite" path="M120,34 A72,30 0 1 1 119.99,34"/><circle r="21" fill="none" stroke="currentColor" stroke-width="4.5"/><path d="M15,15 L28,28" stroke="var(--t-acc,#3DDCFF)" stroke-width="7" stroke-linecap="round"/><path d="M-12,-9 A15,15 0 0 1 -4,-15" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".5"/></g></svg><h1>Nyomozós séta</h1><p>A térkép és a feladatok betöltése…</p></div>
+<div id="splash" role="status" aria-label="Betöltés" data-hold="map" data-min="2900"><!-- betöltés: körbejáró nagyító, a lencséjében tűnnek fel a séta részletei (lábnyom, kavics, fa, virág, ösvény, pad, hegy) --><svg class="anim" viewBox="0 0 240 140" aria-hidden="true"><defs><clipPath id="lensClip"><circle cx="0" cy="0" r="21"><animateMotion dur="9s" repeatCount="indefinite" path="M120,34 A72,30 0 1 1 119.99,34"/></circle></clipPath></defs><ellipse cx="120" cy="64" rx="72" ry="30" fill="none" stroke="var(--t-line,#2A3440)" stroke-width="2" stroke-dasharray="2 7" stroke-linecap="round"/><g clip-path="url(#lensClip)"><ellipse cx="120" cy="64" rx="102" ry="60" fill="var(--t-panel,#1A2430)"/><g transform="translate(120.0 34.0)"><g fill="currentColor"><ellipse cx="-6" cy="4" rx="4" ry="7" transform="rotate(-12 -6 4)"/><circle cx="-9" cy="-6" r="1.6"/><circle cx="-5.5" cy="-7.4" r="1.4"/><circle cx="-2.4" cy="-6.6" r="1.2"/><ellipse cx="7" cy="-3" rx="4" ry="7" transform="rotate(12 7 -3)"/><circle cx="3.6" cy="-13" r="1.4"/><circle cx="7" cy="-14" r="1.6"/><circle cx="10.4" cy="-12.6" r="1.2"/></g></g><g transform="translate(176.3 45.3)"><g fill="currentColor" opacity=".9"><ellipse cx="-7" cy="5" rx="6" ry="4"/><ellipse cx="5" cy="6" rx="4.5" ry="3.2"/><ellipse cx="0" cy="-2" rx="3.5" ry="2.6"/><ellipse cx="9" cy="-4" rx="3" ry="2.2"/><ellipse cx="-9" cy="-5" rx="2.6" ry="2"/></g></g><g transform="translate(190.2 70.7)"><g><path d="M-8,-12 L-15,4 L-1,4Z M7,-14 L-1,6 L15,6Z" fill="var(--t-acc,#3DDCFF)"/><path d="M-8,4 V10 M7,6 V12" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></g></g><g transform="translate(151.2 91.0)"><circle cx="-3.8" cy="-1.0" r="2.3" fill="#F2B8C6"/><circle cx="-6.0" cy="2.0" r="2.3" fill="#F2B8C6"/><circle cx="-9.6" cy="0.9" r="2.3" fill="#F2B8C6"/><circle cx="-9.6" cy="-2.9" r="2.3" fill="#F2B8C6"/><circle cx="-6.0" cy="-4.0" r="2.3" fill="#F2B8C6"/><circle cx="-7" cy="-1" r="1.6" fill="#fff"/><path d="M-7,3 V12" stroke="#5FAF6B" stroke-width="1.6"/><circle cx="9.2" cy="3.0" r="2.3" fill="#FFD166"/><circle cx="7.0" cy="6.0" r="2.3" fill="#FFD166"/><circle cx="3.4" cy="4.9" r="2.3" fill="#FFD166"/><circle cx="3.4" cy="1.1" r="2.3" fill="#FFD166"/><circle cx="7.0" cy="-0.0" r="2.3" fill="#FFD166"/><circle cx="6" cy="3" r="1.6" fill="#fff"/><path d="M6,7 V12" stroke="#5FAF6B" stroke-width="1.6"/><circle cx="3.2" cy="-9.0" r="2.3" fill="#F2B8C6"/><circle cx="1.0" cy="-6.0" r="2.3" fill="#F2B8C6"/><circle cx="-2.6" cy="-7.1" r="2.3" fill="#F2B8C6"/><circle cx="-2.6" cy="-10.9" r="2.3" fill="#F2B8C6"/><circle cx="1.0" cy="-12.0" r="2.3" fill="#F2B8C6"/><circle cx="0" cy="-9" r="1.6" fill="#fff"/><path d="M0,-5 V12" stroke="#5FAF6B" stroke-width="1.6"/></g><g transform="translate(88.8 91.0)"><path d="M-14,12 C-6,4 6,6 2,-2 C-2,-9 8,-12 14,-14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="3 4"/><path d="M-10,12 C-2,6 10,8 6,0" fill="none" stroke="var(--t-acc,#3DDCFF)" stroke-width="1.6" opacity=".7"/></g><g transform="translate(49.8 70.7)"><g stroke="currentColor" stroke-width="2.6" stroke-linecap="round" fill="none"><path d="M-13,-3 H13 M-13,2 H13 M-11,2 V9 M11,2 V9 M-13,-8 H13 M-10,-8 V2 M10,-8 V2"/></g></g><g transform="translate(63.7 45.3)"><path d="M-16,10 L-5,-8 L1,1 L6,-5 L16,10Z" fill="currentColor" opacity=".85"/><path d="M-5,-8 L-8,-3 L-2,-3Z" fill="#fff"/></g></g><g><animateMotion dur="9s" repeatCount="indefinite" path="M120,34 A72,30 0 1 1 119.99,34"/><circle r="21" fill="none" stroke="currentColor" stroke-width="4.5"/><path d="M15,15 L28,28" stroke="var(--t-acc,#3DDCFF)" stroke-width="7" stroke-linecap="round"/><path d="M-12,-9 A15,15 0 0 1 -4,-15" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".5"/></g></svg></div>
+<script>/* a nagyító minden betöltéskor máshol kezd, így más tárgyat talál elsőnek */(function(){const ph=-(Math.random()*9).toFixed(2)+'s';document.querySelectorAll('#splash animateMotion,#splash animate,#splash animateTransform').forEach(a=>a.setAttribute('begin',ph))})()</script>
 <div id="map"></div>
 <div id="topbar" class="fl">
   <div class="mid"><b id="ttl">Czigler elveszett terve</b><small>Pont <b id="score">0</b> · Idő <b id="clock">0:00</b> · Állomás <b id="prog">0</b> · Lépés <b id="stepN">0</b></small></div>
 </div>
-<a id="modeSw" class="rb fab fl" href="turaterv.html" aria-label="Váltás a túratervezőre" title="Túraterv"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 18h10"/><path d="M13.248 9.998A4.5 4.5 0 0 0 11.75 8.6V8a1 1 0 0 0-7.5 0 4.9 4.9 0 0 0 2.25 9H8"/><path d="m15 14-2 6"/><path d="m19 14 2 6"/><path d="M21 14h-8"/><path d="M8 20v-5.922a2 2 0 0 0-.586-1.414L6.5 11.75"/><path d="M9.205 12.795 8 14"/><circle cx="19" cy="6" r="2"/></svg></a>
+
 <div id="tst" class="fl" role="status" hidden></div>
 
 <div id="rcol" class="fl">
-  <button class="rb fab" id="fsBtn" aria-label="Funkciógombok elrejtése"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3a2 2 0 0 0-2 2"/><path d="M19 3a2 2 0 0 1 2 2"/><path d="M21 19a2 2 0 0 1-2 2"/><path d="M5 21a2 2 0 0 1-2-2"/><path d="M9 3h1"/><path d="M9 21h1"/><path d="M14 3h1"/><path d="M14 21h1"/><path d="M3 9v1"/><path d="M21 9v1"/><path d="M3 14v1"/><path d="M21 14v1"/></svg></button>
   <button class="rb fab" id="northBtn" aria-label="Észak felül"><svg viewBox="0 0 24 24" aria-hidden="true" id="northIc"><circle cx="12" cy="12" r="10"/><path d="m12 5 3 9h-6z" fill="currentColor"/></svg></button>
   <button class="rb fab" id="sndBtn" aria-label="Hang kikapcsolása" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z"/><path class="sw" d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/><path class="sx" d="m22 9-6 6M16 9l6 6"/></svg></button>
   <button class="rb fab" id="pocketBtn" hidden aria-label="Zsebmód: fekete képernyő, a játék fut tovább"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M10 18h4"/><path d="M9 7h6v6H9z" fill="currentColor" stroke="none" opacity=".35"/></svg></button>
@@ -196,21 +219,21 @@ button{touch-action:manipulation}
 <button class="rb fab fl" id="locBtn" aria-label="Saját helyzet"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
 
 <div id="tabbar" class="fl">
-  <button class="on" data-sh="vPlay" data-home aria-current="page"><span class="tic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><i class="dotn" id="dTask" hidden></i></span>Feladat</button>
-  <button data-sh="vMsg"><span class="tic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><i class="dotn" id="dMsg" hidden></i></span>Üzenetek</button>
-  <button data-sh="vInv"><span class="tic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg><i class="dotn" id="dInv" hidden></i></span>Eszköztár</button>
   <button data-sh="vLog"><span class="tic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8"/></svg></span>Napló</button>
+  <button data-sh="vInv"><span class="tic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg><i class="dotn" id="dInv" hidden></i></span>Eszköztár</button>
+  <button data-sh="vMsg"><span class="tic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><i class="dotn" id="dMsg" hidden></i></span>Üzenetek</button>
+  <button class="on" data-sh="vPlay" data-home aria-current="page"><span class="tic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><i class="dotn" id="dTask" hidden></i></span>Nyomozás</button>
 </div>
 <div id="sheetBg"></div>
 
 
 
-<section class="sheet" id="sh-vPlay"><div class="grab"></div><div class="sh-h"><span class="shi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span><b class="sht">Nyomozás</b><button class="rb" data-close aria-label="Bezárás"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+<section class="sheet peek" id="sh-vPlay"><div class="grab"></div><div class="sh-h"><span class="shi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span><b class="sht">Nyomozás</b><button class="rb" data-close aria-label="Bezárás"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>
     <div id="startCard" class="card">
       <div class="schd"><h2>Nyomozós séták</h2><small class="mut">Kitalált történetek, valós helyszíneken</small></div>
       <div id="scenList" class="scl" role="list"></div>
       <div class="scsel"><b id="selTtl"></b><span id="selSt" class="chip"></span><button class="btn" id="listBtn">Játékok</button></div>
-      <div class="row" id="scenAct"><button class="btn p" id="startBtn">Indítás</button><button class="btn p" id="contBtn" hidden>Folytatás</button><button class="btn" id="stopBtn" hidden>Leállítás</button><button class="btn" id="againBtn" hidden>Újrajátszás</button><button class="btn" id="installBtn" hidden>Telepítés appként</button></div>
+      <div class="row" id="scenAct"><button class="btn p" id="startBtn">Indítás</button><button class="btn p" id="contBtn" hidden>Folytatás</button><button class="btn" id="stopBtn" hidden>Leállítás</button><button class="btn" id="againBtn" hidden>Újrajátszás</button><button class="btn" id="restartBtn" hidden>Újrakezdés</button><button class="btn" id="installBtn" hidden>Telepítés appként</button></div>
       <p class="mut"><span id="introTx"></span></p>
       <p class="mut" id="estTx"></p>
       <details class="scinfo"><summary>Tudnivalók a játékról</summary>
@@ -222,17 +245,24 @@ button{touch-action:manipulation}
     </div>
     <div id="cur"></div>
 </section>
-<section class="sheet" id="sh-vMsg"><div class="grab"></div><div class="sh-h"><span class="shi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span><b class="sht">Üzenetek és hívások</b><button class="rb" data-close aria-label="Bezárás"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div><div><ul class="inbox" id="inbox"></ul></div></section>
-<section class="sheet" id="sh-vInv"><div class="grab"></div><div class="sh-h"><span class="shi"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></span><b class="sht">Eszköztár</b><button class="rb" data-close aria-label="Bezárás"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div><div><p class="mut">Koppints egy tárgyra a részletekért. Némelyiket egy üzenetre vagy feladatra lehet használni.</p><div class="items" id="items"></div><div id="itemDet"></div></div></section>
-<section class="sheet" id="sh-vLog"><div class="grab"></div><div class="sh-h"><span class="shi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8"/></svg></span><b class="sht">Napló</b><button class="rb" data-close aria-label="Bezárás"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div><div><div class="ltabs" role="tablist"><button role="tab" data-lt="log" class="on">Napló</button><button role="tab" data-lt="set">Beállítások</button><button role="tab" data-lt="perf">Teljesítmény</button></div>
+<section class="sheet peek" id="sh-vMsg"><div class="grab"></div><div class="sh-h"><span class="shi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span><b class="sht">Üzenetek és hívások</b><button class="rb" data-close aria-label="Bezárás"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div><div><ul class="inbox" id="inbox"></ul></div></section>
+<section class="sheet peek" id="sh-vInv"><div class="grab"></div><div class="sh-h"><span class="shi"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></span><b class="sht">Eszköztár</b><button class="rb" data-close aria-label="Bezárás"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div><div><p class="mut">Koppints egy tárgyra a részletekért. Némelyiket egy üzenetre vagy feladatra lehet használni.</p><div class="items" id="items"></div><div id="itemDet"></div></div></section>
+<section class="sheet peek" id="sh-vLog"><div class="grab"></div><div class="sh-h"><span class="shi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8"/></svg></span><b class="sht">Napló</b><button class="rb" data-close aria-label="Bezárás"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div><div><a class="setrow" id="toPlan" href="turaterv.html"><span class="si"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h8.5a1 1 0 010 7h-11a1 1 0 000 7H15"/><circle cx="18" cy="19" r="3"/><circle cx="6" cy="5" r="3"/></svg></span><b>Túratervező (térkép)</b><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>
+    <div class="ltabs" role="tablist"><button role="tab" data-lt="log" class="on">Napló</button><button role="tab" data-lt="set">Beállítások</button><button role="tab" data-lt="perf">Teljesítmény</button></div>
     <div class="lpane" data-lp="log"><div id="bgStat" class="hint" hidden></div><div id="log" class="mut"></div>
     <div class="row"><button class="btn" id="pauseBtn" hidden>Szünet</button><button class="btn" id="wakeBtn" hidden title="Képernyő ébren tartása">☀ Ébren</button></div></div>
-    <div class="lpane" data-lp="set" hidden><div class="row" style="margin:0 0 10px"><button class="btn" id="themeRow">Téma</button><button class="btn" id="stepsRow">👣 Lépések napi bontásban</button></div><div class="row" style="margin:0 0 10px"><button class="btn" id="bigRow" aria-pressed="false">Nagy betűk: ki</button></div>
-    <div class="row" style="margin:0 0 10px"><button class="btn" id="devRow" aria-pressed="false">Fejlesztői mód: ki</button><span class="mut" style="align-self:center;font-size:calc(13px*var(--fs,1))">bekapcsolva az „Itt vagyok” gomb távolságtól függetlenül látszik</span></div>
+    <div class="lpane" data-lp="set" hidden>
+    <h4 class="sgh">Játék</h4>
+    <div class="sgl"><button class="tgrow" type="button" id="resetBtn"><b>Játék újrakezdése</b><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button><button class="tgrow" type="button" id="otherBtn"><b>Másik pálya</b><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button></div>
+    <h4 class="sgh">Megjelenés</h4>
+    <div class="sgl"><button class="tgrow" type="button" id="themeRow">Téma</button><button class="tgrow tg" type="button" id="bigRow" aria-pressed="false">Nagy betűk</button></div>
+    <h4 class="sgh">Lépések</h4>
+    <div class="sgl"><button class="tgrow" type="button" id="stepsRow">Lépések napi bontásban</button></div>
     <label for="strideSet" class="lbl">✎ Lépéshossz (méter) – átírható</label>
     <div class="row" style="margin-top:4px"><input id="strideSet" class="editIn" type="number" inputmode="decimal" step="0.01" min="0.4" max="1.2"><button class="btn" id="strideSave">Mentés</button></div>
     <p class="mut" style="font-size:calc(13px*var(--fs,1))">Ökölszabály: testmagasság × 0,415 (pl. 180 cm → 0,75 m). A lépéseket csak akkor számoljuk, amikor egy játék el van indítva (vagy a Túratervben az Indulás fut).</p>
-    <div class="row"><button class="btn" id="resetBtn">Játék újrakezdése</button><button class="btn" id="otherBtn">Másik pálya</button></div>
+    <h4 class="sgh">Fejlesztés</h4>
+    <div class="sgl"><button class="tgrow tg" type="button" id="devRow" aria-pressed="false">Fejlesztői mód</button></div><p class="mut" style="font-size:calc(13px*var(--fs,1));margin:4px 2px 0">Bekapcsolva az „Itt vagyok” gomb a távolságtól függetlenül látszik.</p>
     <p class="mut">A játék állapota eseménysorként ezen az eszközön van. Ugyanezek az események mennek majd szét a többjátékos módban.</p></div>
     <div class="lpane" data-lp="perf" hidden><div id="perf"></div></div></div>  <p class="legal" style="margin:14px 0 4px;font-size:14px;display:flex;gap:16px;flex-wrap:wrap"><a href="adatkezeles.html">Adatkezelési tájékoztató</a><a href="jogi-nyilatkozat.html">Jogi nyilatkozat</a></p>
 </section>
@@ -1308,7 +1338,7 @@ function stickers(){try{return JSON.parse(localStorage.getItem(STK))||{}}catch(e
 function ltab(k){document.querySelectorAll('.ltabs [data-lt]').forEach(b=>b.classList.toggle('on',b.dataset.lt===k));document.querySelectorAll('.lpane').forEach(p=>p.hidden=p.dataset.lp!==k);
   if(k==='set')$('#strideSet').value=Steps.stride();if(k==='perf')renderPerf()}
 document.querySelectorAll('.ltabs [data-lt]').forEach(b=>b.onclick=()=>ltab(b.dataset.lt));
-{const dr=$('#devRow'),du=()=>{dr.textContent='Fejlesztői mód: '+(devMode()?'be':'ki');dr.setAttribute('aria-pressed',String(devMode()))};du();
+{const dr=$('#devRow'),du=()=>{dr.textContent='Fejlesztői mód';dr.setAttribute('aria-pressed',String(devMode()))};du();
   dr.onclick=()=>{try{localStorage.setItem('ny_dev',devMode()?'0':'1')}catch(e){}du();renderCur(true)}}
 $('#strideSave').onclick=()=>{Steps.setStride($('#strideSet').value);$('#strideSet').value=Steps.stride();Shell.toast('Lépéshossz elmentve: '+String(Steps.stride()).replace('.',',')+' m')};
 function renderPerf(){if(!window.Steps)return;const T=Steps.totals(),B=Steps.badges(),f=n=>n.toLocaleString('hu-HU'),M=stickers(),cur=Steps.fromMeters(Steps.keyMeters(STEPKEY));
@@ -1327,7 +1357,7 @@ addEventListener('lepes',()=>{if(!$('#perf').closest('.lpane').hidden)renderPerf
 const themeLbl=()=>{const t=window.AppTheme?.get?.()||'auto';$('#themeRow').textContent='Téma: '+({auto:'automatikus',light:'világos',dark:'sötét'}[t]||t)};
 $('#themeRow').onclick=()=>{document.getElementById('themeBtn')?.click();setTimeout(themeLbl,50)};setTimeout(themeLbl,300);
 // térképkapcsolók: színtévesztő mód és Kaleidoszkóp (a világos/sötét témától függetlenül; egyszerre csak az egyik lehet bekapcsolva)
-const mapFlagsLbl=()=>{for(const[k,id,t]of[['big','#bigRow','Nagy betűk']]){const b=$(id);if(!b)continue;const on=!!window.AppTheme?.flag?.(k);b.textContent=`${t}: ${on?'be':'ki'}`;b.setAttribute('aria-pressed',String(on));b.classList.toggle('p',on)}};
+const mapFlagsLbl=()=>{for(const[k,id,t]of[['big','#bigRow','Nagy betűk']]){const b=$(id);if(!b)continue;const on=!!window.AppTheme?.flag?.(k);b.textContent=t;b.setAttribute('aria-pressed',String(on))}};
 for(const[k,id]of[['big','#bigRow']])if($(id))$(id).onclick=()=>{window.AppTheme?.setFlag?.(k,!AppTheme.flag(k));mapFlagsLbl()};
 setTimeout(mapFlagsLbl,300);
 
@@ -1345,6 +1375,7 @@ $('#wakeBtn').onclick=()=>wakeLock?wakeOff():wakeOn();
 let pocketTap=0;
 $('#pocketBtn').onclick=()=>{wakeOn();$('#pocket').classList.add('on')};
 function sndUi(){const b=$('#sndBtn');b.classList.toggle('off',!SND);b.setAttribute('aria-pressed',String(SND));b.setAttribute('aria-label',SND?'Hang kikapcsolása':'Hang bekapcsolása')}
+{const mv=()=>{const z=$('#zoomPair');if(z&&z.nextElementSibling!==$('#sndBtn'))z.after($('#sndBtn'))};mv();setTimeout(mv,300);setTimeout(mv,1500)}
 $('#sndBtn').onclick=()=>{SND=!SND;try{localStorage.setItem('ny_snd',SND?'1':'0')}catch(e){}if(!SND)try{VOICE.stop()}catch(e){}sndUi();Shell.toast(SND?'Hang bekapcsolva':'Hang kikapcsolva')};sndUi();
 Shell.pocket($('#pocket'));
 let swReg=null;
@@ -1405,7 +1436,7 @@ function scenUi(){
   $('#scenList').innerHTML=Object.entries(SCENS).map(([k,v])=>{const s=scenStat(v);return `<button class="scr ${k===CUR?'on':''}" role="listitem" data-sc="${k}"><b>${esc(v.city||'')}</b><small>${esc(v.title)}</small><span class="chip ${s}">${STL[s]}</span></button>`}).join('');
   $('#scenList').querySelectorAll('[data-sc]').forEach(b=>b.onclick=()=>{if(b.dataset.sc===CUR)return;stopGame(true);try{localStorage.setItem('nyomozas_cur',b.dataset.sc)}catch(e){}location.hash=b.dataset.sc;location.reload()});
   const s=scenStat(SCEN);$('#selTtl').textContent=(SCEN.city?SCEN.city+': ':'')+SCEN.title;$('#selSt').className='chip '+s;$('#selSt').textContent=STL[s];
-  $('#startBtn').hidden=!!S.started;$('#contBtn').hidden=s!=='pau';$('#stopBtn').hidden=s!=='run';$('#againBtn').hidden=s!=='done';
+  $('#startBtn').hidden=!!S.started;$('#contBtn').hidden=s!=='pau';$('#stopBtn').hidden=s!=='run';$('#againBtn').hidden=s!=='done';$('#restartBtn').hidden=!(s==='run'||s==='pau');
   // futó játéknál a lista és a leírás összecsukva marad, hogy a feladat legyen elöl
   // futó játéknál a választó kártya eltűnik (a Leállítás az állomás kártyáján van); másik pályát a Napló → Másik pálya mutat
   $('#startCard').hidden=s==='run'&&!showList;$('#listBtn').hidden=true}
@@ -1415,7 +1446,7 @@ function stopGame(silent){if(!S.started||S.finished||S.paused)return;emit('pause
 $('#stopBtn').onclick=()=>{stopGame();render()};
 $('#listBtn').onclick=()=>{};
 $('#contBtn').onclick=()=>{unlockAudio();emit('resume');wakeOn();keepOn();try{Steps.start(STEPKEY)}catch(e){}watch();checkArrive();render()};
-$('#againBtn').onclick=()=>$('#resetBtn').click();
+$('#againBtn').onclick=()=>$('#resetBtn').click();$('#restartBtn').onclick=()=>$('#resetBtn').click();
 $('#startBtn').onclick=()=>{unlockAudio();askNotify();wakeOn();keepOn();try{Steps.start(STEPKEY)}catch(e){}if(!S.started)emit('start');watch();checkArrive();render()};
 $('#resetBtn').onclick=async()=>{if(await ask('Biztosan újrakezded? Minden előrehaladás elvész.')){EV=[];try{localStorage.removeItem(KEY)}catch(e){}selItem=null;S=state();render();tab('vPlay')}};
 document.addEventListener('click',unlockAudio,{once:true});

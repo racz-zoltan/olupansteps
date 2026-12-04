@@ -415,6 +415,34 @@ body.going #dock,body.going #drawDock,body.drawing #dock,body.moving #dock{displ
 .pk-exit{position:relative;overflow:hidden;height:64px;border:0;border-radius:20px;background:#111827;color:#94a3b8;font:600 16px system-ui;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .pk-exit i{position:absolute;inset:0 auto 0 0;width:calc(var(--p,0)*100%);background:#155e75}
 .pk-exit span{position:relative}
+
+/* ===== v132: beállítások, finomabb kapcsolók és gombok, smaragd világos mód ===== */
+:root[data-theme="light"]{--t-acc:#00A86B;--t-accText:#04241A;--accSoft:#CCFBEF}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--t-acc:#00A86B;--t-accText:#04241A;--accSoft:#CCFBEF}}
+.sgh{margin:14px 2px 2px;font:700 calc(13px*var(--fs,1)) system-ui;color:var(--t-muted)}
+.sgl{border-radius:14px;background:var(--t-panel);overflow:hidden}
+.tgrow{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:50px;padding:0 14px;border:0;border-bottom:1px solid var(--t-line);background:none;color:var(--t-text);font:500 calc(15.5px*var(--fs,1)) system-ui;text-align:left;cursor:pointer}
+.sgl>.tgrow:last-child{border-bottom:0}
+.tgrow.tg::after{content:"";flex:none;width:44px;height:26px;border-radius:13px;background:color-mix(in srgb,var(--t-text) 20%,transparent) radial-gradient(circle at 13px 13px,#fff 10px,transparent 10.5px) no-repeat;transition:background-color .2s}
+.tgrow.tg[aria-pressed=true]::after{background:var(--t-acc) radial-gradient(circle at 31px 13px,#fff 10px,transparent 10.5px) no-repeat}
+/* jelölőnégyzetek helyett kapcsolók (beállítások, útvonal-beállítások) */
+.ctl label:has(>input[type=checkbox]){justify-content:space-between;min-height:46px;padding:0 2px}
+.ctl label>input[type=checkbox]{order:2;-webkit-appearance:none;appearance:none;flex:none;width:44px;height:26px;margin:0;border:0!important;border-radius:13px;background:color-mix(in srgb,var(--t-text) 20%,transparent);position:relative;cursor:pointer;transition:background .2s;box-shadow:none!important}
+.ctl label>input[type=checkbox]::before{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s}
+.ctl label>input[type=checkbox]:checked{background:var(--t-acc)}
+.ctl label>input[type=checkbox]:checked::before{transform:translateX(18px)}
+.ctl label.tgl span{flex:1}
+#sh-set .ctl{border:0;padding:4px 0;background:none}
+#sh-set .offbox{border:0;background:var(--t-panel)}
+/* finomabb gombok: letöltések, országcsomagok */
+.offbox .b,.pkrow .b,.btns.sm .b{min-height:36px;padding:0 12px;border:0;background:color-mix(in srgb,var(--t-text) 8%,transparent);font-size:calc(14px*var(--fs,1));border-radius:10px}
+.offbox .b.p,.pkrow .b.p,.btns.sm .b.p{background:var(--t-acc);color:var(--t-accText)}
+.rtx{margin-top:16px}
+#go{padding-top:30px!important}
+#go .gshr{position:absolute;top:2px;left:50%;transform:translateX(-50%);width:52px;height:30px;border:0;border-radius:15px;background:none;color:var(--t-muted);display:grid;place-items:center;cursor:pointer}
+#go .gshr svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#go .gshr.busy svg{opacity:.3}
+#map{bottom:auto!important;height:max(100%,100lvh)!important}
 </style>
 </head>
 <body>
@@ -450,7 +478,7 @@ body.going #dock,body.going #drawDock,body.drawing #dock,body.moving #dock{displ
   <div class="sh-h hubh"><div class="hseg" id="hSeg" role="tablist" aria-label="Mód"><span class="hind" aria-hidden="true"></span><button role="tab" data-m="search">Keresés</button><button role="tab" data-m="route">Útvonal</button><button role="tab" data-m="draw">Rajzolás</button><button role="tab" data-m="ai">AI terv</button><button role="tab" data-m="saved">Mentések</button></div>
     <button class="rb hclose" data-close aria-label="Panel lecsukása"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>
   <div class="hpane" data-m="search">
-    <div class="hq"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><input id="hq" type="search" placeholder="Hely, település, csúcs, tó…" autocomplete="off" enterkeyhint="search" aria-label="Hely keresése" data-keep><button class="rb" id="hqX" type="button" aria-label="Keresőmező törlése" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+    <div class="hq"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><input id="hq" type="search" placeholder="Hely, település, csúcs, tó…" autocomplete="off" enterkeyhint="search" aria-label="Hely keresése" data-keep><button class="rb" id="hqX" type="button" aria-label="Keresőmező törlése" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>
     <div id="hHistW" hidden><ul id="hHist" class="hlist hist"></ul><button class="hmore" id="hHistMore" type="button" hidden aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg><span>További előzmények</span></button></div>
     <ul id="hRes" class="hlist" hidden></ul>
     <div id="hPlace" class="hplace" hidden>
@@ -549,7 +577,7 @@ body.going #dock,body.going #drawDock,body.drawing #dock,body.moving #dock{displ
 
 
 
-<section class="sheet peek" id="sh-route"><div class="grab"></div><div class="sh-h"><span class="shi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/><path d="M8 17h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7"/></svg></span><b class="sht">Útvonalterv</b><span class="rhb"><button class="rh" id="revBtn" type="button" aria-label="Irány megfordítása" title="Irány megfordítása"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21 16-4 4-4-4M17 20V4M3 8l4-4 4 4M7 4v16"/></svg></button><button class="rh" id="viaBtn" type="button" aria-label="Szerkesztés: megállók, köztes célok, sorrend" title="Szerkesztés"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.9 11.1A7.3 7.3 0 0 0 20 10a8 8 0 0 0-16 0c0 5 5.5 10.2 7.4 11.8a1 1 0 0 0 1.2 0l.8-.7"/><circle cx="12" cy="10" r="3"/><path d="M16 18h6M19 15v6"/></svg></button><button class="rh" id="shareBtn" type="button" aria-label="Megosztás (GPX)" title="Megosztás (GPX)" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 6l-4-4-4 4M12 2v13"/></svg></button><button class="rh" id="warnBtn" type="button" data-sh="warn" aria-label="Figyelmeztetések" title="Figyelmeztetések"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/></svg><i class="dotn" id="warnN" hidden></i></button><button class="rh" id="roptBtn" type="button" aria-label="Útvonal beállításai" title="Útvonal beállításai"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></svg></button><button class="sv sm" id="saveBtn" aria-label="Mentés a Túráim közé"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg><span>Mentés</span></button></span><button class="rb" data-close aria-label="Bezárás"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+<section class="sheet peek" id="sh-route"><div class="grab"></div><div class="sh-h"><span class="shi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/><path d="M8 17h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7"/></svg></span><b class="sht">Útvonalterv</b><span class="rhb"><button class="rh" id="revBtn" type="button" aria-label="Irány megfordítása" title="Irány megfordítása"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21 16-4 4-4-4M17 20V4M3 8l4-4 4 4M7 4v16"/></svg></button><button class="rh" id="viaBtn" type="button" aria-label="Szerkesztés: megállók, köztes célok, sorrend" title="Szerkesztés"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.9 11.1A7.3 7.3 0 0 0 20 10a8 8 0 0 0-16 0c0 5 5.5 10.2 7.4 11.8a1 1 0 0 0 1.2 0l.8-.7"/><circle cx="12" cy="10" r="3"/><path d="M16 18h6M19 15v6"/></svg></button><button class="rh" id="shareBtn" type="button" aria-label="Megosztás (GPX)" title="Megosztás (GPX)" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 6l-4-4-4 4M12 2v13"/></svg></button><button class="rh" id="warnBtn" type="button" data-sh="warn" aria-label="Figyelmeztetések" title="Figyelmeztetések"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/></svg><i class="dotn" id="warnN" hidden></i></button><button class="rh" id="roptBtn" type="button" aria-label="Útvonal beállításai" title="Útvonal beállításai"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></svg></button><button class="sv sm" id="saveBtn" aria-label="Mentés a Túráim közé"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg><span>Mentés</span></button></span><button class="rb" data-close aria-label="Bezárás"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>
   <h2 id="ttl">Még nincs betöltött túra</h2>
   <p class="hint" id="verMsg"></p>
   <div class="rtabs" role="tablist"><button role="tab" data-rt="sum" class="on" aria-selected="true">Áttekintés</button><button role="tab" data-rt="prof" aria-selected="false">Szintprofil</button><button role="tab" data-rt="terr" aria-selected="false">Terep</button><button role="tab" data-rt="desc" aria-selected="false">Leírás</button></div>
@@ -558,14 +586,15 @@ body.going #dock,body.going #drawDock,body.drawing #dock,body.moving #dock{displ
     <div id="profRead" class="hint" style="min-height:20px"></div><p class="hint" id="profNone">A szintprofil az útvonal kiszámítása után jelenik meg.</p></div>
   <div class="rpane" data-rp="terr" hidden><div id="terr"></div></div>
   <div class="rpane" data-rp="desc" hidden><ol id="stops"></ol></div>
+  <div class="btns sm rtx"><button class="b" id="gpxBtn" type="button">GPX letöltés</button><a class="b" id="gmBtn" target="_blank" rel="noopener">Megnyitás Google Mapsben</a></div>
 </section>
-<section class="sheet" id="sh-stops"><div class="grab"></div><div class="sh-h"><span class="shi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.9 11.1A7.3 7.3 0 0 0 20 10a8 8 0 0 0-16 0c0 5 5.5 10.2 7.4 11.8a1 1 0 0 0 1.2 0l.8-.7"/><circle cx="12" cy="10" r="3"/><path d="M16 18h6M19 15v6"/></svg></span><b class="sht">Megállók, köztes célok</b><button class="rb" data-close aria-label="Bezárás"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+<section class="sheet" id="sh-stops"><div class="grab"></div><div class="sh-h"><span class="shi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.9 11.1A7.3 7.3 0 0 0 20 10a8 8 0 0 0-16 0c0 5 5.5 10.2 7.4 11.8a1 1 0 0 0 1.2 0l.8-.7"/><circle cx="12" cy="10" r="3"/><path d="M16 18h6M19 15v6"/></svg></span><b class="sht">Megállók, köztes célok</b><button class="rb" data-close aria-label="Bezárás"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>
   <p class="hint">A ≡ fogantyúval húzva átrendezheted a sorrendet. Minden változás után újraszámoljuk az útvonalat.</p>
   <ol id="stEd"></ol>
   <div class="abf"><label for="viaQ">Új köztes cél</label><div class="abrow"><input id="viaQ" type="search" placeholder="Település, csúcs, kilátó, bolt…" autocomplete="off" enterkeyhint="search"><button class="b" id="viaMap" type="button" aria-label="Köztes cél kijelölése a térképen" title="Kijelölés a térképen"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button></div><ul class="abres" id="viaR" hidden></ul></div>
   <p class="hint">Az új célt oda soroljuk be, ahol a legkisebb kerülőt jelenti; utána áthúzhatod máshová.</p>
 </section>
-<section class="sheet" id="sh-ropt"><div class="grab"></div><div class="sh-h"><span class="shi" style="--c:var(--t-muted)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></svg></span><b class="sht">Útvonal beállításai</b><button class="rb" data-close aria-label="Bezárás"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+<section class="sheet" id="sh-ropt"><div class="grab"></div><div class="sh-h"><span class="shi" style="--c:var(--t-muted)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></svg></span><b class="sht">Útvonal beállításai</b><button class="rb" data-close aria-label="Bezárás"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>
   <div class="ctl">
     <label class="full"><input type="checkbox" id="roFerry">Kompátkelés kerülése</label>
     <label class="full"><input type="checkbox" id="noSteps">Lépcsők kerülése</label>
@@ -593,14 +622,14 @@ body.going #dock,body.going #drawDock,body.drawing #dock,body.moving #dock{displ
 
 
 
-<section class="sheet" id="sh-warn"><div class="grab"></div><div class="sh-h"><span class="shi" style="--c:var(--t-warn)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/></svg></span><b class="sht">Figyelmeztetések</b><button class="rb" data-close aria-label="Bezárás"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+<section class="sheet" id="sh-warn"><div class="grab"></div><div class="sh-h"><span class="shi" style="--c:var(--t-warn)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/></svg></span><b class="sht">Figyelmeztetések</b><button class="rb" data-close aria-label="Bezárás"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>
   <div id="fixBox" class="fixbox" hidden></div>
   <ul id="safetyList"></ul>
   <p class="hint" id="safetyNote" hidden>A tudnivalók a kiszámolt útvonalból, a szintprofilból és a mai dátumból készülnek. A helyszíni körülményeket mindig te mérlegeld. Vészhelyzetben hívd a 112-t.</p>
   <p class="hint" id="warnEmpty">Most nincs figyelmeztetés. Ha betöltesz egy túrát, itt jelennek meg a javítandó megállók és a biztonsági tudnivalók.</p>
 </section>
 
-<section class="sheet" id="sh-layers"><div class="grab"></div><div class="sh-h"><span class="shi" style="--c:var(--t-muted)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 10 5-10 5L2 7z"/><path d="m2 12 10 5 10-5M2 17l10 5 10-5"/></svg></span><b class="sht">Térképrétegek</b><button class="rb" data-close aria-label="Bezárás"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+<section class="sheet" id="sh-layers"><div class="grab"></div><div class="sh-h"><span class="shi" style="--c:var(--t-muted)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 10 5-10 5L2 7z"/><path d="m2 12 10 5 10-5M2 17l10 5 10-5"/></svg></span><b class="sht">Térképrétegek</b><button class="rb" data-close aria-label="Bezárás"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>
   <div class="ctl">
     <div class="full" id="baseRow"><label for="base" style="font-weight:600">Alaptérkép</label>
       <select id="base"><option value="pm">Turistatérkép (saját)</option></select></div>
@@ -617,16 +646,18 @@ body.going #dock,body.going #drawDock,body.drawing #dock,body.moving #dock{displ
 
 
 
-<section class="sheet" id="sh-set"><div class="grab"></div><div class="sh-h"><span class="shi" style="--c:var(--t-muted)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg></span><b class="sht">Beállítások</b><button class="rb" data-close aria-label="Bezárás"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+<section class="sheet peek" id="sh-set"><div class="grab"></div><div class="sh-h"><span class="shi" style="--c:var(--t-muted)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg></span><b class="sht">Beállítások</b><button class="rb" data-close aria-label="Bezárás"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>
   <div class="ctl">
     <div class="full setnav"><a class="setrow" id="toGame" href="nyomozas.html"><span class="si"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></span><b>Nyomozós játék</b><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>
       <button class="setrow" type="button" data-sh="layers"><span class="si"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 10 5-10 5L2 7z"/><path d="m2 12 10 5 10-5M2 17l10 5 10-5"/></svg></span><b>Térképrétegek</b><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button></div>
-    <label class="full"><input type="checkbox" id="optBg">Értesítés letéréskor, ha az app a háttérben van</label>
+    <h4 class="sgh full">Navigáció</h4>
+    <label class="full tgl"><span>Értesítés letéréskor, ha az app a háttérben van</span><input type="checkbox" id="optBg" role="switch"></label>
     <p class="hint full" style="margin-top:-6px">Csak akkor működik, ha a telefon a háttérben is ad helyadatot; az iPhone a kezdőképernyőre tett webappnak általában nem ad. Megbízható jelzéshez a Zsebmódot használd: a képernyő fekete, keveset fogyaszt, és a zene közben szólhat.</p>
-    <div class="full btns sm"><button class="b" id="replanBtn">Helyek újraellenőrzése</button></div>
-    <div class="full btns sm"><button class="b" id="gpxBtn">GPX letöltés</button><a class="b" id="gmBtn" target="_blank" rel="noopener">Google Maps</a></div>
-    <div class="full btns sm"><button class="b" id="themeRow">Téma: automatikus</button><button class="b" id="stepsRow">👣 Lépések</button></div>
-    <div class="full btns sm"><button class="b" id="bigRow" aria-pressed="false">Nagy betűk: ki</button></div>
+    <h4 class="sgh full">Megjelenés</h4>
+    <div class="full sgl"><button class="tgrow" type="button" id="themeRow">Téma: automatikus</button><button class="tgrow tg" type="button" id="bigRow" aria-pressed="false">Nagy betűk</button></div>
+    <h4 class="sgh full">Tervek és lépések</h4>
+    <div class="full sgl"><button class="tgrow" type="button" id="replanBtn">Helyek újraellenőrzése</button><button class="tgrow" type="button" id="stepsRow">Lépések napi bontásban</button></div>
+    <h4 class="sgh full">Térképek</h4>
     <div class="full offbox" id="offBox" hidden><b>Régi offline mentés</b> <span class="hint">a korábbi „Környék mentése” csempéi; az országcsomag mindent tartalmaz, ezek törölhetők</span>
       <div class="btns sm"><button class="b" id="offClear">Törlés</button></div>
       <div id="offList" class="hint"></div></div>
@@ -634,6 +665,7 @@ body.going #dock,body.going #drawDock,body.drawing #dock,body.moving #dock{displ
       <div id="pkList"></div>
       <div class="btns sm"><button class="b" id="pkImp">Visszatöltés fájlból (.ttpack)</button></div><input type="file" id="pkFile" accept=".ttpack,application/octet-stream" hidden>
       <div id="pkInfo" class="hint"></div></div>
+    <h4 class="sgh full">Haladó</h4>
     <div class="full"><label for="r2Base" style="font-weight:600">Térképszerver</label> <span class="hint">csak teszteléshez vagy költözéskor kell átírni; üresen hagyva a beépített cím érvényes</span>
       <div style="display:flex;gap:8px"><input id="r2Base" style="min-width:0;flex:1" placeholder="https://tiles.olupan.com" autocomplete="off"><button class="b" id="r2Btn" style="flex:none;white-space:nowrap">Mentés</button></div></div>
     <p class="hint full" id="mapMsg"></p>
@@ -660,6 +692,7 @@ body.going #dock,body.going #drawDock,body.drawing #dock,body.moving #dock{displ
   </form>
 </dialog>
 <div id="go" role="region" aria-label="Aktív túra">
+  <button id="goShr" class="gshr" type="button" aria-label="Helyzet megosztása"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98"/></svg></button>
   <div class="g1" aria-live="polite"><div class="garw"><svg id="goArrow" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4 40 40 24 31 8 40z"/></svg></div>
     <div class="gtx"><div class="gst"><span id="goState">Helyzet keresése…</span></div><div class="big" id="goDist">–</div><div class="gsub" id="goNext"></div></div>
     <button id="goRec" class="grec" type="button" aria-pressed="false" aria-label="Nyomvonal rögzítése"><i></i><span>REC</span></button></div>
@@ -1395,7 +1428,7 @@ $('#abGo').onclick=async()=>{const{A,B,m}=AB;if(!A||!B)return;
 const themeLbl=()=>{const t=window.AppTheme?.get?.()||'auto';$('#themeRow').textContent='Téma: '+({auto:'automatikus',light:'világos',dark:'sötét'}[t]||t)};
 $('#themeRow').onclick=()=>{document.getElementById('themeBtn')?.click();setTimeout(themeLbl,50)};setTimeout(themeLbl,300);
 // térképkapcsolók: színtévesztő mód és Kaleidoszkóp (a világos/sötét témától függetlenül; egyszerre csak az egyik lehet bekapcsolva)
-const mapFlagsLbl=()=>{for(const[k,id,t]of[['big','#bigRow','Nagy betűk']]){const b=$(id);if(!b)continue;const on=!!window.AppTheme?.flag?.(k);b.textContent=`${t}: ${on?'be':'ki'}`;b.setAttribute('aria-pressed',String(on));b.classList.toggle('p',on)}};
+const mapFlagsLbl=()=>{for(const[k,id,t]of[['big','#bigRow','Nagy betűk']]){const b=$(id);if(!b)continue;const on=!!window.AppTheme?.flag?.(k);b.textContent=t;b.setAttribute('aria-pressed',String(on))}};
 for(const[k,id]of[['big','#bigRow']])if($(id))$(id).onclick=()=>{window.AppTheme?.setFlag?.(k,!AppTheme.flag(k));mapFlagsLbl()};
 setTimeout(mapFlagsLbl,300);
 
@@ -3139,7 +3172,7 @@ ${SCHEMA}`;aiCopyFlow(txt,'plan')}
     try{if(navigator.share){await navigator.share({title:nm,text:nm,url});return}}catch(e){if(e.name==='AbortError')return}try{await navigator.clipboard.writeText(url);Shell.toast('A hely linkje kimásolva')}catch(e){}}
   else if(k==='reset')mapReset()};
 // „Ide megyek”: alapból a saját helyzetedtől (ha a GPS ad helyet, és 40 km-en belül vagy), különben a kijelölt ponttól
-function goFrom(dest){const fb={name:pickP?.name||placeCtx?.name||'Kiindulás',p:[pickP[0],pickP[1]]};
+function goFrom(dest){const o=pickP||sugP(),fb={name:pickP?.name||placeCtx?.name||(meLast?'Saját helyzet':'Kiindulás'),p:[o[0],o[1]]};
   return new Promise(ok=>{if(!navigator.geolocation)return ok(fb);let done=false;const t=setTimeout(()=>{if(!done){done=true;ok(fb)}},5000);
     navigator.geolocation.getCurrentPosition(q=>{if(done)return;done=true;clearTimeout(t);const me=[+q.coords.latitude.toFixed(6),+q.coords.longitude.toFixed(6)];ok(hav(me,dest)<40000?{name:'Saját helyzet',p:me}:fb)},()=>{if(!done){done=true;clearTimeout(t);ok(fb)}},{enableHighAccuracy:true,maximumAge:60000,timeout:5000})})}
 $('#hSug').addEventListener('click',async e=>{const go=e.target.closest('[data-go]');if(go){e.stopPropagation();const[a,b]=go.dataset.go.split(',').map(Number),nm=go.dataset.nm;
@@ -3448,7 +3481,7 @@ function simplify(P,tol){if(P.length<3)return P;const k=Math.cos(P[0][0]*Math.PI
 function routeAt(P,q){const k=Math.cos(q[0]*Math.PI/180)*111320,ky=110540;let best={d:Infinity,L:0},acc=0;
   for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],ax=(a[1]-q[1])*k,ay=(a[0]-q[0])*ky,bx=(b[1]-q[1])*k,by=(b[0]-q[0])*ky,dx=bx-ax,dy=by-ay,l2=dx*dx+dy*dy,seg=Math.sqrt(l2);
     let u=l2?-(ax*dx+ay*dy)/l2:0;u=Math.max(0,Math.min(1,u));const d=Math.hypot(ax+u*dx,ay+u*dy);if(d<best.d)best={d,L:acc+u*seg};acc+=seg}return best}
-async function shareNow(){const b=$('#cmpShr')||document.createElement('i');b.classList.add('busy');
+async function shareNow(){const b=(document.body.classList.contains('going')&&$('#goShr'))||$('#cmpShr')||document.createElement('i');b.classList.add('busy');
   const gp=await new Promise(ok=>{if(!navigator.geolocation)return ok(null);navigator.geolocation.getCurrentPosition(p=>ok(p),()=>ok(null),{enableHighAccuracy:true,timeout:9000,maximumAge:20000})});
   const me=gp?[+gp.coords.latitude.toFixed(5),+gp.coords.longitude.toFixed(5)]:meLast?[+meLast[0].toFixed(5),+meLast[1].toFixed(5)]:null,acc=gp?Math.round(gp.coords.accuracy):null;
   let place='';if(me){try{const pl=await pkNearestPlace(me,15000);if(pl)place=pl.d<1500?pl.n:`${pl.n} közelében (${fmtD(pl.d)})`}catch(e){}}
@@ -3505,6 +3538,10 @@ function goRecToggle(on){if(on){if(REC.pts.length&&!REC.on){REC.on=true;recWatch
 function goRecEnd(){if(REC.on||REC.pts.length)recStop()}
 $('#goRec').onclick=()=>goRecToggle(!REC.on);
 $('#roAutoRec').checked=!!opt.autoRec;$('#roAutoRec').onchange=e=>{opt.autoRec=e.target.checked;ls('opt',opt)};
+// indításkor rögtön kérjük a helyzetet: enélkül a javaslatok a térkép közepére szólnának
+if(navigator.geolocation)navigator.geolocation.getCurrentPosition(p=>{const c=p.coords;drawMe(c.latitude,c.longitude,c.accuracy);sugReset();
+  if(!tour&&!H.place&&!SHR&&!location.hash)map.jumpTo({center:[c.longitude,c.latitude],zoom:Math.max(map.getZoom(),14)});if(Shell.cur==='hub'&&H.mode==='search')sugRun()},()=>{},{enableHighAccuracy:true,timeout:15000,maximumAge:60000});
+$('#goShr').onclick=()=>shareNow();
 Shell.onOpen.hub=()=>{if(H.mode==='search')sugRun()};
 HUBREADY=true;capRender();
 

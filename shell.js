@@ -43,7 +43,8 @@
       g.addEventListener('click',tog);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tog()}});
       sh.querySelector('.sh-h')?.addEventListener('click',e=>{if(e.target.closest('button,a,input,select,[data-close]'))return;tog()})});
     // lefelé húzással is bezárható, ha a lap tetején vagyunk
-    $$('.sheet').forEach(sh=>{let y0=null;sh.addEventListener('touchstart',e=>{y0=sh.scrollTop<=0&&!e.target.closest('.noswipe')?e.touches[0].clientY:null},{passive:true});
+    // csak a fogantyúról vagy a fejlécről húzva: a tartalom görgetése nem rángatja és nem csukja be a lapot
+    $$('.sheet').forEach(sh=>{let y0=null;sh.addEventListener('touchstart',e=>{y0=e.target.closest('.grab,.sh-h')&&!e.target.closest('button,a,input,select,.noswipe')?e.touches[0].clientY:null},{passive:true});
       sh.addEventListener('touchmove',e=>{if(y0==null)return;const dy=e.touches[0].clientY-y0;if(dy>0)sh.style.transform=`translateY(${dy}px)`},{passive:true});
       sh.addEventListener('touchend',e=>{if(y0==null)return;const dy=e.changedTouches[0].clientY-y0;sh.style.transform='';y0=null;if(dy>110)S.close()})});
     // módváltás a fülsávon: töltésjelző a megnyomott ikonon, amíg a másik mód betölt
