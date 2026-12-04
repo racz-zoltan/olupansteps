@@ -2375,8 +2375,12 @@ async function refMatch(s){const R=String(s.ref||'').replace(/\s+/g,'').toUpperC
 // azonos-e a két név lényegében: kötőjel/szóköz, kis- és nagybetű, ékezet nem számít; az egyik többlete csak általános szó
 // (forrás, templom, vasútállomás…) vagy a település neve, ill. -i melléknévi alakja lehet („Zebegényi Havas Boldogasszony-templom” = „Havas Boldogasszony-templom”, Zebegény)
 let GENWN_=null;const genwn=()=>GENWN_||(GENWN_=new Set([...GENW].map(norm)));
-function nameEquiv(a,b,town){const tk=x=>norm(x).split(/[^a-z0-9]+/).filter(w=>w&&!STOPW.has(w)),A=tk(a),B=tk(b);if(!A.length||!B.length)return false;
-  const tw=tk(town||''),okX=w=>genwn().has(w)||tw.some(t=>w===t||w===t+'i'||w===t+'beli'),sa=new Set(A),sb=new Set(B);
+// fajtán belüli szinonimák: ha a talált hely fajtája biztosan a kért (pl. tourism=guest_house), a „vendégház” és a „fogadó” nem számít eltérésnek
+const KSYN={lodging:'vendeghaz vendegszoba fogado panzio szallo szalloda hotel apartman turistaszallo turistahaz menedekhaz kulcsoshaz szallashely udulo hostel kemping',
+  view:'kilato kilatotorony kilatopont kilatohely torony',church:'templom kapolna plebaniatemplom romai katolikus reformatus evangelikus gorogkatolikus plebania',
+  spring:'forras kut',eat:'etterem vendeglo csarda bisztro fogado kocsma sorozo borozo kavezo cukraszda bufe pizzeria',station:'vasutallomas allomas megallohely palyaudvar vasuti megallo',castle:'var varrom rom romok erod'};
+function nameEquiv(a,b,town,syn){const tk=x=>norm(x).split(/[^a-z0-9]+/).filter(w=>w&&!STOPW.has(w)),A=tk(a),B=tk(b);if(!A.length||!B.length)return false;
+  const tw=tk(town||''),okX=w=>genwn().has(w)||syn&&syn.includes(w)||tw.some(t=>w===t||w===t+'i'||w===t+'beli'),sa=new Set(A),sb=new Set(B);
   return A.every(w=>sb.has(w)||okX(w))&&B.every(w=>sa.has(w)||okX(w))&&A.some(w=>sb.has(w)&&!genwn().has(w)||sb.has(w)&&B.length===1)}
 function stemsIn(n,SS){const cs=nameStems(n),q=SS.map(w=>norm(w));return cs.length>0&&cs.every(w=>q.includes(norm(w)))}
 // végső, gyengébb bizonyíték: a kért fajtájú hely (templom, kilátó, szállás…) név szerint nem egyezik, de az AI pontja körül 700 m-en belül csak ez az egy van
@@ -2435,8 +2439,11 @@ async function verifyOne(s){
   else if(s.ai&&hav(s.ai,p)>MAXJUMP&&s.how!=='far'&&s.how!=='ref'&&s.how!=='moved'){s.vst='bad';s.ver=null;s.rej=`${s.match} (${fmtD(hav(s.ai,p))}-re)`;s.match=null}
   else{s.ver=p;s.diff=s.ai?hav(s.ai,p):0;
     // a talált név lényegében ugyanaz (pl. „Erzsébet forrás” = „Erzsébet-forrás”), a fajta stimmel és közel van: ez pontos egyezés, nem kell „nézd meg”
-    if(s.how!=='name'&&s.how!=='start'&&s.how!=='anchor'&&s.how!=='kindnear'&&s.mn&&s.diff<=300&&(!EX||kindOk(EX,s.mk,s.mn))){const town=(s.match||'').split(',').map(x=>x.trim()).at(-1)||'';
-      if(nameEquiv(s.name,s.mn,town)||s.altName&&nameEquiv(s.altName,s.mn,town)||EX===EXK.station&&nameEquiv(s.name,s.mn,s.mn))s.how='name'}
+    if(s.how!=='name'&&s.how!=='start'&&s.how!=='anchor'&&s.how!=='kindnear'&&s.mn&&s.diff<=300&&(!EX||kindOk(EX,s.mk,s.mn))){
+      // a település a címke utolsó tagja, a zárójeles megjegyzés nélkül („Havas Boldogasszony-templom, templom, Zebegény (…)” → Zebegény)
+      const town=(s.match||'').replace(/\s*\(.*$/,'').split(',').map(x=>x.trim()).at(-1)||'';
+      const key=EX&&s.mk&&EX.k.test(s.mk)?Object.keys(EXK).find(k=>EXK[k]===EX):null,syn=key&&KSYN[key]?KSYN[key].split(' '):null;
+      if(nameEquiv(s.name,s.mn,town,syn)||s.altName&&nameEquiv(s.altName,s.mn,town,syn)||EX===EXK.station&&nameEquiv(s.name,s.mn,s.mn,syn))s.how='name'}
     s.vst=s.how==='start'?'ok':(s.diff>250||s.how!=='name')?'warn':'ok'}}
 // betöltés után automatikusan: OSM-ellenőrzés, majd gyalogos útvonal, szint és jelzések
 let prepping=false;
