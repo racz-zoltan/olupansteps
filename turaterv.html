@@ -2615,17 +2615,27 @@ const dir=d=>['É','ÉK','K','DK','D','DNy','Ny','ÉNy'][Math.round(d/45)%8];
 let AC=null,KA=null,acStale=false;
 try{if(navigator.audioSession)navigator.audioSession.type='ambient'}catch(e){}
 function audioCtx(){if(!AC){const K=window.AudioContext||window.webkitAudioContext;if(!K)return null;try{AC=new K()}catch(e){return null}}return AC}
-const acOn=()=>{const a=audioCtx();try{if(a&&a.state!=='running')a.resume().catch(()=>{})}catch(e){}};
+// A jelzőhang egy rövid hangfájl, amelyet induláskor (koppintásra) némán „feloldunk”: a némított lejátszás nem veszi el a hangot
+// a zenétől. Megszólalni csak letéréskor szólal meg, rövid időre lehalkítva a zenét ('transient'), utána visszaadjuk a csatornát.
+let ALR=null,ALRurl='';
+function alrWav(){const sr=22050,seq=[[880,.18],[0,.08],[880,.18],[0,.08],[660,.38]],n=Math.round(sr*seq.reduce((a,s)=>a+s[1],0)),b=new DataView(new ArrayBuffer(44+n*2));
+  const W=(o,s)=>{for(let i=0;i<s.length;i++)b.setUint8(o+i,s.charCodeAt(i))};W(0,'RIFF');b.setUint32(4,36+n*2,true);W(8,'WAVEfmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);b.setUint32(24,sr,true);b.setUint32(28,sr*2,true);b.setUint16(32,2,true);b.setUint16(34,16,true);W(36,'data');b.setUint32(40,n*2,true);
+  let i=0;for(const[f,d]of seq){const m=Math.round(sr*d);for(let j=0;j<m;j++,i++){const env=Math.min(1,j/220,(m-j)/220);b.setInt16(44+i*2,f?Math.round(Math.sin(2*Math.PI*f*j/sr)*env*0.6*32767):0,true)}}
+  return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
+function alertPrime(){try{if(navigator.audioSession)navigator.audioSession.type='ambient'}catch(e){}if(ALR)return;ALRurl=ALRurl||alrWav();ALR=new Audio(ALRurl);ALR.preload='auto';ALR.setAttribute('playsinline','');ALR.muted=true;
+  const p=ALR.play();if(p)p.then(()=>{ALR.pause();ALR.currentTime=0}).catch(()=>{})}
+function alertSound(){try{if(navigator.audioSession)navigator.audioSession.type='transient'}catch(e){}const a=ALR||(ALR=new Audio(ALRurl||(ALRurl=alrWav())));a.muted=false;try{a.currentTime=0}catch(e){}
+  a.onended=a.onerror=()=>{try{if(navigator.audioSession)navigator.audioSession.type='ambient'}catch(e){}};a.play().catch(()=>{try{if(navigator.audioSession)navigator.audioSession.type='ambient'}catch(e){}})}
+const acOn=()=>alertPrime();
 function keepAlive(on){on=false;if(!on||opt.bg===false){if(KA){try{KA.stop()}catch(e){}KA=null}return}if(KA)return;const ac=audioCtx();if(!ac)return;
   if(ac.state!=='running')ac.resume().catch(()=>{});
   try{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=40;g.gain.value=0.0001;o.connect(g);g.connect(ac.destination);o.start();KA=o}catch(e){KA=null}}
 // iOS: háttérbe tétel után a hangkörnyezet „running”-nak mutathatja magát, mégis néma, és nem tart ébren: a visszatérés utáni első érintés frisset nyit
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&AC)acStale=true});
-function unlockAudio(){if(!AC||typeof watch==='undefined'||watch==null)return;let ac=AC;
+function unlockAudio(){return;let ac=AC;
   if(acStale||ac.state==='interrupted'||ac.state==='closed'){acStale=false;KA=null;try{ac.close()}catch(e){}AC=null;ac=audioCtx();if(!ac)return}
   if(ac.state==='running')return;ac.resume().catch(()=>{try{AC.close()}catch(e){}AC=null});
   try{const b=ac.createBuffer(1,1,22050),src=ac.createBufferSource();src.buffer=b;src.connect(ac.destination);src.start(0)}catch(e){}}
-['pointerdown','touchend','keydown'].forEach(t=>document.addEventListener(t,unlockAudio,{passive:true,capture:true}));
 function beep(seq){const AC=audioCtx();if(!AC)return;let t=AC.currentTime+.02;for(const[f,d,g]of seq){if(f){const o=AC.createOscillator(),v=AC.createGain();o.type='square';o.frequency.value=f;v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(g||.25,t+.01);v.gain.setValueAtTime(g||.25,t+d-.02);v.gain.linearRampToValueAtTime(0,t+d);o.connect(v).connect(AC.destination);o.start(t);o.stop(t+d)}t+=d}}
 // háttérfigyelés (kísérleti): halk, ismétlődő hang tartja életben az oldalt; értesítés a szolgáltatásmunkáson (service worker) át
 // háttérjelzés: ébrentartó hang navigáció alatt, a jelzés hangja a beep(), a rendszerértesítés a service workeren át (csak ha az app nem látható)
@@ -2643,7 +2653,7 @@ document.addEventListener('visibilitychange',()=>{const now=Date.now();
     logL(BGD.n?'ok':'warn',`Háttér: ${m} perc, ${BGD.n} helyzet`)}
   BGD.hidAt=0});
 // ha a háttérben a folyamatos helyfigyelés elhallgat, időnként egyszeri lekérdezéssel próbálkozunk (amíg az ébrentartó hang fut, a JavaScript fut)
-function goArrive(){const G=GO;if(!G||G.arrived)return;G.arrived=true;beep([[660,.15],[0,.05],[880,.15],[0,.05],[1175,.35]]);navigator.vibrate?.([200,100,200,100,400]);
+function goArrive(){const G=GO;if(!G||G.arrived)return;G.arrived=true;navigator.vibrate?.([200,100,200,100,400]);
   const min=Math.round((Date.now()-(G.t0||Date.now()))/60000);bgNotify('Megérkeztél! 🏁',`${tour.title||tour.name||'A túra'} véget ért.`);
   let d=$('#goArr');if(!d){d=document.createElement('div');d.id='goArr';d.setAttribute('role','dialog');d.setAttribute('aria-label','Megérkeztél');document.body.appendChild(d)}
   d.innerHTML=`<div class="ga"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 22V3"/><path d="M4 4h13l-2 4 2 4H4"/></svg><h2>Megérkeztél!</h2><p>${esc(tour.title||tour.name||'')}</p>
@@ -2707,8 +2717,8 @@ function goFix(p){BGD.last=Date.now();if(document.hidden)BGD.n++;if(!document.bo
   const thr=Math.max(35,Math.min(acc,50)+15);
   if(sn.d>Math.max(150,thr*3))G.offN=2;else if(sn.d>thr)G.offN++;else if(sn.d<thr*.7)G.offN=0;
   const wasOff=G.off;G.off=G.offN>=2;const now=Date.now();
-  if(G.off&&(!wasOff||now-G.offAt>45000)){G.offAt=now;beep(SND.off);navigator.vibrate?.([300,150,300]);const tg=G.c[Math.min(sn.i+1,G.c.length-1)];bgNotify('Letértél az útvonalról',`${fmtD(sn.d)} távolságra vagy, menj ${dir(brg(here,tg))} felé.`)}
-  if(!G.off&&wasOff){beep(SND.back);navigator.vibrate?.(80);G.orient=true;G.oL=null} // visszatérés után előbb az irányt adjuk meg, nem a következő kanyart
+  if(G.off&&(!wasOff||now-G.offAt>45000)){G.offAt=now;alertSound();navigator.vibrate?.([300,150,300]);const tg=G.c[Math.min(sn.i+1,G.c.length-1)];bgNotify('Letértél az útvonalról',`${fmtD(sn.d)} távolságra vagy, menj ${dir(brg(here,tg))} felé.`)}
+  if(!G.off&&wasOff){navigator.vibrate?.(80);G.orient=true;G.oL=null} // visszatérés után előbb az irányt adjuk meg, nem a következő kanyart
   const LL=onR?sn.L:G.prog,remD=Math.max(0,G.tot-LL),remUp=G.hasH?Math.max(0,G.up.at(-1)-G.up[onR?sn.i:G.k]):null,pc=G.tot?Math.min(100,Math.round(G.prog/G.tot*100)):0;
   $('#goRem').textContent=`Hátra ${fmtD(remD)} · kb. ${fmtT(goTime(remD,remUp||0))}${remUp!=null?` · ↑ ${Math.round(remUp)} m`:''} · ${pc}% · ±${Math.round(acc)} m`;G.tele={remD,remUp,t:goTime(remD,remUp||0)};
   {const cl=climbAhead(G,LL);$('#goClimb').hidden=!cl;$('#goClimb').textContent=cl||'';G.climb=cl}
@@ -2723,7 +2733,7 @@ function goFix(p){BGD.last=Date.now();if(document.hidden)BGD.n++;if(!document.bo
   // a következő kanyar csak „Utána …” alsó sorként jelenik meg (a navigációs appok szokása: „Indulj északkelet felé”, „Fordulj meg”)
   const rb=brg(goPtAt(G,sn.L,sn.i),goPtAt(G,Math.min(G.tot,sn.L+25),sn.i)),rel=mv?((rb-mv.h+540)%360)-180:null;
   G.maxL=Math.max(G.maxL,sn.L);
-  if(!G.orient&&mv&&mv.src!=='cmp'&&G.maxL-sn.L>25&&Math.abs(rel)>135){G.orient=true;G.oL=sn.L;beep(SND.off);navigator.vibrate?.([200,100,200])}
+  if(!G.orient&&mv&&mv.src!=='cmp'&&G.maxL-sn.L>25&&Math.abs(rel)>135){G.orient=true;G.oL=sn.L;navigator.vibrate?.([200,100,200])}
   if(G.orient){if(G.oL==null)G.oL=sn.L;
     if(sn.L-G.oL>=15||(rel!=null&&mv.src!=='cmp'&&Math.abs(rel)<35&&sn.L-G.oL>=5)){G.orient=false;G.maxL=sn.L}
     else{const nx=dp&&dp.L-sn.L<toStop?`Utána ${fmtD(dp.L-sn.L)} múlva ${turnTxt(dp.a)}`:`Utána ${fmtD(toStop)} egyenesen: ${next+1}. ${s.name}`;
@@ -2733,7 +2743,7 @@ function goFix(p){BGD.last=Date.now();if(document.hidden)BGD.n++;if(!document.bo
       else{big='Egyenesen tovább az útvonalon';goArrow(0)}
       $('#goDist').textContent=big;$('#goNext').textContent=nx;$('#goState').textContent='Útvonalon';pocketSync();return}}
   if(dp&&dp.L-sn.L<toStop){const dd=dp.L-sn.L;$('#goDist').textContent=dd<20?`Most ${turnTxt(dp.a)}`:`${fmtD(dd)} múlva ${turnTxt(dp.a)}`;$('#goNext').textContent=`${dp.w?dp.w[0].toUpperCase()+dp.w.slice(1)+' · ':''}következő megálló: ${s.name}`;goArrow(dp.a);
-    if(dd<70&&dd>10&&G.turnBeep!==dp.L){G.turnBeep=dp.L;beep(SND.turn);navigator.vibrate?.(60)}}
+    if(dd<70&&dd>10&&G.turnBeep!==dp.L){G.turnBeep=dp.L;navigator.vibrate?.(60)}}
   else{$('#goDist').textContent=`Egyenesen ${fmtD(toStop)}`;$('#goNext').textContent=`Következő: ${next+1}. ${s.name}`;goArrow(0)}
   $('#goState').textContent='Útvonalon';pocketSync()}
 function goWatch(){if(watch!=null)navigator.geolocation.clearWatch(watch);
@@ -3434,17 +3444,24 @@ function simplify(P,tol){if(P.length<3)return P;const k=Math.cos(P[0][0]*Math.PI
   while(st.length){const[a,b]=st.pop();let md=0,mi=-1;const ax=P[a][1]*k,ay=P[a][0]*ky,bx=P[b][1]*k,by=P[b][0]*ky,dx=bx-ax,dy=by-ay,L=dx*dx+dy*dy||1;
     for(let i=a+1;i<b;i++){const px=P[i][1]*k,py=P[i][0]*ky;let t=((px-ax)*dx+(py-ay)*dy)/L;t=Math.max(0,Math.min(1,t));const d=Math.hypot(px-ax-t*dx,py-ay-t*dy);if(d>md){md=d;mi=i}}
     if(md>tol&&mi>0){keep[mi]=1;st.push([a,mi],[mi,b])}}return P.filter((_,i)=>keep[i])}
+// a pont vetülete egy vonalra: távolság a vonaltól (m) és a vonal mentén mért hely (m)
+function routeAt(P,q){const k=Math.cos(q[0]*Math.PI/180)*111320,ky=110540;let best={d:Infinity,L:0},acc=0;
+  for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],ax=(a[1]-q[1])*k,ay=(a[0]-q[0])*ky,bx=(b[1]-q[1])*k,by=(b[0]-q[0])*ky,dx=bx-ax,dy=by-ay,l2=dx*dx+dy*dy,seg=Math.sqrt(l2);
+    let u=l2?-(ax*dx+ay*dy)/l2:0;u=Math.max(0,Math.min(1,u));const d=Math.hypot(ax+u*dx,ay+u*dy);if(d<best.d)best={d,L:acc+u*seg};acc+=seg}return best}
 async function shareNow(){const b=$('#cmpShr')||document.createElement('i');b.classList.add('busy');
   const gp=await new Promise(ok=>{if(!navigator.geolocation)return ok(null);navigator.geolocation.getCurrentPosition(p=>ok(p),()=>ok(null),{enableHighAccuracy:true,timeout:9000,maximumAge:20000})});
   const me=gp?[+gp.coords.latitude.toFixed(5),+gp.coords.longitude.toFixed(5)]:meLast?[+meLast[0].toFixed(5),+meLast[1].toFixed(5)]:null,acc=gp?Math.round(gp.coords.accuracy):null;
   let place='';if(me){try{const pl=await pkNearestPlace(me,15000);if(pl)place=pl.d<1500?pl.n:`${pl.n} közelében (${fmtD(pl.d)})`}catch(e){}}
-  const D={v:1,t:Date.now()};if(me)Object.assign(D,{p:me,a:acc,n:place});
-  if(tour){const L=tour.route?.legs?.flatMap(l=>l.c)||[];let tol=8,S=simplify(L,tol);while(S.length>350){tol*=1.6;S=simplify(L,tol)}
-    const RL=tour.route?.legs||[];D.r={ti:tour.name||tour.title,m:tour.mode,d:Math.round(RL.reduce((a,l)=>a+l.d,0)),u:Math.round(RL.reduce((a,l)=>a+(l.up||0),0)),tm:Math.round(RL.reduce((a,l)=>a+(l.t||0),0)),s:tour.stops.filter(pos).map(s=>[+pos(s)[0].toFixed(5),+pos(s)[1].toFixed(5),s.name]),g:S.map(p=>[+p[0].toFixed(5),+p[1].toFixed(5)])}}
-  if(!me&&!tour){b.classList.remove('busy');Shell.toast('Nincs megosztható helyzet vagy túra.');return}
+  if(!me){b.classList.remove('busy');Shell.toast('Nincs helyadat, ezért most nincs mit megosztani.');return}
+  const D={v:1,t:Date.now(),p:me,a:acc,n:place};if(!gp)D.old=1;
+  // A túra csak akkor kerül a megosztásba, ha a küldő az útvonalon van: különben a kirajzolt út félrevezetné a segítőt.
+  const RLc=tour?.route?.legs?.flatMap(l=>l.c)||[],at=RLc.length>1?routeAt(RLc,me):null,onRoute=!!at&&at.d<=Math.max(60,(acc||0)+30);
+  if(onRoute){const L=RLc;let tol=8,S=simplify(L,tol);while(S.length>350){tol*=1.6;S=simplify(L,tol)}
+    const RL=tour.route?.legs||[];D.r={ti:tour.name||tour.title,m:tour.mode,d:Math.round(RL.reduce((a,l)=>a+l.d,0)),u:Math.round(RL.reduce((a,l)=>a+(l.up||0),0)),tm:Math.round(RL.reduce((a,l)=>a+(l.t||0),0)),s:tour.stops.filter(pos).map(s=>[+pos(s)[0].toFixed(5),+pos(s)[1].toFixed(5),s.name]),g:S.map(p=>[+p[0].toFixed(5),+p[1].toFixed(5)]),at:Math.round(at.L)};
+    const nx=tour.stops.filter(pos).find(s=>routeAt(RLc,pos(s)).L>at.L+30);if(nx)D.r.nx=nx.name}
   let url='';try{url=`${location.origin}${location.pathname}#s=${b64u.enc(await zip(JSON.stringify(D)))}`}catch(e){url=`${location.origin}${location.pathname}#s=j${encodeURIComponent(JSON.stringify(D))}`}
-  const when=new Date(D.t).toLocaleString('hu-HU',{year:'numeric',month:'long',day:'numeric',hour:'2-digit',minute:'2-digit'}),dist=tour?.route?.legs?.reduce((a,l)=>a+l.d,0);
-  const txt=['Séta – megosztott helyzet',me?`Hely: ${place?place+' · ':''}${me[0]}, ${me[1]}${acc?` (±${acc} m)`:''}`:'',`Időpont: ${when}`,tour?`Túra: ${D.r.ti}${dist?` · ${fmtD(dist)}`:''}`:'',me?`Térkép: https://www.openstreetmap.org/?mlat=${me[0]}&mlon=${me[1]}#map=15/${me[0]}/${me[1]}`:'',`Megnyitás a Sétában: ${url}`].filter(Boolean).join('\n');
+  const when=new Date(D.t).toLocaleString('hu-HU',{year:'numeric',month:'long',day:'numeric',hour:'2-digit',minute:'2-digit'});
+  const R=D.r,txt=['Séta – megosztott helyzet',`Hely${D.old?' (utolsó ismert)':''}: ${place?place+' · ':''}${me[0]}, ${me[1]}${acc?` (±${acc} m)`:''}`,`Időpont: ${when}`,R?`Útvonalon: ${R.ti} · ${fmtD(R.at)}-nél a ${fmtD(R.d)}-ből · célig ${fmtD(Math.max(0,R.d-R.at))}${R.nx?` · következő megálló: ${R.nx}`:''}`:'',me?`Térkép: https://www.openstreetmap.org/?mlat=${me[0]}&mlon=${me[1]}#map=15/${me[0]}/${me[1]}`:'',`Megnyitás a Sétában: ${url}`].filter(Boolean).join('\n');
   b.classList.remove('busy');
   try{if(navigator.share){await navigator.share({title:'Séta – megosztott helyzet',text:txt});return}}catch(e){if(e.name==='AbortError')return}
   try{await navigator.clipboard.writeText(txt);Shell.toast('A megosztás szövege kimásolva.',2500)}catch(e){Shell.toast('A megosztás nem sikerült.')}}
@@ -3455,7 +3472,7 @@ async function shareImport(text){const m=String(text).match(/#s=([A-Za-z0-9_%\-.
   if(D.r?.s?.length>1){tour={title:D.r.ti||'Megosztott túra',mode:D.r.m||'hike',shared:true,stops:D.r.s.map((s,i)=>({name:s[2]||`${i+1}. pont`,category:i?'':'kiindulás',ai:[s[0],s[1]],ver:[s[0],s[1]],vst:'ok',stayMinutes:0,user:true}))};
     if(D.r.g?.length>1){const g=D.r.g;let d=0;for(let i=1;i<g.length;i++)d+=hav(g[i-1],g[i]);tour.route={legs:[{c:g,d:D.r.d||d,up:D.r.u||0,t:D.r.tm||Math.round(d/1000/4*60)}],approx:true}}
     lastNet=null;save();render()}
-  if(D.p){SHR={p:D.p,t:D.t,name:D.n||'',a:D.a};setOV('sender',FC([{type:'Feature',properties:{t:`Megosztó · ${new Date(D.t).toLocaleTimeString('hu-HU',{hour:'2-digit',minute:'2-digit'})}`},geometry:{type:'Point',coordinates:ll(D.p)}}]))}
+  if(D.p){SHR={p:D.p,t:D.t,name:D.n||'',a:D.a,at:D.r?.at};setOV('sender',FC([{type:'Feature',properties:{t:`Megosztó${D.old?' (utolsó ismert hely)':''} · ${new Date(D.t).toLocaleTimeString('hu-HU',{hour:'2-digit',minute:'2-digit'})}${D.r?.at!=null?` · ${fmtD(D.r.at)}-nél`:''}`},geometry:{type:'Point',coordinates:ll(D.p)}}]))}
   hubClose();const pts=[...(D.p?[D.p]:[]),...(tour?.route?.legs?.[0]?.c||[])];if(pts.length)fit(pts,true);capRender();
   if(tour&&D.r&&pkReady('graph').length)setTimeout(()=>computeRoute().catch(()=>{}),400);
   return true}
