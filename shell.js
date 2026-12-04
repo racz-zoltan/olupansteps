@@ -20,7 +20,7 @@
     psy(){return false},
     big(){return!!window.AppTheme?.isBig?.()},
     cvd(){return!!window.AppTheme?.isCvd?.()},
-    init(o){S.map=o.map;S.onMe=o.onMe;Object.assign(S.onOpen,o.onOpen||{});wire();if(S.map)mapParts()}};
+    init(o){S.map=o.map;S.onMe=o.onMe;Object.assign(S.onOpen,o.onOpen||{});wire();if(S.map){mapParts();S.mapFit()}}};
 
   function wire(){
     $$('[data-sh]').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.sh;if(!k){S.close();return}S.toggle(k)}));
@@ -135,6 +135,9 @@
   /* iOS (telepített PWA) hiba: a billentyűzet első megnyitása után a látható terület alul beszűkül és nem nő vissza,
      a lent rögzített elemek feljebb úsznak, alattuk üres sáv marad. Ha a terület kisebb a képernyőnél, egy teljes magasságú
      elem (a térkép) ki-be kapcsolásával újraszámoltatjuk a nézetet. */
+  // a térkép mindig a teljes kijelzőt töltse ki (induláskor és módváltás után az iOS később adja meg a végleges méretet)
+  S.mapFit=()=>{const f=()=>{try{S.map?.resize()}catch(e){}};[250,800,2000,4000].forEach(ms=>setTimeout(f,ms));try{visualViewport?.addEventListener('resize',f)}catch(e){}
+    addEventListener('pageshow',()=>{setTimeout(f,150);setTimeout(f,900)});document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(f,200)})};
   let vpPeak=innerHeight;
   const vpFull=()=>{const p=innerHeight>innerWidth;return p?Math.max(screen.width,screen.height):Math.min(screen.width,screen.height)};
   const vpSA=()=>{try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone}catch(e){return false}};
