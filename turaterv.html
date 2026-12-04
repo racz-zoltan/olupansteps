@@ -473,6 +473,7 @@ body.going #dock,body.going #drawDock,body.drawing #dock,body.moving #dock{displ
 .pstc{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.pstc .hint{flex-basis:100%;margin:2px 0 0}
 .pstbtns{display:flex;gap:8px}.pstbtns .b{flex:1;justify-content:center}#pstImg.adj{cursor:grab}.pstadj{text-align:center;margin:-4px 0 8px}
 #splash .wmark{width:min(46vw,190px);height:auto;margin-top:22px;display:block}
+.altlong,.altshort{font-style:normal;font-weight:600;font-size:calc(12.5px*var(--fs,1));padding:2px 8px;border-radius:8px;margin-left:6px;vertical-align:2px}.altlong{color:var(--t-warn);background:color-mix(in srgb,var(--t-warn) 14%,transparent)}.altshort{color:var(--t-muted);background:color-mix(in srgb,var(--t-text) 8%,transparent)}
 </style>
 </head>
 <body>
@@ -1762,7 +1763,8 @@ function render(){try{pillState()}catch(e){}try{if($('#sh-stops')?.classList.con
   // ajánlott útvonal és alternatívák: kártyák a térkép alatt, a nem kiválasztottak szürkén a térképen
   const AL=R&&tour.routeAlts?.length>1?tour.routeAlts:null,sel=tour.routeSel||0;
   setOV('alts',AL?FC(AL.map((r,i)=>i===sel?null:{type:'Feature',properties:{i,lab:altName(i)},geometry:{type:'MultiLineString',coordinates:r.legs.filter(l=>!l.gap&&l.c.length>1).map(l=>l.c.map(ll))}}).filter(Boolean)):FC());
-  $('#alts').innerHTML=AL?AL.map((r,i)=>{const a=altStats(r,m);return`<button class="altbtn ${i===sel?'on':''}" data-alt="${i}"><b>${altName(i)}</b><span>${fmtD(a.d)}${a.up!=null?` · ↑ ${Math.round(a.up)} m · ↓ ${Math.round(a.dn)} m`:''} · kb. ${fmtT(a.t)}${a.g!=null?` · legmeredekebb: ${a.g}%`:''}</span>${a.mk?`<small>${esc(a.mk)}</small>`:''}</button>`}).join(''):'';
+  const dMin=AL?Math.min(...AL.map(r=>altStats(r,m).d)):0;
+  $('#alts').innerHTML=AL?AL.map((r,i)=>{const a=altStats(r,m),lg=a.d-dMin>Math.max(150,dMin*.06);return`<button class="altbtn ${i===sel?'on':''}" data-alt="${i}"><b>${altName(i)}${lg?` <em class="altlong">nem a legrövidebb: +${fmtD(a.d-dMin)}</em>`:a.d===dMin?' <em class="altshort">legrövidebb</em>':''}</b><span>${fmtD(a.d)}${a.up!=null?` · ↑ ${Math.round(a.up)} m · ↓ ${Math.round(a.dn)} m`:''} · kb. ${fmtT(a.t)}${a.g!=null?` · legmeredekebb: ${a.g}%`:''}</span>${a.mk?`<small>${esc(a.mk)}</small>`:''}</button>`}).join(''):'';
   $('#alts').querySelectorAll('[data-alt]').forEach(b=>b.onclick=()=>selectAlt(+b.dataset.alt));
   fit(pts);
   const E=R?.elev,legT=l=>l.t??l.d/1000/m.v*60;
@@ -2138,7 +2140,7 @@ async function computeRoute(){
       for(const r of routes)for(const l of r.legs)for(const[key]of l.ek||[])pen.set(key,(pen.get(key)||1)*1.9);
       const alt=[];let ok=true;
       for(let i=1;i<sn.length;i++){if(legs[i-1].gap){alt.push(legs[i-1]);continue}const r=astar(G,sn[i-1][0],sn[i][0],pen);if(!r){ok=false;break}r.c.unshift(P[i-1]);r.c.push(P[i]);if(r.h){r.h.unshift(r.h[0]);r.h.push(r.h.at(-1))}else delete r.h;alt.push(r)}
-      if(!ok)break;const A={legs:alt},la=lenOf(A);if(la>lenOf(routes[0])*1.5)continue;
+      if(!ok)break;const A={legs:alt},la=lenOf(A);if(la>lenOf(routes[0])*(opt.rSurf||opt.rClimb||tour?.mode==='walk'?2.6:1.5))continue;
       const ka=keysOf(A),same=routes.some(r=>{const kr=keysOf(r);let sh=0;for(const[key,dd]of ka)if(kr.has(key))sh+=dd;return sh/la>0.75});
       if(!same)routes.push(A)}
     for(const r of routes)for(const l of r.legs)delete l.ek;
@@ -2414,9 +2416,10 @@ function surfShare(r){let pv=0,un=0,gr=0,t=0;for(const l of r.legs)for(const[k,v
 function climbUp(r){let up=0;for(const l of r.legs){const h=l.h;if(!Array.isArray(h)||h.length<2)continue;let b=h[0];for(const z of h){if(z==null)continue;if(z>b+3){up+=z-b;b=z}else if(z<b-3)b=z}}return up}
 // Ha a felszín vagy az emelkedő „Mindegy”, a mód dönt: túrán a burkolatlanabb, sétán a burkoltabb és laposabb út az első ajánlat
 function surfOrder(routes,lenOf){const md=tour?.mode,p=opt.rSurf||(md==='hike'?'unpaved':md==='walk'?'paved':''),lc=opt.rClimb==='low'||(!opt.rClimb&&md==='walk');if((!p&&!lc)||routes.length<2)return;const mn=Math.min(...routes.map(lenOf));
+  // a kérés az első: a felszín és az emelkedő dönt, a hossz csak döntetlennél (háromszoros kerülőig); a hosszabb utat a kártyán jelezzük
   const ups=routes.map(climbUp),mx=Math.max(1,...ups);
-  const sc=r=>{const s=surfShare(r);if(lenOf(r)>mn*1.25)return -1;let v=0;if(p&&s)v+=p==='paved'?s.pv+s.gr*.5:s.un+s.gr*.5;if(lc)v+=1-ups[routes.indexOf(r)]/mx;return v};
-  let bi=0,bs=sc(routes[0]);routes.forEach((r,i)=>{const v=sc(r);if(v>bs+0.05){bs=v;bi=i}});if(bi)routes.unshift(routes.splice(bi,1)[0])}
+  const sc=r=>{const s=surfShare(r);if(lenOf(r)>mn*3)return -1;let v=0;if(p&&s)v+=(p==='paved'?s.pv+s.gr*.3:s.un+s.gr*.5)*2;if(lc)v+=1-ups[routes.indexOf(r)]/mx;return v-lenOf(r)/mn*.02};
+  let bi=0,bs=sc(routes[0]);routes.forEach((r,i)=>{const v=sc(r);if(v>bs+0.03){bs=v;bi=i}});if(bi)routes.unshift(routes.splice(bi,1)[0])}
 function altStats(r,m){const d=r.legs.reduce((a,l)=>a+l.d,0),E=r.elev,hasE=r.legs.every(l=>l.up!=null);
   const t=r.legs.reduce((a,l)=>a+(l.t??l.d/1000/m.v*60),0);let g=null;
   if(E&&E.d.length>2){g=0;let j=0;for(let i=0;i<E.d.length;i++){while(j<E.d.length-1&&E.d[j]-E.d[i]<200)j++;const dx=E.d[j]-E.d[i];if(dx>=150)g=Math.max(g,Math.abs(E.h[j]-E.h[i])/dx)}g=Math.round(g*100)}
@@ -3606,7 +3609,9 @@ const pPace=v=>v==null?'–':`${Math.floor(v)}:${String(Math.round((v%1)*60)).pa
 function pRoute(c,P,x,y,w,h,o){if(P.length<2)return;const k=Math.cos(P[0][0]*Math.PI/180);let a=1e9,b=-1e9,l=1e9,r=-1e9;for(const p of P){a=Math.min(a,p[0]);b=Math.max(b,p[0]);l=Math.min(l,p[1]*k);r=Math.max(r,p[1]*k)}
   const s=Math.min(w/Math.max(1e-9,r-l),h/Math.max(1e-9,b-a)),ox=x+(w-(r-l)*s)/2,oy=y+(h-(b-a)*s)/2,X=p=>ox+(p[1]*k-l)*s,Y=p=>oy+(b-p[0])*s;
   const line=()=>{c.beginPath();P.forEach((p,i)=>i?c.lineTo(X(p),Y(p)):c.moveTo(X(p),Y(p)))};c.lineCap='round';c.lineJoin='round';
-  line();c.strokeStyle='#00D285';c.lineWidth=o.w;c.stroke()}
+  // fény balról-felülről: vetett árnyék jobbra-lefelé, és egy keskeny fényes él a vonal bal-felső oldalán
+  c.save();c.shadowColor='rgba(0,0,0,.42)';c.shadowBlur=o.w*.9;c.shadowOffsetX=o.w*.45;c.shadowOffsetY=o.w*.6;line();c.strokeStyle='#00D285';c.lineWidth=o.w;c.stroke();c.restore();
+  c.save();c.translate(-o.w*.16,-o.w*.2);line();c.strokeStyle='rgba(255,255,255,.38)';c.lineWidth=o.w*.32;c.stroke();c.restore()}
 function pProf(c,pr,x,y,w,h){if(pr.length<3)return false;const D=pr.at(-1)[0]||1;let lo=1e9,hi=-1e9;for(const p of pr){lo=Math.min(lo,p[1]);hi=Math.max(hi,p[1])}const span=Math.max(40,hi-lo);
   const X=p=>x+p[0]/D*w,Y=p=>y+h-(p[1]-lo)/span*h*.9;c.beginPath();c.moveTo(x,y+h);pr.forEach(p=>c.lineTo(X(p),Y(p)));c.lineTo(x+w,y+h);c.closePath();c.fillStyle='rgba(0,210,133,.16)';c.fill();
   c.beginPath();pr.forEach((p,i)=>i?c.lineTo(X(p),Y(p)):c.moveTo(X(p),Y(p)));c.strokeStyle='#00D285';c.lineWidth=5;c.lineJoin='round';c.stroke();return true}
