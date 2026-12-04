@@ -10,8 +10,8 @@
       $$('#tabbar [data-sh]').forEach(b=>b.classList.toggle('on',b.dataset.sh===k||(b.hasAttribute('data-home')&&!keys.includes(k))));
       $$('#pills [data-sh]').forEach(b=>b.classList.toggle('on',b.dataset.sh===k));
       S.onOpen[k]?.();if(k==='wx')wxRender()},
-    close(){$$('.sheet.on').forEach(x=>x.classList.remove('on'));const was=S.cur;S.cur='';$('#sheetBg')?.classList.remove('on');
-      $$('#tabbar [data-sh]').forEach(b=>b.classList.toggle('on',b.hasAttribute('data-home')));$$('#pills [data-sh]').forEach(b=>b.classList.remove('on'));S.onClose?.(was)},
+    close(src){$$('.sheet.on').forEach(x=>x.classList.remove('on'));const was=S.cur;S.cur='';$('#sheetBg')?.classList.remove('on');
+      $$('#tabbar [data-sh]').forEach(b=>b.classList.toggle('on',b.hasAttribute('data-home')));$$('#pills [data-sh]').forEach(b=>b.classList.remove('on'));S.onClose?.(was,src)},
     toggle(k){S.cur===k?S.close():S.open(k)},
     toast(t,ms=4500){const el=$('#tst');if(!el)return;clearTimeout(S._tt);if(!t){el.hidden=true;return}el.textContent=t;el.hidden=false;S._tt=setTimeout(()=>el.hidden=true,ms)},
     dark(){return window.AppTheme?AppTheme.isDark():matchMedia('(prefers-color-scheme: dark)').matches},
@@ -24,7 +24,7 @@
 
   function wire(){
     $$('[data-sh]').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.sh;if(!k){S.close();return}S.toggle(k)}));
-    $$('[data-close]').forEach(b=>b.onclick=()=>S.close());
+    $$('[data-close]').forEach(b=>b.onclick=()=>S.close('user'));
     // szerkeszthető mezők: belekoppintva az előző érték eltűnik (gépelhetsz újat), üresen elhagyva visszaáll
     document.addEventListener('focusin',e=>{const el=e.target;if(!(el instanceof HTMLInputElement)||!/^(text|search|number|url|email|tel|)$/.test(el.type)||el.readOnly||el.disabled||el.dataset.keep!=null)return;
       if(el.value!==''){el.dataset.prev=el.value;el.value='';el.placeholder=el.dataset.ph??(el.dataset.ph=el.placeholder,el.placeholder);el.setAttribute('placeholder',el.dataset.prev)}});
@@ -34,7 +34,7 @@
     {const tb=$('#topbar'),wx=$('#wxChip');if(tb&&wx){wx.classList.remove('fl');tb.appendChild(wx)}}
     // alsó sáv: csak ikon; a felirat aria-label és title lesz, a szöveg képernyőolvasónak rejtve marad
     $$('#tabbar>button,#tabbar>a').forEach(b=>{const t=[...b.childNodes].filter(n=>n.nodeType===3&&n.textContent.trim());const tx=t.map(n=>n.textContent.trim()).join(' ');if(!tx)return;t.forEach(n=>{const sp=document.createElement('span');sp.className='sr';sp.textContent=n.textContent;n.replaceWith(sp)});if(!b.getAttribute('aria-label'))b.setAttribute('aria-label',tx);b.title=tx});
-    $('#sheetBg')&&($('#sheetBg').onclick=()=>S.close());
+    $('#sheetBg')&&($('#sheetBg').onclick=()=>S.close('user'));
     addEventListener('keydown',e=>{if(e.key==='Escape')S.close()});
     // Koppintás a húzás helyett (kesztyűben, hidegben is): a fogantyúra vagy a lap fejlécére koppintva a félig nyitott lap teljes magasságúra nyílik, újabb koppintásra visszacsukódik
     S.grabLbl=sh=>{const g=sh.querySelector('.grab');if(!g)return;const full=sh.classList.contains('full');g.setAttribute('aria-label',full?'Lap kisebbre':'Lap teljes magasságban');g.setAttribute('aria-expanded',String(full))};
@@ -46,7 +46,7 @@
     // csak a fogantyúról vagy a fejlécről húzva: a tartalom görgetése nem rángatja és nem csukja be a lapot
     $$('.sheet').forEach(sh=>{let y0=null;sh.addEventListener('touchstart',e=>{y0=e.target.closest('.grab,.sh-h')&&!e.target.closest('button,a,input,select,.noswipe')?e.touches[0].clientY:null},{passive:true});
       sh.addEventListener('touchmove',e=>{if(y0==null)return;const dy=e.touches[0].clientY-y0;if(dy>0)sh.style.transform=`translateY(${dy}px)`},{passive:true});
-      sh.addEventListener('touchend',e=>{if(y0==null)return;const dy=e.changedTouches[0].clientY-y0;sh.style.transform='';y0=null;if(dy>110)S.close()})});
+      sh.addEventListener('touchend',e=>{if(y0==null)return;const dy=e.changedTouches[0].clientY-y0;sh.style.transform='';y0=null;if(dy>110)S.close('user')})});
     // módváltás a fülsávon: töltésjelző a megnyomott ikonon, amíg a másik mód betölt
     $$('#tabbar a[href],#modeSw').forEach(a=>a.addEventListener('click',()=>a.classList.add('busy')));
     addEventListener('pageshow',()=>$$('#tabbar .busy,#modeSw.busy').forEach(a=>a.classList.remove('busy')));

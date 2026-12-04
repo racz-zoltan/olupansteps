@@ -2103,7 +2103,7 @@ async function computeRoute(){
         tour.route={legs:[leg],at:Date.now(),src:'pack'};tour.routeAlts=null;let em=' A szintprofilhoz frissítsd az országcsomagot (a régi úthálózatban még nincs magasság).';
         if(hasH)try{await elevation(tour.route);em=''}catch(e){}
         save();render();
-        $('#verMsg').textContent='Kész (a rajz alapján, a letöltött úthálózatból), az útvonal net nélkül is megmarad.'+em;throw 'done'}}
+        $('#verMsg').textContent=em.trim();throw 'done'}}
     const sn=P.map(p=>snap(G,p)),legs=[],warn=[];
     sn.forEach((x,i)=>{if(x[1]>150)warn.push(`${S[i].name} ${fmtD(x[1])}-re esik a legközelebbi jelzett úttól vagy utcától`)});
     const gaps=[];
@@ -2139,7 +2139,7 @@ async function computeRoute(){
     const allH=r=>r.legs.every(l=>l.gap||Array.isArray(l.h)&&l.h.length===l.c.length);
     let em='';if(!routes.every(allH))em=' A szintprofilhoz frissítsd az országcsomagot (a régi úthálózatban még nincs magasság).';else try{for(const r of routes)await elevation(r);save();render()}catch(e){em=' A szintprofil most nem készült el ('+e.message+').'}
     if(TRVT)map.once('idle',()=>{try{recolorMarks()}catch(e){}});
-    $('#verMsg').textContent=`Kész, az útvonal net nélkül is megmarad.${em}${warn.length?' Figyelem: '+warn.join(', ')+'.':''}`;
+    $('#verMsg').textContent=`${em}${warn.length?' Figyelem: '+warn.join(', ')+'.':''}`.trim();
   }catch(e){if(e!=='done'){failed=true;W.fail('Most nem sikerült kiszámolni az útvonalat: '+(e.message||e),()=>computeRoute());$('#verMsg').textContent='Útvonal hiba: '+(e.message||e);
     busy='Az útvonalat nem sikerült kiszámolni; addig a megállók légvonalban látszanak.'}}
   if(busy==='Útvonal számítása…')busy='';b.disabled=false;render();if(!failed)W.close(routeSummary())}
@@ -3332,7 +3332,10 @@ function hubClose(){if(Shell.cur==='hub')Shell.close()}
 $('#hSeg').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;if(b.dataset.m==='draw'){drawEnter();return}hubMode(b.dataset.m)};
 // a térképre koppintva a panel félrehúzódik (a munkamenet megmarad)
 map.on('click',e=>{if(Shell.cur!=='hub'||drawOn)return;let f=[];try{f=map.queryRenderedFeatures(e.point,{layers:['catpoi','poi','stops-pin'].filter(l=>map.getLayer(l))})}catch(_){}if(!f.length)Shell.close()});
-const _onClose=Shell.onClose;Shell.onClose=w=>{_onClose?.(w);$('#setBtn').setAttribute('aria-pressed','false');capRender()};
+const _onClose=Shell.onClose;Shell.onClose=(w,src)=>{_onClose?.(w,src);$('#setBtn').setAttribute('aria-pressed','false');capRender();
+  // visszafelé lépés: az adatlapról nyitott részfunkció lecsukása az adatlapra (ugyanarra a fülre) visz vissza, nem zárja be az egészet
+  if(SHP&&SHP.child===w){const p=SHP.parent;SHP=null;if(src==='user')setTimeout(()=>Shell.open(p),0)}};
+let SHP=null;{const _o=Shell.open.bind(Shell);Shell.open=k=>{if(Shell.cur==='route'&&k&&k!=='route'&&['stops','ropt','warn','layers'].includes(k))SHP={child:k,parent:'route'};else if(k!==SHP?.child)SHP=null;return _o(k)}}
 $('#setBtn').onclick=()=>{const on=Shell.cur!=='set';on?Shell.open('set'):Shell.close();$('#setBtn').setAttribute('aria-pressed',String(on))};
 
 /* --- kereső: előzmények, találatok magyarul, típusikonnal --- */
