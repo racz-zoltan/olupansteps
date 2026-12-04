@@ -1077,15 +1077,25 @@ async function pkRender(){const el=$('#pkList');if(!el)return;await pkLoad();con
 // Letöltés és frissítés. Minden fájl új változata a régi mellé töltődik (külön kulccsal), és csak ha kész, akkor cseréljük:
 // a frissítés közben is működik a térkép és a tervezés, és megszakítás után onnan folytatódik, ahol abbamaradt.
 // Az úthálózatnál és a névjegyzéknél csak a megváltozott cellák jönnek le (a cellák ujjlenyomata a fájl fejlécében).
-async function pkRange(url,a,z,ctl){for(let t=0;;t++){try{const r=await fetch(url,{headers:{Range:`bytes=${a}-${z}`}});
-    if(r.status!==206)throw new Error('HTTP '+r.status);const b=await r.blob();if(b.size!==z-a+1)throw new Error('rövid válasz');return b}
-  catch(e){if(t>=4||ctl?.stop)throw e;await sleep(1500*(t+1))}}}
-async function pkCellUpdate(url,cur,T,ctl){
+async function pkRange(url,a,z,ctl,tot){for(let t=0;;t++){try{const r=await fetch(url,{headers:{Range:`bytes=${a}-${z}`}});
+    if(r.status!==206)throw new Error('HTTP '+r.status);
+    // ha a szerveren közben kicserélték a fájlt (más a teljes mérete), nem keverünk régi és új darabokat
+    const cr=r.headers.get('Content-Range'),T=cr&&+cr.split('/')[1];if(tot&&T&&T!==tot){const e=new Error('a fájl közben megváltozott a szerveren');e.fatal=true;throw e}
+    const b=await r.blob();if(b.size!==z-a+1)throw new Error('rövid válasz');return b}
+  catch(e){if(e.fatal||t>=4||ctl?.stop)throw e;await sleep(1500*(t+1))}}}
+// letöltött csomag ellenőrzése a csere előtt: ha hibás, a régi, működő példány marad meg
+async function pkVerify(M){const k=M.kind;
+  if(k==='places'){const j=await pkGunzip((await new PkSource(M).getBytes(0,M.size)).data);if(!Array.isArray(j?.p))throw new Error('üres helyjegyzék');return}
+  if(k==='graph'||k==='names'){const h=await pkGraphHead(M),E=Object.values(h.cells||{});if(!E.length)throw new Error('nincs cella');
+    const pick=[0,Math.floor(E.length/4),Math.floor(E.length/2),Math.floor(E.length*3/4),E.length-1].map(i=>E[i]).filter(Boolean);
+    for(const c of pick)await pkGunzip((await h.__src.getBytes(h.__base+c[0],c[1])).data);return}
+  if(k==='basemap'||k==='trails'||k==='dem'){const h=await pkPM(M).getHeader();if(!h||!(h.maxZoom>=0))throw new Error('hibás fejléc');return}}
+async function pkCellUpdate(url,cur,T,ctl){const tot=T.size;
   const oh=await pkGraphHead(cur);if(!Object.values(oh.cells).some(v=>v[2]))return false; // a régi fájlban nincs ujjlenyomat: teljes letöltés
-  const pre=new Uint8Array(await(await pkRange(url,0,7,ctl)).arrayBuffer()),hl=new DataView(pre.buffer).getUint32(4,true),HB=8+hl;
-  const nh=JSON.parse(await(await pkRange(url,8,HB-1,ctl)).text()),ent=Object.entries(nh.cells).sort((a,b)=>a[1][0]-b[1][0]),parts=new Array(ent.length),need=[];
+  const pre=new Uint8Array(await(await pkRange(url,0,7,ctl,tot)).arrayBuffer()),hl=new DataView(pre.buffer).getUint32(4,true),HB=8+hl;
+  const nh=JSON.parse(await(await pkRange(url,8,HB-1,ctl,tot)).text()),ent=Object.entries(nh.cells).sort((a,b)=>a[1][0]-b[1][0]),parts=new Array(ent.length),need=[];
   for(let i=0;i<ent.length;i++){const[k,v]=ent[i],o=oh.cells[k];if(o&&o[2]&&o[2]===v[2])parts[i]=await oh.__src.blob(oh.__base+o[0],o[1]);else need.push(i)}
-  let g=[],got=0,gb=0;const flush=async()=>{if(!g.length)return;const f0=ent[g[0]][1],fl=ent[g.at(-1)][1],a=HB+f0[0],z=HB+fl[0]+fl[1]-1,b=await pkRange(url,a,z,ctl);
+  let g=[],got=0,gb=0;const flush=async()=>{if(!g.length)return;const f0=ent[g[0]][1],fl=ent[g.at(-1)][1],a=HB+f0[0],z=HB+fl[0]+fl[1]-1,b=await pkRange(url,a,z,ctl,tot);
     for(const i of g){const v=ent[i][1];parts[i]=b.slice(HB+v[0]-a,HB+v[0]-a+v[1])}got+=b.size;g=[];gb=0;T.got=got;await pkSaveMeta(T);pkRender()};
   for(const i of need){if(ctl.stop)return false;if(g.length&&(i!==g.at(-1)+1||gb>4e6))await flush();g.push(i);gb+=ent[i][1][1]}await flush();if(ctl.stop)return false;
   const cells={};let off=0;ent.forEach(([k,v])=>{cells[k]=[off,v[1],v[2]];off+=v[1]});
@@ -1100,28 +1110,30 @@ async function pkDownload(cc){const idx=await pkIndex()||PK.idx,c=idx?.countries
   const B=pkBase(),ctl={stop:false};PK.run.set(cc,ctl);pkRender();let wl=null,dl=0;try{wl=await navigator.wakeLock?.request('screen')}catch(e){}
   try{for(const kind of PKINDS){const f=c.files[kind];if(!f)continue;const id=cc+'|'+kind,cur=PK.meta.get(id);
       if(cur?.complete&&cur.modified===f.modified)continue;
-      const tid=id+'|new',url=B+'/'+f.file;let T=PK.meta.get(tid);
+      const tid=id+'|new',url=B+'/'+f.file+(f.file.includes('?')?'&':'?')+'s='+f.size+'-'+encodeURIComponent(f.modified||f.ver||'');let T=PK.meta.get(tid);
       if(T&&T.modified!==f.modified){if(!cur||(cur.key||cur.id)!==T.key)await pkDropChunks(T.key,T.n);await pkDelMeta(tid);T=null}
       if(!T){T={id:tid,cc,kind:'pending',real:kind,size:f.size,modified:f.modified,ver:f.ver||'',file:f.file,key:id+'@'+(f.ver||f.modified)+'~'+Date.now().toString(36),n:Math.ceil(f.size/PK.C),done:[],complete:false};await pkSaveMeta(T)} // egyedi jelölés: a frissítés soha nem írhatja felül vagy törölheti a használt csomag darabjait, akkor sem, ha a verziója azonos
       let ok=T.complete;
       if(!ok&&cur?.complete&&(kind==='graph'||kind==='names')&&!T.done.some(Boolean)){try{ok=await pkCellUpdate(url,cur,T,ctl)}catch(e){logL('warn',`${f.file}: a cellánkénti frissítés nem sikerült (${e.message}), teljes letöltés`);T.done=[];T.n=Math.ceil(f.size/PK.C);T.size=f.size}}
       if(!ok&&!ctl.stop){let i=0,last=Date.now();
-        const one=async k=>{const a=k*PK.C,z=Math.min(f.size,a+PK.C)-1;const b=await pkRange(url,a,z,ctl);await pkPut(T.key+'|'+k,b);T.done[k]=1;dl+=b.size};
+        const one=async k=>{const a=k*PK.C,z=Math.min(f.size,a+PK.C)-1;const b=await pkRange(url,a,z,ctl,f.size);await pkPut(T.key+'|'+k,b);T.done[k]=1;dl+=b.size};
         await Promise.all(Array.from({length:3},async()=>{while(i<T.n&&!ctl.stop){const k=i++;if(T.done[k])continue;await one(k);if(Date.now()-last>1500){last=Date.now();await pkSaveMeta(T);pkRender()}}}));
         T.complete=T.done.filter(Boolean).length===T.n;await pkSaveMeta(T)}
       if(ctl.stop)break;if(!T.complete)throw new Error('hiányos letöltés');
       // csere: az új változat lesz az érvényes, a régi darabjai törlődnek
       const M=Object.assign({},T,{id,kind,complete:true,imported:false});delete M.real;PK.pm.delete(id);PKG.delete(id);PKP.delete(id);PKN.clear();
       try{if(kind==='basemap'||kind==='trails'||kind==='dem'){const h=await pkPM(M).getHeader();M.bounds=[h.minLon,h.minLat,h.maxLon,h.maxLat];M.maxzoom=h.maxZoom;if(kind==='dem')ls('demMZ',h.maxZoom)}
-        else if(kind==='graph'||kind==='names')await pkGraphHead(M)}
-      catch(e){await pkDropChunks(T.key,T.n);await pkDelMeta(tid);PK.pm.delete(id);PKG.delete(id);throw new Error('a letöltött fájl nem olvasható: '+e.message)}
+        await pkVerify(M)}
+      catch(e){await pkDropChunks(T.key,T.n);await pkDelMeta(tid);PK.pm.delete(id);PKG.delete(id);PKP.delete(id);
+        logL('bad',`${f.file}: a frissítés hibás (${e.message}), a korábbi csomag marad`);throw new Error(`a frissített ${kind} fájl hibás, a korábbi, működő változat maradt meg`)}
       PK.pm.delete(id);PKG.delete(id);await pkSaveMeta(M);await pkDelMeta(tid);
       if(cur&&(cur.key||cur.id)!==M.key)await pkDropChunks(cur.key||cur.id,cur.n);pkRender()}
     if(!ctl.stop){logL('ok',`Országcsomag kész: ${c.name}`);Shell.toast(`${c.name}: a térkép, a keresés és a tervezés kész, net nélkül is működik.`,6000);restyle();pkPatchCheck(true)}}
   catch(e){logL('bad','Országcsomag letöltése megszakadt: '+e.message);Shell.toast('A letöltés megszakadt ('+e.message+'). A Folytatás gombbal onnan megy tovább, ahol abbamaradt.',7000)}
   finally{PK.run.delete(cc);try{wl?.release()}catch(e){}pkRender()}}
 // sérült csomag javítása: csak a hibás fájl kerül ki, és ha van net, az országcsomag letöltése pótolja (a többi, ép fájl nem töltődik újra)
-async function pkRepair(ids){const ccs=new Set();for(const id of ids){const m=PK.meta.get(id);if(!m)continue;ccs.add(m.cc);await pkDrop(id,m);logL('warn',`Sérült csomag eltávolítva: ${id}`)}
+async function pkRepair(ids){if(navigator.onLine===false){Shell.toast('A csomag egy része hibás. Ha lesz net, a Beállítások → Országcsomagok részben frissítsd; addig a többi rész működik.',7000);return}
+  const ccs=new Set();for(const id of ids){const m=PK.meta.get(id);if(!m)continue;ccs.add(m.cc);await pkDrop(id,m);logL('warn',`Sérült csomag eltávolítva: ${id}`)}
   pkRender();if(navigator.onLine!==false)for(const cc of ccs)pkDownload(cc);else Shell.toast('Az úthálózat-csomag sérült. Ha lesz net, a Beállítások → Országcsomagok részben töltsd le újra.',7000)}
 async function pkDrop(id,m){await pkDropChunks(m?.key||id,m?.n||0);await pkDelMeta(id);PK.pm.delete(id);PKG.delete(id)}
 async function pkDelete(cc){const c=PK.idx?.countries?.find(x=>x.cc===cc);if(!confirm(`Törlöd a(z) ${c?.name||cc} offline csomagot a telefonról?`.replace('a(z) ',/^[AEIOUÁÉÍÓÖŐÚÜŰ]/i.test(c?.name||'')?'az ':'a ')))return;

@@ -62,7 +62,7 @@ def build(prevp, d, ver, offline, maxzoom):
             if os.path.exists(os.path.join(d, fn)):
                 # 'modified': a v91 előtti appok ezzel ismerik fel a frissítést
                 f[kind] = {'file': 'offline/' + fn, 'size': os.path.getsize(os.path.join(d, fn)), 'ver': ver,
-                           'modified': f'{ver[:4]}-{ver[4:6]}-{ver[6:]}T00:00:00'}
+                           'modified': f'{ver[:4]}-{ver[4:6]}-{ver[6:8]}T{ver[8:10] or "00"}:{ver[10:12] or "00"}:00'}
             else:
                 e = prev_entry(prev, cc, kind)   # nem készült új (havi fájl, vagy a forrás nem volt elérhető): az előző marad
                 if e:
