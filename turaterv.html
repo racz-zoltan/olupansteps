@@ -280,9 +280,9 @@ html[data-theme=dark]{--glass2:color-mix(in srgb,var(--t-panel) 68%,transparent)
 .fab.busy svg{opacity:.3}
 #rcol{top:calc(44dvh - 120px);right:14px;gap:12px}
 #zoomPair .rb+.rb{border-top:1px solid color-mix(in srgb,var(--t-text) 10%,transparent)!important}
-#attr{top:calc(env(safe-area-inset-top) + 8px);left:12px;right:84px;pointer-events:none;color:var(--t-muted);font:500 calc(10.5px*var(--fs,1))/1.35 system-ui;z-index:900}
-#attr span{display:block;opacity:.8;text-shadow:0 0 3px var(--t-bg),0 0 6px var(--t-bg)}
-#scl .maplibregl-ctrl-scale{margin:6px 0 0;border:1.5px solid color-mix(in srgb,var(--t-muted) 80%,transparent);border-top:0;background:transparent;color:var(--t-muted);font:600 10px/1.4 system-ui;padding:0 5px;box-shadow:none;text-shadow:0 0 3px var(--t-bg)}
+#attr{top:calc(env(safe-area-inset-top) + 8px);left:12px;right:84px;pointer-events:none;color:var(--t-text);font:500 calc(10.5px*var(--fs,1))/1.35 system-ui;z-index:900}
+#attr span{display:block;opacity:.88;font-weight:600;text-shadow:0 0 2px var(--t-bg),0 0 4px var(--t-bg),0 0 8px var(--t-bg)}
+#scl .maplibregl-ctrl-scale{margin:6px 0 0;border:2px solid var(--t-text);border-top:0;background:color-mix(in srgb,var(--t-bg) 45%,transparent);color:var(--t-text);opacity:.88;font:600 10px/1.4 system-ui;padding:0 5px;box-shadow:none;text-shadow:0 0 3px var(--t-bg)}
 .maplibregl-ctrl-attrib,.maplibregl-ctrl-top-left .maplibregl-ctrl-scale{display:none!important}#scl .maplibregl-ctrl-scale{display:block!important}
 #tst{top:calc(env(safe-area-inset-top) + 52px)}
 #dock{left:14px;right:22px;bottom:var(--dockB);display:flex;gap:10px;align-items:center;z-index:1450}
