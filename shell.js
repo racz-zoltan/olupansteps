@@ -195,10 +195,10 @@
       <div class="cmp-row"><span title="GPS-pontosság"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg><b id="cmpAcc">–</b></span>
         <span title="Tengerszint feletti magasság (GPS)"><svg viewBox="0 0 24 24"><path d="m3 18 6-9 4 6 3-4 5 7z"/></svg><b id="cmpAlt">–</b></span>
         <span><svg viewBox="0 0 24 24"><path d="M4 18h16M7 14a5 5 0 0 1 10 0M12 4v3M5.6 7.6l1.4 1.4M18.4 7.6 17 9"/></svg><b id="cmpSun">–</b><small id="cmpSunL"></small></span></div>
-      <button class="cmp-me" id="cmpMe"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>Saját helyzet</button>`;
+      <div class="cmp-btns"><button class="cmp-me" id="cmpMe"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>Saját helyzet</button>${S.onShare?'<button class="cmp-me" id="cmpShr"><svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98"/></svg>Megosztás</button>':''}</div>`;
     document.body.appendChild(cm);
     cm.addEventListener('click',e=>{if(e.target===cm||e.target.closest('.cmp-x'))cmClose()});
-    cm.querySelector('#cmpMe').onclick=()=>{cmClose();$('#locBtn')?.click()};return cm}
+    cm.querySelector('#cmpMe').onclick=()=>{cmClose();$('#locBtn')?.click()};cm.querySelector('#cmpShr')&&(cm.querySelector('#cmpShr').onclick=()=>{S.onShare()});return cm}
   function cmOpen(){cmBuild();cm.hidden=false;requestAnimationFrame(()=>cm.classList.add('on'));cmLast=null;
     if(navigator.geolocation&&cmW==null)cmW=navigator.geolocation.watchPosition(p=>{cmPos=p;cmInfo()},e=>{$('#cmpLL').textContent='Nincs helyadat: '+e.message},{enableHighAccuracy:true,maximumAge:3000,timeout:20000})}
   let cmBusy=false;async function cmSensors(){if(cmBusy)return;cmBusy=true;setTimeout(()=>cmBusy=false,1600);try{if(window.DeviceOrientationEvent?.requestPermission){const r=await DeviceOrientationEvent.requestPermission();if(r!=='granted'){$('#cmpDeg').innerHTML='<small class="cmp-msg">Nincs iránytű-engedély. Az iPhone-on: zárd be és nyisd meg újra az appot, majd engedélyezd.</small>';return}}}catch(e){}

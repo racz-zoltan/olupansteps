@@ -99,6 +99,7 @@ body.bare .maplibregl-ctrl-bottom-left,body.bare .maplibregl-ctrl-bottom-right{b
 .cmp-row span{display:flex;align-items:center;gap:7px;position:relative}.cmp-row svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8}
 .cmp-row small{position:absolute;top:100%;left:27px;font-size:calc(11px*var(--fs,1));color:var(--t-muted);white-space:nowrap}
 .cmp-me{margin-top:18px;display:flex;align-items:center;gap:10px;padding:13px 24px;border-radius:26px;border:1px solid var(--t-line);background:color-mix(in srgb,var(--t-panel) 70%,transparent);color:var(--t-text);font:600 calc(17px*var(--fs,1)) system-ui;cursor:pointer}
+.cmp-btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}.cmp-btns .cmp-me{padding:13px 18px}
 .cmp-me svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2}
 @media (prefers-reduced-motion:reduce){#cmpRot{transition:none}}
 

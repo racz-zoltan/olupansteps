@@ -278,7 +278,7 @@ html[data-theme=dark]{--glass2:color-mix(in srgb,var(--t-panel) 68%,transparent)
 @media (prefers-color-scheme:dark){html:not([data-theme=light]){--glass2:color-mix(in srgb,var(--t-panel) 68%,transparent)}}
 .fab,#zoomPair{border:0!important;background:var(--glass2)!important;box-shadow:0 1px 8px rgba(0,0,0,.16)!important;-webkit-backdrop-filter:blur(14px) saturate(1.3)!important;backdrop-filter:blur(14px) saturate(1.3)!important}
 .fab.busy svg{opacity:.3}
-#rcol{top:calc(44dvh - 150px);right:14px;gap:12px}
+#rcol{top:calc(44dvh - 120px);right:14px;gap:12px}
 #zoomPair .rb+.rb{border-top:1px solid color-mix(in srgb,var(--t-text) 10%,transparent)!important}
 #attr{top:calc(env(safe-area-inset-top) + 8px);left:12px;right:84px;pointer-events:none;color:var(--t-muted);font:500 calc(10.5px*var(--fs,1))/1.35 system-ui;z-index:900}
 #attr span{display:block;opacity:.8;text-shadow:0 0 3px var(--t-bg),0 0 6px var(--t-bg)}
@@ -382,6 +382,39 @@ body.going #dock,body.going #drawDock,body.drawing #dock,body.moving #dock{displ
 .recst div{padding:10px 4px;border-radius:12px;background:color-mix(in srgb,var(--t-text) 6%,transparent);display:flex;flex-direction:column;gap:2px}
 .recst b{font:700 calc(18px*var(--fs,1)) system-ui}.recst small{color:var(--t-muted)}
 #sh-rec .sh-h .rb svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round}
+
+/* ===== v130 navigációs cockpit (3 sor) és zsebmód ===== */
+#go{padding:12px 14px calc(10px + env(safe-area-inset-bottom));border:0!important;background:var(--glass2,var(--t-panel))!important;-webkit-backdrop-filter:blur(18px) saturate(1.3);backdrop-filter:blur(18px) saturate(1.3)}
+#go .g1{display:flex;gap:12px;align-items:center}
+#go .garw{flex:0 0 52px;height:52px;border-radius:15px}
+#go .garw svg{width:32px;height:32px}
+#go .gtx{flex:1;min-width:0}
+#go .gst span{display:inline-block;font:700 calc(11.5px*var(--fs,1)) system-ui;letter-spacing:.03em;text-transform:uppercase;color:var(--t-ok,#2e7d32);background:color-mix(in srgb,var(--t-ok,#2e7d32) 14%,transparent);padding:2px 8px;border-radius:8px}
+#go.off .gst span{color:#fff;background:#d92d20}
+#go .big{font-size:calc(19px*var(--fs,1));margin-top:3px}
+#go .grec{flex:none;height:44px;min-width:58px;border:0;border-radius:22px;display:flex;align-items:center;justify-content:center;gap:6px;background:color-mix(in srgb,var(--t-text) 8%,transparent);color:var(--t-text);font:700 12px system-ui;letter-spacing:.04em;cursor:pointer}
+#go .grec i{width:10px;height:10px;border-radius:50%;border:2px solid #E5484D;box-sizing:border-box}
+#go .grec[aria-pressed=true]{background:color-mix(in srgb,#E5484D 18%,transparent);color:#E5484D}
+#go .grec[aria-pressed=true] i{background:#E5484D;animation:recp 1.2s ease-in-out infinite}
+#go .g2{display:flex;flex-direction:column;gap:2px;margin:8px 0 9px;font:600 calc(13.5px*var(--fs,1)) system-ui;color:var(--t-text)}
+#go .g2 #goClimb{color:var(--t-warn);font-weight:700}
+#go .gbtns button{border:0!important;background:color-mix(in srgb,var(--t-text) 7%,transparent)!important;border-radius:14px;min-height:54px}
+#go .gbtns span{display:block!important;font:600 calc(10.5px*var(--fs,1)) system-ui;white-space:nowrap}
+#go .gbtns .gend.arm{background:#d92d20!important;color:#fff}
+#tPocket{display:none;flex-direction:column;align-items:stretch;justify-content:space-between;color:#cfd6dc;padding:calc(env(safe-area-inset-top) + 24px) 20px calc(env(safe-area-inset-bottom) + 18px);font-size:16px}
+#tPocket.on{display:flex}
+.pk-main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px}
+#pkArrow{width:132px;height:132px;fill:#22D3EE;transition:transform .4s}
+.pk-st{font:700 13px system-ui;letter-spacing:.06em;text-transform:uppercase;color:#4ade80}.pk-st.off{color:#f87171}
+#tPocket.on:has(.pk-st.off) #pkArrow{fill:#f87171}
+.pk-big{font:800 26px/1.2 system-ui;color:#f1f5f9;max-width:20em}
+.pk-sub{font:500 15px/1.35 system-ui;color:#94a3b8;max-width:24em}
+.pk-tel{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%;max-width:420px;margin-top:18px}
+.pk-tel div{display:flex;flex-direction:column;gap:2px}.pk-tel b{font:700 22px system-ui;color:#f1f5f9}.pk-tel small{color:#64748b;font-size:12.5px}
+.pk-climb{margin-top:6px;font:700 15px system-ui;color:#fbbf24}
+.pk-exit{position:relative;overflow:hidden;height:64px;border:0;border-radius:20px;background:#111827;color:#94a3b8;font:600 16px system-ui;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.pk-exit i{position:absolute;inset:0 auto 0 0;width:calc(var(--p,0)*100%);background:#155e75}
+.pk-exit span{position:relative}
 </style>
 </head>
 <body>
@@ -392,7 +425,6 @@ body.going #dock,body.going #drawDock,body.drawing #dock,body.moving #dock{displ
 <div id="tst" class="fl" role="status" hidden></div>
 
 <div id="rcol" class="fl">
-  <button class="rb fab" id="shrBtn" aria-label="Helyzet és túra megosztása" title="Megosztás"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98"/></svg></button>
   <button class="rb fab" id="northBtn" aria-label="Észak felé; hosszan nyomva iránytű"><svg viewBox="0 0 24 24" aria-hidden="true" id="northIc"><circle cx="12" cy="12" r="10"/><path d="m12 5 3 9h-6z" fill="currentColor"/></svg></button>
   <button class="rb fab" id="locBtn" aria-label="Saját helyzet"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
 </div>
@@ -547,6 +579,7 @@ body.going #dock,body.going #drawDock,body.drawing #dock,body.moving #dock{displ
     <div class="full"><p class="rosub">Rétegek az útvonalhoz</p></div>
     <label><input type="checkbox" id="roAlt">Alternatív útvonalak</label>
     <label><input type="checkbox" id="roStops">Megállók jelölése</label>
+    <label class="full"><input type="checkbox" id="roAutoRec">Automatikus rögzítés induláskor</label>
     <label><input type="checkbox" data-mirror="optTr">Turistajelzések</label>
     <label><input type="checkbox" data-mirror="optCt">Szintvonalak</label>
     <label><input type="checkbox" data-mirror="optHs">Domborzatárnyékolás</label>
@@ -588,8 +621,8 @@ body.going #dock,body.going #drawDock,body.drawing #dock,body.moving #dock{displ
   <div class="ctl">
     <div class="full setnav"><a class="setrow" id="toGame" href="nyomozas.html"><span class="si"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></span><b>Nyomozós játék</b><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>
       <button class="setrow" type="button" data-sh="layers"><span class="si"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 10 5-10 5L2 7z"/><path d="m2 12 10 5 10-5M2 17l10 5 10-5"/></svg></span><b>Térképrétegek</b><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button></div>
-    <label class="full"><input type="checkbox" id="optBg">Letérés-jelzés háttérben is (kísérleti)</label>
-    <p class="hint full" style="margin-top:-6px">Indulás után az app egy hallhatatlan hanggal ébren tartja magát (a zenét nem állítja le), és értesítést küld, ha letérsz az útvonalról vagy megérkeztél. iPhone-on csak a kezdőképernyőre tett appban működik. Visszaváltáskor megmutatjuk, érkezett-e helyadat a háttérben: ha nem, azt a telefon rendszere állította le.</p>
+    <label class="full"><input type="checkbox" id="optBg">Értesítés letéréskor, ha az app a háttérben van</label>
+    <p class="hint full" style="margin-top:-6px">Csak akkor működik, ha a telefon a háttérben is ad helyadatot; az iPhone a kezdőképernyőre tett webappnak általában nem ad. Megbízható jelzéshez a Zsebmódot használd: a képernyő fekete, keveset fogyaszt, és a zene közben szólhat.</p>
     <div class="full btns sm"><button class="b" id="replanBtn">Helyek újraellenőrzése</button></div>
     <div class="full btns sm"><button class="b" id="gpxBtn">GPX letöltés</button><a class="b" id="gmBtn" target="_blank" rel="noopener">Google Maps</a></div>
     <div class="full btns sm"><button class="b" id="themeRow">Téma: automatikus</button><button class="b" id="stepsRow">👣 Lépések</button></div>
@@ -627,18 +660,25 @@ body.going #dock,body.going #drawDock,body.drawing #dock,body.moving #dock{displ
   </form>
 </dialog>
 <div id="go" role="region" aria-label="Aktív túra">
-  <div class="gmain" aria-live="polite"><div class="garw"><svg id="goArrow" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4 40 40 24 31 8 40z"/></svg></div>
-    <div class="gtx"><div class="big" id="goDist">–</div><div class="gsub" id="goNext"></div></div></div>
-  <div class="gsub gstat"><span id="goRem"></span><span id="goState"></span></div>
+  <div class="g1" aria-live="polite"><div class="garw"><svg id="goArrow" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4 40 40 24 31 8 40z"/></svg></div>
+    <div class="gtx"><div class="gst"><span id="goState">Helyzet keresése…</span></div><div class="big" id="goDist">–</div><div class="gsub" id="goNext"></div></div>
+    <button id="goRec" class="grec" type="button" aria-pressed="false" aria-label="Nyomvonal rögzítése"><i></i><span>REC</span></button></div>
+  <div class="g2"><span id="goRem"></span><span id="goClimb" hidden></span></div>
   <div class="gbtns">
-    <button id="goFollow" aria-label="Követés, középre"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg><span>Követés</span></button>
-    <button id="goPocket" aria-label="Zsebmód: fekete képernyő"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M10 18h4"/></svg><span>Zsebmód</span></button>
-    <button id="goLay" aria-label="Térképrétegek"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 10 5-10 5L2 7z"/><path d="m2 12 10 5 10-5"/></svg><span>Rétegek</span></button>
-    <button id="goPause" aria-label="Szünet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg><span>Szünet</span></button>
-    <button id="stopGo" class="gend" aria-label="Túra befejezése (kétszer koppints)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg><span>Befejezés</span></button>
+    <button id="goView" type="button" aria-label="Teljes túra"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg><span>Teljes túra</span></button>
+    <button id="goLay" type="button" aria-label="Térképrétegek"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 10 5-10 5L2 7z"/><path d="m2 12 10 5 10-5"/></svg><span>Rétegek</span></button>
+    <button id="goPocket" type="button" aria-label="Zsebmód"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M10 18h4"/></svg><span>Zsebmód</span></button>
+    <button id="goPause" type="button" aria-label="Szünet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg><span>Szünet</span></button>
+    <button id="stopGo" class="gend" type="button" aria-label="Leállítás (kétszer koppints)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg><span>Leállítás</span></button>
   </div>
 </div>
-<div id="tPocket" role="button" aria-label="Zsebmód, koppints kétszer a kilépéshez">Zsebmód · a túra fut tovább<br>koppints kétszer a kilépéshez</div>
+<div id="tPocket" role="dialog" aria-label="Zsebmód">
+  <div class="pk-main"><svg id="pkArrow" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4 40 40 24 31 8 40z"/></svg>
+    <div class="pk-st" id="pkSt"></div><div class="pk-big" id="pkBig"></div><div class="pk-sub" id="pkSub"></div>
+    <div class="pk-tel"><div><b id="pkKm">–</b><small>hátra</small></div><div><b id="pkMin">–</b><small>idő</small></div><div><b id="pkUp">–</b><small>emelkedés</small></div></div>
+    <div class="pk-climb" id="pkClimb" hidden></div></div>
+  <button class="pk-exit" id="pkExit" type="button" aria-label="Kilépés a zsebmódból: tartsd nyomva 1 másodpercig"><i></i><span>Tartsd nyomva a kilépéshez</span></button>
+</div>
 
 <script src="common.js"></script>
 <script src="shell.js"></script>
@@ -2576,14 +2616,13 @@ let AC=null,KA=null,acStale=false;
 try{if(navigator.audioSession)navigator.audioSession.type='ambient'}catch(e){}
 function audioCtx(){if(!AC){const K=window.AudioContext||window.webkitAudioContext;if(!K)return null;try{AC=new K()}catch(e){return null}}return AC}
 const acOn=()=>{const a=audioCtx();try{if(a&&a.state!=='running')a.resume().catch(()=>{})}catch(e){}};
-function keepAlive(on){if(!on||opt.bg===false){if(KA){try{KA.stop()}catch(e){}KA=null}return}if(KA)return;const ac=audioCtx();if(!ac)return;
+function keepAlive(on){on=false;if(!on||opt.bg===false){if(KA){try{KA.stop()}catch(e){}KA=null}return}if(KA)return;const ac=audioCtx();if(!ac)return;
   if(ac.state!=='running')ac.resume().catch(()=>{});
   try{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=40;g.gain.value=0.0001;o.connect(g);g.connect(ac.destination);o.start();KA=o}catch(e){KA=null}}
 // iOS: háttérbe tétel után a hangkörnyezet „running”-nak mutathatja magát, mégis néma, és nem tart ébren: a visszatérés utáni első érintés frisset nyit
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&AC)acStale=true});
-function unlockAudio(){let ac=audioCtx();if(!ac)return;
+function unlockAudio(){if(!AC||typeof watch==='undefined'||watch==null)return;let ac=AC;
   if(acStale||ac.state==='interrupted'||ac.state==='closed'){acStale=false;KA=null;try{ac.close()}catch(e){}AC=null;ac=audioCtx();if(!ac)return}
-  if(typeof watch!=='undefined'&&watch!=null&&!KA)keepAlive(true);
   if(ac.state==='running')return;ac.resume().catch(()=>{try{AC.close()}catch(e){}AC=null});
   try{const b=ac.createBuffer(1,1,22050),src=ac.createBufferSource();src.buffer=b;src.connect(ac.destination);src.start(0)}catch(e){}}
 ['pointerdown','touchend','keydown'].forEach(t=>document.addEventListener(t,unlockAudio,{passive:true,capture:true}));
@@ -2604,7 +2643,6 @@ document.addEventListener('visibilitychange',()=>{const now=Date.now();
     logL(BGD.n?'ok':'warn',`Háttér: ${m} perc, ${BGD.n} helyzet`)}
   BGD.hidAt=0});
 // ha a háttérben a folyamatos helyfigyelés elhallgat, időnként egyszeri lekérdezéssel próbálkozunk (amíg az ébrentartó hang fut, a JavaScript fut)
-setInterval(()=>{if(watch==null||!document.hidden||Date.now()-BGD.last<20000)return;try{navigator.geolocation.getCurrentPosition(p=>goFix(p),()=>{},{enableHighAccuracy:true,maximumAge:5000,timeout:12000})}catch(e){}},15000);
 function goArrive(){const G=GO;if(!G||G.arrived)return;G.arrived=true;beep([[660,.15],[0,.05],[880,.15],[0,.05],[1175,.35]]);navigator.vibrate?.([200,100,200,100,400]);
   const min=Math.round((Date.now()-(G.t0||Date.now()))/60000);bgNotify('Megérkeztél! 🏁',`${tour.title||tour.name||'A túra'} véget ért.`);
   let d=$('#goArr');if(!d){d=document.createElement('div');d.id='goArr';d.setAttribute('role','dialog');d.setAttribute('aria-label','Megérkeztél');document.body.appendChild(d)}
@@ -2613,12 +2651,12 @@ function goArrive(){const G=GO;if(!G||G.arrived)return;G.arrived=true;beep([[660
   d.hidden=false;$('#gaEnd').onclick=()=>{d.hidden=true;goStop()};$('#gaStay').onclick=()=>{d.hidden=true}}
 const SND={off:[[880,.18],[0,.08],[880,.18],[0,.08],[660,.35]],back:[[660,.12],[0,.05],[990,.2]],turn:[[1200,.08],[0,.06],[1200,.08]]};
 // az egész túra egyetlen vonalként: kumulált táv, emelkedés, megállók és döntési pontok helye a vonalon
-function goLine(){const R=tour.route;if(!R)return null;const c=[],L=[],up=[],stopL=[0];let acc=0,u=0,ref=null;
+function goLine(){const R=tour.route;if(!R)return null;const c=[],L=[],up=[],z0=[],stopL=[0];let acc=0,u=0,ref=null;
   for(const l of R.legs){l.c.forEach((p,k)=>{if(c.length&&k===0)return;if(c.length)acc+=hav(c[c.length-1],p);const z=l.h?.[k];
       if(z!=null){if(ref==null)ref=z;else if(z>ref+4){u+=z-ref-4;ref=z-4}else if(z<ref-4)ref=z+4}
-      c.push(p);L.push(acc);up.push(u)});stopL.push(acc)}
+      c.push(p);L.push(acc);up.push(u);z0.push(z??null)});stopL.push(acc)}
   const dps=[];let i0=0;for(const l of R.legs){const n=l.c.length;for(const d of l.dp||[]){let bi=i0,bd=Infinity;for(let k=i0;k<Math.min(c.length,i0+n+1);k++){const x=hav(c[k],d.p);if(x<bd){bd=x;bi=k}}if(bd<15)dps.push({...d,L:L[bi]})}i0+=n-1}
-  dps.sort((a,b)=>a.L-b.L);return{c,L,up,stopL,dps,tot:acc,hasH:R.legs.every(l=>l.gap||l.h),k:0,offN:0,off:false,offAt:0,turnBeep:-1,orient:true,oL:null,maxL:0,hp:null,mh:null,mhT:0}}
+  dps.sort((a,b)=>a.L-b.L);return{c,L,up,z:z0,stopL,dps,tot:acc,joinL:null,prog:null,hasH:R.legs.every(l=>l.gap||l.h),k:0,offN:0,off:false,offAt:0,turnBeep:-1,orient:true,oL:null,maxL:0,hp:null,mh:null,mhT:0}}
 // a pozíció vetítése a vonalra (a legutóbbi hely környékén keresünk, hogy körtúránál ne ugorjon a túloldalra)
 function goSnap(G,p){const cosl=Math.cos(p[0]*Math.PI/180),X=q=>[(q[1]-p[1])*111320*cosl,(q[0]-p[0])*110540];
   const seg=(i)=>{const a=X(G.c[i]),b=X(G.c[i+1]),dx=b[0]-a[0],dy=b[1]-a[1],l2=dx*dx+dy*dy;let t=l2?-(a[0]*dx+a[1]*dy)/l2:0;t=Math.max(0,Math.min(1,t));const x=a[0]+t*dx,y=a[1]+t*dy;return[Math.hypot(x,y),t]};
@@ -2628,6 +2666,12 @@ function goSnap(G,p){const cosl=Math.cos(p[0]*Math.PI/180),X=q=>[(q[1]-p[1])*111
   return{d:b.d,i:b.i,L:G.L[b.i]+b.t*(G.L[b.i+1]-G.L[b.i])}}
 const goTime=(d,up)=>{const m=tour.mode;if(m==='bike')return d/15000*60+up/600*60;const h=d/(m==='walk'?4500:4000),v=up/300;return(Math.max(h,v)+Math.min(h,v)/2)*60};
 // haladási irány: mozgás közben a GPS iránya, különben az utolsó kb. 10 m elmozdulás iránya (30 mp-ig), végül az iránytű
+// a vonal szakasza két táv között (a megtett rész kirajzolásához)
+function goSlice(G,L0,L1){const out=[goPtAt(G,L0)];for(let i=0;i<G.c.length;i++)if(G.L[i]>L0&&G.L[i]<L1)out.push(G.c[i]);out.push(goPtAt(G,L1));return out}
+// a következő ~1 km emelkedője vagy lejtője (3 m-es hiszterézissel), ha jelentős
+function climbAhead(G,L){if(!G.hasH||!G.z)return'';let i=0;while(i<G.c.length-1&&G.L[i+1]<L)i++;let ref=null,up=0,dn=0,end=L;
+  for(let k=i;k<G.c.length&&G.L[k]<=L+1000;k++){const z=G.z[k];end=G.L[k];if(z==null)continue;if(ref==null)ref=z;else if(z>ref+3){up+=z-ref;ref=z}else if(z<ref-3){dn+=ref-z;ref=z}}
+  const w=end-L;if(w<200)return'';if(up>=30&&up>dn*2)return`Emelkedő jön: ↑ ${Math.round(up)} m a következő ${fmtD(w)}-en`;if(dn>=30&&dn>up*2)return`Lejtő jön: ↓ ${Math.round(dn)} m a következő ${fmtD(w)}-en`;return''}
 function goHeading(G,here,p){const now=Date.now(),c=p.coords;if(!G.hp)G.hp=here;else if(hav(G.hp,here)>=10){G.mh=brg(G.hp,here);G.mhT=now;G.hp=here}
   if(c.speed>0.8&&c.heading!=null&&!isNaN(c.heading))return{h:c.heading,src:'gps'};if(G.mh!=null&&now-G.mhT<30000)return{h:G.mh,src:'move'};
   if(CMP.hd!=null&&CMP.hd>=0)return{h:CMP.hd,src:'cmp'};return null}
@@ -2644,14 +2688,20 @@ function goFix(p){BGD.last=Date.now();if(document.hidden)BGD.n++;if(!document.bo
     const d=hav(here,pos(s));if(d<30&&next<tour.stops.length-1){next++;navigator.vibrate?.(200);return}
     $('#goDist').textContent=`${fmtD(d)} · ${dir(brg(here,pos(s)))}`;$('#goNext').textContent=`Következő: ${next+1}. ${s.name} (légvonalban)`;
     $('#goRem').textContent=`Pontosság ±${Math.round(acc)} m`;$('#goState').textContent='';goArrow(brg(here,pos(s))-map.getBearing());return}
-  const G=GO,sn=goSnap(G,here);G.k=sn.i;const mv=goHeading(G,here,p);
-  // a teljesített rész halványan
-  {const i=sn.i,a=G.c[i],b=G.c[i+1]||a,seg=(G.L[i+1]??G.L[i])-G.L[i],t=seg>0?(sn.L-G.L[i])/seg:0,pt=[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
-    setOV('done',sn.L>5?FC([{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:[...G.c.slice(0,i+1),pt].map(ll)}}]):FC())}
+  const G=GO,sn=goSnap(G,here),onR=sn.d<=Math.max(40,Math.min(acc,60)+20);const mv=goHeading(G,here,p);
+  // A megtett rész a navigációs appok gyakorlata szerint: csak az útvonalon (néhány tíz méteren belül) mért, folyamatos előrehaladás.
+  // Messziről (pl. Dunakeszin állva a Zebegény–Vác útnál) semmi sem számít megtettnek, és a keresőablak sem ugrik a legközelebbi, távoli pontra.
+  if(onR){G.k=sn.i;const moved=G.lastOn?hav(G.lastOn,here):0;
+    if(G.joinL==null){G.joinL=sn.L;G.prog=sn.L}else if(sn.L>G.prog&&sn.L-G.prog<=Math.max(120,moved*2+60))G.prog=sn.L;G.lastOn=here}
+  setOV('done',G.joinL!=null&&G.prog-G.joinL>5?FC([{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:goSlice(G,G.joinL,G.prog).map(ll)}}]):FC());
+  // még nem csatlakoztál az útvonalhoz: a kezdőpont (vagy a legközelebbi pont, ha az közelebb van az elejéhez) felé vezetünk, letérés-riasztás nélkül
+  if(G.joinL==null){const st=G.c[0],ds=hav(here,st),tg=ds<sn.d+300?st:goPtAt(G,sn.L,sn.i),dt=hav(here,tg),b=brg(here,tg);
+    $('#goState').textContent='Úton az útvonal felé';$('#go').classList.remove('off');$('#goDist').textContent=`${fmtD(dt)} az útvonalig`;$('#goNext').textContent=tg===st?`Menj ${DIRW(b)} felé, a kezdőponthoz: ${tour.stops[0]?.name||''}`:`Menj ${DIRW(b)} felé, a legközelebbi útvonalponthoz`;
+    $('#goRem').textContent=`Az útvonal ${fmtD(G.tot)}${G.hasH?` · ↑ ${Math.round(G.up.at(-1))} m`:''} · ±${Math.round(acc)} m`;$('#goClimb').hidden=true;goArrow(b-map.getBearing());pocketSync();return}
   // célba érés: az utolsó megálló közelében vagy az útvonal végén
-  if(G.tot&&(G.tot-sn.L<25||(next>=tour.stops.length-1&&hav(here,pos(tour.stops.at(-1)))<30))&&sn.L>G.tot*.5){goArrive()}
+  if(G.tot&&((onR&&G.tot-sn.L<25&&G.prog>G.tot*.5)||(next>=tour.stops.length-1&&hav(here,pos(tour.stops.at(-1)))<30))){goArrive()}
   // megállók: az útvonal mentén elhagyott megálló után a következő jön
-  while(next<tour.stops.length-1&&(sn.L>G.stopL[next]+20||hav(here,pos(tour.stops[next]))<30)){next++;navigator.vibrate?.(200)}
+  while(next<tour.stops.length-1&&((onR&&G.prog>G.stopL[next]+20)||hav(here,pos(tour.stops[next]))<30)){next++;navigator.vibrate?.(200)}
   s=tour.stops[next];
   // letérés: két egymás utáni mérés a küszöbön túl (a GPS pontatlanságát is figyelembe véve)
   const thr=Math.max(35,Math.min(acc,50)+15);
@@ -2659,13 +2709,14 @@ function goFix(p){BGD.last=Date.now();if(document.hidden)BGD.n++;if(!document.bo
   const wasOff=G.off;G.off=G.offN>=2;const now=Date.now();
   if(G.off&&(!wasOff||now-G.offAt>45000)){G.offAt=now;beep(SND.off);navigator.vibrate?.([300,150,300]);const tg=G.c[Math.min(sn.i+1,G.c.length-1)];bgNotify('Letértél az útvonalról',`${fmtD(sn.d)} távolságra vagy, menj ${dir(brg(here,tg))} felé.`)}
   if(!G.off&&wasOff){beep(SND.back);navigator.vibrate?.(80);G.orient=true;G.oL=null} // visszatérés után előbb az irányt adjuk meg, nem a következő kanyart
-  const remD=Math.max(0,G.tot-sn.L),remUp=G.hasH?Math.max(0,G.up.at(-1)-G.up[sn.i]):null,pc=G.tot?Math.min(100,Math.round(sn.L/G.tot*100)):0;
-  $('#goRem').textContent=`Hátra ${fmtD(remD)} · kb. ${fmtT(goTime(remD,remUp||0))}${remUp!=null?` · ↑ ${Math.round(remUp)} m`:''}`;
+  const LL=onR?sn.L:G.prog,remD=Math.max(0,G.tot-LL),remUp=G.hasH?Math.max(0,G.up.at(-1)-G.up[onR?sn.i:G.k]):null,pc=G.tot?Math.min(100,Math.round(G.prog/G.tot*100)):0;
+  $('#goRem').textContent=`Hátra ${fmtD(remD)} · kb. ${fmtT(goTime(remD,remUp||0))}${remUp!=null?` · ↑ ${Math.round(remUp)} m`:''} · ${pc}% · ±${Math.round(acc)} m`;G.tele={remD,remUp,t:goTime(remD,remUp||0)};
+  {const cl=climbAhead(G,LL);$('#goClimb').hidden=!cl;$('#goClimb').textContent=cl||'';G.climb=cl}
   $('#go').classList.toggle('off',G.off);
   if(G.off){// vissza az útvonalra: nagy nyíl a legközelebbi útvonalpont felé
     const tgt=G.c[Math.min(sn.i+1,G.c.length-1)],b=brg(here,tgt);
-    $('#goDist').textContent=`Letértél: ${fmtD(sn.d)}`;$('#goNext').textContent=`Vissza az útvonalra: ${dir(b)} felé`;
-    $('#goState').textContent=`${pc}% · pontosság ±${Math.round(acc)} m`;goArrow(b-map.getBearing());return}
+    $('#goDist').textContent=`Vissza az útvonalra: ${DIRW(b)} felé`;$('#goNext').textContent=`${fmtD(sn.d)} távolságra vagy az útvonaltól`;
+    $('#goState').textContent='Letértél';goArrow(b-map.getBearing());pocketSync();return}
   // következő döntési pont (elágazás) a megálló előtt
   const dp=G.dps.find(d=>d.L>sn.L+5&&d.L<=G.stopL[next]+1),toStop=Math.max(0,G.stopL[next]-sn.L);
   // iránybeállítás (induláskor, visszatéréskor, rossz irányban haladva): az első utasítás mindig az, merre indulj az útvonalon,
@@ -2680,11 +2731,11 @@ function goFix(p){BGD.last=Date.now();if(document.hidden)BGD.n++;if(!document.bo
       else if(Math.abs(rel)>135){big=G.maxL-sn.L>25?'Rossz irány · fordulj meg':'Fordulj meg';goArrow(180)}
       else if(Math.abs(rel)>35){big=`Fordulj ${rel<0?'balra':'jobbra'} az útvonalon`;goArrow(rel<0?-90:90)}
       else{big='Egyenesen tovább az útvonalon';goArrow(0)}
-      $('#goDist').textContent=big;$('#goNext').textContent=nx;$('#goState').textContent=`Útvonalon · ${pc}%${acc>40?` · pontosság ±${Math.round(acc)} m`:''}`;return}}
+      $('#goDist').textContent=big;$('#goNext').textContent=nx;$('#goState').textContent='Útvonalon';pocketSync();return}}
   if(dp&&dp.L-sn.L<toStop){const dd=dp.L-sn.L;$('#goDist').textContent=dd<20?`Most ${turnTxt(dp.a)}`:`${fmtD(dd)} múlva ${turnTxt(dp.a)}`;$('#goNext').textContent=`${dp.w?dp.w[0].toUpperCase()+dp.w.slice(1)+' · ':''}következő megálló: ${s.name}`;goArrow(dp.a);
     if(dd<70&&dd>10&&G.turnBeep!==dp.L){G.turnBeep=dp.L;beep(SND.turn);navigator.vibrate?.(60)}}
   else{$('#goDist').textContent=`Egyenesen ${fmtD(toStop)}`;$('#goNext').textContent=`Következő: ${next+1}. ${s.name}`;goArrow(0)}
-  $('#goState').textContent=`Útvonalon · ${pc}%${acc>40?` · pontosság ±${Math.round(acc)} m`:''}`}
+  $('#goState').textContent='Útvonalon';pocketSync()}
 function goWatch(){if(watch!=null)navigator.geolocation.clearWatch(watch);
   watch=navigator.geolocation.watchPosition(goFix,e=>{$('#goDist').textContent='Nincs GPS';$('#goNext').textContent=e.message},{enableHighAccuracy:true,maximumAge:3000})}
 try{new ResizeObserver(()=>document.documentElement.style.setProperty('--goH',$('#go').offsetHeight+'px')).observe($('#go'))}catch(e){}
@@ -2695,20 +2746,22 @@ async function startGo(from){
   $('#goDist').textContent='Helyzet keresése…';$('#goNext').textContent='';$('#goRem').textContent='';$('#goState').textContent='';tab('mapv');
   try{wake=await navigator.wakeLock?.request('screen')}catch(e){}
   try{Steps.start('tura:'+(tour.name||tour.title||''))}catch(e){}
-  Shell.keepFollow=()=>watch!=null;goWatch();
+  Shell.keepFollow=()=>watch!=null;goWatch();goCamSet('follow');if(opt.autoRec&&!REC.on)goRecToggle(true);goRecUi();
   if(tour.route&&!tour.route.legs.some(l=>l.dp))Shell.toast('Az elágazás-előrejelzéshez tervezd újra az útvonalat (a régebbi tervben még nincs benne).',5000)}
 function goStop(){try{Steps.stop()}catch(e){};bgStop();setOV('done',FC());$('#goArr')&&($('#goArr').hidden=true);if(watch!=null)navigator.geolocation.clearWatch(watch);watch=null;GO=null;wake?.release?.();wake=null;
-  $('#go').classList.remove('on','off','pause');document.body.classList.remove('going');$('#tPocket').classList.remove('on');Shell.keepFollow=null;Shell.stopFollow?.()}
+  $('#go').classList.remove('on','off','pause');document.body.classList.remove('going');pocketOn(false);Shell.keepFollow=null;Shell.stopFollow?.();goRecEnd()}
 // befejezés: véletlen érintés ellen második koppintás kell (3 mp-en belül)
-let stopArm=0;$('#stopGo').onclick=()=>{const b=$('#stopGo');if(Date.now()-stopArm<3000){stopArm=0;b.classList.remove('arm');b.lastChild.textContent='Befejezés';goStop();return}
-  stopArm=Date.now();b.classList.add('arm');b.lastChild.textContent='Biztos?';Shell.toast('A befejezéshez koppints még egyszer.',2500);setTimeout(()=>{if(stopArm&&Date.now()-stopArm>=2900){stopArm=0;b.classList.remove('arm');b.lastChild.textContent='Befejezés'}},3000)};
+let stopArm=0;$('#stopGo').onclick=()=>{const b=$('#stopGo');if(Date.now()-stopArm<3500){stopArm=0;b.classList.remove('arm');b.lastChild.textContent='Leállítás';goStop();return}
+  stopArm=Date.now();b.classList.add('arm');b.lastChild.textContent='Biztos?';navigator.vibrate?.(10);setTimeout(()=>{if(stopArm&&Date.now()-stopArm>=3400){stopArm=0;b.classList.remove('arm');b.lastChild.textContent='Leállítás'}},3500)};
 $('#goPause').onclick=()=>{const on=!$('#go').classList.contains('pause');$('#go').classList.toggle('pause',on);$('#goPause').lastChild.textContent=on?'Folytatás':'Szünet';$('#goPause').setAttribute('aria-label',on?'Folytatás':'Szünet');$('#goPause svg').innerHTML=on?'<path d="M7 4v16l13-8z"/>':'<path d="M9 5v14M15 5v14"/>';
   if(on){if(watch!=null)navigator.geolocation.clearWatch(watch);watch=null;$('#goState').textContent='Szünetel – a helyzetkövetés áll';try{Steps.pause?.()}catch(e){}}
   else{goWatch();try{Steps.resume?.()}catch(e){}}};
-$('#goFollow').onclick=()=>{acOn();Shell.startFollow?.()};
+// egyetlen nézetváltó: követés ⇄ teljes túra
+let goCam='follow';function goCamSet(m){goCam=m;const b=$('#goView');if(m==='follow'){Shell.startFollow?.();b.querySelector('svg').innerHTML='<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>';b.lastChild.textContent='Teljes túra';b.setAttribute('aria-label','Teljes túra')}
+  else{Shell.stopFollow?.();try{fitRoute()}catch(e){}b.querySelector('svg').innerHTML='<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>';b.lastChild.textContent='Követés';b.setAttribute('aria-label','Követés')}}
+$('#goView').onclick=()=>{acOn();goCamSet(goCam==='follow'?'ov':'follow')};
 $('#goLay').onclick=()=>Shell.toggle('layers');
-$('#goPocket').onclick=()=>{acOn();$('#tPocket').classList.add('on')};
-Shell.pocket($('#tPocket'));
+$('#goPocket').onclick=()=>{acOn();pocketOn(true)};
 // feloldáskor (akár 20 perc után) azonnal: az utolsó ismert állapot, majd friss helymeghatározás – hol vagy az útvonalhoz képest
 document.addEventListener('visibilitychange',async()=>{if(document.visibilityState!=='visible'||!$('#go').classList.contains('on'))return;
   if(!wake){try{wake=await navigator.wakeLock?.request('screen')}catch(e){}}
@@ -3349,8 +3402,7 @@ async function recStart(){if(!navigator.geolocation){Shell.toast('Ez a böngész
   Object.assign(REC,{on:true,pts:[],t0:Date.now(),d:0,up:0,alt:null});recWatch();try{REC.wake=await navigator.wakeLock?.request('screen')}catch(e){}
   REC.tick=setInterval(capRender,1000);recPersist();capRender();$('#capRec').classList.add('on')}
 function recWatch(){if(REC.w!=null)navigator.geolocation.clearWatch(REC.w);REC.w=navigator.geolocation.watchPosition(recFix,e=>logL('warn','Rögzítés: '+e.message),{enableHighAccuracy:true,maximumAge:2000})}
-function recStop(){if(REC.w!=null)navigator.geolocation.clearWatch(REC.w);REC.w=null;clearInterval(REC.tick);REC.wake?.release?.();REC.on=false;REC.t1=Date.now();recPersist();$('#capRec').classList.remove('on');Shell.onOpen.hub=()=>{if(H.mode==='search')sugRun()};
-HUBREADY=true;capRender();
+function recStop(){if(REC.w!=null)navigator.geolocation.clearWatch(REC.w);REC.w=null;clearInterval(REC.tick);REC.wake?.release?.();REC.on=false;REC.t1=Date.now();recPersist();$('#capRec').classList.remove('on');capRender();goRecUi?.();
   if(REC.pts.length>1)recSheet(true);else{setOV('rec',FC());localStorage.removeItem('tt_recCur');Shell.toast('Nem rögzült megtett út.',2500)}}
 function recSheet(done){let sh=$('#sh-rec');if(!sh){sh=document.createElement('section');sh.className='sheet';sh.id='sh-rec';document.body.appendChild(sh)}
   const t=(REC.t1||Date.now())-REC.t0,def=`Rögzített túra – ${new Date(REC.t0).toLocaleDateString('hu-HU')}`;
@@ -3382,7 +3434,7 @@ function simplify(P,tol){if(P.length<3)return P;const k=Math.cos(P[0][0]*Math.PI
   while(st.length){const[a,b]=st.pop();let md=0,mi=-1;const ax=P[a][1]*k,ay=P[a][0]*ky,bx=P[b][1]*k,by=P[b][0]*ky,dx=bx-ax,dy=by-ay,L=dx*dx+dy*dy||1;
     for(let i=a+1;i<b;i++){const px=P[i][1]*k,py=P[i][0]*ky;let t=((px-ax)*dx+(py-ay)*dy)/L;t=Math.max(0,Math.min(1,t));const d=Math.hypot(px-ax-t*dx,py-ay-t*dy);if(d>md){md=d;mi=i}}
     if(md>tol&&mi>0){keep[mi]=1;st.push([a,mi],[mi,b])}}return P.filter((_,i)=>keep[i])}
-async function shareNow(){const b=$('#shrBtn');b.classList.add('busy');
+async function shareNow(){const b=$('#cmpShr')||document.createElement('i');b.classList.add('busy');
   const gp=await new Promise(ok=>{if(!navigator.geolocation)return ok(null);navigator.geolocation.getCurrentPosition(p=>ok(p),()=>ok(null),{enableHighAccuracy:true,timeout:9000,maximumAge:20000})});
   const me=gp?[+gp.coords.latitude.toFixed(5),+gp.coords.longitude.toFixed(5)]:meLast?[+meLast[0].toFixed(5),+meLast[1].toFixed(5)]:null,acc=gp?Math.round(gp.coords.accuracy):null;
   let place='';if(me){try{const pl=await pkNearestPlace(me,15000);if(pl)place=pl.d<1500?pl.n:`${pl.n} közelében (${fmtD(pl.d)})`}catch(e){}}
@@ -3396,7 +3448,7 @@ async function shareNow(){const b=$('#shrBtn');b.classList.add('busy');
   b.classList.remove('busy');
   try{if(navigator.share){await navigator.share({title:'Séta – megosztott helyzet',text:txt});return}}catch(e){if(e.name==='AbortError')return}
   try{await navigator.clipboard.writeText(txt);Shell.toast('A megosztás szövege kimásolva.',2500)}catch(e){Shell.toast('A megosztás nem sikerült.')}}
-$('#shrBtn').onclick=shareNow;
+Shell.onShare=shareNow;
 async function shareImport(text){const m=String(text).match(/#s=([A-Za-z0-9_%\-.~]+)/);if(!m)return false;let D;
   try{D=m[1][0]==='j'?JSON.parse(decodeURIComponent(m[1].slice(1))):JSON.parse(await zip(b64u.dec(m[1]),true))}catch(e){Shell.toast('A megosztott adat nem olvasható.');return false}
   if(!D||D.v!==1)return false;
@@ -3404,8 +3456,7 @@ async function shareImport(text){const m=String(text).match(/#s=([A-Za-z0-9_%\-.
     if(D.r.g?.length>1){const g=D.r.g;let d=0;for(let i=1;i<g.length;i++)d+=hav(g[i-1],g[i]);tour.route={legs:[{c:g,d:D.r.d||d,up:D.r.u||0,t:D.r.tm||Math.round(d/1000/4*60)}],approx:true}}
     lastNet=null;save();render()}
   if(D.p){SHR={p:D.p,t:D.t,name:D.n||'',a:D.a};setOV('sender',FC([{type:'Feature',properties:{t:`Megosztó · ${new Date(D.t).toLocaleTimeString('hu-HU',{hour:'2-digit',minute:'2-digit'})}`},geometry:{type:'Point',coordinates:ll(D.p)}}]))}
-  hubClose();const pts=[...(D.p?[D.p]:[]),...(tour?.route?.legs?.[0]?.c||[])];if(pts.length)fit(pts,true);Shell.onOpen.hub=()=>{if(H.mode==='search')sugRun()};
-HUBREADY=true;capRender();
+  hubClose();const pts=[...(D.p?[D.p]:[]),...(tour?.route?.legs?.[0]?.c||[])];if(pts.length)fit(pts,true);capRender();
   if(tour&&D.r&&pkReady('graph').length)setTimeout(()=>computeRoute().catch(()=>{}),400);
   return true}
 function shareClear(){SHR=null;setOV('sender',FC());capRender()}
@@ -3418,6 +3469,25 @@ if(/#s=/.test(location.hash)){const h=location.hash;history.replaceState(null,''
   if(H.place?.p){const P=H.place;mapReady(()=>pickAt([P.p[0],P.p[1]],{name:P.name,sub:P.sub,silent:true,noFly:true}))}
   hubMode(H.mode)}
 addEventListener('pkready',()=>{sugReset();if(Shell.cur==='hub'&&H.mode==='search')sugRun()});
+/* --- zsebmód: OLED-fekete, csak a legfontosabbak; a térkép nem rajzolódik (kíméli az akkut); kilépés 1 mp nyomva tartással --- */
+function pocketOn(on){const el=$('#tPocket');if(!el)return;el.classList.toggle('on',!!on);document.body.classList.toggle('pocket',!!on);
+  $('#map').style.visibility=on?'hidden':'';if(on){pocketSync();if(!wake)navigator.wakeLock?.request('screen').then(w=>wake=w).catch(()=>{})}else{try{map.resize();map.triggerRepaint()}catch(e){}}}
+function pocketSync(){if(!document.body.classList.contains('pocket'))return;$('#pkSt').textContent=$('#goState').textContent;$('#pkSt').classList.toggle('off',$('#go').classList.contains('off'));
+  $('#pkBig').textContent=$('#goDist').textContent;$('#pkSub').textContent=$('#goNext').textContent;$('#pkArrow').style.transform=$('#goArrow').style.transform;
+  const T=GO?.tele;$('#pkKm').textContent=T?fmtD(T.remD):'–';$('#pkMin').textContent=T?(T.t<60?Math.round(T.t)+' perc':`${Math.floor(T.t/60)}:${String(Math.round(T.t%60)).padStart(2,'0')} ó`):'–';$('#pkUp').textContent=T?.remUp!=null?`↑ ${Math.round(T.remUp)} m`:'–';
+  $('#pkClimb').hidden=!GO?.climb;$('#pkClimb').textContent=GO?.climb||''}
+{const b=$('#pkExit');let t0=0,raf=0;const set=v=>b.style.setProperty('--p',v);
+  const run=()=>{const v=Math.min(1,(performance.now()-t0)/1000);set(v);if(v>=1){t0=0;set(0);navigator.vibrate?.(30);pocketOn(false);return}raf=requestAnimationFrame(run)};
+  b.addEventListener('pointerdown',e=>{e.preventDefault();t0=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(run)});
+  ['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,()=>{t0=0;cancelAnimationFrame(raf);set(0)}));
+  b.addEventListener('contextmenu',e=>e.preventDefault())}
+/* --- rögzítés a cockpitból: a túrakövetéstől függetlenül ki-be kapcsolható; leállításkor mentési lap --- */
+function goRecUi(){const b=$('#goRec');if(!b)return;b.setAttribute('aria-pressed',String(REC.on));b.lastChild.textContent=REC.on?'REC':REC.pts.length?'REC ○':'REC'}
+function goRecToggle(on){if(on){if(REC.pts.length&&!REC.on){REC.on=true;recWatch();clearInterval(REC.tick);REC.tick=setInterval(capRender,1000);recPersist()}else if(!REC.on)recStart()}
+  else if(REC.on){if(REC.w!=null)navigator.geolocation.clearWatch(REC.w);REC.w=null;clearInterval(REC.tick);REC.on=false;recPersist()}goRecUi();capRender()}
+function goRecEnd(){if(REC.on||REC.pts.length)recStop()}
+$('#goRec').onclick=()=>goRecToggle(!REC.on);
+$('#roAutoRec').checked=!!opt.autoRec;$('#roAutoRec').onchange=e=>{opt.autoRec=e.target.checked;ls('opt',opt)};
 Shell.onOpen.hub=()=>{if(H.mode==='search')sugRun()};
 HUBREADY=true;capRender();
 
