@@ -2353,6 +2353,7 @@ async function anchorOf(s){const R=300,inName=n=>inNameOf(s,n);
   return c?`${c.n}${kindHu(c.k)?' ('+kindHu(c.k)+')':''}`:null}
 // a megálló kért fajtája a kategóriája (és a szállásjelölés) alapján; ha nem egyértelmű, nincs fajta-ellenőrzés
 const EXK={
+  station:{re:/vasútállomás|vasúti megálló|megállóhely|\bállomás\b|pályaudvar/i,k:/^(railway=(station|halt|stop)|public_transport=station)$/,n:/állomás|megállóhely|pályaudvar/i,lab:'vasútállomás',acc:'vasútállomást'},
   lodging:{re:/szállás|turistaház|menedékház|kulcsosház|panzió|szálló|vendégház|hotel|hostel|kemping|üdülő/i,k:/^(tourism=(alpine_hut|wilderness_hut|hostel|guest_house|hotel|motel|camp_site|chalet|apartment)|building=(hotel|hut|cabin))$/,n:/turistaház|menedékház|kulcsosház|túraközpont|szálló|szállás|panzió|vendégház|hotel|hostel|kemping|üdülő/i,lab:'szálláshely',acc:'szálláshelyet'},
   view:{re:/kilátó/i,k:/^(tourism=viewpoint|man_made=(tower|observation_tower))$/,n:/kilátó/i,lab:'kilátó',acc:'kilátót'},
   church:{re:/templom|kápolna|bazilika|székesegyház/i,k:/^(amenity=place_of_worship|building=(church|chapel|cathedral))$/,n:/templom|kápolna|bazilika|székesegyház/i,lab:'templom vagy kápolna',acc:'templomot vagy kápolnát'},
@@ -2371,6 +2372,12 @@ async function refMatch(s){const R=String(s.ref||'').replace(/\s+/g,'').toUpperC
   const c=L.filter(x=>x.ref&&String(x.ref).replace(/\s+/g,'').toUpperCase()===R).sort((a,b)=>a.d-b.d)[0];if(!c)return null;
   return{p:c.p,k:c.k,n:c.n,m:`${await localLabel(c)} (${fmtD(c.d)}-re az AI pontjától)`}}
 // a talált hely nevének minden jellegzetes része megvan a kérésben (az AI „Törökmező Turistaház és Kis-Állatpark”-ot ír, az OSM-ben „Törökmező turistaház” van)
+// azonos-e a két név lényegében: kötőjel/szóköz, kis- és nagybetű, ékezet nem számít; az egyik többlete csak általános szó
+// (forrás, templom, vasútállomás…) vagy a település neve, ill. -i melléknévi alakja lehet („Zebegényi Havas Boldogasszony-templom” = „Havas Boldogasszony-templom”, Zebegény)
+let GENWN_=null;const genwn=()=>GENWN_||(GENWN_=new Set([...GENW].map(norm)));
+function nameEquiv(a,b,town){const tk=x=>norm(x).split(/[^a-z0-9]+/).filter(w=>w&&!STOPW.has(w)),A=tk(a),B=tk(b);if(!A.length||!B.length)return false;
+  const tw=tk(town||''),okX=w=>genwn().has(w)||tw.some(t=>w===t||w===t+'i'||w===t+'beli'),sa=new Set(A),sb=new Set(B);
+  return A.every(w=>sb.has(w)||okX(w))&&B.every(w=>sa.has(w)||okX(w))&&A.some(w=>sb.has(w)&&!genwn().has(w)||sb.has(w)&&B.length===1)}
 function stemsIn(n,SS){const cs=nameStems(n),q=SS.map(w=>norm(w));return cs.length>0&&cs.every(w=>q.includes(norm(w)))}
 // végső, gyengébb bizonyíték: a kért fajtájú hely (templom, kilátó, szállás…) név szerint nem egyezik, de az AI pontja körül 700 m-en belül csak ez az egy van
 async function kindNear(s,EX){const L=await pkNamesNear(s.ai,700);if(!L)return null;const C=L.filter(x=>x.k&&EX.k.test(x.k)).sort((a,b)=>a.d-b.d);
@@ -2426,7 +2433,11 @@ async function verifyOne(s){
   if(!p){s.vst='bad';s.ver=null}
   // 5 km-nél távolabbi találat szinte biztosan egy másik, azonos nevű hely (pl. egy másik Kulacs Vendéglő): elvetjük, marad az AI-pont
   else if(s.ai&&hav(s.ai,p)>MAXJUMP&&s.how!=='far'&&s.how!=='ref'&&s.how!=='moved'){s.vst='bad';s.ver=null;s.rej=`${s.match} (${fmtD(hav(s.ai,p))}-re)`;s.match=null}
-  else{s.ver=p;s.diff=s.ai?hav(s.ai,p):0;s.vst=s.how==='start'?'ok':(s.diff>250||s.how!=='name')?'warn':'ok'}}
+  else{s.ver=p;s.diff=s.ai?hav(s.ai,p):0;
+    // a talált név lényegében ugyanaz (pl. „Erzsébet forrás” = „Erzsébet-forrás”), a fajta stimmel és közel van: ez pontos egyezés, nem kell „nézd meg”
+    if(s.how!=='name'&&s.how!=='start'&&s.how!=='anchor'&&s.how!=='kindnear'&&s.mn&&s.diff<=300&&(!EX||kindOk(EX,s.mk,s.mn))){const town=(s.match||'').split(',').map(x=>x.trim()).at(-1)||'';
+      if(nameEquiv(s.name,s.mn,town)||s.altName&&nameEquiv(s.altName,s.mn,town)||EX===EXK.station&&nameEquiv(s.name,s.mn,s.mn))s.how='name'}
+    s.vst=s.how==='start'?'ok':(s.diff>250||s.how!=='name')?'warn':'ok'}}
 // betöltés után automatikusan: OSM-ellenőrzés, majd gyalogos útvonal, szint és jelzések
 let prepping=false;
 function coordSanity(){const S=tour.stops,A=S.map(s=>s.ai&&isFinite(s.ai[0])&&isFinite(s.ai[1])?s.ai:null),ok=A.filter(Boolean);if(ok.length<3)return[];
@@ -2546,7 +2557,7 @@ function bestOrder(P){const n=P.length;if(n<4)return null;let best=[...Array(n-2
 function azN(n,C){const a=n===1||n===5||(n>=50&&n<60)?'az':'a';return C?a[0].toUpperCase()+a.slice(1):a}
 function osmName(s){return s.how==='name'&&s.match?String(s.match).split(',')[0].trim():s.name}
 function planAudit(R){const S=tour.stops,out=[],q=tour.request||{},maxKm=+q.maxKm||0,multi=S.some(s=>s.day);
-  const same=(a,b)=>norm(a.name)===norm(b.name)||(pos(a)&&pos(b)&&hav(pos(a),pos(b))<80);
+  const same=(a,b)=>norm(a.name)===norm(b.name)||(!isSett(a)&&!isSett(b)&&pos(a)&&pos(b)&&hav(pos(a),pos(b))<40);
   // napi szakaszok: az előző nap utolsó pontjától (szállás) a nap utolsó pontjáig
   const segs=[];if(multi){const days=[...new Set(S.map((s,i)=>dayOf(i)).filter(Boolean))];for(const d of days){const ix=S.map((s,i)=>i).filter(i=>dayOf(i)===d);if(!ix.length)continue;const a=ix[0]>0?ix[0]-1:ix[0];segs.push({d,a,b:ix.at(-1)})}}
   else segs.push({d:null,a:0,b:S.length-1});
@@ -2560,7 +2571,7 @@ function planAudit(R){const S=tour.stops,out=[],q=tour.request||{},maxKm=+q.maxK
   if(maxKm&&multi&&R){const m=MODES[tour.mode]||MODES.walk,DY=dayStats(R,l=>l.t??l.d/1000/m.v*60);
     for(const x of DY){if(x.d/1000>maxKm*1.1)out.push({lv:'warn',t:`${x.day}. nap: hosszabb a kértnél`,x:`Naponta legfeljebb ${maxKm} km-t kértél, ez a nap a valós helyekkel ${fmtD(x.d)} úton.`,ai:`${x.day}. nap: ${fmtD(x.d)} úton, a kért legfeljebb ${maxKm} km helyett`});
       else if(x.d/1000<maxKm*.7)out.push({lv:'info',t:`${x.day}. nap: jóval rövidebb a kértnél`,x:`Naponta legfeljebb ${maxKm} km-t kértél, ez a nap a valós helyekkel csak ${fmtD(x.d)} úton.`,ai:`${x.day}. nap: csak ${fmtD(x.d)} úton (kérve legfeljebb ${maxKm} km)`})}}
-  S.forEach((s,i)=>{if(s.how!=='name'||!s.ai||!s.ver)return;const d=hav(s.ai,s.ver);if(d<1500)return;
+  S.forEach((s,i)=>{if(s.how!=='name'||!s.ai||!s.ver||isSett(s))return;const d=hav(s.ai,s.ver);if(d<1500)return;
     out.push({lv:'info',t:`${s.name}: máshol van, mint ahová az AI tette`,x:`Az OpenStreetMap szerint ${fmtD(d)}-re van az AI koordinátájától. Emiatt a napok felosztása és a sorrend is eltérhet attól, amit az AI elképzelt.`,ai:`„${s.name}” valójában ${fmtD(d)}-re van attól, ahová tetted`})});
   return out}
 function replanPrompt(){const S=tour.stops,q=tour.request||{},R=tour.route,multi=S.some(s=>s.day),m=MODES[tour.mode]||MODES.walk;
