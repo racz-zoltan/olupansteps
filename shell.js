@@ -138,6 +138,14 @@
   // a térkép mindig a teljes kijelzőt töltse ki (induláskor és módváltás után az iOS később adja meg a végleges méretet)
   S.mapFit=()=>{const f=()=>{try{S.map?.resize()}catch(e){}};[250,800,2000,4000].forEach(ms=>setTimeout(f,ms));try{visualViewport?.addEventListener('resize',f)}catch(e){}
     addEventListener('pageshow',()=>{setTimeout(f,150);setTimeout(f,900)});document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(f,200)})};
+  // billentyűzet: ha egy lapon belül gépelünk, a lap teljes magasságra nyílik, és a billentyűzet fölé emelkedik
+  {let kbSh=null;const vv=window.visualViewport;
+    const lift=()=>{if(!kbSh||!vv)return;const kb=Math.max(0,innerHeight-vv.height-vv.offsetTop);kbSh.style.bottom=kb>40?kb+'px':'';kbSh.style.maxHeight=kb>40?(vv.height-12)+'px':''};
+    document.addEventListener('focusin',e=>{const el=e.target;if(!/^(INPUT|TEXTAREA)$/.test(el?.tagName)||/^(checkbox|radio|range|button|file)$/.test(el.type))return;const sh=el.closest('.sheet');if(!sh)return;
+      kbSh=sh;if(sh.classList.contains('peek')&&!sh.classList.contains('full')){sh.classList.add('full');S.grabLbl?.(sh)}
+      setTimeout(()=>{lift();try{el.scrollIntoView({block:'nearest'})}catch(_){}},320)});
+    document.addEventListener('focusout',e=>{if(!kbSh)return;setTimeout(()=>{if(document.activeElement&&kbSh.contains(document.activeElement)&&/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName))return;kbSh.style.bottom='';kbSh.style.maxHeight='';kbSh=null},120)});
+    vv?.addEventListener('resize',lift);vv?.addEventListener('scroll',lift)}
   let vpPeak=innerHeight;
   const vpFull=()=>{const p=innerHeight>innerWidth;return p?Math.max(screen.width,screen.height):Math.min(screen.width,screen.height)};
   const vpSA=()=>{try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone}catch(e){return false}};

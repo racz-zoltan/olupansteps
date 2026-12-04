@@ -322,7 +322,7 @@ body.going #dock,body.going #drawDock,body.drawing #dock,body.moving #dock{displ
 .ddn{flex:1;min-width:0;text-align:center;color:var(--t-muted);font:600 calc(13px*var(--fs,1)) system-ui;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* ötmódú panel */
 #sh-hub{padding-top:0}
-#sh-hub .hubh{gap:2px;padding:6px 0 10px}#sh-hub .hclose{width:40px}
+#sh-hub .hubh{gap:2px;padding:12px 0 10px}#sh-hub .grab::before{bottom:-4px!important;top:-14px!important}#sh-hub .hclose{width:40px}
 #rcol #locBtn{position:relative;right:auto;bottom:auto;width:44px;height:44px}
 .hseg{position:relative;flex:1;display:grid;grid-template-columns:repeat(5,1fr);padding:3px;border-radius:11px;background:color-mix(in srgb,var(--t-text) 8%,transparent)}
 .hseg button{position:relative;z-index:1;border:0;background:none;color:var(--t-muted);font:600 calc(12px*var(--fs,1))/1 system-ui;letter-spacing:-.01em;height:38px;border-radius:8px;cursor:pointer;padding:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color .2s}
@@ -330,7 +330,8 @@ body.going #dock,body.going #drawDock,body.drawing #dock,body.moving #dock{displ
 .hind{position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px)/5);border-radius:8px;background:var(--t-panel);box-shadow:0 1px 4px rgba(0,0,0,.2);transition:transform .28s cubic-bezier(.3,.7,.2,1)}
 .hclose svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .hpane[hidden]{display:none}
-.hq{display:flex;align-items:center;gap:8px;height:48px;border-radius:14px;background:color-mix(in srgb,var(--t-text) 7%,transparent);padding:0 2px 0 13px}
+.hq{display:flex;align-items:center;gap:8px;height:48px;border-radius:10px;background:var(--bg);border:1px solid var(--line);padding:0 2px 0 13px}
+.hq:focus-within{border-color:var(--t-acc)}
 .hq>svg{flex:none;width:19px;height:19px;stroke:var(--t-muted);fill:none;stroke-width:2.2;stroke-linecap:round}
 .hq input{flex:1;min-width:0;border:0!important;background:none!important;height:46px;font-size:16px!important;padding:0!important;box-shadow:none!important;outline:none;color:var(--t-text)}
 .hq input::-webkit-search-cancel-button{display:none}
@@ -521,6 +522,7 @@ body.going #dock,body.going #drawDock,body.drawing #dock,body.moving #dock{displ
   <ol id="abV" class="abv"></ol><div class="abswap"><button class="b sm" id="abAddV" type="button">＋ Köztes cél</button><button class="b sm" id="abSw" type="button" aria-label="Kiindulás és cél felcserélése">⇅</button></div>
   <div class="abf"><label for="abB">Cél</label><input id="abB" type="search" placeholder="Település, csúcs, kilátó…" autocomplete="off" enterkeyhint="go"><ul class="abres" id="abBr" hidden></ul></div>
   <div class="seg" id="abMode" role="radiogroup" aria-label="Mód"><button data-m="hike" class="on" role="radio" aria-checked="true">Túra</button><button data-m="walk" role="radio" aria-checked="false">Séta</button><button data-m="bike" role="radio" aria-checked="false">Kerékpár</button></div>
+  <p class="hint" id="abModeH"></p>
   <button class="b p" id="abGo" type="button" disabled>Tervezés</button>
   <p class="hint" id="abMsg"></p>
   <div id="abSug" class="hsec" hidden><h4>A cél környékén</h4><div id="abSugL"></div></div>
@@ -1435,7 +1437,8 @@ $('#abMe').onclick=()=>{if(!navigator.geolocation){$('#abMsg').textContent='Ez a
   navigator.geolocation.getCurrentPosition(p=>{abSet('A',{name:'Saját helyzet',p:[+p.coords.latitude.toFixed(6),+p.coords.longitude.toFixed(6)],me:true});$('#abMsg').textContent=''},
     e=>{$('#abMsg').textContent='Nincs helyadat: '+e.message},{enableHighAccuracy:true,timeout:15000,maximumAge:30000})};
 $('#abSw').onclick=()=>{const a=AB.A,b=AB.B,va=$('#abA').value,vb=$('#abB').value;AB.A=b;AB.B=a;$('#abA').value=vb;$('#abB').value=va;abChk()};
-const abMode=m=>{AB.m=m;ls('abMode',m);$$('#abMode button').forEach(b=>{const on=b.dataset.m===m;b.classList.toggle('on',on);b.setAttribute('aria-checked',String(on))})};
+const ABMH={hike:'Túra: jelzett turistautakon; az ajánlatok közül a burkolatlanabb (földút, ösvény) az első.',walk:'Séta: utcákon, járdákon; az ajánlatok közül a burkoltabb és kevesebb emelkedőjű az első.',bike:'Kerékpár: kerékpárutakon és kis forgalmú utakon.'};
+const abMode=m=>{AB.m=m;ls('abMode',m);$('#abModeH')&&($('#abModeH').textContent=ABMH[m]||'');$$('#abMode button').forEach(b=>{const on=b.dataset.m===m;b.classList.toggle('on',on);b.setAttribute('aria-checked',String(on))})};
 $$('#abMode button').forEach(b=>b.onclick=()=>abMode(b.dataset.m));abMode(AB.m);
 async function planAB(A,B,m,o={}){
   tour={title:`${A.name} – ${B.name}`,area:B.name,mode:m,ab:true,origin:o.origin||null,
@@ -2400,7 +2403,8 @@ function surfShare(r){let pv=0,un=0,gr=0,t=0;for(const l of r.legs)for(const[k,v
   return t?{pv:pv/t,un:un/t,gr:gr/t}:null}
 // az alternatíva emelkedője a csomópontok magasságából (a szintprofil még nem készült el ekkor); 3 m-es tűréssel a zaj ellen
 function climbUp(r){let up=0;for(const l of r.legs){const h=l.h;if(!Array.isArray(h)||h.length<2)continue;let b=h[0];for(const z of h){if(z==null)continue;if(z>b+3){up+=z-b;b=z}else if(z<b-3)b=z}}return up}
-function surfOrder(routes,lenOf){const p=opt.rSurf,lc=opt.rClimb==='low';if((!p&&!lc)||routes.length<2)return;const mn=Math.min(...routes.map(lenOf));
+// Ha a felszín vagy az emelkedő „Mindegy”, a mód dönt: túrán a burkolatlanabb, sétán a burkoltabb és laposabb út az első ajánlat
+function surfOrder(routes,lenOf){const md=tour?.mode,p=opt.rSurf||(md==='hike'?'unpaved':md==='walk'?'paved':''),lc=opt.rClimb==='low'||(!opt.rClimb&&md==='walk');if((!p&&!lc)||routes.length<2)return;const mn=Math.min(...routes.map(lenOf));
   const ups=routes.map(climbUp),mx=Math.max(1,...ups);
   const sc=r=>{const s=surfShare(r);if(lenOf(r)>mn*1.25)return -1;let v=0;if(p&&s)v+=p==='paved'?s.pv+s.gr*.5:s.un+s.gr*.5;if(lc)v+=1-ups[routes.indexOf(r)]/mx;return v};
   let bi=0,bs=sc(routes[0]);routes.forEach((r,i)=>{const v=sc(r);if(v>bs+0.05){bs=v;bi=i}});if(bi)routes.unshift(routes.splice(bi,1)[0])}
