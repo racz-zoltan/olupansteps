@@ -464,6 +464,14 @@ body.going #dock,body.going #drawDock,body.drawing #dock,body.moving #dock{displ
 .tgrow.done .ri svg{fill:currentColor}
 .tgrow .dotn{position:static;margin-right:4px}
 #sh-route .sgl{background:var(--t-panel2)}
+
+/* ===== v138 túraposzt ===== */
+#sh-post .pstseg{margin:2px 0 10px}
+.pstprev{display:flex;justify-content:center;margin:0 0 10px}
+#pstImg{max-width:100%;max-height:min(58dvh,560px);border-radius:14px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+#pstImg.trans{background:repeating-conic-gradient(#cfcfcf 0% 25%,#efefef 0% 50%) 0 0/18px 18px}
+.pstc{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.pstc .hint{flex-basis:100%;margin:2px 0 0}
+#pstShare{width:100%;justify-content:center}
 </style>
 </head>
 <body>
@@ -2975,13 +2983,14 @@ async function renderLib(){
   $('#libList').innerHTML=list.map(t=>{const f=facts(t),d=t.savedAt?new Date(t.savedAt).toLocaleDateString('hu-HU',{year:'numeric',month:'short',day:'numeric'}):'';
     const ren=libRename===t.id?`<div class="ren"><input id="renIn" value="${esc(t.name||t.title)}"><button data-ok="${esc(t.id)}" class="b p">Mentés</button></div>`:'';
     const act=libConfirm===t.id?`<span class="hint">Biztosan törlöd?</span><button data-yes="${esc(t.id)}" style="border-color:var(--bad);color:var(--bad)">Törlés</button><button data-no="1">Mégse</button>`
-      :`<button class="open" data-open="${esc(t.id)}">Megnyitás</button><button data-ren="${esc(t.id)}">Átnevezés</button><button data-exp="${esc(t.id)}">Megosztás</button><button data-del="${esc(t.id)}" aria-label="Törlés">×</button>`;
+      :`<button class="open" data-open="${esc(t.id)}">Megnyitás</button><button data-ren="${esc(t.id)}">Átnevezés</button>${t.recTrack?.length>1?`<button data-post="${esc(t.id)}">Poszt</button>`:''}<button data-exp="${esc(t.id)}">Megosztás</button><button data-del="${esc(t.id)}" aria-label="Törlés">×</button>`;
     return `<li><div><div class="nm">${esc(t.name||t.title)}</div><div class="facts">${t.area?`<span>${esc(t.area)}</span>`:''}<span>${f.mode}</span><span><b>${f.n}</b> megálló</span>
       ${f.km!=null?`<span><b>${fmtD(f.km)}</b></span>`:''}${f.up!=null?`<span>↑ <b>${Math.round(f.up)} m</b></span>`:''}${f.time!=null?`<span><b>${fmtT(f.time)}</b></span>`:''}${d?`<span>mentve: ${d}</span>`:''}${t.offAt?'<span>✓ offline térkép</span>':''}</div></div>
       <div class="act">${act}</div>${ren}</li>`}).join('')||'<li><span class="hint">Nincs találat.</span></li>';
   if(libRename)$('#renIn')?.focus()}
 $('#libQ').oninput=renderLib;
 $('#libList').onclick=async e=>{const ds=e.target.dataset,t=id=>libCache.find(x=>x.id===id);
+  if(ds.post){const x=t(ds.post);if(x)postOpen(x.recTrack,x.name||x.title,x.recTrack[0]?.[3],x.recTrack.at(-1)?.[3]);return}
   if(ds.open){tour=JSON.parse(JSON.stringify(t(ds.open)));lastNet=null;save();render();openSheet('route');$('#verMsg').textContent=''}
   else if(ds.del){libConfirm=ds.del;libRename=null;renderLib()}
   else if(ds.no){libConfirm=null;renderLib()}
@@ -3482,7 +3491,7 @@ function recSheet(done){let sh=$('#sh-rec');if(!sh){sh=document.createElement('s
   const t=(REC.t1||Date.now())-REC.t0,def=`Rögzített túra – ${new Date(REC.t0).toLocaleDateString('hu-HU')}`;
   sh.innerHTML=`<div class="grab"></div><div class="sh-h"><span class="shi" style="--c:#FF6B57">${sico('route')}</span><b class="sht">${done?'Rögzítés vége':'Rögzítés folyamatban'}</b><button class="rb" data-close aria-label="Lecsukás"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>
     <div class="recst"><div><b>${fmtD(REC.d)}</b><small>táv</small></div><div><b>↑ ${Math.round(REC.up)} m</b><small>emelkedés</small></div><div><b>${hms(t)}</b><small>idő</small></div></div>
-    ${done?`<label for="recNm">Név</label><input id="recNm" value="${esc(def)}" data-keep><div class="btns"><button class="b p" id="recSave" type="button">Mentés a Mentések közé</button><button class="b" id="recGpx" type="button">GPX letöltés</button><button class="b" id="recDrop" type="button">Elvetés</button></div><p class="hint" id="recMsg"></p>`:'<p class="hint">A rögzítést a kapszula × gombjával (két koppintással) állítod le.</p>'}`;
+    ${done?`<label for="recNm">Név</label><input id="recNm" value="${esc(def)}" data-keep><div class="btns"><button class="b p" id="recSave" type="button">Mentés a Mentések közé</button><button class="b" id="recPost" type="button">Poszt készítése</button><button class="b" id="recGpx" type="button">GPX letöltés</button><button class="b" id="recDrop" type="button">Elvetés</button></div><p class="hint" id="recMsg"></p>`:'<p class="hint">A rögzítést a kapszula × gombjával (két koppintással) állítod le.</p>'}`;
   sh.querySelector('[data-close]').onclick=()=>Shell.close();Shell.open('rec');if(!done)return;
   const nm=()=>$('#recNm').value.trim()||def;
   $('#recSave').onclick=async()=>{const P=REC.pts.map(p=>[p[0],p[1]]),a=P[0],z=P.at(-1),T={id:'r'+Date.now().toString(36),title:nm(),name:nm(),mode:'hike',recorded:true,savedAt:new Date().toISOString(),
@@ -3491,6 +3500,7 @@ function recSheet(done){let sh=$('#sh-rec');if(!sh){sh=document.createElement('s
     try{await LIB.put(T);$('#recMsg').textContent='Elmentve a Mentések közé.';recClear()}catch(e){$('#recMsg').textContent='A mentés nem sikerült: '+e.message}};
   $('#recGpx').onclick=()=>{const g=`<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Seta" xmlns="http://www.topografix.com/GPX/1/1">\n<metadata><name>${esc(nm())}</name></metadata>\n<trk><name>${esc(nm())}</name><trkseg>${REC.pts.map(p=>`<trkpt lat="${p[0]}" lon="${p[1]}">${p[2]!=null?`<ele>${p[2]}</ele>`:''}<time>${new Date(p[3]).toISOString()}</time></trkpt>`).join('')}</trkseg></trk>\n</gpx>`;
     gpxOut(g,nm())};
+  $('#recPost').onclick=()=>postOpen(REC.pts.slice(),nm(),REC.t0,REC.t1);
   $('#recDrop').onclick=()=>{recClear();Shell.close()}}
 function recClear(){REC.pts=[];REC.d=0;REC.up=0;setOV('rec',FC());localStorage.removeItem('tt_recCur');capRender()}
 async function gpxOut(g,n){const fn=n.replace(/[^\p{L}\d]+/gu,'_')+'.gpx',file=new File([g],fn,{type:'application/gpx+xml'});
@@ -3573,6 +3583,66 @@ $('#roAutoRec').checked=!!opt.autoRec;$('#roAutoRec').onchange=e=>{opt.autoRec=e
 try{navigator.permissions?.query({name:'geolocation'}).then(st=>{if(st.state!=='granted')return;navigator.geolocation.getCurrentPosition(p=>{const c=p.coords;drawMe(c.latitude,c.longitude,c.accuracy);sugReset();
   if(!tour&&!H.place&&!SHR&&!location.hash)map.jumpTo({center:[c.longitude,c.latitude],zoom:Math.max(map.getZoom(),14)});if(Shell.cur==='hub'&&H.mode==='search')sugRun()},()=>{},{enableHighAccuracy:false,timeout:15000,maximumAge:120000})}).catch(()=>{})}catch(e){}
 $('#goShr').onclick=()=>shareNow();
+
+/* --- túraposzt rögzített útból (B: sötét, csak a vonal · C: matrica, fotóra vagy átlátszó háttérrel) — a telefonon készül, szerver nélkül --- */
+const PST={tpl:'B',photo:null,data:null,url:''};
+const LOGO_PIN=new Path2D('M256,472 C214,412 106,322 106,212 A150,150 0 1 1 406,212 C406,322 298,412 256,472Z'),LOGO_SOLE=new Path2D('M0,-78 C30,-78 42,-50 40,-20 C38,6 23,20 23,38 L-21,38 C-21,20 -38,6 -38,-20 C-40,-50 -30,-78 0,-78Z M-21,50 L23,50 C25,68 18,86 1,86 C-16,86 -23,68 -21,50Z');
+const PF='-apple-system,system-ui,"Segoe UI",Inter,Roboto,sans-serif';
+function pLogo(c,x,y,s,bg){c.save();c.translate(x,y);c.scale(s/512,s/512);c.translate(0,-11);c.fillStyle='#F1EDE4';c.fill(LOGO_PIN);c.beginPath();c.arc(256,212,110,0,7);c.fillStyle=bg||'#1C2128';c.fill();
+  c.fillStyle='#00D285';for(const[tx,ty]of[[-38,20],[38,-24]]){c.save();c.translate(256+tx,210+ty);c.rotate(16*Math.PI/180);c.scale(.76,.76);c.fill(LOGO_SOLE);c.restore()}c.restore()}
+// a rögzített pontokból a poszt adatai: táv, idő, mozgásban töltött idő, emelkedés, tempó, szintprofil
+function postData(pts,name,t0,t1){const P=pts.filter(p=>p&&isFinite(p[0])),n=P.length;let d=0,mv=0,up=0,ref=null;const prof=[];
+  for(let i=0;i<n;i++){if(i){const s=hav(P[i-1],P[i]);d+=s;const dt=(P[i][3]||0)-(P[i-1][3]||0);if(dt>0&&dt<120000&&s/(dt/1000)>.3)mv+=dt}
+    const z=P[i][2];if(z!=null){if(ref==null)ref=z;else if(z>ref+3){up+=z-ref;ref=z}else if(z<ref-3)ref=z;prof.push([d,z])}}
+  const tt=(t1||P.at(-1)?.[3]||0)-(t0||P[0]?.[3]||0),tm=mv>60000?mv:tt;
+  return{P,name,date:new Date(t0||P[0]?.[3]||Date.now()),d,t:tt,mv:tm,up,pace:d>50&&tm>0?tm/60000/(d/1000):null,prof}}
+const pHms=ms=>{const m=Math.round(ms/60000),h=Math.floor(m/60);return h?`${h}:${String(m%60).padStart(2,'0')}`:`${m} p`};
+const pPace=v=>v==null?'–':`${Math.floor(v)}:${String(Math.round((v%1)*60)).padStart(2,'0')}`;
+function pRoute(c,P,x,y,w,h,o){if(P.length<2)return;const k=Math.cos(P[0][0]*Math.PI/180);let a=1e9,b=-1e9,l=1e9,r=-1e9;for(const p of P){a=Math.min(a,p[0]);b=Math.max(b,p[0]);l=Math.min(l,p[1]*k);r=Math.max(r,p[1]*k)}
+  const s=Math.min(w/Math.max(1e-9,r-l),h/Math.max(1e-9,b-a)),ox=x+(w-(r-l)*s)/2,oy=y+(h-(b-a)*s)/2,X=p=>ox+(p[1]*k-l)*s,Y=p=>oy+(b-p[0])*s;
+  const line=()=>{c.beginPath();P.forEach((p,i)=>i?c.lineTo(X(p),Y(p)):c.moveTo(X(p),Y(p)))};c.lineCap='round';c.lineJoin='round';
+  if(o.halo){line();c.strokeStyle=o.halo;c.lineWidth=o.w+12;c.stroke()}line();c.strokeStyle='#00D285';c.lineWidth=o.w;c.stroke();
+  const st=P[0],en=P.at(-1);c.beginPath();c.arc(X(st),Y(st),o.w*1.15,0,7);c.fillStyle='#fff';c.fill();c.lineWidth=o.w*.6;c.strokeStyle='#00D285';c.stroke();
+  c.beginPath();c.arc(X(en),Y(en),o.w*1.15,0,7);c.fillStyle='#00D285';c.fill();c.lineWidth=o.w*.5;c.strokeStyle='#fff';c.stroke()}
+function pProf(c,pr,x,y,w,h){if(pr.length<3)return false;const D=pr.at(-1)[0]||1;let lo=1e9,hi=-1e9;for(const p of pr){lo=Math.min(lo,p[1]);hi=Math.max(hi,p[1])}const span=Math.max(40,hi-lo);
+  const X=p=>x+p[0]/D*w,Y=p=>y+h-(p[1]-lo)/span*h*.9;c.beginPath();c.moveTo(x,y+h);pr.forEach(p=>c.lineTo(X(p),Y(p)));c.lineTo(x+w,y+h);c.closePath();c.fillStyle='rgba(0,210,133,.16)';c.fill();
+  c.beginPath();pr.forEach((p,i)=>i?c.lineTo(X(p),Y(p)):c.moveTo(X(p),Y(p)));c.strokeStyle='#00D285';c.lineWidth=5;c.lineJoin='round';c.stroke();return true}
+function pStats(c,D,x,y,w,col,sub,big){const it=[[fmtD(D.d).replace(' km','').replace(' m',''),D.d>=1000?'km':'m','táv'],[pHms(D.mv),'','idő'],[`↑ ${Math.round(D.up)}`,'m','emelkedés'],[pPace(D.pace),D.pace!=null?'/km':'','tempó']];
+  it.forEach((v,i)=>{const cx=x+(i%2)*(w/2),cy=y+Math.floor(i/2)*(big*2.15);c.textBaseline='alphabetic';c.fillStyle=col;c.font=`800 ${big}px ${PF}`;c.fillText(v[0],cx,cy+big);const vw=c.measureText(v[0]).width;
+    c.font=`600 ${big*.5}px ${PF}`;c.fillText(v[1]?' '+v[1]:'',cx+vw,cy+big);c.fillStyle=sub;c.font=`500 ${big*.42}px ${PF}`;c.fillText(v[2],cx,cy+big*1.62)})}
+function pBrand(c,x,y,col,sub,size){c.textBaseline='alphabetic';c.fillStyle=col;c.font=`800 ${size}px ${PF}`;c.fillText('Séta',x,y);const w=c.measureText('Séta').width;c.fillStyle=sub;c.font=`600 ${size*.34}px ${PF}`;c.fillText('by Olupan',x+w+size*.22,y)}
+function pFit(c,t,max){let s=t;while(c.measureText(s).width>max&&s.length>3)s=s.slice(0,-2);return s===t?t:s.trimEnd()+'…'}
+function postDraw(){const D=PST.data,cv=document.createElement('canvas'),B=PST.tpl==='B',W=1080,Hh=B?1350:1920;cv.width=W;cv.height=Hh;const c=cv.getContext('2d');
+  const dt=D.date.toLocaleDateString('hu-HU',{year:'numeric',month:'long',day:'numeric'});
+  if(B){c.fillStyle='#1C2128';c.fillRect(0,0,W,Hh);c.textBaseline='alphabetic';c.fillStyle='#F1EDE4';c.font=`700 52px ${PF}`;c.fillText(pFit(c,D.name,800),70,130);
+    c.fillStyle='#94A3B8';c.font=`500 34px ${PF}`;c.fillText(dt,70,182);pLogo(c,900,58,120);
+    pRoute(c,D.P,90,250,900,500,{w:14});const hp=pProf(c,D.prof,70,800,940,130);pStats(c,D,70,hp?990:860,940,'#F1EDE4','#94A3B8',72);pBrand(c,70,1290,'#F1EDE4','#94A3B8',84)}
+  else{if(PST.photo){const im=PST.photo,s=Math.max(W/im.naturalWidth,Hh/im.naturalHeight),iw=im.naturalWidth*s,ih=im.naturalHeight*s;c.drawImage(im,(W-iw)/2,(Hh-ih)/2,iw,ih);
+      const g=c.createLinearGradient(0,Hh*.45,0,Hh);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.62)');c.fillStyle=g;c.fillRect(0,0,W,Hh)}
+    c.save();c.shadowColor='rgba(0,0,0,.45)';c.shadowBlur=PST.photo?18:0;pRoute(c,D.P,190,860,700,460,{w:14,halo:'rgba(0,0,0,.35)'});
+    pStats(c,D,90,1390,900,'#ffffff','rgba(255,255,255,.88)',72);pBrand(c,90,1840,'#ffffff','rgba(255,255,255,.88)',96);c.restore()}
+  return cv}
+async function postRender(){const cv=postDraw(),png=PST.tpl==='C'&&!PST.photo,blob=await new Promise(r=>cv.toBlob(r,png||PST.tpl==='B'?'image/png':'image/jpeg',.92));
+  PST.blob=blob;if(PST.url)URL.revokeObjectURL(PST.url);PST.url=URL.createObjectURL(blob);const im=$('#pstImg');if(im){im.src=PST.url;im.classList.toggle('trans',png)}}
+function postOpen(pts,name,t0,t1){if(!pts||pts.length<2){Shell.toast('Ehhez a túrához nincs rögzített nyomvonal.');return}PST.data=postData(pts,name,t0,t1);PST.photo=null;
+  let sh=$('#sh-post');if(!sh){sh=document.createElement('section');sh.className='sheet peek full';sh.id='sh-post';document.body.appendChild(sh)}
+  sh.innerHTML=`<div class="grab"></div><div class="sh-h"><b class="sht">Poszt készítése</b><button class="rb" data-close aria-label="Lecsukás"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>
+    <div class="seg pstseg" role="radiogroup" aria-label="Sablon"><button type="button" role="radio" data-t="B">Sötét</button><button type="button" role="radio" data-t="C">Matrica</button></div>
+    <div class="pstprev"><img id="pstImg" alt="A poszt előnézete"></div>
+    <div class="pstc" id="pstC" hidden><label class="b pstph" for="pstFile">Fotó választása</label><input type="file" id="pstFile" accept="image/*" hidden><button class="b" type="button" id="pstNo" hidden>Fotó nélkül (átlátszó)</button>
+      <p class="hint" id="pstH">Fotó nélkül átlátszó matrica lesz: az Instagram-sztoriban bármelyik képre ráteheted.</p></div>
+    <div class="btns"><button class="b p" type="button" id="pstShare">Megosztás</button></div>`;
+  sh.querySelector('[data-close]').onclick=()=>Shell.close('user');
+  const seg=()=>{sh.querySelectorAll('[data-t]').forEach(b=>{const on=b.dataset.t===PST.tpl;b.classList.toggle('on',on);b.setAttribute('aria-checked',String(on))});$('#pstC').hidden=PST.tpl!=='C';
+    $('#pstNo').hidden=!PST.photo;$('#pstH').textContent=PST.photo?'A fotó csak ezen a telefonon kerül a posztba, sehova nem töltjük fel.':'Fotó nélkül átlátszó matrica lesz: az Instagram-sztoriban bármelyik képre ráteheted.';postRender()};
+  sh.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{PST.tpl=b.dataset.t;seg()});
+  $('#pstFile').onchange=e=>{const f=e.target.files?.[0];if(!f)return;const im=new Image();im.onload=()=>{PST.photo=im;seg()};im.onerror=()=>Shell.toast('Ezt a képet nem sikerült megnyitni.');im.src=URL.createObjectURL(f)};
+  $('#pstNo').onclick=()=>{PST.photo=null;$('#pstFile').value='';seg()};
+  $('#pstShare').onclick=async()=>{if(!PST.blob)await postRender();const png=PST.blob.type==='image/png',fn=`seta-${PST.data.name.replace(/[^\p{L}\d]+/gu,'-').toLowerCase()}.${png?'png':'jpg'}`,file=new File([PST.blob],fn,{type:PST.blob.type});
+    try{if(navigator.canShare?.({files:[file]})){await navigator.share({files:[file]});return}}catch(e){if(e.name==='AbortError')return}
+    const a=document.createElement('a');a.href=PST.url;a.download=fn;a.click()};
+  Shell.open('post');sh.classList.add('full');seg()}
+
 Shell.onOpen.hub=()=>{if(H.mode==='search')sugRun()};
 HUBREADY=true;capRender();
 
