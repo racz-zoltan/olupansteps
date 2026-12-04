@@ -474,6 +474,18 @@ body.going #dock,body.going #drawDock,body.drawing #dock,body.moving #dock{displ
 .pstbtns{display:flex;gap:8px}.pstbtns .b{flex:1;justify-content:center}#pstImg.adj{cursor:grab}.pstadj{text-align:center;margin:-4px 0 8px}
 #splash .wmark{width:min(46vw,190px);height:auto;margin-top:22px;display:block}
 .altlong,.altshort{font-style:normal;font-weight:600;font-size:calc(12.5px*var(--fs,1));padding:2px 8px;border-radius:8px;margin-left:6px;vertical-align:2px}.altlong{color:var(--t-warn);background:color-mix(in srgb,var(--t-warn) 14%,transparent)}.altshort{color:var(--t-muted);background:color-mix(in srgb,var(--t-text) 8%,transparent)}
+
+/* zsebmód: felvétel jelzése (nem villog), némítás, megosztás */
+.pk-top{min-height:28px;display:flex;justify-content:center}
+.pk-rec{display:inline-flex;align-items:center;gap:8px;font:700 14px system-ui;color:#fca5a5;letter-spacing:.02em}
+.pk-rec i{width:11px;height:11px;border-radius:50%;background:#ef4444}
+.pk-acts{display:flex;gap:12px;margin-bottom:8px}
+.pk-act{flex:1;height:64px;border:0;border-radius:18px;background:#111827;color:#cbd5e1;display:flex;align-items:center;justify-content:center;gap:10px;font:600 16px system-ui;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.pk-act svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pk-act .pk-sx{display:none}.pk-act.off .pk-sx{display:inline}.pk-act.off .pk-sw{display:none}.pk-act.off{color:#f87171}
+.pk-act.armed{background:#155e75;color:#fff}
+.pk-hint{margin:0 0 10px;text-align:center;font:500 12.5px system-ui;color:#475569}
+#recDrop.arm{background:#d92d20;color:#fff;border-color:#d92d20}.recok{font-weight:600;color:var(--t-ok)}
 </style>
 </head>
 <body>
@@ -740,10 +752,14 @@ body.going #dock,body.going #drawDock,body.drawing #dock,body.moving #dock{displ
   </div>
 </div>
 <div id="tPocket" role="dialog" aria-label="Zsebmód">
+  <div class="pk-top"><span class="pk-rec" id="pkRec" hidden><i></i>Felvétel készül</span></div>
   <div class="pk-main"><svg id="pkArrow" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4 40 40 24 31 8 40z"/></svg>
     <div class="pk-st" id="pkSt"></div><div class="pk-big" id="pkBig"></div><div class="pk-sub" id="pkSub"></div>
     <div class="pk-tel"><div><b id="pkKm">–</b><small>hátra</small></div><div><b id="pkMin">–</b><small>idő</small></div><div><b id="pkUp">–</b><small>emelkedés</small></div></div>
     <div class="pk-climb" id="pkClimb" hidden></div></div>
+  <div class="pk-acts"><button class="pk-act" id="pkMute" type="button" aria-pressed="false" aria-label="Letérés-jelzés hangja: koppints kétszer vagy tartsd nyomva"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z"/><path class="pk-sw" d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/><path class="pk-sx" d="m16 9 6 6m0-6-6 6"/></svg><span>Hang be</span></button>
+    <button class="pk-act" id="pkShr" type="button" aria-label="Helyzet megosztása: koppints kétszer vagy tartsd nyomva"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98"/></svg><span>Megosztás</span></button></div>
+  <p class="pk-hint">A gombokhoz koppints kétszer, vagy tartsd nyomva.</p>
   <button class="pk-exit" id="pkExit" type="button" aria-label="Kilépés a zsebmódból: tartsd nyomva 1 másodpercig"><i></i><span>Tartsd nyomva a kilépéshez</span></button>
 </div>
 
@@ -2697,7 +2713,8 @@ function alrWav(){const sr=22050,seq=[[880,.18],[0,.08],[880,.18],[0,.08],[660,.
   return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
 function alertPrime(){try{if(navigator.audioSession)navigator.audioSession.type='ambient'}catch(e){}if(ALR)return;ALRurl=ALRurl||alrWav();ALR=new Audio(ALRurl);ALR.preload='auto';ALR.setAttribute('playsinline','');ALR.muted=true;
   const p=ALR.play();if(p)p.then(()=>{ALR.pause();ALR.currentTime=0}).catch(()=>{})}
-function alertSound(){try{if(navigator.audioSession)navigator.audioSession.type='transient'}catch(e){}const a=ALR||(ALR=new Audio(ALRurl||(ALRurl=alrWav())));a.muted=false;try{a.currentTime=0}catch(e){}
+let ALMUTE=false;
+function alertSound(){if(ALMUTE)return;try{if(navigator.audioSession)navigator.audioSession.type='transient'}catch(e){}const a=ALR||(ALR=new Audio(ALRurl||(ALRurl=alrWav())));a.muted=false;try{a.currentTime=0}catch(e){}
   a.onended=a.onerror=()=>{try{if(navigator.audioSession)navigator.audioSession.type='ambient'}catch(e){}};a.play().catch(()=>{try{if(navigator.audioSession)navigator.audioSession.type='ambient'}catch(e){}})}
 const acOn=()=>alertPrime();
 function keepAlive(on){on=false;if(!on||opt.bg===false){if(KA){try{KA.stop()}catch(e){}KA=null}return}if(KA)return;const ac=audioCtx();if(!ac)return;
@@ -2824,6 +2841,7 @@ function goWatch(){if(watch!=null)navigator.geolocation.clearWatch(watch);
 try{new ResizeObserver(()=>document.documentElement.style.setProperty('--goH',$('#go').offsetHeight+'px')).observe($('#go'))}catch(e){}
 async function startGo(from){
   if(!tour)return;if(!navigator.geolocation){$('#verMsg').textContent='Ez a böngésző nem ad helyadatot.';return}
+  ALMUTE=false;{const b=$('#pkMute');if(b){b.setAttribute('aria-pressed','false');b.classList.remove('off');b.querySelector('span').textContent='Hang be'}}
   acOn();cmpStart();bgStart();next=from;GO=tour.route?goLine():null;if(GO)GO.t0=Date.now();
   $('#go').classList.add('on');$('#go').classList.remove('off','pause');document.body.classList.add('going');if(typeof drawOn!=='undefined'&&drawOn)setDraw(false);Shell.close?.();
   $('#goDist').textContent='Helyzet keresése…';$('#goNext').textContent='';$('#goRem').textContent='';$('#goState').textContent='';tab('mapv');
@@ -3493,25 +3511,31 @@ function recStop(){if(REC.w!=null)navigator.geolocation.clearWatch(REC.w);REC.w=
   if(REC.pts.length>1)recSheet(true);else{setOV('rec',FC());localStorage.removeItem('tt_recCur');Shell.toast('Nem rögzült megtett út.',2500)}}
 function recSheet(done){let sh=$('#sh-rec');if(!sh){sh=document.createElement('section');sh.className='sheet';sh.id='sh-rec';document.body.appendChild(sh)}
   const t=(REC.t1||Date.now())-REC.t0,def=`Rögzített túra – ${new Date(REC.t0).toLocaleDateString('hu-HU')}`;
-  sh.innerHTML=`<div class="grab"></div><div class="sh-h"><span class="shi" style="--c:#FF6B57">${sico('route')}</span><b class="sht">${done?'Rögzítés vége':'Rögzítés folyamatban'}</b><button class="rb" data-close aria-label="Lecsukás"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>
+  sh.innerHTML=`<div class="grab"></div><div class="sh-h"><span class="shi" style="--c:#00A86B">${sico('route')}</span><b class="sht">${done?'Rögzítés vége':'Rögzítés folyamatban'}</b><button class="rb" data-close aria-label="Lecsukás"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>
     <div class="recst"><div><b>${fmtD(REC.d)}</b><small>táv</small></div><div><b>↑ ${Math.round(REC.up)} m</b><small>emelkedés</small></div><div><b>${hms(t)}</b><small>idő</small></div></div>
-    ${done?`<label for="recNm">Név</label><input id="recNm" value="${esc(def)}" data-keep><div class="btns"><button class="b p" id="recSave" type="button">Mentés a Mentések közé</button><button class="b" id="recPost" type="button">Poszt készítése</button><button class="b" id="recGpx" type="button">GPX letöltés</button><button class="b" id="recDrop" type="button">Elvetés</button></div><p class="hint" id="recMsg"></p>`:'<p class="hint">A rögzítést a kapszula × gombjával (két koppintással) állítod le.</p>'}`;
-  sh.querySelector('[data-close]').onclick=()=>Shell.close();Shell.open('rec');if(!done)return;
+    ${done?`<p class="hint recok" id="recMsg">Mentés…</p><label for="recNm">Név</label><input id="recNm" value="${esc(def)}" data-keep><div class="btns"><button class="b p" id="recPost" type="button">Poszt készítése</button><button class="b" id="recGpx" type="button">GPX letöltés</button><button class="b" id="recDrop" type="button">Törlés</button></div>`:'<p class="hint">A rögzítést a kapszula × gombjával (két koppintással) állítod le.</p>'}`;
+  sh.querySelector('[data-close]').onclick=()=>Shell.close('user');Shell.open('rec');if(!done)return;
+  // A felvett túra azonnal, magától mentődik a Mentések közé: semmilyen mellényomás nem veszítheti el.
+  const pts=REC.pts.slice(),P=pts.map(p=>[p[0],p[1]]),a=P[0],z=P.at(-1),T={id:'r'+Date.now().toString(36),title:def,name:def,mode:'hike',recorded:true,savedAt:new Date().toISOString(),
+    stops:[{name:'Rögzítés kezdete',category:'kiindulás',ai:a,ver:a,vst:'ok',stayMinutes:0,user:true},{name:'Rögzítés vége',category:'cél',ai:z,ver:z,vst:'ok',stayMinutes:0,user:true}],
+    route:{legs:[{c:P,d:REC.d,up:REC.up,t:Math.round(t/6e4)}]},recTrack:pts,recT0:REC.t0,recT1:REC.t1};
+  const msg=s=>{const m=$('#recMsg');if(m)m.textContent=s};
+  LIB.put(T).then(()=>{msg('✓ Elmentve a Mentések közé.');try{localStorage.removeItem('tt_recCur')}catch(e){}}).catch(e=>msg('A mentés nem sikerült: '+e.message+' A felvétel a telefonon megmaradt, a következő indításkor újra próbáljuk.'));
   const nm=()=>$('#recNm').value.trim()||def;
-  $('#recSave').onclick=async()=>{const P=REC.pts.map(p=>[p[0],p[1]]),a=P[0],z=P.at(-1),T={id:'r'+Date.now().toString(36),title:nm(),name:nm(),mode:'hike',recorded:true,savedAt:new Date().toISOString(),
-      stops:[{name:'Rögzítés kezdete',category:'kiindulás',ai:a,ver:a,vst:'ok',stayMinutes:0,user:true},{name:'Rögzítés vége',category:'cél',ai:z,ver:z,vst:'ok',stayMinutes:0,user:true}],
-      route:{legs:[{c:P,d:REC.d,up:REC.up,t:Math.round(t/6e4)}]},recTrack:REC.pts};
-    try{await LIB.put(T);$('#recMsg').textContent='Elmentve a Mentések közé.';recClear()}catch(e){$('#recMsg').textContent='A mentés nem sikerült: '+e.message}};
-  $('#recGpx').onclick=()=>{const g=`<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Seta" xmlns="http://www.topografix.com/GPX/1/1">\n<metadata><name>${esc(nm())}</name></metadata>\n<trk><name>${esc(nm())}</name><trkseg>${REC.pts.map(p=>`<trkpt lat="${p[0]}" lon="${p[1]}">${p[2]!=null?`<ele>${p[2]}</ele>`:''}<time>${new Date(p[3]).toISOString()}</time></trkpt>`).join('')}</trkseg></trk>\n</gpx>`;
+  $('#recNm').addEventListener('change',()=>{T.name=T.title=nm();LIB.put(T).then(()=>msg('✓ Elmentve: '+T.name)).catch(()=>{})});
+  $('#recGpx').onclick=()=>{const g=`<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Seta" xmlns="http://www.topografix.com/GPX/1/1">\n<metadata><name>${esc(nm())}</name></metadata>\n<trk><name>${esc(nm())}</name><trkseg>${pts.map(p=>`<trkpt lat="${p[0]}" lon="${p[1]}">${p[2]!=null?`<ele>${p[2]}</ele>`:''}<time>${new Date(p[3]).toISOString()}</time></trkpt>`).join('')}</trkseg></trk>\n</gpx>`;
     gpxOut(g,nm())};
-  $('#recPost').onclick=()=>postOpen(REC.pts.slice(),nm(),REC.t0,REC.t1);
-  $('#recDrop').onclick=()=>{recClear();Shell.close()}}
+  $('#recPost').onclick=()=>postOpen(pts,nm(),T.recT0,T.recT1);
+  // törlés csak kétlépcsősen
+  let armT=0;$('#recDrop').onclick=async()=>{const b=$('#recDrop');if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='Biztosan törlöd?';clearTimeout(armT);armT=setTimeout(()=>{b.classList.remove('arm');b.textContent='Törlés'},3500);return}
+    try{await LIB.del(T.id)}catch(e){}recClear();Shell.close()};
+  REC.pts=[];REC.d=0;REC.up=0;capRender()}
 function recClear(){REC.pts=[];REC.d=0;REC.up=0;setOV('rec',FC());localStorage.removeItem('tt_recCur');capRender()}
 async function gpxOut(g,n){const fn=n.replace(/[^\p{L}\d]+/gu,'_')+'.gpx',file=new File([g],fn,{type:'application/gpx+xml'});
   try{if(navigator.canShare?.({files:[file]})){await navigator.share({files:[file],title:n});return}}catch(e){if(e.name==='AbortError')return}
   const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=fn;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
 // újraindításkor a félbehagyott rögzítés folytatódik
-try{const r=JSON.parse(localStorage.getItem('tt_recCur')||'null');if(r?.pts?.length){Object.assign(REC,{pts:r.pts,t0:r.t0,d:r.d,up:r.up});recDraw();if(r.on){REC.on=true;recWatch();REC.tick=setInterval(capRender,1000);$('#capRec').classList.add('on')}}}catch(e){}
+try{const r=JSON.parse(localStorage.getItem('tt_recCur')||'null');if(r?.pts?.length>1&&!r.on){Object.assign(REC,{pts:r.pts,t0:r.t0,d:r.d,up:r.up,t1:r.pts.at(-1)?.[3]});recDraw();setTimeout(()=>recSheet(true),1500)}else if(r?.pts?.length){Object.assign(REC,{pts:r.pts,t0:r.t0,d:r.d,up:r.up});recDraw();if(r.on){REC.on=true;recWatch();REC.tick=setInterval(capRender,1000);$('#capRec').classList.add('on')}}}catch(e){}
 
 /* --- megosztás: helyzet, hely szövegesen, időpont és a túra (ha van); olvasható szöveg + az appba beilleszthető link --- */
 let SHR=null;
@@ -3570,12 +3594,22 @@ function pocketOn(on){const el=$('#tPocket');if(!el)return;el.classList.toggle('
 function pocketSync(){if(!document.body.classList.contains('pocket'))return;$('#pkSt').textContent=$('#goState').textContent;$('#pkSt').classList.toggle('off',$('#go').classList.contains('off'));
   $('#pkBig').textContent=$('#goDist').textContent;$('#pkSub').textContent=$('#goNext').textContent;$('#pkArrow').style.transform=$('#goArrow').style.transform;
   const T=GO?.tele;$('#pkKm').textContent=T?fmtD(T.remD):'–';$('#pkMin').textContent=T?(T.t<60?Math.round(T.t)+' perc':`${Math.floor(T.t/60)}:${String(Math.round(T.t%60)).padStart(2,'0')} ó`):'–';$('#pkUp').textContent=T?.remUp!=null?`↑ ${Math.round(T.remUp)} m`:'–';
-  $('#pkClimb').hidden=!GO?.climb;$('#pkClimb').textContent=GO?.climb||''}
+  $('#pkClimb').hidden=!GO?.climb;$('#pkClimb').textContent=GO?.climb||'';$('#pkRec').hidden=!REC.on}
 {const b=$('#pkExit');let t0=0,raf=0;const set=v=>b.style.setProperty('--p',v);
   const run=()=>{const v=Math.min(1,(performance.now()-t0)/1000);set(v);if(v>=1){t0=0;set(0);navigator.vibrate?.(30);pocketOn(false);return}raf=requestAnimationFrame(run)};
   b.addEventListener('pointerdown',e=>{e.preventDefault();t0=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(run)});
   ['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,()=>{t0=0;cancelAnimationFrame(raf);set(0)}));
   b.addEventListener('contextmenu',e=>e.preventDefault())}
+// zsebmód gombjai: véletlen érintés ellen kétszeri koppintás vagy hosszú nyomás kell
+function pkArm(el,fn){let lp=0,fired=false,armT=0;const lbl=el.querySelector('span'),orig=()=>el.dataset.lbl||lbl.textContent;
+  const run=()=>{clearTimeout(armT);el.classList.remove('armed');if(el.dataset.lbl){lbl.textContent=el.dataset.lbl;delete el.dataset.lbl}navigator.vibrate?.(25);fn()};
+  el.addEventListener('pointerdown',()=>{fired=false;clearTimeout(lp);lp=setTimeout(()=>{fired=true;run()},650)});
+  ['pointerup','pointercancel','pointerleave'].forEach(ev=>el.addEventListener(ev,()=>clearTimeout(lp)));
+  el.addEventListener('click',e=>{e.preventDefault();if(fired){fired=false;return}if(el.classList.contains('armed')){run();return}
+    el.classList.add('armed');el.dataset.lbl=lbl.textContent;lbl.textContent='Még egyszer';clearTimeout(armT);armT=setTimeout(()=>{el.classList.remove('armed');lbl.textContent=el.dataset.lbl;delete el.dataset.lbl},1600)});
+  el.addEventListener('contextmenu',e=>e.preventDefault())}
+pkArm($('#pkMute'),()=>{ALMUTE=!ALMUTE;const b=$('#pkMute');b.setAttribute('aria-pressed',String(ALMUTE));b.classList.toggle('off',ALMUTE);b.querySelector('span').textContent=ALMUTE?'Hang ki':'Hang be'});
+pkArm($('#pkShr'),()=>shareNow());
 /* --- rögzítés a cockpitból: a túrakövetéstől függetlenül ki-be kapcsolható; leállításkor mentési lap --- */
 function goRecUi(){const b=$('#goRec');if(!b)return;b.setAttribute('aria-pressed',String(REC.on));b.lastChild.textContent=REC.on?'REC':REC.pts.length?'REC ○':'REC'}
 function goRecToggle(on){if(on){if(REC.pts.length&&!REC.on){REC.on=true;recWatch();clearInterval(REC.tick);REC.tick=setInterval(capRender,1000);recPersist()}else if(!REC.on)recStart()}
