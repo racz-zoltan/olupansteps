@@ -139,7 +139,13 @@ jobs:
                 nw/amenity=shelter,ferry_terminal,restaurant,cafe,fast_food,pub,bar,biergarten,ice_cream,food_court,pharmacy,drinking_water,water_point,toilets,marketplace \
                 nw/shop=supermarket,convenience,bakery,greengrocer,butcher,deli,farm,general,pastry n/man_made=water_tap \
                 nw/historic=castle,ruins,fort n/railway=station,halt,tram_stop n/highway=bus_stop n/public_transport=platform \
-                -o "poi-$C.osm.pbf" --overwrite
+                nw/leisure=sauna,fitness_centre,sports_centre nw/amenity=public_bath \
+                -o "poi0-$C.osm.pbf" --overwrite
+              # nevesített tavak (relációk is): előbb a víz, aztán ebből csak a névvel rendelkezők (a hivatkozott vonalakkal, pontokkal)
+              osmium tags-filter "$C.osm.pbf" wr/natural=water -o "w0-$C.osm.pbf" --overwrite
+              osmium tags-filter "w0-$C.osm.pbf" wr/name -o "w1-$C.osm.pbf" --overwrite
+              osmium merge "poi0-$C.osm.pbf" "w1-$C.osm.pbf" -o "poi-$C.osm.pbf" --overwrite
+              rm -f "poi0-$C.osm.pbf" "w0-$C.osm.pbf" "w1-$C.osm.pbf"
               python3 tiles/build_places.py "poi-$C.osm.pbf" "places-$C.json.gz" || echo "::warning::$C: a helyjegyzék nem készült el"
               rm -f "poi-$C.osm.pbf"
               rm "$C.osm.pbf"

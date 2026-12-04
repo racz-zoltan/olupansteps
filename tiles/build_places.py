@@ -5,7 +5,7 @@ megállók, valamint a kategóriás kereséshez: étterem/kávézó, élelmiszer
 használat: build_places.py poi.osm.pbf places-<cc>.json.gz
   (a poi.osm.pbf egy osmium tags-filter kivonat, a hivatkozott pontokkal együtt, így a területként rajzolt helyek,
    pl. egy szupermarket épülete, a középpontjukkal kerülnek be)
-Kimenet (gzip-pelt JSON): {"v":1,"p":[[név, lat*1e5, lon*1e5, fajta, település], …]}
+Kimenet (gzip-pelt JSON): {"v":1,"p":[[név (magyarul, ha van), lat*1e5, lon*1e5, fajta, település, nyitvatartás, ihatóság, helyi név], …]}
 A „település” a legközelebbi falu/város neve (nem települési helyeknél), hogy a találatlistában meg lehessen különböztetni
 az azonos nevű helyeket (pl. több „Kálvária” vagy „Szent István-forrás”).
 """
@@ -38,6 +38,13 @@ def kind(t):
         return 'shop'
     if t.get('tourism') in SLEEP:
         return SLEEP[t['tourism']]
+    # wellness és sport (a „Mi van a közelben?” szűrőihez)
+    if t.get('leisure') == 'sauna':
+        return 'steam' if t.get('sauna') == 'steam' else 'sauna'
+    if a == 'public_bath':
+        return 'steam' if t.get('bath:type') in ('steam', 'hammam') else 'bath'
+    if t.get('leisure') == 'fitness_centre' or (t.get('leisure') == 'sports_centre' and 'fitness' in (t.get('sport') or '')):
+        return 'gym'
     if t.get('railway') == 'tram_stop' or (t.get('public_transport') == 'platform' and t.get('tram') == 'yes'):
         return 'tram'
     p = t.get('place')
@@ -64,7 +71,8 @@ def kind(t):
     return None
 
 
-OHK = {'eat', 'shop', 'pharmacy', 'toilets', 'hotel', 'guesthouse', 'hostel'}
+OHK = {'eat', 'shop', 'pharmacy', 'toilets', 'hotel', 'guesthouse', 'hostel', 'sauna', 'steam', 'bath', 'gym'}
+WATER = {'lake', 'reservoir', 'pond', 'lagoon', 'oxbow', 'basin'}
 
 
 
@@ -90,17 +98,21 @@ class H(osmium.SimpleHandler):
         super().__init__()
         self.items = []
 
-    def add(self, t, lat, lon):
-        k = kind(t)
+    def add(self, t, lat, lon, k=None):
+        k = k or kind(t)
         if not k:
             return
         nm = t.get('name:hu') or t.get('name') or ''
+        # a helyi név is kereshető legyen (pl. „Blejsko jezero” mellett „Bledi-tó”), ha a magyar név más
+        alt = t.get('name') or ''
+        if alt == nm:
+            alt = ''
         if not nm and k not in NONAME:
             return
         # nyitvatartás (OSM opening_hours) a kategóriás helyeknél: az app ebből írja ki, nyitva van-e most
         oh = (t.get('opening_hours') or '')[:120] if k in OHK else ''
         dw = dw_state(t, 'y' if t.get('amenity') in ('drinking_water', 'water_point') else 'u') if k in ('water', 'spring') else ''
-        self.items.append([nm, round(lat * 1e5), round(lon * 1e5), k, oh, dw])
+        self.items.append([nm, round(lat * 1e5), round(lon * 1e5), k, oh, dw, alt])
 
     def node(self, n):
         if n.tags and n.location.valid():
@@ -108,11 +120,27 @@ class H(osmium.SimpleHandler):
 
     def way(self, w):
         # területként rajzolt hely (bolt, étterem, szálloda épülete): a pontjai átlaga
-        if len(w.tags) == 0 or w.tags.get('highway'):
+        if len(w.tags) == 0 or w.tags.get('highway') or w.tags.get('natural') == 'water':
             return
         pts = [(n.lat, n.lon) for n in w.nodes if n.location.valid()]
         if len(pts) >= 3:
             self.add(w.tags, sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts))
+
+
+    def area(self, a):
+        # nevesített tavak (a nagyok többnyire multipoligon-relációk): a külső gyűrű pontjainak átlaga
+        t = a.tags
+        if t.get('natural') != 'water' or not (t.get('name') or t.get('name:hu')):
+            return
+        if t.get('water') and t.get('water') not in WATER:
+            return
+        try:
+            ring = next(iter(a.outer_rings()))
+            pts = [(n.lat, n.lon) for n in ring if n.location.valid()]
+        except Exception:
+            return
+        if len(pts) >= 3:
+            self.add(t, sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts), 'lake')
 
 
 def main():
@@ -141,10 +169,12 @@ def main():
             continue
         seen.add(key)
         row = x[:4] + ([''] if x[3] in PLACE.values() else [near(x[1], x[2])])
-        if x[4] or x[5]:
+        if x[4] or x[5] or x[6]:
             row.append(x[4])   # 6. mező: opening_hours (üres, ha nincs)
-        if x[5]:
+        if x[5] or x[6]:
             row.append(x[5])   # 7. mező: ihatóság (y/n/c/u, +s időszakos) a vízvételi helyeknél
+        if x[6]:
+            row.append(x[6])   # 8. mező: a helyi (nem magyar) név, ha eltér: erre is lehet keresni
         res.append(row)
     data = json.dumps({'v': 1, 'p': res}, ensure_ascii=False, separators=(',', ':')).encode()
     with open(out, 'wb') as f:
