@@ -152,7 +152,7 @@ body.going #wxChip{top:calc(env(safe-area-inset-top) + 12px)}
 .altbtn.on{border:2px solid var(--route);box-shadow:inset 4px 0 0 var(--route)}
 .fixbox{margin:0 0 12px;padding:12px 14px;border-radius:12px;border:2px solid var(--warn);background:color-mix(in srgb,var(--warn) 10%,var(--bg))}
 .fixbox .fxh{display:block;font-size:calc(16px*var(--fs,1));margin-bottom:4px}.fixbox p{margin:4px 0 8px;font-size:calc(14px*var(--fs,1))}
-.fixbox.audit{border-color:var(--t-warn,var(--warn))}.aul{list-style:none;padding:0;margin:6px 0}.aul li{padding:8px 0;border-bottom:1px solid var(--line);font-size:calc(14px*var(--fs,1))}.aul li b{display:block;font-size:calc(15px*var(--fs,1))}.aul .fxx{margin-top:6px}
+.fixbox .fxgive{padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--bad,#e5484d) 12%,transparent)}.fixbox .fxgive .fxx{display:block;margin-top:8px}.aul{list-style:none;padding:0;margin:6px 0}.aul li{padding:8px 0;border-bottom:1px solid var(--line);font-size:calc(14px*var(--fs,1))}.aul li b{display:block;font-size:calc(15px*var(--fs,1))}.aul .fxx{margin-top:6px}
 .fxl{list-style:none;padding:0;margin:6px 0}.fxl li{display:grid;grid-template-columns:1fr auto;gap:4px 8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
 .fxl .fxn{font-weight:600;grid-column:1/-1}.fxl select{min-height:40px;padding:6px}.fxx{min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 12px;font:600 calc(14px*var(--fs,1)) system-ui}
 .fxwait{background:var(--card);border-radius:8px;padding:8px 10px}
@@ -670,7 +670,6 @@ body.going #dock,body.going #drawDock,body.drawing #dock,body.moving #dock{displ
 
 
 <section class="sheet" id="sh-warn"><div class="grab"></div><div class="sh-h"><span class="shi" style="--c:var(--t-warn)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/></svg></span><b class="sht">Figyelmeztetések</b><button class="rb" data-close aria-label="Bezárás"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>
-  <div id="auditBox" class="fixbox audit" hidden></div>
   <div id="fixBox" class="fixbox" hidden></div>
   <ul id="safetyList"></ul>
   <p class="hint" id="safetyNote" hidden>A tudnivalók a kiszámolt útvonalból, a szintprofilból és a mai dátumból készülnek. A helyszíni körülményeket mindig te mérlegeld. Vészhelyzetben hívd a 112-t.</p>
@@ -1775,9 +1774,9 @@ const found=s=>s.vst==='ok'||s.vst==='warn';
 function stOf(s){if(s.vst==='ok')return['ok','✓ Megtaláltuk a térképen'];if(s.vst==='warn'&&s.how==='anchor')return['warn',`? Nem ellenőrzött: ezen a néven nem találtuk a térképen, a megadott helyen hagytuk (${s.match}). Nézd meg; ha nem jó, kérj rá javítást.`];if(s.vst==='warn'&&s.how==='moved')return['ok',`✓ Megtaláltuk név szerint: ${s.match}. A megadott koordináta ${fmtD(s.diff||0)}-rel pontatlan volt, a térkép szerinti helyre tettük.`];if(s.vst==='warn'&&s.how==='ref')return['ok',`✓ Megtaláltuk a pecsételőhely kódja (${esc(String(s.ref))}) alapján: ${s.match}`];if(s.vst==='warn')return['warn',s.how==='fuzzy'||s.how==='near'||s.how==='far'?`≈ Nem pontos egyezés, ezt találtuk: ${s.match||'?'}. Nézd meg, ez-e a kért hely; ha nem, kérj rá javítást.`:`✓ Megtaláltuk: ${s.match||'?'}${s.diff>250?` (${fmtD(s.diff)}-re a megadott ponttól)`:''}`];if(s.vst==='bad')return['bad',s.kindRej?`✗ Ezen a néven csak más fajta helyet találtunk („${s.kindRej.m}”, ${s.kindRej.kh}), ${s.kindRej.acc} nem. Kérj rá javítást (Figyelem).`:'✗ Nem találtuk meg, kérj rá javítást (Figyelem)'];
   if(s.err)return['unk','? Most nem sikerült ellenőrizni'];return['unk','']}
 function render(){try{pillState()}catch(e){}try{if($('#sh-stops')?.classList.contains('on'))stEdRender()}catch(e){}try{if(!$('[data-rp=sum]').hidden)drawTerrain()}catch(e){}
-  if(!tour){setOV('route',FC());setOV('stops',FC());$('#fixBox').hidden=true;$('#auditBox').hidden=true;return}
+  if(!tour){setOV('route',FC());setOV('stops',FC());$('#fixBox').hidden=true;return}
   $('#ttl').textContent=tour.name||tour.title;{const sv=$('#saveBtn'),ok=!!tour.id&&tour.savedSig===tourSig(tour);sv.classList.toggle('done',ok);sv.querySelector('.sl').textContent=ok?'Elmentve a Mentések közé':'Mentés a Mentések közé';$('#ttl').classList.toggle('saved',ok);$('#ttl').title=ok?'Elmentve':'Nincs elmentve'}
-  try{renderFix()}catch(e){}try{renderAudit()}catch(e){}
+  try{renderFix()}catch(e){}
   const pts=tour.stops.map(pos).filter(Boolean);
   // körtúránál a kezdő- és végpont egybeesik: csak egy jelölő (1) látszik, ez mozgatja mindkettőt
   // egy helyre (25 m-en belül) eső megállók egy jelölőt kapnak, a számuk együtt látszik („3·4”), a kártyán mindegyik megjelenik
@@ -2290,7 +2289,7 @@ const isPlaceHit=h=>(h.class||h.category)==='place'||/^(city|town|village|hamlet
 const isSett=s=>!!s&&(s.place||/telepules|falu|varos|kozseg|helyseg/.test(norm(s.category||''))||(()=>{const m=(s.match||'').split(',').map(x=>norm(x.trim()));return m.length>1&&m[0]===norm(s.name||'')&&/jaras|kerulet|varmegye|megye/.test(m[1]||'')})());
 // a felhasználó maga választotta pont (Honnan, hová?, rajzolt túra, köztes cél, áthelyezett pont): nem kérünk rá cserét, a legközelebbi úthoz kötjük
 const userPick=s=>!!s&&(s.user||s.via||s.moved||tour?.ab||tour?.drawn);
-const stopTol=i=>{const s=tour?.stops?.[i];return isSett(s)?1500:userPick(s)?1500:s?.offroadOk?400:40};
+const stopTol=i=>{const s=tour?.stops?.[i];if(isSett(s)||userPick(s))return 1500;if(s?.offroadOk)return 400;const E=s&&expKind(s);return E&&(E===EXK.lodging||E===EXK.eat||E===EXK.church||E===EXK.castle)?150:40};
 // Az AI-túra állomásainak helyre tétele a letöltött név- és helyjegyzékből (külső szolgáltatás nélkül, net nélkül is).
 // Az AI koordinátája csak a környéket adja meg: a név alapján a valódi objektum koordinátáját használjuk.
 const PLACEK=/^place=(city|town|village|hamlet|suburb|quarter|neighbourhood|isolated_dwelling|locality)$/;
@@ -2371,9 +2370,15 @@ function kindOk(EX,k,n){if(!k&&!n)return true;return(k&&EX.k.test(k))||(n&&EX.n.
 async function refMatch(s){const R=String(s.ref||'').replace(/\s+/g,'').toUpperCase();if(!R)return null;const L=await pkNamesNear(s.ai,20000);if(!L)return null;
   const c=L.filter(x=>x.ref&&String(x.ref).replace(/\s+/g,'').toUpperCase()===R).sort((a,b)=>a.d-b.d)[0];if(!c)return null;
   return{p:c.p,k:c.k,n:c.n,m:`${await localLabel(c)} (${fmtD(c.d)}-re az AI pontjától)`}}
+// a talált hely nevének minden jellegzetes része megvan a kérésben (az AI „Törökmező Turistaház és Kis-Állatpark”-ot ír, az OSM-ben „Törökmező turistaház” van)
+function stemsIn(n,SS){const cs=nameStems(n),q=SS.map(w=>norm(w));return cs.length>0&&cs.every(w=>q.includes(norm(w)))}
+// végső, gyengébb bizonyíték: a kért fajtájú hely (templom, kilátó, szállás…) név szerint nem egyezik, de az AI pontja körül 700 m-en belül csak ez az egy van
+async function kindNear(s,EX){const L=await pkNamesNear(s.ai,700);if(!L)return null;const C=L.filter(x=>x.k&&EX.k.test(x.k)).sort((a,b)=>a.d-b.d);
+  if(!C.length||C.some(x=>x!==C[0]&&hav(x.p,C[0].p)>150))return null;const c=C[0];
+  return{p:c.p,k:c.k,n:c.n,m:`${await localLabel(c)} (az egyetlen ${EX.lab} a közelben, a név nem egyezik; ${fmtD(c.d)}-re az AI pontjától)`}}
 async function kindMatch(s,EX){const SS=nameStems(s.name);if(!SS.length)return null;const L=await pkNamesNear(s.ai,15000);if(!L)return null;
   const need=Math.min(2,SS.length),rx=SS.map(w=>new RegExp(w.replace(/[\\^$.*+?()[\]{}|]/g,''),'i'));
-  const C=L.filter(x=>x.n&&kindOk(EX,x.k,null)||x.n&&EX.n.test(x.n)).map(x=>Object.assign({h:rx.filter(r=>r.test(x.n)).length,kk:x.k&&EX.k.test(x.k)?1:0},x)).filter(x=>x.h>=need).sort((a,b)=>(b.kk-a.kk)||(b.h-a.h)||(a.d-b.d));
+  const C=L.filter(x=>x.n&&kindOk(EX,x.k,null)||x.n&&EX.n.test(x.n)).map(x=>Object.assign({h:rx.filter(r=>r.test(x.n)).length,kk:x.k&&EX.k.test(x.k)?1:0},x)).filter(x=>x.h>=need||x.h>=1&&x.kk&&stemsIn(x.n,SS)).sort((a,b)=>(b.kk-a.kk)||(b.h-a.h)||(a.d-b.d));
   if(!C.length)return null;const c=C[0];if(C.some(x=>x!==c&&x.kk===c.kk&&x.h===c.h&&x.d<c.d*1.3&&hav(x.p,c.p)>1000))return null;
   const S=tour?.stops||[],i=S.indexOf(s),qn=norm(s.name),nb=[];
   for(let j=i-1;j>=0;j--){const t=S[j];if(norm(t.name||'')===qn)continue;const q=t.ver||t.ai;if(q){nb.push(q);break}}
@@ -2410,7 +2415,10 @@ async function verifyOne(s){
     // a pontosan (minden szavában) egyező név a túrakörzetben előbb jön, mint a hasonló nevű vagy a közeli, részben egyező
     if(s.how!=='ref'){try{const q=await farMatch(s);if(q&&(!EX||kindOk(EX,q.k,q.n))){p=q.p;s.match=q.ex?(q.n+(kindHu(q.k)?', '+kindHu(q.k):'')):q.m;s.mk=q.k;s.mn=q.n;s.how=q.ex?'moved':'far'}}catch(e){logL('bad','Tágabb keresés: '+e.message)}}
     if(s.how!=='ref'&&s.how!=='far'&&s.how!=='moved'&&EX){try{const q=await kindMatch(s,EX);if(q){p=q.p;s.match=q.m;s.mk=q.k;s.mn=q.n;s.how='far'}}catch(e){logL('bad','Fajta szerinti keresés: '+e.message)}}
-    if(!p||hav(s.ai,p)>MAXJUMP){try{const q=await nearMatch(s);if(q){p=q.p;s.match=q.m;s.mk=q.k;s.mn=q.n;s.how='near'}}catch(e){logL('bad','Közeli keresés: '+e.message)}}}
+    let nq=null;if(!p||hav(s.ai,p)>MAXJUMP){try{const q=await nearMatch(s);if(q&&EX&&!kindOk(EX,q.k,q.n))nq=q;else if(q){p=q.p;s.match=q.m;s.mk=q.k;s.mn=q.n;s.how='near'}}catch(e){logL('bad','Közeli keresés: '+e.message)}}
+    if((!p||hav(s.ai,p)>MAXJUMP)&&EX){try{const q=await kindNear(s,EX);if(q){p=q.p;s.match=q.m;s.mk=q.k;s.mn=q.n;s.how='kindnear'}}catch(e){}}
+    // ha a fajta szerinti tartalék sem talált, a közeli, de más fajtájú találat megy tovább, hogy lent az okkal együtt elvessük
+    if(!p&&nq){p=nq.p;s.match=nq.m;s.mk=nq.k;s.mn=nq.n;s.how='near'}}
   // a talált hely fajtája egyezzen a kérttel: egy turistaház-kérésre csúcs, forrás vagy település nem fogadható el (a kód szerinti találatnál nem kell)
   if(p&&EX&&s.how!=='start'&&s.how!=='ref'&&!kindOk(EX,s.mk,s.mn)){s.kindRej={m:s.mn||s.match,kh:kindHu(s.mk)||'más fajta hely',lab:EX.lab,acc:EX.acc};logL('warn',`${s.name}: a talált „${s.mn||s.match}” nem ${EX.lab} (${s.mk||'?'}), elvetve`);p=null;s.match=null;s.how='name'}
   // végső tartalék: semmi nem igazolja, de az AI-pont közvetlenül egy névadó hely mellett van a térképen: a pont marad, „nem ellenőrzött” jelzéssel
@@ -2529,14 +2537,14 @@ function planCheck0(R,move,stay,dist){const out=[],q=tour.request||{},tot=move+s
 /* --- Az AI tervének szerkezeti ellenőrzése a valós (OSM) helyekkel ---
    Az AI a saját (gyakran hibás) koordinátái szerint rakja össze a napokat; a valós helyekkel a sorrend és a napi táv szétcsúszhat.
    Ezt itt kimutatjuk, és az AI tervezési hibájaként jelezzük. Csendben semmit nem írunk át: sorrendet és törlést csak gombnyomásra. */
-const OSMRULE=`- A „name” mező pontosan az legyen, ami az OpenStreetMapen a hely name címkéje (a mai, hivatalos név). Ha a hely közismert vagy régebbi neve ettől eltér (pl. átnevezték, megszűnt a régi név), azt az „altName” mezőbe írd. Ha tudsz keresni a weben, ellenőrizd a helyet az openstreetmap.org-on, és onnan vedd a nevet és a koordinátát; a koordináta 5 tizedesjegyű legyen, és magára a helyre mutasson (ne a településre). OSM azonosítót csak akkor írj, ha biztos vagy benne.`;
+var OSMRULE=`- A „name” mező pontosan az legyen, ami az OpenStreetMapen a hely name címkéje (a mai, hivatalos név). Ha a hely közismert vagy régebbi neve ettől eltér (pl. átnevezték, megszűnt a régi név), azt az „altName” mezőbe írd. Ha tudsz keresni a weben, ellenőrizd a helyet az openstreetmap.org-on, és onnan vedd a nevet és a koordinátát; a koordináta 5 tizedesjegyű legyen, és magára a helyre mutasson (ne a településre). OSM azonosítót csak akkor írj, ha biztos vagy benne.`;
 function seqLen(P){let d=0;for(let i=1;i<P.length;i++)d+=hav(P[i-1],P[i]);return d}
 function bestOrder(P){const n=P.length;if(n<4)return null;let best=[...Array(n-2)].map((_,i)=>i+1);const L=a=>seqLen([0,...a,n-1].map(i=>P[i]));let bl=L(best);
   if(n-2<=7){const a=best.slice(),perm=k=>{if(k===a.length){const l=L(a);if(l<bl-1){bl=l;best=a.slice()}return}for(let i=k;i<a.length;i++){[a[k],a[i]]=[a[i],a[k]];perm(k+1);[a[k],a[i]]=[a[i],a[k]]}};perm(0)}
   else{let imp=true;while(imp){imp=false;for(let i=0;i<best.length-1;i++)for(let j=i+1;j<best.length;j++){const c=best.slice(0,i).concat(best.slice(i,j+1).reverse(),best.slice(j+1)),l=L(c);if(l<bl-1){bl=l;best=c;imp=true}}}}
   return{ord:[0,...best,n-1],len:bl}}
-const azN=(n,C)=>{const a=n===1||n===5||(n>=50&&n<60)?'az':'a';return C?a[0].toUpperCase()+a.slice(1):a};
-const osmName=s=>s.how==='name'&&s.match?String(s.match).split(',')[0].trim():s.name;
+function azN(n,C){const a=n===1||n===5||(n>=50&&n<60)?'az':'a';return C?a[0].toUpperCase()+a.slice(1):a}
+function osmName(s){return s.how==='name'&&s.match?String(s.match).split(',')[0].trim():s.name}
 function planAudit(R){const S=tour.stops,out=[],q=tour.request||{},maxKm=+q.maxKm||0,multi=S.some(s=>s.day);
   const same=(a,b)=>norm(a.name)===norm(b.name)||(pos(a)&&pos(b)&&hav(pos(a),pos(b))<80);
   // napi szakaszok: az előző nap utolsó pontjától (szállás) a nap utolsó pontjáig
@@ -2557,16 +2565,16 @@ function planAudit(R){const S=tour.stops,out=[],q=tour.request||{},maxKm=+q.maxK
   return out}
 function replanPrompt(){const S=tour.stops,q=tour.request||{},R=tour.route,multi=S.some(s=>s.day),m=MODES[tour.mode]||MODES.walk;
   const DY=R&&multi?dayStats(R,l=>l.t??l.d/1000/m.v*60):[],dk=d=>{const x=DY.find(y=>y.day===d);return x?` (a valós úton ${fmtD(x.d)})`:''};
-  const ln=(s,i)=>{const p=pos(s);return`  ${i+1}. ${osmName(s)}${osmName(s)!==s.name?` (nálad: ${s.name})`:''} · ${s.category||''}${p?` · ${p[0].toFixed(5)}, ${p[1].toFixed(5)}`:' · nem található az OpenStreetMapen'}${s.overnight?' · szállás':''}`};
+  const ln=(s,i)=>{const p=pos(s);return`  ${i+1}. ${osmName(s)}${osmName(s)!==s.name?` (nálad: ${s.name})`:''} · ${s.category||''}${s.vst==='bad'||!p?' · nem található az OpenStreetMapen':` · ${p[0].toFixed(5)}, ${p[1].toFixed(5)}`}${s.overnight?' · szállás':''}`};
   let body='';if(multi){let cd=null;S.forEach((s,i)=>{const d=dayOf(i);if(d!==cd){cd=d;body+=`${d}. nap${dk(d)}:\n`}body+=ln(s,i)+'\n'})}else body=S.map(ln).join('\n')+'\n';
-  const iss=(tour._audit||[]).map(x=>x.ai).filter(Boolean);
-  return `A „${tour.title}” túratervedet ellenőriztük az OpenStreetMap valós adataival. A megállókat megtaláltuk, de a valós helyükkel a terv nem áll össze.
+  const fx=fixItems(),ex=tour.fix?.extra||'',iss=(tour._audit||[]).map(x=>x.ai).filter(Boolean).concat(fx.map(x=>`„${x.name}”: ${x.reason}`));
+  return `A „${tour.title}” túratervedet ellenőriztük az OpenStreetMap valós adataival. ${S.some(s=>s.vst==='bad')?'Néhány megállót nem találtunk meg, és a többi valós helyével':'A megállókat megtaláltuk, de a valós helyükkel'} a terv nem áll össze.
 ${Object.keys(q).length?`Az eredeti kérés: ${JSON.stringify(q)}\n`:''}
 A megállók valós helye a te sorrendedben:
 ${body}
-${iss.length?`Talált problémák:\n${iss.map(x=>'- '+x).join('\n')}\n`:''}
+${iss.length?`Talált problémák:\n${iss.map(x=>'- '+x).join('\n')}\n`:''}${ex?`Kívánság: ${ex}\n`:''}
 Tervezd újra a túrát ezekből a valós adatokból:
-- A fenti koordináták az OpenStreetMapből valók: ezeket ne változtasd meg, és a fenti neveket használd.
+- A fenti koordináták az OpenStreetMapből valók: ezeket ne változtasd meg, és a fenti neveket használd. A „nem található” megállókat cseréld valódi, létező helyre, vagy hagyd ki őket.
 - A megállók sorrendjét${multi?' és napokra bontását':''} úgy rendezd, hogy ne vezessen oda-vissza, és megfeleljen a kérésnek${q.maxKm?` (naponta legfeljebb ${q.maxKm} km)`:''}${multi?'; minden nap végén legyen valódi szállás vagy ki- és beszállási pont':''}.
 - Ha kell, hagyj ki megállót, vagy adj újat. Új helyre is ez a szabály vonatkozik:
 ${OSMRULE}
@@ -2574,16 +2582,7 @@ ${OSMRULE}
 ${Object.keys(q).length?reqRule(q)+'\n':''}- A leírásokat magyarul írd. A válaszod KIZÁRÓLAG a teljes, új túraterv legyen egy JSON objektumban, magyarázat nélkül, ebben a sémában:
 
 ${multi?SCHEMA_MULTI:SCHEMA}`}
-let audSig='';
-function renderAudit(){const box=$('#auditBox');if(!box)return;const A=tour?._audit||[];const sig=JSON.stringify([A.map(x=>x.t+x.x),aiPend()?.kind]);if(sig===audSig&&box.hidden===!A.length)return;audSig=sig;
-  if(!A.length||!tour){box.hidden=true;box.innerHTML='';return}
-  const wait=aiPend()?.kind==='replan';box.hidden=false;
-  box.innerHTML=`<b class="fxh">Az AI tervének gondjai</b><p>A megállókat megtaláltuk az OpenStreetMapen, de a valós helyükkel az AI terve nem áll össze. Ez az AI tervezési hibája, nem az útvonaltervezőé.</p>
-    <ul class="aul">${A.map((x,k)=>`<li><b>${esc(x.t)}</b>${esc(x.x)}${x.act?`<br><button class="fxx" data-aud="${k}">${esc(x.btn)}</button>`:''}</li>`).join('')}</ul>
-    <div class="btns"><button class="b p" id="replanCopy">${wait?'Kérés újramásolása':'Újraterveztetés az AI-val: prompt másolása'}</button></div>
-    <p class="hint">${wait?'⏳ Várjuk az AI új tervét. Ha megjött, másold ki, és koppints a kereső kapszulára: az új terv a mostani helyére kerül.':'Az AI megkapja a valós neveket, koordinátákat és napi távokat, és ezekből tervezi újra a túrát. A mostani terv addig megmarad.'}</p>`;
-  box.querySelectorAll('[data-aud]').forEach(b=>b.onclick=()=>auditAct(A[+b.dataset.aud]?.act));
-  $('#replanCopy').onclick=async()=>{const p=replanPrompt();if(await aiCopyFlow(p,'replan')){audSig='';renderAudit()}}}
+function renderAudit(){fixSig='';renderFix()}
 function auditAct(a){if(!a||!tour)return;const S=tour.stops;
   if(a.a==='order'){const seg=a.ord.map(k=>S[a.i0+k]);S.splice(a.i0,seg.length,...seg);Shell.toast('Sorrend átrendezve, újratervezzük az útvonalat.')}
   else if(a.a==='drop'){if(S[a.i]?.name!==a.n)return;S.splice(a.i,1);Shell.toast(`${a.n} másodszor kihagyva.`)}
@@ -2627,7 +2626,7 @@ function safety(){
   if(trail>=.3||tour.mode==='hike')add('info','Mielőtt elindulsz','Töltsd fel a telefont, és vigyél powerbankot. Az útvonal és a turistajelzések offline is megmaradnak az appban. Mondd el valakinek, merre mész és mikorra érsz vissza.');
   const rank={high:0,warn:1,info:2};out.sort((a,b)=>rank[a.lv]-rank[b.lv]);
   $('#safetyList').innerHTML=out.map(o=>`<li class="${o.lv}"><b>${esc(o.t)}</b>${esc(o.x)}${o.b==='replan'?'<br><button class="b sm" data-wact="replan" style="margin-top:6px">Újratervezés most</button>':''}</li>`).join('');
-  safetyW=out.filter(o=>o.lv!=='info').length;note.hidden=false;try{renderAudit()}catch(e){}}
+  safetyW=out.filter(o=>o.lv!=='info').length;note.hidden=false;try{renderFix()}catch(e){}}
 let safetyW=0;
 document.addEventListener('click',e=>{const b=e.target.closest('[data-wact="replan"]');if(!b)return;Shell.close?.();computeRoute()});
 // jelvény a Figyelem gombon: javítandó megállók + komolyabb figyelmeztetések
@@ -2676,30 +2675,42 @@ function addFix(i,reason){const s=tour.stops[i];if(!s)return;const F=tour.fix||(
   if(it){it.skip=false;it.reason=reason||it.reason}else F.items.push({name:s.name,reason:reason||FIXR[4]});
   save();render();tab('mapv');openPanel('warn');setTimeout(()=>$('#fixBox').scrollIntoView({behavior:'smooth',block:'start'}),60)}
 let fixSig='';
-function renderFix(){const box=$('#fixBox');if(!box)return;const its=fixItems();
+function auditHard(){return(tour?._audit||[]).filter(x=>x.lv!=='info')}
+// egy közös javítás: ha a terv szerkezete is rossz (napi táv, sorrend, ismétlés), a teljes túrát kérjük újra a valós adatokkal,
+// különben csak a hibás megállók cseréjét. A felhasználó egy gombot lát, és egy választ illeszt be.
+function fixKind(){return auditHard().length||(tour&&fixItems().length>=Math.max(3,tour.stops.length*.4))?'replan':'fix'}
+function fixText(){return fixKind()==='replan'?replanPrompt():fixPrompt(fixItems())}
+function renderFix(){const box=$('#fixBox');if(!box)return;const its=fixItems(),A=tour?._audit||[];
   // ne rajzoljuk újra, ha nem változott (különben a félig beillesztett válasz elveszne egy térképfrissítéskor)
-  const sig=JSON.stringify([its,tour?.fix?.asked,fixMsg,tour?.stops.map(s=>s.name)]);if(sig===fixSig&&!box.hidden===!!its.length)return;fixSig=sig;
+  const sig=JSON.stringify([its,A.map(x=>x.t+x.x),tour?.fix?.asked,tour?.fixRound,aiPend()?.kind,fixMsg,tour?.stops.map(s=>s.name)]);if(sig===fixSig&&!box.hidden===!!(its.length||A.length))return;fixSig=sig;
   const keepIn=$('#fixIn')?.value||'';
-  if(!its.length){box.hidden=true;box.innerHTML='';if(tour&&tour.fix&&!tour.fix.asked)tour.fix.items=tour.fix.items.filter(x=>x.skip);return}
-  const F=tour.fix,idx=n=>tour.stops.findIndex(s=>s.name===n),bad=its.filter(x=>x.auto).length;
+  if(!tour||!its.length&&!A.length){box.hidden=true;box.innerHTML='';if(tour&&tour.fix&&!tour.fix.asked)tour.fix.items=tour.fix.items.filter(x=>x.skip);return}
+  const F=tour.fix||(tour.fix={items:[]}),idx=n=>tour.stops.findIndex(s=>s.name===n),bad=its.filter(x=>x.auto).length,kind=fixKind(),wait=/^(fix|replan)$/.test(aiPend()?.kind||'')||F.asked,rnd=tour.fixRound||0;
+  const n=its.length+A.length;
   box.hidden=false;
-  box.innerHTML=`<b class="fxh">⚠ ${its.length} megállót érdemes javítani vagy cserélni</b>
-    ${bad?`<p>${bad===its.length?'Ezeket':'Ezek közül '+bad+' helyet'} nem találtuk meg az OpenStreetMapen: lehet, hogy bezárt, megszűnt vagy más a neve. A saját AI-odtól egyszerre kérhetsz rájuk javítást.</p>`:''}
+  box.innerHTML=`<b class="fxh">⚠ A terv javításra szorul${n?` (${n} gond)`:''}</b>
+    ${rnd>=2?`<p class="fxgive"><b>Már ${rnd}. alkalommal javíttattad, és a terv még mindig nem áll össze a valós helyekkel.</b> Ez az AI ennél a tervnél valószínűleg nem tudja ellenőrizni a helyeket. Próbáld meg olyan AI-val, amely tud a weben keresni, vagy kérj egyszerűbb tervet (kevesebb nap, ismertebb helyek). <button class="fxx" id="fixNew">Új terv kérése</button></p>`:''}
+    ${its.length?`<p>${bad?`${bad===its.length?(bad>1?'Ezeket a megállókat':'Ezt a megállót'):bad+' megállót'} nem találtuk meg az OpenStreetMapen: lehet, hogy bezárt, megszűnt vagy más a neve.`:'Ezeket a megállókat érdemes javítani vagy cserélni.'}</p>
     <ul class="fxl">${its.map(x=>`<li><span class="fxn">${idx(x.name)+1}. ${esc(x.name)}</span>
       <select data-fr="${esc(x.name)}" aria-label="Ok">${FIXR.map(r=>`<option ${r===x.reason?'selected':''}>${esc(r)}</option>`).join('')}</select>
-      <button class="fxx" data-fs="${esc(x.name)}" title="Mégis marad">Marad</button></li>`).join('')}</ul>
+      <button class="fxx" data-fs="${esc(x.name)}" title="Mégis marad">Marad</button></li>`).join('')}</ul>`:''}
+    ${A.length?`<p>${its.length?'A terv szerkezete sem áll össze':'A megállókat megtaláltuk az OpenStreetMapen, de a valós helyükkel a terv nem áll össze'}. Ez az AI tervezési hibája, nem az útvonaltervezőé:</p>
+    <ul class="aul">${A.map((x,k)=>`<li><b>${esc(x.t)}</b>${esc(x.x)}${x.act?`<br><button class="fxx" data-aud="${k}">${esc(x.btn)}</button>`:''}</li>`).join('')}</ul>`:''}
     <label for="fixExtra">Kívánság (opcionális)</label><input id="fixExtra" value="${esc(F.extra||'')}" placeholder="pl. legyen meleg étel, közel a vasúthoz">
-    <div class="btns"><button class="b p" id="fixCopy">${F.asked?'Kérés újramásolása':'Javítás kérése: prompt másolása'}</button></div>
-    ${F.asked?`<p class="fxwait">⏳ Várjuk az AI válaszát (kérve: ${new Date(F.asked).toLocaleString('hu-HU',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})}). Ha megjött, másold ki, és gyere vissza ide: a kérés megmarad, akkor is, ha közben bezárod az appot.</p>`:''}
+    <div class="btns"><button class="b p" id="fixCopy">${wait?'Kérés újramásolása':'Javítás kérése az AI-tól: prompt másolása'}</button></div>
+    <p class="hint">${kind==='replan'?'A teljes túrát kérjük újra: az AI megkapja a valós neveket, koordinátákat, napi távokat és a hibás megállókat. A mostani terv addig megmarad.':'Csak a hibás megállók cseréjét kérjük, a túra többi része marad.'}</p>
+    ${wait?`<p class="fxwait">⏳ Várjuk az AI válaszát. Ha megjött, másold ki, és koppints a kereső kapszulára, vagy illeszd be ide. A kérés megmarad, akkor is, ha közben bezárod az appot.</p>`:''}
     <label for="fixIn">Az AI válasza</label>
     <textarea id="fixIn" style="min-height:110px" placeholder="Illeszd be ide az AI teljes válaszát."></textarea>
-    <div class="btns"><button class="b p" id="fixDo">Javítások beépítése</button><button class="b" id="fixPaste">Beillesztés a vágólapról</button></div>
+    <div class="btns"><button class="b p" id="fixDo">Beépítés</button><button class="b" id="fixPaste">Beillesztés a vágólapról</button></div>
     <div id="fixErr" class="hint">${esc(fixMsg)}</div>`;
   if(keepIn)$('#fixIn').value=keepIn;
   box.querySelectorAll('[data-fr]').forEach(e=>e.onchange=()=>{const it=F.items.find(x=>x.name===e.dataset.fr);if(it){it.reason=e.value;save()}});
   box.querySelectorAll('[data-fs]').forEach(e=>e.onclick=()=>{const it=F.items.find(x=>x.name===e.dataset.fs);if(it){it.skip=true;save();render()}});
+  box.querySelectorAll('[data-aud]').forEach(b=>b.onclick=()=>auditAct(A[+b.dataset.aud]?.act));
+  $('#fixNew')&&($('#fixNew').onclick=()=>openAi());
   $('#fixExtra').onchange=()=>{F.extra=$('#fixExtra').value.trim();save()};
-  $('#fixCopy').onclick=async()=>{F.extra=$('#fixExtra').value.trim();F.asked=Date.now();save();if(!await aiCopyFlow(fixPrompt(fixItems()),'fix'))copy(fixPrompt(fixItems()),$('#fixErr'));setTimeout(renderFix,900)};
+  $('#fixCopy').onclick=async()=>{F.extra=$('#fixExtra').value.trim();F.asked=Date.now();save();const k=fixKind(),txt=fixText();if(!await aiCopyFlow(txt,k))copy(txt,$('#fixErr'));fixSig='';setTimeout(renderFix,900)};
   $('#fixDo').onclick=()=>applyFix($('#fixIn').value);
   $('#fixPaste').onclick=async()=>{try{const t=await navigator.clipboard.readText();$('#fixIn').value=t;applyFix(t)}catch(e){$('#fixErr').textContent='A vágólapot nem tudtuk olvasni: illeszd be kézzel a mezőbe.'}}}
 function fixPrompt(its){const ex=tour.fix?.extra||'';
@@ -2722,6 +2733,7 @@ Szabályok:
 ]}`}
 async function applyFix(raw){const err=m=>{fixMsg=m;const e=$('#fixErr');if(e){e.className='err';e.textContent=m}if(tour?.fix?.asked)setPend('fix');openPanel('warn')};
   let o;try{o=parse(raw)}catch(e){err('JSON hiba: '+e.message+'. Másold ki újra az AI teljes válaszát.');return}
+  if(o&&!Array.isArray(o)&&!o.replacements&&!o.fixes&&(Array.isArray(o.days)||Array.isArray(o.stops)&&o.stops.length>1)){const old=tour,r=(tour.fixRound||0)+1;setPend(null);$('#json').value=raw;load(raw);if(tour&&tour!==old){tour.fixRound=r;save();Shell.toast('Az AI új tervét betöltöttük, most ellenőrizzük a helyeket.',4000)}return}
   const arr=Array.isArray(o)?o:o.replacements||o.fixes||(o.stop||o.name?[o]:null);
   if(!arr||!arr.length){err('Nem találtunk benne javítást (replacements lista).');return}
   const okN=v=>typeof v==='number'&&isFinite(v),plan=[],bad=[];
@@ -2739,7 +2751,7 @@ async function applyFix(raw){const err=m=>{fixMsg=m;const e=$('#fixErr');if(e){e
       ai:st.lat!=null?[st.lat,st.lon]:null,ver:null,vst:'unk',match:null,rej:null};
     tour.stops[p.i]=n;fresh.push(n);done.push(`${old.name} → ${n.name}`)}
   for(const p of plan.filter(p=>p.remove).sort((a,b)=>b.i-a.i)){removed.push(tour.stops[p.i].name);tour.stops.splice(p.i,1)}
-  tour.fix=null;tour.route=null;tour.routeAlts=null;lastNet=null;fixMsg='';save();render();
+  tour.fix=null;tour.fixRound=(tour.fixRound||0)+1;setPend(null);tour.route=null;tour.routeAlts=null;lastNet=null;fixMsg='';save();render();
   W.open('Javítások beépítése');
   try{for(let k=0;k<fresh.length;k++){W.step(`Megkeressük az új helyeket a térképen (${k+1}/${fresh.length})`);try{await verifyOne(fresh[k])}catch(e){fresh[k].vst='unk';fresh[k].err=e.message}save();render();if(k<fresh.length-1)await sleep(1100)}
     await computeRoute()}finally{W.close(`Kész! ${done.length} csere${removed.length?`, ${removed.length} törlés`:''}${bad.length?`, ${bad.length} hibás tétel kimaradt`:''}.`)}
@@ -3187,7 +3199,7 @@ function setPend(kind){if(kind)ls('aiPend',{kind,at:Date.now()});else localStora
 async function aiCopyFlow(txt,kind){try{await navigator.clipboard.writeText(txt)}catch(e){$('#prompt').value=txt;$('#aiFoot details').open=true;$('#copyMsg').textContent='A másolás nem sikerült: jelöld ki kézzel a szöveget.';return false}
   closeSheet();Shell.toast('A kérés az AI-nak kimásolva');setPend(kind);return true}
 $('#aiCopy').onclick=()=>{const p=curPrompt();if(!p){$('#copyMsg').textContent=aiTab==='day'?'Add meg, honnan indulsz.':'Add meg a kiindulópontot.';return}$('#prompt').value=p;aiCopyFlow(p,'plan')};
-async function aiApply(t){const P=aiPend();if(P?.kind==='fix'&&tour){setPend(null);openPanel('warn');$('#fixIn')&&($('#fixIn').value=t);applyFix(t)}else{setPend(null);$('#json').value=t;load(t)}}
+async function aiApply(t){const P=aiPend();if(/^(fix|replan)$/.test(P?.kind||'')&&tour){openPanel('warn');$('#fixIn')&&($('#fixIn').value=t);applyFix(t)}else{setPend(null);$('#json').value=t;load(t)}}
 async function aiPasteNow(){let t='';try{t=await navigator.clipboard.readText()}catch(e){}
   if(!t.trim()||!/[{]/.test(t)){/^(fix|replan)$/.test(aiPend()?.kind||'')&&tour?openPanel('warn'):openAi('paste');return}aiApply(t)}
 // pirulák: üres térképen csak az „AI válasza” (ha vár), betöltött túránál Indulás, Útvonal, Offline mentés, Megosztás
@@ -3564,7 +3576,7 @@ $('#capMain').onclick=()=>{const st=capState();if(st==='tour')openSheet('route')
   else if(st==='sender'){map.flyTo({center:ll(SHR.p),zoom:Math.max(map.getZoom(),14)})}else hubOpen(st==='route'?'route':st==='place'||st==='cat'||st==='q'?'search':H.mode)};
 $('#capX').onclick=()=>{const st=capState(),b=$('#capX');
   if(st==='tour'||st==='rec'){if(b.dataset.armed!=='true'){b.dataset.armed='true';navigator.vibrate?.(10);$('#capT').textContent=st==='tour'?'Koppints újra a levételhez':'Koppints újra a leállításhoz';$('#capS').textContent='3 mp múlva visszaáll';$('#capS').hidden=false;clearTimeout(capArmT);capArmT=setTimeout(()=>{capDisarm();capRender()},3500);return}capDisarm();if(st==='tour')mapReset();else recStop();return}
-  if(st==='fixwait'&&aiPend()?.kind==='replan'){setPend(null);audSig='';renderAudit();Shell.toast('A túra az eredeti terv szerint maradt; a gondok a Figyelmeztetések között láthatók.',5000)}
+  if(st==='fixwait'&&aiPend()?.kind==='replan'){setPend(null);if(tour?.fix){tour.fix.asked=null;save()}renderAudit();Shell.toast('A túra az eredeti terv szerint maradt; a gondok a Figyelmeztetések között láthatók.',5000)}
   else if(st==='fixwait'){setPend(null);if(tour?.fix){tour.fix.asked=null;save()}Shell.toast('A túra javítás nélkül maradt; a hibás megállók a Figyelmeztetések között láthatók.',5000)}
   else if(st==='ai')setPend(null);else if(st==='draw')drawExit();else if(st==='sender')shareClear();else if(st==='route'){abSet('A',null);abSet('B',null);AB.V=[];abVRender();$('#abSug').hidden=true;H.mode='search';hubSave()}
   else if(st==='cat')catClear();else if(st==='place')placeClear();else if(st==='q')searchClear();capRender()};
