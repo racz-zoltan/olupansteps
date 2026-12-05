@@ -5,7 +5,8 @@ megállók, valamint a kategóriás kereséshez: étterem/kávézó, élelmiszer
 használat: build_places.py poi.osm.pbf places-<cc>.json.gz
   (a poi.osm.pbf egy osmium tags-filter kivonat, a hivatkozott pontokkal együtt, így a területként rajzolt helyek,
    pl. egy szupermarket épülete, a középpontjukkal kerülnek be)
-Kimenet (gzip-pelt JSON): {"v":1,"p":[[név (magyarul, ha van), lat*1e5, lon*1e5, fajta, település, nyitvatartás, ihatóság, helyi név], …]}
+Kimenet (gzip-pelt JSON): {"v":1,"p":[[név (magyarul, ha van), lat*1e5, lon*1e5, fajta, település, nyitvatartás, ihatóság, helyi név, cím], …]}
+(a cím az OSM addr:* címkéiből: utca házszám, és ha eltér a legközelebbi településtől, a cím szerinti település; a végükről az üres mezők elmaradnak)
 A „település” a legközelebbi falu/város neve (nem települési helyeknél), hogy a találatlistában meg lehessen különböztetni
 az azonos nevű helyeket (pl. több „Kálvária” vagy „Szent István-forrás”).
 """
@@ -112,7 +113,12 @@ class H(osmium.SimpleHandler):
         # nyitvatartás (OSM opening_hours) a kategóriás helyeknél: az app ebből írja ki, nyitva van-e most
         oh = (t.get('opening_hours') or '')[:120] if k in OHK else ''
         dw = dw_state(t, 'y' if t.get('amenity') in ('drinking_water', 'water_point') else 'u') if k in ('water', 'spring') else ''
-        self.items.append([nm, round(lat * 1e5), round(lon * 1e5), k, oh, dw, alt])
+        # cím (ha az OSM-ben rögzítették): hogy a találatlistában meg lehessen különböztetni pl. két Tescót egy városban
+        st = t.get('addr:street') or t.get('addr:place') or ''
+        hn = t.get('addr:housenumber') or ''
+        ad = (st + (' ' + hn if hn else '')).strip() if st else ''
+        city = t.get('addr:city') or ''
+        self.items.append([nm, round(lat * 1e5), round(lon * 1e5), k, oh, dw, alt, ad, city])
 
     def node(self, n):
         if n.tags and n.location.valid():
@@ -168,13 +174,15 @@ def main():
         if key in seen:
             continue
         seen.add(key)
-        row = x[:4] + ([''] if x[3] in PLACE.values() else [near(x[1], x[2])])
-        if x[4] or x[5] or x[6]:
-            row.append(x[4])   # 6. mező: opening_hours (üres, ha nincs)
-        if x[5] or x[6]:
-            row.append(x[5])   # 7. mező: ihatóság (y/n/c/u, +s időszakos) a vízvételi helyeknél
-        if x[6]:
-            row.append(x[6])   # 8. mező: a helyi (nem magyar) név, ha eltér: erre is lehet keresni
+        town = '' if x[3] in PLACE.values() else near(x[1], x[2])
+        # 9. mező: cím. A cím szerinti település csak akkor kerül bele, ha nem a legközelebbi településsel azonos
+        addr = x[7]
+        if addr and x[8] and x[8] != town:
+            addr = addr + ', ' + x[8]
+        # mezők: 6. opening_hours, 7. ihatóság (y/n/c/u, +s időszakos), 8. helyi (nem magyar) név, 9. cím
+        row = x[:4] + [town, x[4], x[5], x[6], addr]
+        while len(row) > 5 and row[-1] == '':
+            row.pop()
         res.append(row)
     data = json.dumps({'v': 1, 'p': res}, ensure_ascii=False, separators=(',', ':')).encode()
     with open(out, 'wb') as f:

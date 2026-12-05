@@ -47,7 +47,32 @@ main{max-width:760px;margin:0 auto;padding:12px 14px 90px}
 .pfn{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0 12px}.pfn div{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}.pfn b{display:block;font-size:calc(20px*var(--fs,1))}.pfn small{color:var(--mut)}
 .bgrid{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}.bgrid .bd{display:flex;flex-direction:column;align-items:center;justify-content:center;width:76px;height:76px;border-radius:50%;background:var(--panel2);border:2px solid var(--acc);font-size:24px;text-align:center}.bgrid .bd small{font-size:calc(10px*var(--fs,1));line-height:1.1;color:var(--ink);margin-top:2px}.bgrid .bd.no{opacity:.35;border-style:dashed;border-color:var(--line)}
 .schd{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.schd h2{margin:0}
-.scl{display:flex;flex-direction:column;gap:6px;margin:10px 0 4px;max-height:42dvh;overflow:auto}
+.scl{display:flex;flex-direction:column;gap:8px;margin:10px 0 4px}
+/* játéklista: egy görgetés (a lapé); a sorra koppintva a kártya kinyílik a leírással, a gombok a cím sorában */
+.scr{display:block!important;padding:0!important;cursor:default}
+.scrh{display:flex;align-items:center;gap:8px;padding:10px 10px 10px 12px;cursor:pointer}
+.sct{flex:1;min-width:0;display:flex;flex-direction:column}.sct b{font-size:calc(15px*var(--fs,1))}.sct small{color:var(--mut)}
+.scr .chip{grid-row:auto;grid-column:auto}
+.ib{flex:none;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--ink);display:grid;place-items:center;cursor:pointer;padding:0}
+.ib svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.ib.play{background:var(--t-acc);color:var(--t-accText);border-color:var(--t-acc)}.ib.play svg{fill:currentColor}
+.ib.armed{width:auto;border-radius:20px;padding:0 12px;background:var(--bad);border-color:var(--bad);color:#fff;font:700 calc(12.5px*var(--fs,1)) Inter,system-ui}
+.scb{padding:0 12px 12px}.scb p{margin:4px 0}
+.scr.op{border:2px solid var(--acc)}
+/* futó játék: a játék fülei színt kapnak, a Napló háttérbe húzódik */
+:root{--gBlue:#5AA9FF}:root[data-theme="light"]{--gBlue:#2563EB}@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--gBlue:#2563EB}}
+body.gameOn #tabbar [data-sh="vPlay"]{background:color-mix(in srgb,var(--t-acc) 18%,transparent)!important;color:var(--t-acc)!important}
+body.gameOn #tabbar [data-sh="vMsg"]{background:color-mix(in srgb,var(--gBlue) 18%,transparent)!important;color:var(--gBlue)!important}
+body.gameOn #tabbar [data-sh="vInv"]{background:color-mix(in srgb,var(--t-warn) 18%,transparent)!important;color:var(--t-warn)!important}
+body.gameOn #tabbar>* .tic{color:inherit!important}
+body.gameOn #tabbar .on{box-shadow:inset 0 0 0 2px currentColor,var(--fsh)!important}
+body.gameOn #tabbar [data-sh="vLog"]{opacity:.45;filter:grayscale(1)}
+/* a nyomozás kártya fölötti kis ikonok: Üzenetek és Eszköztár, új tartalom jelzéssel */
+#curIco{display:flex;justify-content:flex-end;gap:8px;margin:0 0 8px}#curIco[hidden]{display:none}
+#curIco button{position:relative;display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border-radius:18px;border:1px solid var(--line);background:var(--panel2);font:600 calc(13px*var(--fs,1)) Inter,system-ui;cursor:pointer}
+#curIco svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#curIco .ciM{color:var(--gBlue)}#curIco .ciI{color:var(--t-warn)}#curIco .bdg{position:static;margin-left:2px}
+.backPlay{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 14px;margin:0 0 10px;border-radius:18px;border:1px solid var(--t-acc);background:color-mix(in srgb,var(--t-acc) 14%,transparent);color:var(--t-acc);font:600 calc(13px*var(--fs,1)) Inter,system-ui;cursor:pointer}
+.backPlay[hidden]{display:none}.backPlay svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .scr{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 10px;text-align:left;padding:9px 12px;border-radius:11px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);font:calc(14px*var(--fs,1))/1.3 Inter,system-ui;cursor:pointer}
 .scr b{font-size:calc(15px*var(--fs,1))}.scr small{grid-column:1;color:var(--mut)}.scr .chip{grid-row:1/3;grid-column:2}
 .scr.on{border:2px solid var(--acc);background:var(--panel)}
@@ -117,6 +142,8 @@ nav.tabs .dot{position:absolute;top:8px;left:calc(50% + 14px);min-width:18px;hei
 #dlg{border:0;border-radius:14px;background:var(--panel);color:var(--ink);padding:18px;width:min(460px,92vw)}
 #dlg::backdrop{background:#000a}
 /* térképkredit közvetlenül a címkapszula fölött, jobbra (nincs „i” gomb) */
+/* az üzenetsáv ne takarja a jobb oldali gombokat (iránytű, saját hely) */
+#tst{left:12px!important;right:74px!important;transform:none!important;max-width:none!important;width:auto!important}
 #attr{position:fixed;z-index:1460;top:calc(env(safe-area-inset-top) + 1px);right:26px;font:600 10.5px/14px Inter,system-ui;color:var(--ink);opacity:.8;text-shadow:0 0 3px var(--bg),0 0 2px var(--bg);pointer-events:auto;white-space:nowrap}
 #attr a{color:inherit;text-decoration:none}
 body.pocket #attr{display:none}
@@ -235,7 +262,7 @@ body.pocket #map{visibility:hidden}
 </head>
 <body>
 <div id="splash" role="status" aria-label="Betöltés" data-hold="map" data-min="2900"><!-- betöltés: körbejáró nagyító, a lencséjében tűnnek fel a séta részletei (lábnyom, kavics, fa, virág, ösvény, pad, hegy) --><svg class="anim" viewBox="0 0 240 140" aria-hidden="true"><defs><clipPath id="lensClip"><circle cx="0" cy="0" r="21"><animateMotion dur="9s" repeatCount="indefinite" path="M120,34 A72,30 0 1 1 119.99,34"/></circle></clipPath></defs><ellipse cx="120" cy="64" rx="72" ry="30" fill="none" stroke="var(--t-line,#2A3440)" stroke-width="2" stroke-dasharray="2 7" stroke-linecap="round"/><g clip-path="url(#lensClip)"><ellipse cx="120" cy="64" rx="102" ry="60" fill="var(--t-panel,#1A2430)"/><g transform="translate(120.0 34.0)"><g fill="currentColor"><ellipse cx="-6" cy="4" rx="4" ry="7" transform="rotate(-12 -6 4)"/><circle cx="-9" cy="-6" r="1.6"/><circle cx="-5.5" cy="-7.4" r="1.4"/><circle cx="-2.4" cy="-6.6" r="1.2"/><ellipse cx="7" cy="-3" rx="4" ry="7" transform="rotate(12 7 -3)"/><circle cx="3.6" cy="-13" r="1.4"/><circle cx="7" cy="-14" r="1.6"/><circle cx="10.4" cy="-12.6" r="1.2"/></g></g><g transform="translate(176.3 45.3)"><g fill="currentColor" opacity=".9"><ellipse cx="-7" cy="5" rx="6" ry="4"/><ellipse cx="5" cy="6" rx="4.5" ry="3.2"/><ellipse cx="0" cy="-2" rx="3.5" ry="2.6"/><ellipse cx="9" cy="-4" rx="3" ry="2.2"/><ellipse cx="-9" cy="-5" rx="2.6" ry="2"/></g></g><g transform="translate(190.2 70.7)"><g><path d="M-8,-12 L-15,4 L-1,4Z M7,-14 L-1,6 L15,6Z" fill="var(--t-acc,#3DDCFF)"/><path d="M-8,4 V10 M7,6 V12" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></g></g><g transform="translate(151.2 91.0)"><circle cx="-3.8" cy="-1.0" r="2.3" fill="#F2B8C6"/><circle cx="-6.0" cy="2.0" r="2.3" fill="#F2B8C6"/><circle cx="-9.6" cy="0.9" r="2.3" fill="#F2B8C6"/><circle cx="-9.6" cy="-2.9" r="2.3" fill="#F2B8C6"/><circle cx="-6.0" cy="-4.0" r="2.3" fill="#F2B8C6"/><circle cx="-7" cy="-1" r="1.6" fill="#fff"/><path d="M-7,3 V12" stroke="#5FAF6B" stroke-width="1.6"/><circle cx="9.2" cy="3.0" r="2.3" fill="#FFD166"/><circle cx="7.0" cy="6.0" r="2.3" fill="#FFD166"/><circle cx="3.4" cy="4.9" r="2.3" fill="#FFD166"/><circle cx="3.4" cy="1.1" r="2.3" fill="#FFD166"/><circle cx="7.0" cy="-0.0" r="2.3" fill="#FFD166"/><circle cx="6" cy="3" r="1.6" fill="#fff"/><path d="M6,7 V12" stroke="#5FAF6B" stroke-width="1.6"/><circle cx="3.2" cy="-9.0" r="2.3" fill="#F2B8C6"/><circle cx="1.0" cy="-6.0" r="2.3" fill="#F2B8C6"/><circle cx="-2.6" cy="-7.1" r="2.3" fill="#F2B8C6"/><circle cx="-2.6" cy="-10.9" r="2.3" fill="#F2B8C6"/><circle cx="1.0" cy="-12.0" r="2.3" fill="#F2B8C6"/><circle cx="0" cy="-9" r="1.6" fill="#fff"/><path d="M0,-5 V12" stroke="#5FAF6B" stroke-width="1.6"/></g><g transform="translate(88.8 91.0)"><path d="M-14,12 C-6,4 6,6 2,-2 C-2,-9 8,-12 14,-14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="3 4"/><path d="M-10,12 C-2,6 10,8 6,0" fill="none" stroke="var(--t-acc,#3DDCFF)" stroke-width="1.6" opacity=".7"/></g><g transform="translate(49.8 70.7)"><g stroke="currentColor" stroke-width="2.6" stroke-linecap="round" fill="none"><path d="M-13,-3 H13 M-13,2 H13 M-11,2 V9 M11,2 V9 M-13,-8 H13 M-10,-8 V2 M10,-8 V2"/></g></g><g transform="translate(63.7 45.3)"><path d="M-16,10 L-5,-8 L1,1 L6,-5 L16,10Z" fill="currentColor" opacity=".85"/><path d="M-5,-8 L-8,-3 L-2,-3Z" fill="#fff"/></g></g><g><animateMotion dur="9s" repeatCount="indefinite" path="M120,34 A72,30 0 1 1 119.99,34"/><circle r="21" fill="none" stroke="currentColor" stroke-width="4.5"/><path d="M15,15 L28,28" stroke="var(--t-acc,#3DDCFF)" stroke-width="7" stroke-linecap="round"/><path d="M-12,-9 A15,15 0 0 1 -4,-15" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".5"/></g></svg><svg class="wmark" viewBox="0 -830 2083 845" role="img" aria-label="Séta"><path fill="var(--t-text,#F1EDE4)" d="M285 11Q196 11 130.5 -16.0Q65 -43 11 -101L124 -215Q161 -176 203.0 -155.5Q245 -135 298 -135Q343 -135 367.5 -150.5Q392 -166 392 -193Q392 -218 374.0 -234.5Q356 -251 326.5 -263.5Q297 -276 261.5 -287.5Q226 -299 190.5 -315.5Q155 -332 125.5 -356.0Q96 -380 78.0 -416.0Q60 -452 60 -505Q60 -573 92.5 -621.0Q125 -669 183.0 -695.0Q241 -721 318 -721Q395 -721 460.0 -695.0Q525 -669 567 -623L453 -510Q421 -542 388.0 -558.0Q355 -574 316 -574Q279 -574 258.0 -561.0Q237 -548 237 -524Q237 -500 255.0 -485.0Q273 -470 302.5 -458.5Q332 -447 367.5 -435.0Q403 -423 438.0 -407.0Q473 -391 502.5 -366.0Q532 -341 550.0 -303.0Q568 -265 568 -211Q568 -105 493.5 -47.0Q419 11 285 11Z M874.0 11Q792.0 11 729.0 -21.5Q666.0 -54 630.0 -112.0Q594.0 -170 594.0 -245Q594.0 -319 629.0 -376.5Q664.0 -434 724.5 -467.5Q785.0 -501 861.0 -501Q935.0 -501 992.5 -469.5Q1050.0 -438 1082.5 -382.5Q1115.0 -327 1115.0 -256Q1115.0 -241 1113.5 -225.5Q1112.0 -210 1107.0 -190L676.0 -188V-300L1038.0 -303L960.0 -254Q959.0 -295 948.0 -321.5Q937.0 -348 916.0 -362.0Q895.0 -376 863.0 -376Q830.0 -376 806.0 -360.0Q782.0 -344 769.0 -315.0Q756.0 -286 756.0 -245Q756.0 -203 770.0 -173.5Q784.0 -144 810.0 -129.0Q836.0 -114 874.0 -114Q910.0 -114 937.5 -126.0Q965.0 -138 987.0 -163L1078.0 -72Q1042.0 -31 990.5 -10.0Q939.0 11 874.0 11Z M1228.0 0V-691H1402.0V0ZM1120.0 -344V-489H1510.0V-344Z M1755.0 10Q1687.0 10 1634.0 -23.0Q1581.0 -56 1551.0 -113.5Q1521.0 -171 1521.0 -244Q1521.0 -318 1551.0 -376.0Q1581.0 -434 1634.0 -466.5Q1687.0 -499 1755.0 -499Q1801.0 -499 1839.0 -482.5Q1877.0 -466 1901.5 -436.0Q1926.0 -406 1931.0 -368V-122Q1926.0 -83 1901.5 -53.5Q1877.0 -24 1839.0 -7.0Q1801.0 10 1755.0 10ZM1792.0 -145Q1835.0 -145 1861.5 -173.0Q1888.0 -201 1888.0 -245Q1888.0 -274 1876.0 -296.0Q1864.0 -318 1842.5 -331.0Q1821.0 -344 1793.0 -344Q1765.0 -344 1743.5 -331.0Q1722.0 -318 1709.5 -295.5Q1697.0 -273 1697.0 -245Q1697.0 -216 1709.0 -193.5Q1721.0 -171 1743.0 -158.0Q1765.0 -145 1792.0 -145ZM1881.0 0V-131L1906.0 -251L1881.0 -369V-489H2052.0V0Z"/><path fill="#00D285" fill-rule="evenodd" transform="translate(725.8 -832.5) scale(0.5244)" d="M256,472 C214,412 106,322 106,212 A150,150 0 1 1 406,212 C406,322 298,412 256,472Z M256,146 A66,66 0 1 0 256.01,146Z"/></svg></div>
-<script>/* a nagyító minden betöltéskor máshol kezd, és más-más tárgyakat talál: a meglévő és további figurák közül véletlenszerűen */(function(){const ph=-(Math.random()*9).toFixed(2)+'s';document.querySelectorAll('#splash animateMotion,#splash animate,#splash animateTransform').forEach(a=>a.setAttribute('begin',ph));try{const G=[...document.querySelectorAll('#splash g[clip-path] > g[transform]')];if(G.length<3)return;const pool=G.map(g=>g.innerHTML).concat(["<path d=\"M-10,8 C-10,-6 2,-14 12,-12 C12,0 2,10 -10,8Z\" fill=\"#5FAF6B\"/><path d=\"M-10,8 L6,-6\" stroke=\"currentColor\" stroke-width=\"1.4\"/>", "<path d=\"M-12,1 A12,10 0 0 1 12,1Z\" fill=\"#D9534F\"/><rect x=\"-4\" y=\"1\" width=\"8\" height=\"10\" rx=\"2\" fill=\"#EDE6D6\"/><circle cx=\"-5\" cy=\"-4\" r=\"1.8\" fill=\"#fff\"/><circle cx=\"4\" cy=\"-6\" r=\"1.5\" fill=\"#fff\"/>", "<ellipse cx=\"0\" cy=\"4\" rx=\"7\" ry=\"9\" fill=\"#B07A3B\"/><path d=\"M-9,-1 A9,6 0 0 1 9,-1 L9,1 L-9,1Z\" fill=\"#6B4A2B\"/><path d=\"M0,-9 V-5\" stroke=\"#6B4A2B\" stroke-width=\"2\" stroke-linecap=\"round\"/>", "<circle cx=\"-7\" cy=\"0\" r=\"5\" fill=\"none\" stroke=\"#E0A526\" stroke-width=\"3\"/><path d=\"M-2,0 H12 M8,0 V5 M12,0 V4\" fill=\"none\" stroke=\"#E0A526\" stroke-width=\"3\" stroke-linecap=\"round\"/>", "<circle r=\"10\" fill=\"#E0A526\"/><circle r=\"6.5\" fill=\"none\" stroke=\"#B9831A\" stroke-width=\"1.6\"/>", "<rect x=\"-12\" y=\"-8\" width=\"24\" height=\"16\" rx=\"2\" fill=\"#EDE6D6\"/><path d=\"M-12,-8 L0,2 L12,-8\" fill=\"none\" stroke=\"#8C7A62\" stroke-width=\"1.6\"/>", "<path d=\"M-10,12 C-6,0 2,-10 12,-14 C8,-2 0,8 -10,12Z\" fill=\"var(--t-acc,#3DDCFF)\" opacity=\".85\"/><path d=\"M-10,12 L8,-10\" stroke=\"currentColor\" stroke-width=\"1.2\"/>", "<ellipse cx=\"-6\" cy=\"-3\" rx=\"6\" ry=\"7\" fill=\"#F2B8C6\"/><ellipse cx=\"6\" cy=\"-3\" rx=\"6\" ry=\"7\" fill=\"#F2B8C6\"/><ellipse cx=\"-5\" cy=\"6\" rx=\"4\" ry=\"4.5\" fill=\"#FFD166\"/><ellipse cx=\"5\" cy=\"6\" rx=\"4\" ry=\"4.5\" fill=\"#FFD166\"/><rect x=\"-1\" y=\"-8\" width=\"2\" height=\"18\" rx=\"1\" fill=\"currentColor\"/>", "<rect x=\"-10\" y=\"-12\" width=\"20\" height=\"24\" rx=\"2\" fill=\"#EDE6D6\"/><path d=\"M-4,-5 C-4,-9 4,-9 4,-5 C4,-2 0,-2 0,2 M0,6 V7\" fill=\"none\" stroke=\"#8C7A62\" stroke-width=\"2.4\" stroke-linecap=\"round\"/>", "<circle cx=\"-4\" cy=\"4\" r=\"8\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\"/><path d=\"M2,-2 L12,-12 M8,-12 H12 V-8\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\"/>", "<path d=\"M0,-12 L3,-4 L12,-4 L5,1 L8,10 L0,5 L-8,10 L-5,1 L-12,-4 L-3,-4Z\" fill=\"#FFD166\"/>", "<path d=\"M-12,10 L-12,-6 L-4,-12 L4,-6 L12,-12 L12,4 L4,10 L-4,4Z\" fill=\"#EDE6D6\" stroke=\"#8C7A62\" stroke-width=\"1.4\"/><path d=\"M-4,-12 V4 M4,-6 V10\" stroke=\"#8C7A62\" stroke-width=\"1.2\"/><circle cx=\"6\" cy=\"0\" r=\"2\" fill=\"#D9534F\"/>"]);for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}G.forEach((g,i)=>{g.innerHTML=pool[i]})}catch(e){}})()</script>
+<script>/* a nagyító minden betöltéskor máshol kezd, és más-más tárgyakat talál: a meglévő és további figurák közül véletlenszerűen */(function(){const ph=-(Math.random()*9).toFixed(2)+'s';document.querySelectorAll('#splash animateMotion,#splash animate,#splash animateTransform').forEach(a=>a.setAttribute('begin',ph));try{const G=[...document.querySelectorAll('#splash g[clip-path] > g[transform]')];if(G.length<3)return;const pool=G.map(g=>g.innerHTML).concat(["<path d=\"M-10,8 C-10,-6 2,-14 12,-12 C12,0 2,10 -10,8Z\" fill=\"#5FAF6B\"/><path d=\"M-10,8 L6,-6\" stroke=\"currentColor\" stroke-width=\"1.4\"/>", "<path d=\"M-12,1 A12,10 0 0 1 12,1Z\" fill=\"#D9534F\"/><rect x=\"-4\" y=\"1\" width=\"8\" height=\"10\" rx=\"2\" fill=\"#EDE6D6\"/><circle cx=\"-5\" cy=\"-4\" r=\"1.8\" fill=\"#fff\"/><circle cx=\"4\" cy=\"-6\" r=\"1.5\" fill=\"#fff\"/>", "<ellipse cx=\"0\" cy=\"4\" rx=\"7\" ry=\"9\" fill=\"#B07A3B\"/><path d=\"M-9,-1 A9,6 0 0 1 9,-1 L9,1 L-9,1Z\" fill=\"#6B4A2B\"/><path d=\"M0,-9 V-5\" stroke=\"#6B4A2B\" stroke-width=\"2\" stroke-linecap=\"round\"/>", "<circle cx=\"-7\" cy=\"0\" r=\"5\" fill=\"none\" stroke=\"#E0A526\" stroke-width=\"3\"/><path d=\"M-2,0 H12 M8,0 V5 M12,0 V4\" fill=\"none\" stroke=\"#E0A526\" stroke-width=\"3\" stroke-linecap=\"round\"/>", "<circle r=\"10\" fill=\"#E0A526\"/><circle r=\"6.5\" fill=\"none\" stroke=\"#B9831A\" stroke-width=\"1.6\"/>", "<rect x=\"-12\" y=\"-8\" width=\"24\" height=\"16\" rx=\"2\" fill=\"#EDE6D6\"/><path d=\"M-12,-8 L0,2 L12,-8\" fill=\"none\" stroke=\"#8C7A62\" stroke-width=\"1.6\"/>", "<path d=\"M-10,12 C-6,0 2,-10 12,-14 C8,-2 0,8 -10,12Z\" fill=\"var(--t-acc,#3DDCFF)\" opacity=\".85\"/><path d=\"M-10,12 L8,-10\" stroke=\"currentColor\" stroke-width=\"1.2\"/>", "<ellipse cx=\"-6\" cy=\"-3\" rx=\"6\" ry=\"7\" fill=\"#F2B8C6\"/><ellipse cx=\"6\" cy=\"-3\" rx=\"6\" ry=\"7\" fill=\"#F2B8C6\"/><ellipse cx=\"-5\" cy=\"6\" rx=\"4\" ry=\"4.5\" fill=\"#FFD166\"/><ellipse cx=\"5\" cy=\"6\" rx=\"4\" ry=\"4.5\" fill=\"#FFD166\"/><rect x=\"-1\" y=\"-8\" width=\"2\" height=\"18\" rx=\"1\" fill=\"currentColor\"/>", "<rect x=\"-10\" y=\"-12\" width=\"20\" height=\"24\" rx=\"2\" fill=\"#EDE6D6\"/><path d=\"M-4,-5 C-4,-9 4,-9 4,-5 C4,-2 0,-2 0,2 M0,6 V7\" fill=\"none\" stroke=\"#8C7A62\" stroke-width=\"2.4\" stroke-linecap=\"round\"/>", "<path d=\"M0,-12 L3,-4 L12,-4 L5,1 L8,10 L0,5 L-8,10 L-5,1 L-12,-4 L-3,-4Z\" fill=\"#FFD166\"/>", "<path d=\"M-12,10 L-12,-6 L-4,-12 L4,-6 L12,-12 L12,4 L4,10 L-4,4Z\" fill=\"#EDE6D6\" stroke=\"#8C7A62\" stroke-width=\"1.4\"/><path d=\"M-4,-12 V4 M4,-6 V10\" stroke=\"#8C7A62\" stroke-width=\"1.2\"/><circle cx=\"6\" cy=\"0\" r=\"2\" fill=\"#D9534F\"/>"]);for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}G.forEach((g,i)=>{g.innerHTML=pool[i]})}catch(e){}})()</script>
 <div id="map"></div>
 <div id="attr"><a href="https://openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a> · Protomaps</div>
 <div id="topbar" class="fl">
@@ -262,6 +289,7 @@ body.pocket #map{visibility:hidden}
 
 
 <section class="sheet peek" id="sh-vPlay"><div class="grab"></div><div class="sh-h"><span class="shi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span><b class="sht">Nyomozás</b><button class="rb" data-close aria-label="Bezárás"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>
+    <div id="curIco" hidden><button type="button" class="ciM" data-go="vMsg" aria-label="Üzenetek"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Üzenetek<i class="bdg" id="ciM" hidden></i></button><button type="button" class="ciI" data-go="vInv" aria-label="Eszköztár"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>Eszköztár<i class="bdg" id="ciI" hidden></i></button></div>
     <div id="cur"></div>
     <div id="cock" class="cock" hidden>
       <button type="button" class="rec" id="ckRec" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="10" fill="none"/></svg><span>Felvétel</span></button>
@@ -270,19 +298,19 @@ body.pocket #map{visibility:hidden}
       <button type="button" id="ckStop"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg><span>Leállítás</span></button>
     </div>
 </section>
-<section class="sheet peek" id="sh-vMsg"><div class="grab"></div><div class="sh-h"><span class="shi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span><b class="sht">Üzenetek és hívások</b><button class="rb" data-close aria-label="Bezárás"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div><div><ul class="inbox" id="inbox"></ul></div></section>
-<section class="sheet peek" id="sh-vInv"><div class="grab"></div><div class="sh-h"><span class="shi"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></span><b class="sht">Eszköztár</b><button class="rb" data-close aria-label="Bezárás"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div><div><p class="mut">Koppints egy tárgyra a részletekért. Némelyiket egy üzenetre vagy feladatra lehet használni.</p><div class="items" id="items"></div><div id="itemDet"></div></div></section>
+<section class="sheet peek" id="sh-vMsg"><div class="grab"></div><div class="sh-h"><span class="shi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span><b class="sht">Üzenetek és hívások</b><button class="rb" data-close aria-label="Bezárás"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div><div><button type="button" class="backPlay" data-backplay hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>Vissza a nyomozásra</button><ul class="inbox" id="inbox"></ul></div></section>
+<section class="sheet peek" id="sh-vInv"><div class="grab"></div><div class="sh-h"><span class="shi"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></span><b class="sht">Eszköztár</b><button class="rb" data-close aria-label="Bezárás"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div><div><button type="button" class="backPlay" data-backplay hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>Vissza a nyomozásra</button><p class="mut">Koppints egy tárgyra a részletekért. Némelyiket egy üzenetre vagy feladatra lehet használni.</p><div class="items" id="items"></div><div id="itemDet"></div></div></section>
 <section class="sheet peek" id="sh-vLog"><div class="grab"></div><div class="sh-h"><span class="shi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8"/></svg></span><b class="sht">Napló</b><button class="rb" data-close aria-label="Bezárás"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div><div><a class="setrow xlink" id="toPlan" href="turaterv.html"><span class="si"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg></span><b>Túratervező (térkép)</b><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>
     <div class="ltabs" role="tablist"><button role="tab" data-lt="games" class="on">Játékok</button><button role="tab" data-lt="set">Beállítások</button><button role="tab" data-lt="perf">Teljesítmény</button></div>
     <div class="lpane" data-lp="games">
     <div id="startCard" class="card">
       <div class="schd"><h2>Nyomozós séták</h2><small class="mut">Kitalált történetek, valós helyszíneken</small></div>
       <div id="scenList" class="scl" role="list"></div>
-      <div class="scsel"><b id="selTtl"></b><span id="selSt" class="chip"></span><button class="btn" id="listBtn">Játékok</button></div>
+      <div class="scsel" hidden><b id="selTtl"></b><span id="selSt" class="chip"></span><button class="btn" id="listBtn">Játékok</button></div>
       <div class="row" id="scenAct"><button class="btn p" id="startBtn">Indítás</button><button class="btn p" id="contBtn" hidden>Folytatás</button><button class="btn" id="stopBtn" hidden>Szünet</button><button class="btn" id="againBtn" hidden>Újrajátszás</button><button class="btn" id="restartBtn" hidden>Leállítás</button><button class="btn" id="installBtn" hidden>Telepítés appként</button></div>
       <p class="mut" id="oneHint" style="font-size:calc(13px*var(--fs,1))">Egyszerre egy játék fut. Egy másikra váltáskor ez szünetel, és később ott folytathatod, ahol abbahagytad. A Leállítás törli a játék állását.</p>
-      <p class="mut"><span id="introTx"></span></p>
-      <p class="mut" id="estTx"></p>
+      <p class="mut" hidden><span id="introTx"></span></p>
+      <p class="mut" id="estTx" hidden></p>
       <details class="scinfo"><summary>Tudnivalók a játékról</summary>
       <p class="mut">A válaszokhoz figyelj a helyszínre, és használd, amit útközben kapsz. Ha elakadsz, kérj segítséget, de az pontba kerül.</p>
       <p class="mut">A helyzetedet csak a telefonod használja, sehova nem küldjük el. Hangot is ad: kapcsold fel a csengőt.</p>
@@ -513,10 +541,10 @@ dunakeszi:{
         hints:['A komp egyenesen átvisz oda.','A Duna túlsó partján, a kompkikötőnél, nagyjából veled szemben.','A horányi kompkikötő, szemben a dunakeszi révvel']},
       reward:['tag4']},
     {id:'erod',name:'Késő római kikötőerőd, Duna sor 28.',pos:[47.65820,19.11976],r:60,
-      note:'A kiállítás magánház alatt van, nyitvatartását indulás előtt nézd meg. A feladat kívülről is megoldható.',
+      note:'A kiállítás magánház alatt van, nyitvatartását indulás előtt nézd meg. A feladat a helyszíni tájékoztató tábla alapján kívülről is megoldható.',
       arrive:[{type:'call',from:'Vera (levéltár)',text:'Ez az, „a régi rómaiak fala”! Késő római kikötőerőd volt, a birodalom határán, a Duna túlsó, „barbár” partján. A túlparti horányi erőd, amit a térképen megmutattál, ezzel szemben állt: a kettő egymásra vigyázott.\n\nDe baj van. Bodnár rajzán pontosan látszik, hol volt a doboz, és ott most csak egy üres mélyedés van, friss nyomokkal. Valaki megelőzött minket. Gondold végig: ki tudhatott még a levélről?'}],
-      task:{type:'choice',q:'Hogyan került elő ennek a kikötőerődnek a fala?',options:['Kotrás közben a Dunából','Egy lakóház építésekor','Egy árvíz mosta ki','Szántás közben'],answers:['1'],
-        hints:['A kiállítás egy magánház alatt van.','A tulajdonos építkezés közben bukkant rá.','Egy lakóház építésekor']},
+      task:{type:'number',q:'Melyik évben kezdték el építeni a kikötőerődöt? Az évszámot a helyszíni tájékoztató táblán találod.',answers:['373'],
+        hints:['Nézd meg a tájékoztató táblát az erődnél.','A 4. század második felében.','373']},
       reward:[]},
     {id:'csurgo',name:'Csurgó étterem, Duna sor 31.',pos:[47.659057,19.119908],r:50,
       note:'A túra végpontja. Nyitvatartást, asztalfoglalást érdemes előre ellenőrizni.',
@@ -1060,12 +1088,9 @@ async function routeTo(i){const st=SCEN.stations[i];if(!st)return;if(!me){Shell.
   if(!P){Shell.toast('Nem találtunk gyalogos utat az állomásig.');return}
   const C=[me,...P,st.pos];let d=0;for(let k=1;k<C.length;k++)d+=hav(C[k-1],C[k]);
   RT={type:'FeatureCollection',idx:i,features:[{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:C.map(p=>[p[1],p[0]])}}]};setSrc('rt',RT);
-  let bar=$('#rtBar');if(!bar){bar=document.createElement('div');bar.id='rtBar';document.body.appendChild(bar)}
-  bar.style.cssText='position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 102px);z-index:955;display:flex;align-items:center;gap:10px;background:var(--t-panel,#1e2530);color:var(--t-text,#eef1f4);border:1px solid var(--t-line,#333);border-radius:14px;padding:8px 12px;box-shadow:0 6px 20px rgba(0,0,0,.3);font-size:calc(14px*var(--fs,1))';
-  bar.innerHTML=`<span style="flex:1"><b>${i+1}. állomás:</b> ${fmtD(d)} gyalog, kb. ${Math.max(1,Math.round(d/1000/4.5*60))} perc</span><button class="btn" id="rtX">Elvetés</button>`;
-  $('#rtX').onclick=rtClear;
+  Shell.toast(`Útvonal az állomáshoz: ${fmtD(d)}, kb. ${Math.max(1,Math.round(d/1000/4.5*60))} perc gyalog. Elvetés: koppints újra az állomásra.`,4500);
   const lo=C.map(p=>p[1]),la=C.map(p=>p[0]);map.fitBounds([[Math.min(...lo),Math.min(...la)],[Math.max(...lo),Math.max(...la)]],{padding:{top:150,bottom:280,left:40,right:40},duration:500,maxZoom:17})}
-map.on('click','st',e=>{const st=curSt();if(st&&S.arrived[st.id]&&st.task?.type==='map'&&!S.solved[st.id])return;const n=+(e.features?.[0]?.properties?.n||0);if(n)routeTo(n-1)});
+map.on('click','st',e=>{const st=curSt();if(st&&S.arrived[st.id]&&st.task?.type==='map'&&!S.solved[st.id])return;const n=+(e.features?.[0]?.properties?.n||0);if(!n)return;if(RT&&RT.idx===n-1){rtClear();Shell.toast('Útvonal elvetve.',1800);return}routeTo(n-1)});
 map.on('mouseenter','st',()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave','st',()=>map.getCanvas().style.cursor='');
 map.on('click',e=>{const st=curSt();if(!st||!S.arrived[st.id]||st.task?.type!=='map'||S.solved[st.id])return;
   pickPos=[e.lngLat.lat,e.lngLat.lng];setSrc('pick',fc([pt(pickPos)]));tone(1200,.05);const b=$('#mapOk');if(b)b.disabled=false;const mi=$('#mapInfo');if(mi)mi.textContent='Jelölés kész. Ha jó, nyomd meg: Ide jelölöm.'});
@@ -1085,7 +1110,7 @@ let me=null,watchId=null;
 const hav=(a,b)=>{const R=6371e3,r=x=>x*Math.PI/180,dl=r(b[0]-a[0]),dn=r(b[1]-a[1]);const h=Math.sin(dl/2)**2+Math.cos(r(a[0]))*Math.cos(r(b[0]))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))};
 const fmtD=m=>m<1000?Math.round(m)+' m':(m/1000).toFixed(1).replace('.',',')+' km';
 function watch(){if(watchId!=null||!navigator.geolocation)return;
-  watchId=navigator.geolocation.watchPosition(p=>{const pv=me;me=[p.coords.latitude,p.coords.longitude];meAcc=p.coords.accuracy;{const h=p.coords.heading;if(h!=null&&!isNaN(h)&&(p.coords.speed||0)>.4)meHd=h;else if(pv&&hav(pv,me)>6)meHd=nbrg(pv,me)}nrecFix(p);if(document.visibilityState==='hidden')bgFix();checkArrive();render();pocketSync()},()=>{},{enableHighAccuracy:true,maximumAge:4000})}
+  watchId=navigator.geolocation.watchPosition(p=>{const pv=me;me=[p.coords.latitude,p.coords.longitude];meAcc=p.coords.accuracy;hdFix(p);nrecFix(p);if(document.visibilityState==='hidden')bgFix();checkArrive();render();pocketSync()},()=>{},{enableHighAccuracy:true,maximumAge:4000})}
 function curSt(){return SCEN.stations[S.idx]}
 // fejlesztői mód (Napló → Beállítások): az „Itt vagyok” gomb távolságtól függetlenül látszik
 const devMode=()=>{try{return localStorage.getItem('ny_dev')==='1'}catch(e){return false}};
@@ -1105,11 +1130,11 @@ let actx=null,ring=null;
 let SND=true;try{SND=localStorage.getItem('ny_snd')!=='0'}catch(e){}
 function tone(f,d,when=0,vol=.15,type='sine'){if(!actx||!SND)return;const o=actx.createOscillator(),g=actx.createGain();o.type=type;o.frequency.value=f;o.connect(g);g.connect(actx.destination);const t=actx.currentTime+when;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.start(t);o.stop(t+d)}
 // csengőhang: két rövid, trillázó csengetés (két hang gyors váltakozása), mint egy hagyományos mobilcsengés; erősebb, kültéren is hallható
-function startRing(){audSess('transient');stopRing();const trill=w=>{for(let i=0;i<10;i++)tone(i%2?1750:1400,.05,w+i*.05,.28,'square')};
+function startRing(){stopRing();const trill=w=>{for(let i=0;i<10;i++)tone(i%2?1750:1400,.05,w+i*.05,.28,'square')};
   const once=()=>{trill(0);trill(.7);navigator.vibrate?.([500,100,500])};once();ring=setInterval(once,2200)}
 function stopRing(){clearInterval(ring);ring=null}
 // SMS: háromszor ismételt kettős csippanás, hangosabban, rezgéssel
-function smsSound(){audSess('transient');setTimeout(()=>{if(!ring&&!VOICE.cur&&!$('#call').classList.contains('on'))audSess('ambient')},1900);for(let k=0;k<3;k++){tone(1320,.12,k*.5,.32,'square');tone(1760,.16,k*.5+.14,.32,'square')}navigator.vibrate?.([250,120,250,120,250])}
+function smsSound(){for(let k=0;k<3;k++){tone(1320,.12,k*.5,.32,'square');tone(1760,.16,k*.5+.14,.32,'square')}navigator.vibrate?.([250,120,250,120,250])}
 const queue=[];let busy=false;
 function present(m){queue.push(m);notify(m);if(!busy)next()}
 function next(){const m=queue.shift();if(!m){busy=false;render();checkArrive();if(POCK_RET){POCK_RET=false;setTimeout(()=>pocketOn(true),600)}return}busy=true;m.kind==='call'?showCall(m):showSms(m)}
@@ -1126,16 +1151,20 @@ const VOICE={on:localStorage.getItem('ny_tts')!=='0',url:new Map(),el:null,wired
     let idx={};try{const r=await fetch('audio/index.json',{cache:'no-store'});if(r.ok)idx=await r.json()}catch(e){}
     for(const m of L){try{const h=await this.key(m.from,m.text),v=idx[h]?.voice;if(!v)continue;const r=await fetch(`audio/${h}.mp3?v=${encodeURIComponent(v)}`,{cache:'no-cache'});if(r.ok&&/audio|mpeg|octet/.test(r.headers.get('content-type')||'audio'))this.url.set(this.id(m.from,m.text),URL.createObjectURL(await r.blob()))}catch(e){}}},
   has(m){return this.url.has(this.id(m.from,m.text))},
-  wire(){if(!this.el){this.el=new Audio();this.el.setAttribute('playsinline','');this.el.preload='auto'}
-    if(this.wired||!actx)return;try{const src=actx.createMediaElementSource(this.el),hp=actx.createBiquadFilter(),lp=actx.createBiquadFilter(),pk=actx.createBiquadFilter(),cp=actx.createDynamicsCompressor(),g=actx.createGain();
-      hp.type='highpass';hp.frequency.value=320;lp.type='lowpass';lp.frequency.value=3300;pk.type='peaking';pk.frequency.value=1800;pk.gain.value=4;pk.Q.value=.8;
-      cp.threshold.value=-24;cp.ratio.value=4;g.gain.value=1.25;src.connect(hp);hp.connect(lp);lp.connect(pk);pk.connect(cp);cp.connect(g);g.connect(actx.destination);this.wired=true}catch(e){}},
-  // koppintásból hívandó (iPhone csak érintésre enged hangot)
-  play(m,onEnd){const u=this.url.get(this.id(m.from,m.text));if(!u)return false;unlockAudio();this.wire();this.stop();
-    if(!SND)return false;this.el.src=u;this.el.currentTime=0;this.cur=this.id(m.from,m.text);this.el.onended=()=>{this.cur=null;onEnd&&onEnd()};this.el.play().catch(()=>{this.cur=null;onEnd&&onEnd()});return true},
+  // a hang WebAudio-n szól, nem <audio> elemen: így az iPhone „ambient” módban marad, és a háttérben szóló zene (Spotify) nem áll le
+  buf:new Map(),src:null,
+  async decode(id){if(this.buf.has(id))return this.buf.get(id);const u=this.url.get(id);if(!u||!actx)return null;
+    const ab=await (await fetch(u)).arrayBuffer();const b=await new Promise((ok,no)=>{try{const r=actx.decodeAudioData(ab,ok,no);r&&r.then&&r.then(ok,no)}catch(e){no(e)}});this.buf.set(id,b);return b},
+  wire(){},
+  play(m,onEnd){const id=this.id(m.from,m.text);if(!this.url.has(id))return false;unlockAudio();this.stop();if(!SND||!actx)return false;this.cur=id;const tk=this.tk=(this.tk||0)+1;
+    this.decode(id).then(b=>{if(!b||tk!==this.tk||this.cur!==id)return;const s=actx.createBufferSource();s.buffer=b;
+      const hp=actx.createBiquadFilter(),lp=actx.createBiquadFilter(),pk=actx.createBiquadFilter(),cp=actx.createDynamicsCompressor(),g=actx.createGain();
+      hp.type='highpass';hp.frequency.value=320;lp.type='lowpass';lp.frequency.value=3300;pk.type='peaking';pk.frequency.value=1800;pk.gain.value=4;pk.Q.value=.8;cp.threshold.value=-24;cp.ratio.value=4;g.gain.value=1.25;
+      s.connect(hp);hp.connect(lp);lp.connect(pk);pk.connect(cp);cp.connect(g);g.connect(actx.destination);
+      s.onended=()=>{if(this.src!==s)return;this.src=null;this.cur=null;onEnd&&onEnd()};this.src=s;s.start()}).catch(()=>{this.cur=null;onEnd&&onEnd()});return true},
   // a lejátszás állapota itt van, nem a gombon: az üzenetlista újrarajzolása után is tudjuk, mi szól, és le lehet állítani
   cur:null,playing(m){return!!this.cur&&this.cur===this.id(m.from,m.text)},
-  stop(){this.cur=null;try{if(this.el){this.el.pause();this.el.onended=null}}catch(e){}}};
+  stop(){this.cur=null;this.tk=(this.tk||0)+1;const s=this.src;this.src=null;try{if(s){s.onended=null;s.stop()}}catch(e){}}};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)VOICE.stop()});
 VOICE.prep().then(()=>{try{renderInbox()}catch(e){}});
 function spkBtn(){const b=$('#callSpk');b.setAttribute('aria-pressed',String(VOICE.on));b.textContent=VOICE.on?'🔊 Hangosan':'🔇 Némítva'}
@@ -1143,8 +1172,8 @@ function showCall(m){if($('#pocket').classList.contains('on')){POCK_RET=true;poc
   $('#callAcc').onclick=()=>{stopRing();$('#callSub').textContent='Hívásban';$('#callActs').hidden=true;$('#callTx').hidden=false;$('#callEnd').hidden=false;typeOut($('#callTx'),m.text);
     $('#callSpk').hidden=!VOICE.has(m);spkBtn();if(VOICE.on)VOICE.play(m)}; // a fogadás koppintása engedélyezi a hangot (iPhone-on csak érintésre indulhat)
   $('#callSpk').onclick=()=>{VOICE.on=!VOICE.on;try{localStorage.setItem('ny_tts',VOICE.on?'1':'0')}catch(e){}spkBtn();if(VOICE.on)VOICE.play(m);else VOICE.stop()};
-  $('#callDec').onclick=()=>{stopRing();setTimeout(()=>audSess('ambient'),300);$('#call').classList.remove('on');toast(`Nem fogadott hívás: ${m.from}. A hangüzenetet az Üzenetek között találod.`);setTimeout(next,600)};
-  $('#callEnd').onclick=()=>{VOICE.stop();setTimeout(()=>audSess('ambient'),400);$('#callSpk').hidden=true;tone(480,.15);$('#call').classList.remove('on');next()}}
+  $('#callDec').onclick=()=>{stopRing();$('#call').classList.remove('on');toast(`Nem fogadott hívás: ${m.from}. A hangüzenetet az Üzenetek között találod.`);setTimeout(next,600)};
+  $('#callEnd').onclick=()=>{VOICE.stop();$('#callSpk').hidden=true;tone(480,.15);$('#call').classList.remove('on');next()}}
 function typeOut(el,txt){el.textContent='';let i=0;const step=()=>{if(i>=txt.length)return;el.textContent+=txt.slice(i,i+3);i+=3;el.scrollTop=el.scrollHeight;tt=setTimeout(step,18)};let tt;step();
   el.onclick=()=>{clearTimeout(tt);el.textContent=txt}}
 let toastT;function toast(t){$('#toastTx').textContent=t;$('#toast').classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>$('#toast').classList.remove('on'),4500)}
@@ -1236,14 +1265,19 @@ function render(){
     setSrc('me',fc(me?[pt(me)]:[]));
     setSrc('ln',fc(me&&st&&S.started&&!S.finished&&visible(st,S.idx)?[{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:[[me[1],me[0]],[st.pos[1],st.pos[0]]]}}]:[]));
   }
-  if(S.finished){try{runLog()}catch(e){}try{if(NREC.on)nrecStop()}catch(e){}}
+  if(S.finished){try{runLog()}catch(e){}}
   renderCur();renderInbox();renderItems();renderLog();if(typeof mediaMeta==='function')try{mediaMeta()}catch(e){}
   const unseenM=S.msgs.length-S.seenMsg,unseenI=S.items.length-S.seenInv;
   $('#dMsg').hidden=unseenM<=0;$('#dMsg').textContent=unseenM;$('#dInv').hidden=unseenI<=0;$('#dInv').textContent=unseenI;
   // új feladat (következő állomás, vagy megérkezés egy feladatos állomásra): piros szám a nagyító mellett, amíg meg nem nézed
   const tc=taskCount(),unseenT=S.finished?0:tc-S.seenTask;
   if(unseenT>0&&Shell.cur==='vPlay'&&!document.hidden)setTimeout(()=>{if(taskCount()>S.seenTask)emit('seen',{what:'seenTask',n:taskCount()})},1200);
-  $('#dTask').hidden=unseenT<=0;$('#dTask').textContent=unseenT}
+  // megoldandó feladat (megérkeztél egy feladatos állomásra, vagy a kódzár vár): piros 1-es, amíg meg nem oldod – minden pályán
+  document.body.classList.toggle('gameOn',!!(S.started&&!S.paused&&!S.finished));
+  {const ci=$('#curIco');ci.hidden=!S.started||!!S.finished;$('#ciM').hidden=unseenM<=0;$('#ciM').textContent=unseenM;$('#ciI').hidden=unseenI<=0;$('#ciI').textContent=unseenI;
+   document.querySelectorAll('[data-backplay]').forEach(b=>b.hidden=!S.started)}
+  const pend=taskPending();$('#dTask').hidden=!pend&&unseenT<=0;$('#dTask').textContent=pend?1:unseenT;$('#dTask').classList.toggle('pend',pend)}
+function taskPending(){if(!S.started||S.finished||S.paused)return false;const st=curSt();if(!st)return!!SCEN.final;return!!(st.task&&S.arrived[st.id]&&!S.solved[st.id])}
 function taskCount(){return S.started?S.idx+1+SCEN.stations.filter(x=>x.task&&S.arrived[x.id]).length:0}
 function renderCur(force){
   if(typeof wheelDrag!=='undefined'&&wheelDrag)return;
@@ -1451,12 +1485,12 @@ let keepEl=null,keepWant=false,bgN=0,bgLast=0,hidAt=0,hidMax=0;
 function silentWav(sec=2,rate=8000){const n=sec*rate,b=new ArrayBuffer(44+n*2),v=new DataView(b);let o=0;const w=s=>{for(const c of s)v.setUint8(o++,c.charCodeAt(0))},u32=x=>{v.setUint32(o,x,true);o+=4},u16=x=>{v.setUint16(o,x,true);o+=2};
   w('RIFF');u32(36+n*2);w('WAVE');w('fmt ');u32(16);u16(1);u16(1);u32(rate);u32(rate*2);u16(2);u16(16);w('data');u32(n*2);
   for(let i=0;i<n;i++){v.setInt16(o,Math.random()<.5?-1:1,true);o+=2}return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
-function keepOn(){if(localStorage.getItem('ny_keep')!=='1')return;keepWant=true;try{if(!keepEl){keepEl=new Audio(silentWav());keepEl.loop=true;keepEl.setAttribute('playsinline','');
-    keepEl.addEventListener('pause',()=>{if(keepWant&&!S.finished)setTimeout(()=>keepEl.play().catch(()=>{}),800)})}
-  keepEl.play().catch(()=>{});mediaMeta()}catch(e){}}
-function keepOff(){keepWant=false;try{keepEl?.pause()}catch(e){}try{navigator.mediaSession&&(navigator.mediaSession.playbackState='none')}catch(e){}}
+// lezárt képernyőhöz: hallhatatlan (−80 dB, 40 Hz) WebAudio hang, mint az Olupan pihenőidőzítőjénél; „ambient” módban a zene szólhat mellette
+function keepOn(){if(localStorage.getItem('ny_keep')!=='1')return;keepWant=true;unlockAudio();if(keepEl||!actx)return;
+  try{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=40;g.gain.value=.0001;o.connect(g);g.connect(actx.destination);o.start();keepEl=o}catch(e){keepEl=null}}
+function keepOff(){keepWant=false;try{keepEl?.stop()}catch(e){}keepEl=null}
 // lezárt képernyőn a „most szól” kártyán látszik a következő állomás és a távolság
-let metaT=0;function mediaMeta(force){if(!('mediaSession' in navigator)||!keepWant)return;const n=Date.now();if(!force&&n-metaT<5000)return;metaT=n;
+let metaT=0;function mediaMeta(force){return;if(!('mediaSession' in navigator)||!keepWant)return;const n=Date.now();if(!force&&n-metaT<5000)return;metaT=n;
   const st=curSt(),d=me&&st?hav(me,st.pos):null;
   try{navigator.mediaSession.metadata=new MediaMetadata({title:S.finished?'Megoldva!':st?`${S.idx+1}. állomás${d!=null?' · '+fmtD(d):''}`:'A kódzár vár',artist:SCEN.title,album:'Nyomozós séta',artwork:[{src:'icons/icon-512.png',sizes:'512x512',type:'image/png'}]});
     navigator.mediaSession.playbackState='playing';
@@ -1464,7 +1498,7 @@ let metaT=0;function mediaMeta(force){if(!('mediaSession' in navigator)||!keepWa
   }catch(e){}}
 // mérés: tényleg él-e a GPS a háttérben ezen a telefonon (a Naplóban látszik)
 function bgFix(){bgN++;bgLast=Date.now();bgShow()}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')hidAt=Date.now();else if(hidAt){hidMax=Math.max(hidMax,Date.now()-hidAt);hidAt=0;bgShow();if(keepWant)keepEl?.play().catch(()=>{})}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')hidAt=Date.now();else if(hidAt){hidMax=Math.max(hidMax,Date.now()-hidAt);hidAt=0;bgShow()}});
 function bgShow(){const el=$('#bgStat');if(!el||!hidMax&&!bgN)return;el.hidden=false;
   el.textContent=`Háttérteszt: leghosszabb háttérben töltött idő ${fmtClock(hidMax)}, ez alatt ${bgN} GPS-jel érkezett${bgLast?' (utolsó: '+new Date(bgLast).toLocaleTimeString('hu-HU')+')':''}. Ha 0, ez a telefon lezárva nem ad helyet a böngészőnek: használd a zsebmódot.`}
 
@@ -1474,11 +1508,17 @@ function bgShow(){const el=$('#bgStat');if(!el||!hidMax&&!bgN)return;el.hidden=f
    váltunk (a zene addig elhallgat), utána vissza „környezeti”-re, és a zene folytatódhat. */
 function audSess(t){try{if(navigator.audioSession)navigator.audioSession.type=t}catch(e){}}
 audSess('ambient');
-function offBeep(){if(!SND)return;audSess('transient');unlockAudio();tone(880,.18,0,.3,'square');tone(660,.28,.22,.3,'square');navigator.vibrate?.([300,150,300]);setTimeout(()=>{if(!ring&&!VOICE.cur)audSess('ambient')},1200)}
-{const b=$('#keepRow');const lbl=()=>{const on=localStorage.getItem('ny_keep')==='1';b.setAttribute('aria-pressed',String(on));b.innerHTML='<b>Futás lezárt képernyővel is</b><small class="mut" style="display:block;font-weight:400">'+(on?'Bekapcsolva: egy néma hang tartja életben a játékot, emiatt a zene nem szól.':'Kikapcsolva: zsebmódban fut a játék, közben szólhat a zene.')+'</small>'};
+function offBeep(){if(!SND)return;unlockAudio();tone(880,.18,0,.3,'square');tone(660,.28,.22,.3,'square');navigator.vibrate?.([300,150,300]);0}
+{const b=$('#keepRow');const lbl=()=>{const on=localStorage.getItem('ny_keep')==='1';b.setAttribute('aria-pressed',String(on));b.innerHTML='<b>Futás lezárt képernyővel is</b><small class="mut" style="display:block;font-weight:400">'+(on?'Bekapcsolva: egy hallhatatlan hang tartja életben a játékot lezárt képernyőn is. A zene mellette szólhat, de többet fogyaszt.':'Kikapcsolva: zsebmódban fut a játék. A zene mindkét esetben szólhat.')+'</small>'};
   lbl();b.onclick=()=>{const on=localStorage.getItem('ny_keep')!=='1';try{localStorage.setItem('ny_keep',on?'1':'0')}catch(e){}lbl();if(on&&S.started&&!S.paused&&!S.finished)keepOn();else keepOff()}}
 
 /* ================= ZSEBMÓD (mint a Túratervben) ================= */
+// haladási irány a zsebmódhoz: ha a GPS ad irányt mozgás közben, azt; különben az utolsó ~10 m elmozdulás iránya.
+// Az iránytűt zsebben nem használjuk (a telefon iránya ott nem a menetirány). 25 mp után elavul: akkor nem mutatunk nyilat.
+let hdA=null,meHdT=0;
+function hdFix(p){const c=p.coords,n=Date.now();if(c.accuracy>40)return;
+  if(c.heading!=null&&!isNaN(c.heading)&&c.heading>=0&&(c.speed||0)>.7){meHd=c.heading;meHdT=n}
+  if(!hdA||n-hdA.t>60000){hdA={p:me,t:n};return}if(hav(hdA.p,me)>=10){meHd=nbrg(hdA.p,me);meHdT=n;hdA={p:me,t:n}}}
 let meAcc=null,meHd=null,POCK_RET=false,offAl=false,pkNoteT=0;
 function nbrg(a,b){const r=x=>x*Math.PI/180,y=Math.sin(r(b[1]-a[1]))*Math.cos(r(b[0])),x=Math.cos(r(a[0]))*Math.sin(r(b[0]))-Math.sin(r(a[0]))*Math.cos(r(b[0]))*Math.cos(r(b[1]-a[1]));return(Math.atan2(y,x)*180/Math.PI+360)%360}
 // a kért útvonalon: milyen messze vagyunk tőle, mennyi van hátra, és egy kb. 30 m-rel előrébb lévő pont
@@ -1490,14 +1530,14 @@ function rtAt(){if(!RT||!me||RT.idx!==S.idx)return null;const C=RT.features[0].g
   return{off:best.d,rem:cum.at(-1)-best.along,ahead,near:best.q}}
 function pkNote(s){const el=$('#pkMsg');if(!el)return;el.textContent=s;el.hidden=false;clearTimeout(pkNoteT);pkNoteT=setTimeout(()=>el.hidden=true,15000)}
 function pocketOn(on){const el=$('#pocket');if(!el)return;el.classList.toggle('on',!!on);document.body.classList.toggle('pocket',!!on);
-  if(on){wakeOn();unlockAudio();try{VOICE.wire();const a=VOICE.el;if(a&&!a.src){a.muted=true;a.src=silentWav(1);const pr=a.play();pr&&pr.then(()=>{a.pause();a.muted=false}).catch(()=>{a.muted=false})}}catch(e){}pocketSync()}
+  if(on){wakeOn();unlockAudio();pocketSync()}
   else{try{Shell.fixView?.()}catch(e){}try{map.resize();map.triggerRepaint()}catch(e){}}}
 function pocketSync(){const el=$('#pocket');if(!el||!el.classList.contains('on'))return;const st=curSt(),i=S.idx,vis=!!st&&visible(st,i),R=vis?rtAt():null,tol=Math.max(35,Math.min(meAcc||20,60)+20),off=!!R&&R.off>tol;
   $('#pkSt').textContent=S.finished?'Megoldva':!S.started?'':S.paused?'Szünetel':!st?'A kódzár vár':!vis?'Várd meg a következő üzenetet':off?'Letértél az útról':R?'Útvonalon':`${i+1}. állomás felé`;
   $('#pkSt').classList.toggle('off',off);
   const d=vis&&me?(R?R.rem+(off?R.off:0):hav(me,st.pos)):null;$('#pkBig').textContent=d!=null?fmtD(d):'–';
-  $('#pkSub').textContent=vis?`${st.name||''}${R?'':' · légvonalban'}${meHd==null&&me?' · észak felfelé, amíg el nem indulsz':''}`:'A játék megszólal és rezeg, ha jön valami.';
-  const tg=vis&&me?(R?(off?R.near:R.ahead):st.pos):null,ar=$('#pkArrow');ar.style.visibility=tg?'':'hidden';if(tg)ar.style.transform=`rotate(${Math.round(nbrg(me,tg)-(meHd||0))}deg)`;
+  const hdOk=meHd!=null&&Date.now()-meHdT<25000;$('#pkSub').textContent=vis?`${st.name||''}${R?'':' · légvonalban'}${me&&!hdOk?' · indulj el pár lépést, és a nyíl a menetirányodhoz igazodik':''}`:'A játék megszólal és rezeg, ha jön valami.';
+  const tg=vis&&me&&hdOk?(R?(off?R.near:R.ahead):st.pos):null,ar=$('#pkArrow');ar.style.visibility=tg?'':'hidden';if(tg){const prev=+ar.dataset.r||0;let r=nbrg(me,tg)-meHd;r=prev+(((r-prev)%360+540)%360-180);ar.dataset.r=r;ar.style.transform=`rotate(${Math.round(r)}deg)`}
   $('#pkTime').textContent=S.started?fmtClock(elapsed()):'–';
   {const m=typeof Steps!=='undefined'?Steps.keyMeters(STEPKEY):0;$('#pkSteps').textContent=m>0?Steps.fromMeters(m).toLocaleString('hu-HU'):'–'}
   $('#pkScore').textContent=S.score;$('#pkRec').hidden=!NREC.on;
@@ -1524,7 +1564,7 @@ const NREC=(()=>{try{return JSON.parse(localStorage.getItem('ny_recCur'))}catch(
 function nrecKeep(){try{localStorage.setItem('ny_recCur',JSON.stringify(NREC))}catch(e){}}
 function nrecFix(p){if(!NREC.on||p.coords.accuracy>35)return;const q=[p.coords.latitude,p.coords.longitude,p.coords.altitude??null,Date.now()],l=NREC.pts.at(-1);
   if(l){const dd=hav([l[0],l[1]],[q[0],q[1]]);if(dd<5)return;NREC.d+=dd}NREC.pts.push(q);if(NREC.pts.length%4===0)nrecKeep()}
-function nrecStart(){Object.assign(NREC,{on:true,pts:[],t0:Date.now(),t1:0,d:0,scen:SCEN.id});if(me)NREC.pts.push([me[0],me[1],null,Date.now()]);nrecKeep();cockUi();pocketSync();Shell.toast('Felvétel indul: a végén az utad a Túraterv Mentései közé kerül.',4000)}
+function nrecStart(auto){Object.assign(NREC,{on:true,pts:[],t0:Date.now(),t1:0,d:0,scen:SCEN.id});if(me)NREC.pts.push([me[0],me[1],null,Date.now()]);nrecKeep();cockUi();pocketSync();Shell.toast(auto?'Az utadat rögzítjük, hogy a végén posztot készíthess belőle. A Felvétel gombbal bármikor leállíthatod.':'Felvétel indul: ha leállítod, az utad a Túraterv Mentései közé kerül.',5000)}
 function libPut(o){return new Promise((ok,no)=>{const r=indexedDB.open('turaterv',1);r.onupgradeneeded=()=>r.result.createObjectStore('tours',{keyPath:'id'});r.onerror=()=>no(r.error);
   r.onsuccess=()=>{const db=r.result,tx=db.transaction('tours','readwrite');tx.objectStore('tours').put(o);tx.oncomplete=()=>{db.close();ok()};tx.onerror=()=>no(tx.error)}})}
 async function nrecSaveLib(){const pts=NREC.pts.slice();if(pts.length<2){try{localStorage.removeItem('ny_recCur')}catch(e){}NREC.pts=[];Shell.toast('Túl rövid volt a felvétel, nem mentettük.');return}
@@ -1533,14 +1573,14 @@ async function nrecSaveLib(){const pts=NREC.pts.slice();if(pts.length<2){try{loc
   const T={id:'r'+NREC.t0.toString(36),title:ttl,name:ttl,mode:'walk',recorded:true,game:NREC.scen,savedAt:new Date().toISOString(),
     stops:[{name:'Felvétel kezdete',category:'kiindulás',ai:a,ver:a,vst:'ok',stayMinutes:0,user:true},{name:'Felvétel vége',category:'cél',ai:z,ver:z,vst:'ok',stayMinutes:0,user:true}],
     route:{legs:[{c:P,d:NREC.d,up,t:Math.round(t/6e4)}]},recTrack:pts,recT0:NREC.t0,recT1:NREC.t1||Date.now()};
-  try{await libPut(T);localStorage.removeItem('ny_recCur');NREC.pts=[];Shell.toast(`Az utad (${fmtD(NREC.d)}) elmentve a Túraterv Mentései közé.`,5000)}
+  try{await libPut(T);localStorage.removeItem('ny_recCur');NREC.pts=[];NREC.lastId=T.id;Shell.toast(`Az utad (${fmtD(NREC.d)}) elmentve a Túraterv Mentései közé.`,5000);if(await ask(`Az utad (${fmtD(NREC.d)}) elmentve. Készítesz belőle posztot most?`,'Poszt készítése'))location.href='turaterv.html#post='+encodeURIComponent(T.id)}
   catch(e){Shell.toast('A felvételt most nem tudtuk menteni ('+e.message+'). A telefonon megmaradt, a következő indításkor újra próbáljuk.',7000)}}
 function nrecStop(){if(!NREC.on)return;NREC.on=false;NREC.t1=Date.now();nrecKeep();cockUi();pocketSync();nrecSaveLib()}
 // egy félbemaradt, már leállított, de el nem mentett felvétel: most mentjük
 if(!NREC.on&&NREC.t1&&NREC.pts?.length)setTimeout(nrecSaveLib,2500);
 
 /* ================= KOKPIT: a funkciógombok a Nyomozás lap alján ================= */
-function cockUi(){const c=$('#cock');if(!c)return;const run=S.started&&!S.finished;c.hidden=!run;if(!run)return;
+function cockUi(){const c=$('#cock');if(!c)return;const run=S.started&&(!S.finished||NREC.on);c.hidden=!run;if(!run)return;
   const r=$('#ckRec');r.classList.toggle('on',!!NREC.on);r.setAttribute('aria-pressed',String(!!NREC.on));r.querySelector('span').textContent=NREC.on?'Felvétel leáll':'Felvétel';
   $('#ckPause').querySelector('span').textContent=S.paused?'Folytatás':'Szünet';$('#ckPause').querySelector('svg').innerHTML=S.paused?'<path d="M7 4v16l13-8z"/>':'<path d="M9 5v14M15 5v14"/>';
   $('#ckPocket').disabled=!!S.paused}
@@ -1565,21 +1605,41 @@ const STEPKEY='nyomozas:'+SCEN.id;
 
 
 /* ================= INDÍTÁS ================= */
-function unlockAudio(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume()}catch(e){}}
+let acStale=false;document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&actx&&!keepEl)acStale=true});
+function unlockAudio(){try{const K=window.AudioContext||window.webkitAudioContext;if(actx&&(acStale||actx.state==='interrupted'||actx.state==='closed')){acStale=false;try{actx.close()}catch(e){}actx=null;VOICE.buf.clear()}
+  actx=actx||new K();if(actx.state!=='running'){actx.resume().catch(()=>{});const b=actx.createBuffer(1,1,22050),s=actx.createBufferSource();s.buffer=b;s.connect(actx.destination);s.start(0)}}catch(e){}}
 document.title=SCEN.title+' – nyomozós séta';$('#ttl').textContent=SCEN.title;$('#introTx').textContent=SCEN.intro;
 // játéklista: város, cím, állapot; a kiválasztott játék gombjai közvetlenül a lista alatt
 function scenStat(sc){if(sc.id===SCEN.id)return S.finished?'done':S.started?(S.paused?'pau':'run'):'';
   let E=[];try{E=JSON.parse(localStorage.getItem('nyomozas_'+sc.id))||[]}catch(e){}if(!E.length)return'';let st='run';
   for(const e of E){if(e.type==='finish')return'done';if(e.type==='pause')st='pau';if(e.type==='resume'||e.type==='start')st=e.type==='start'&&st==='pau'?'pau':'run'}return st}
 const STL={run:'Folyamatban',pau:'Szünetel',done:'Befejezve','':''};
-function scenUi(){
-  $('#scenList').innerHTML=Object.entries(SCENS).map(([k,v])=>{const s=scenStat(v);return `<button class="scr ${k===CUR?'on':''}" role="listitem" data-sc="${k}"><b>${esc(v.city||'')}</b><small>${esc(v.title)}</small><span class="chip ${s}">${STL[s]}</span></button>`}).join('');
-  $('#scenList').querySelectorAll('[data-sc]').forEach(b=>b.onclick=()=>{if(b.dataset.sc===CUR)return;stopGame(true);try{localStorage.setItem('nyomozas_cur',b.dataset.sc);sessionStorage.setItem('ny_open','games')}catch(e){}location.hash=b.dataset.sc;location.reload()});
-  const s=scenStat(SCEN);$('#selTtl').textContent=(SCEN.city?SCEN.city+': ':'')+SCEN.title;$('#selSt').className='chip '+s;$('#selSt').textContent=STL[s];
-  $('#startBtn').hidden=!!S.started;$('#contBtn').hidden=s!=='pau';$('#stopBtn').hidden=s!=='run';$('#againBtn').hidden=s!=='done';$('#restartBtn').hidden=!(s==='run'||s==='pau');
-  $('#listBtn').hidden=true}
+let scOpen=null,scArm=null,scArmT=0;
+const IB={play:'<path d="M8 5.5v13l10.5-6.5z"/>',pause:'<path d="M9 5v14M15 5v14"/>',stop:'<rect x="6" y="6" width="12" height="12" rx="2"/>',again:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>'};
+function scenUi(){const ib=(k,a,l)=>scArm===k+a?`<button type="button" class="ib armed" data-act="${a}" data-k="${k}">Koppints újra</button>`:`<button type="button" class="ib ${a==='play'?'play':''}" data-act="${a}" data-k="${k}" aria-label="${l}" title="${l}"><svg viewBox="0 0 24 24" aria-hidden="true">${IB[a]}</svg></button>`;
+  $('#scenList').innerHTML=Object.entries(SCENS).map(([k,v])=>{const cur=k===CUR,s=scenStat(v),op=scOpen===k,B=[];
+    if(cur&&s==='run')B.push(ib(k,'pause','Szünet'),ib(k,'stop','Leállítás: törli az állást'));
+    else if(s==='pau')B.push(ib(k,'play','Folytatás'),ib(k,'stop','Leállítás: törli az állást'));
+    else if(s==='run')B.push(ib(k,'play','Folytatás'));
+    else if(op)B.push(ib(k,s==='done'?'again':'play',s==='done'?'Újrajátszás':'Indítás'));
+    return`<div class="scr ${cur?'on':''} ${op?'op':''}" role="listitem"><div class="scrh" data-tog="${k}"><div class="sct"><b>${esc(v.city||'')}</b><small>${esc(v.title)}</small></div><span class="chip ${s}">${STL[s]}</span>${B.join('')}</div>
+      ${op?`<div class="scb"><p class="mut">${esc(v.intro||'')}</p>${cur&&$('#estTx').textContent?`<p class="mut">${esc($('#estTx').textContent)}</p>`:''}</div>`:''}</div>`}).join('');
+  $('#scenList').querySelectorAll('[data-tog]').forEach(h=>h.onclick=e=>{if(e.target.closest('[data-act]'))return;scOpen=scOpen===h.dataset.tog?null:h.dataset.tog;scenUi()});
+  $('#scenList').querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>scenAct(b.dataset.k,b.dataset.act));
+  ['startBtn','contBtn','stopBtn','againBtn','restartBtn'].forEach(id=>$('#'+id).hidden=true);
+  const s=scenStat(SCEN);$('#selTtl').textContent=(SCEN.city?SCEN.city+': ':'')+SCEN.title;$('#selSt').className='chip '+s;$('#selSt').textContent=STL[s];$('#listBtn').hidden=true}
+function scenAct(k,a){
+  if(a==='stop'&&scArm!==k+a){scArm=k+a;clearTimeout(scArmT);scArmT=setTimeout(()=>{scArm=null;scenUi()},3000);scenUi();return}
+  scArm=null;clearTimeout(scArmT);
+  if(k!==CUR){ // másik pálya: a mostani szünetel, az új betölt és indul
+    if(a==='stop'){try{localStorage.removeItem('nyomozas_'+SCENS[k].id)}catch(e){}scenUi();Shell.toast('A játék leállt, az állása törlődött.');return}
+    stopGame(true);try{if(a==='again')localStorage.removeItem('nyomozas_'+SCENS[k].id);localStorage.setItem('nyomozas_cur',k);sessionStorage.setItem('ny_auto','1')}catch(e){}location.hash=k;location.reload();return}
+  if(a==='pause'){stopGame();render();scenUi();return}
+  if(a==='stop'){resetGame();scenUi();return}
+  if(a==='again'){resetGame()}
+  if(S.started&&S.paused&&!S.finished)$('#contBtn').onclick();else if(!S.started)$('#startBtn').onclick()}
 let showList=false;
-function stopGame(silent){if(!S.started||S.finished||S.paused)return;emit('pause');try{if(NREC.on)nrecStop()}catch(e){}try{pocketOn(false)}catch(e){}try{if(watchId!=null){navigator.geolocation.clearWatch(watchId);watchId=null}}catch(e){}
+function stopGame(silent){if(!S.started||S.finished||S.paused)return;emit('pause');try{pocketOn(false)}catch(e){}try{if(watchId!=null){navigator.geolocation.clearWatch(watchId);watchId=null}}catch(e){}
   try{wakeOff()}catch(e){}try{keepOff()}catch(e){}try{Steps.stop()}catch(e){}try{VOICE.stop()}catch(e){}if(!silent)Shell.toast('A játék szünetel. A Folytatással ott folytatod, ahol abbahagytad.')}
 $('#stopBtn').onclick=()=>{stopGame();render()};
 // két koppintásos gomb: az első felfegyverzi (3 mp), a második végrehajtja
@@ -1594,16 +1654,19 @@ function openGames(){Shell.open('vLog');ltab('games')}
 document.addEventListener('click',e=>{const b=e.target.closest('#tabbar [data-sh="vPlay"]');if(!b)return;if(S.started&&(!S.paused||S.finished))return;
   e.preventDefault();e.stopImmediatePropagation();openGames()},true);
 $('#listBtn').onclick=()=>{};
+document.querySelectorAll('#curIco [data-go]').forEach(b=>b.onclick=()=>tab(b.dataset.go));
+document.querySelectorAll('[data-backplay]').forEach(b=>b.onclick=()=>tab('vPlay'));
 $('#contBtn').onclick=()=>{unlockAudio();emit('resume');wakeOn();keepOn();try{Steps.start(STEPKEY)}catch(e){}watch();checkArrive();render();if(Shell.cur!=='vPlay')tab('vPlay')};
 $('#againBtn').onclick=()=>{resetGame()};twoTap($('#restartBtn'),()=>resetGame());
-$('#startBtn').onclick=()=>{unlockAudio();askNotify();wakeOn();keepOn();try{Steps.start(STEPKEY)}catch(e){}if(!S.started)emit('start');watch();checkArrive();render();if(Shell.cur!=='vPlay')tab('vPlay')};
-document.addEventListener('click',unlockAudio,{once:true});
+$('#startBtn').onclick=()=>{unlockAudio();askNotify();wakeOn();keepOn();try{Steps.start(STEPKEY)}catch(e){}if(!S.started)emit('start');watch();if(!NREC.on)nrecStart(true);checkArrive();render();if(Shell.cur!=='vPlay')tab('vPlay')};
+['pointerdown','touchend','keydown'].forEach(ev=>document.addEventListener(ev,unlockAudio,{passive:true,capture:true}));
 const elapsed=()=>((S.finished||S.paused||Date.now())-S.started-S.pausedMs);
 setInterval(()=>{if(S.started)$('#clock').textContent=fmtClock(elapsed())+(S.paused?' (szünet)':'');try{$('#stepN').textContent=Steps.fromMeters(Steps.keyMeters(STEPKEY)).toLocaleString('hu-HU')}catch(e){}},1000);
 $('#pauseBtn').onclick=()=>{if(S.paused)$('#contBtn').click();else{stopGame();render()}};
 if(S.started&&!S.paused){watch();if(!S.finished){wakeOn();try{Steps.start(STEPKEY)}catch(e){}document.addEventListener('click',()=>{if(!S.finished)keepOn()},{once:true})}}
 render();
-try{if(sessionStorage.getItem('ny_open')==='games'||!(S.started&&(!S.paused||S.finished))){sessionStorage.removeItem('ny_open');setTimeout(openGames,400)}}catch(e){}
+try{if(sessionStorage.getItem('ny_auto')==='1'){sessionStorage.removeItem('ny_auto');setTimeout(()=>{if(S.started&&S.paused&&!S.finished)$('#contBtn').onclick();else if(!S.started)$('#startBtn').onclick()},600)}
+  else if(sessionStorage.getItem('ny_open')==='games'||!(S.started&&(!S.paused||S.finished))){sessionStorage.removeItem('ny_open');setTimeout(openGames,400)}}catch(e){}
 }
 </script>
 </body>
