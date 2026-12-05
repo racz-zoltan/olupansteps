@@ -187,3 +187,61 @@
   /* ---------- service worker ---------- */
   if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();
+
+/* ===== Telepítés előtt: a Séta telefonon, főképernyőre tett appként működik jól =====
+   - Asztali gépen: tájékoztatás és QR-kód a seta.olupan.com címmel (utána a gépen is kipróbálható).
+   - Telefonon böngészőben: böngészőtől függő lépések a főképernyőre tételhez. Az országcsomag (térkép)
+     csak a főképernyőre tett appban tölthető le: iPhone-on az app külön tárhelyet használ, mint a Safari,
+     így a böngészőben letöltött csomag ott nem lenne meg, csak a helyet foglalná. */
+(function(){
+  const mm=q=>{try{return matchMedia(q).matches}catch(e){return false}};
+  const standalone=()=>mm('(display-mode: standalone)')||navigator.standalone===true;
+  const desk=()=>mm('(min-width:900px) and (hover:hover)');
+  const ua=navigator.userAgent,IOS=/iPad|iPhone|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),AND=/Android/.test(ua);
+  let inst=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();inst=e;if(document.getElementById('gate'))show(true)});
+  addEventListener('appinstalled',()=>{inst=null;hide()});
+  const SH='<svg viewBox="0 0 24 24" width="20" height="20" style="vertical-align:-4px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
+  const B=t=>`<b>${t}</b>`;
+  function how(){
+    if(/FBAN|FBAV|Instagram|Messenger|Line\/|GSA\/|TikTok|; wv\)/.test(ua))return[`Most egy alkalmazáson belüli böngészőben vagy (pl. Instagram). Nyisd meg az oldalt ${IOS?'Safariban':'Chrome-ban'}: koppints a ${B('⋯')} menüre, majd ${B(IOS?'Megnyitás külső böngészőben':'Megnyitás böngészőben')}.`,'Ott tudod a főképernyőre tenni.'];
+    if(IOS)return /CriOS|FxiOS|EdgiOS/.test(ua)?[`Koppints a címsorban a ${B('Megosztás')} ${SH} ikonra.`,`Válaszd: ${B('Hozzáadás a Főképernyőhöz')}.`,`Indítsd el a Séta ikonjáról.`]
+      :[`Koppints alul a ${B('Megosztás')} ${SH} gombra.`,`Görgess le, és válaszd: ${B('Főképernyőhöz adás')}.`,`Koppints a ${B('Hozzáadás')} gombra, majd indítsd el a Séta ikonjáról.`];
+    if(inst)return['Egy koppintással telepítheted:'];
+    if(AND)return /Firefox/.test(ua)?[`Menü (⋮) → ${B('Telepítés')}.`,'Indítsd el a Séta ikonjáról.']:/SamsungBrowser/.test(ua)?[`Menü (☰) → ${B('Oldal hozzáadása')} → ${B('Kezdőképernyő')}.`,'Indítsd el a Séta ikonjáról.']
+      :[`Koppints a böngésző menüjére (⋮).`,`Válaszd: ${B('Alkalmazás telepítése')} vagy ${B('Hozzáadás a kezdőképernyőhöz')}.`,'Indítsd el a Séta ikonjáról.'];
+    return['A böngésző menüjében keresd a telepítés vagy a kezdőképernyőhöz adás lehetőségét.']}
+  function css(){if(document.getElementById('gateCss'))return;const s=document.createElement('style');s.id='gateCss';s.textContent=`
+#gate{position:fixed;inset:0;z-index:9000;background:rgba(10,14,20,.72);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:20px;padding-bottom:calc(20px + env(safe-area-inset-bottom))}
+#gate .gc{width:100%;max-width:460px;max-height:100%;overflow:auto;background:#1B2733;color:#F1EDE4;border:1px solid rgba(241,237,228,.14);border-radius:24px;padding:24px 22px;box-shadow:0 20px 60px rgba(0,0,0,.5);font:16px/1.45 Inter,system-ui,sans-serif}
+#gate h2{margin:6px 0 8px;font:800 24px/1.2 Outfit,Inter,system-ui}#gate p{margin:0 0 12px;color:#C9D1D6}
+#gate ol{margin:6px 0 14px;padding-left:22px}#gate li{margin:6px 0}
+#gate .gi{width:64px;height:64px;border-radius:15px;display:block}
+#gate .qr{width:190px;height:190px;background:#fff;border-radius:14px;padding:8px;margin:10px auto 14px}#gate .qr svg{width:100%;height:100%;display:block}
+#gate .gb{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}#gate button{min-height:48px;padding:0 18px;border-radius:14px;border:1px solid rgba(241,237,228,.18);background:#223140;color:#F1EDE4;font:600 16px Inter,system-ui;cursor:pointer}
+#gate button.p{background:#00D285;border-color:#00D285;color:#04271B}#gate .lnk{background:none;border:0;color:#AAB6BE;text-decoration:underline;padding:0 4px;min-height:40px}
+#gate small{display:block;color:#AAB6BE;font-size:13.5px}`;document.head.appendChild(s)}
+  async function qr(el){try{if(!window.qrcode)await new Promise((ok,no)=>{const s=document.createElement('script');s.src='lib/qrcode.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+    const q=qrcode(0,'M');q.addData('https://seta.olupan.com/','Byte');q.make();el.innerHTML=q.createSvgTag({cellSize:4,margin:2,scalable:true})}catch(e){el.textContent='seta.olupan.com'}}
+  function hide(){document.getElementById('gate')?.remove()}
+  function show(force){if(standalone())return;css();hide();const d=document.createElement('div');d.id='gate';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');
+    if(desk()){d.setAttribute('aria-label','A Séta telefonra készült');
+      d.innerHTML=`<div class="gc" style="text-align:center"><img class="gi" src="icons/favicon.svg" alt="" style="margin:0 auto"><h2>A Séta telefonra készült</h2>
+        <p>Olvasd be a kódot a telefonoddal, nyisd meg, és tedd a főképernyőre. Így appként indul, és a letöltött térképpel net nélkül is vezet.</p><div class="qr" id="gateQr"></div>
+        <p style="font:700 18px Inter,system-ui;color:#00D285;margin:0 0 14px">seta.olupan.com</p>
+        <div class="gb" style="justify-content:center"><button type="button" class="p" id="gateOk">Kipróbálom a gépen</button></div>
+        <small style="margin-top:12px">A gép és a telefon adatai nem szinkronizálódnak.</small></div>`;
+      document.body.appendChild(d);qr(d.querySelector('#gateQr'));d.querySelector('#gateOk').onclick=()=>{try{localStorage.setItem('gate_desk','1')}catch(e){}hide()};return}
+    const st=how();d.setAttribute('aria-label','Tedd a főképernyőre');
+    d.innerHTML=`<div class="gc"><img class="gi" src="icons/favicon.svg" alt=""><h2>Tedd a főképernyőre</h2>
+      <p>A Séta főképernyőről indítva működik appként: teljes képernyőn, és a letöltött térképpel net nélkül is.</p>
+      <ol>${st.map(x=>`<li>${x}</li>`).join('')}</ol>${inst?'<div class="gb"><button type="button" class="p" id="gateInst">Telepítés</button></div>':''}
+      <small>A térképet az appban töltjük le, miután a főképernyőről elindítottad. ${IOS?'iPhone-on a főképernyőre tett app külön tárhelyet használ, mint a böngésző, ezért az itt letöltött térkép ott nem lenne meg.':'Így biztosan ott lesz, ahol használod.'}</small>
+      <div class="gb" style="justify-content:flex-end;margin-top:10px"><button type="button" class="lnk" id="gateLook">Most csak körülnézek</button></div></div>`;
+    document.body.appendChild(d);d.querySelector('#gateInst')&&(d.querySelector('#gateInst').onclick=async()=>{try{inst.prompt();await inst.userChoice}catch(e){}inst=null;hide()});
+    d.querySelector('#gateLook').onclick=()=>{try{sessionStorage.setItem('gate_look','1')}catch(e){}hide()}}
+  // térképcsomag letölthető-e itt: főképernyős appban, vagy asztali gépen
+  window.Gate={standalone,desk,canPack:()=>standalone()||desk(),show:()=>show(true),
+    packBlocked(){if(this.canPack())return false;show(true);return true}};
+  function auto(){if(standalone())return;if(desk()){if(localStorage.getItem('gate_desk')!=='1')show()}else{let look=false;try{look=sessionStorage.getItem('gate_look')==='1'}catch(e){}if(!look)show()}}
+  const go=()=>setTimeout(auto,1200);if(document.readyState==='complete')go();else addEventListener('load',go);
+})();

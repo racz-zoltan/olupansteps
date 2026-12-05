@@ -1073,7 +1073,8 @@ function pkState(c){const ks=PKINDS.filter(k=>c.files[k]),ms=ks.map(k=>PK.meta.g
   return{complete,old,started:have.length>0||pend.length>0,pct:all?Math.min(100,Math.round(done/all*100)):100,local:have.filter(m=>m.complete).reduce((s,m)=>s+m.size,0)}}
 async function pkRender(){const el=$('#pkList');if(!el)return;await pkLoad();const idx=PK.idx||await pkIndex();
   if(!idx||!idx.countries?.length){el.innerHTML=`<div class="hint">${pkBase()?'Az országcsomagok listája most nem érhető el (net nélkül csak a már letöltött csomagok működnek).':'Ehhez add meg lent a saját térképszervert (R2).'}</div>`;return}
-  el.innerHTML=idx.countries.map(c=>{const s=pkState(c),run=PK.run.get(c.cc);
+  const gateNote=window.Gate&&!Gate.canPack()?`<div class="hint" style="margin-bottom:10px"><b>Előbb tedd a főképernyőre a Sétát,</b> és onnan indítva töltsd le a térképet. <button class="b" type="button" onclick="Gate.show()">Hogyan?</button></div>`:'';
+  el.innerHTML=gateNote+idx.countries.map(c=>{const s=pkState(c),run=PK.run.get(c.cc);
     const st=run?`letöltés: ${s.pct}%`:s.complete?(s.old?'kész · frissítés elérhető':'kész, offline is működik'):s.started?`félbehagyva: ${s.pct}%`:'nincs letöltve';
     const main=run?`<button class="b" data-pk="pause" data-cc="${c.cc}">Szünet</button>`:s.complete&&!s.old?'':`<button class="b p" data-pk="get" data-cc="${c.cc}">${s.started?(s.old?'Frissítés':'Folytatás'):'Letöltés'}</button>`;
     return`<div class="pkrow"><div class="pkhd"><b>${esc(c.name)}</b> <span class="hint">${fmtMB(c.total)} · ${st}</span></div>
@@ -1114,7 +1115,7 @@ async function pkCellUpdate(url,cur,T,ctl){const tot=T.size;
   T.complete=true;T.cellsGot=got;await pkSaveMeta(T);logL('ok',`${T.file}: ${need.length}/${ent.length} megváltozott cella, ${fmtMB(got)} letöltve`);return true}
 async function pkDropChunks(key,n){await pkTx('chunks','readwrite',st=>{for(let i=0;i<(n||0);i++)st.delete(key+'|'+i)})}
 async function pkDelMeta(id){await pkTx('meta','readwrite',st=>{st.delete(id)});PK.meta.delete(id)}
-async function pkDownload(cc){const idx=await pkIndex()||PK.idx,c=idx?.countries?.find(x=>x.cc===cc);if(!c)return;
+async function pkDownload(cc){if(window.Gate?.packBlocked())return;const idx=await pkIndex()||PK.idx,c=idx?.countries?.find(x=>x.cc===cc);if(!c)return;
   try{await navigator.storage?.persist?.()}catch(e){}
   const B=pkBase(),ctl={stop:false};PK.run.set(cc,ctl);pkRender();let wl=null,dl=0;try{wl=await navigator.wakeLock?.request('screen')}catch(e){}
   try{for(const kind of PKINDS){const f=c.files[kind];if(!f)continue;const id=cc+'|'+kind,cur=PK.meta.get(id);
@@ -1185,7 +1186,7 @@ PK.loadP=pkLoad();PK.idxP=pkIndex().catch(()=>null);PK.loadP.then(()=>pkPatchChe
 // Országonként egyszer kérdezünk munkamenetenként; a „Ne kérdezd” végleges (a Beállításokban továbbra is letölthető).
 function pkInPoly(p,ring){let c=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const[xi,yi]=ring[i],[xj,yj]=ring[j];if((yi>p[1])!==(yj>p[1])&&p[0]<(xj-xi)*(p[1]-yi)/(yj-yi)+xi)c=!c}return c}
 const pkAsked=new Set();let pkOfferT=0,pkIdxAt=0;
-async function pkOffer(){try{if(map.getZoom()<8.5||navigator.onLine===false||!pkBase()||document.getElementById('pkOffer'))return;
+async function pkOffer(){try{if(window.Gate&&!Gate.canPack())return;if(map.getZoom()<8.5||navigator.onLine===false||!pkBase()||document.getElementById('pkOffer'))return;
   if(!PK.idx||Date.now()-pkIdxAt>6*3600e3){pkIdxAt=Date.now();await pkIndex()}await PK.loadP;const c=map.getCenter(),p=[c.lng,c.lat];
   const hit=(PK.idx?.countries||[]).find(x=>x.shape?x.shape.some(r=>pkInPoly(p,r)):x.bbox&&p[0]>=x.bbox[0]&&p[0]<=x.bbox[2]&&p[1]>=x.bbox[1]&&p[1]<=x.bbox[3]);
   if(!hit||pkAsked.has(hit.cc)||ls('pkNo_'+hit.cc)||PK.run.has(hit.cc))return;const st=pkState(hit);if(st.complete&&!st.old)return;pkAsked.add(hit.cc);

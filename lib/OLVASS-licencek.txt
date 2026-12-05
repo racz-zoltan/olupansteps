@@ -5,3 +5,5 @@ Harmadik féltől származó, az apphoz csomagolt fájlok (változatlanul, az np
 - maplibre-contour 0.1.1 (lib/contour.js) – BSD 3-Clause, lásd maplibre-contour-LICENSE.txt
 - assets/fonts: Noto Sans (térképfeliratok, a protomaps/basemaps-assets tárolóból) – SIL Open Font License, lásd assets/fonts/OFL.txt
 - assets/sprites/v4: a protomaps/basemaps-assets ikonjai – a tangrams/icons alapján, MIT licenc (https://github.com/tangrams/icons/blob/master/LICENSE.md)
+
+qrcode.js – QR Code Generator for JavaScript, Copyright (c) 2009 Kazuhiko Arase, MIT licenc (http://www.opensource.org/licenses/mit-license.php). Csak asztali gépen, a telefonra mutató QR-kódhoz használjuk.
