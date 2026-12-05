@@ -166,6 +166,8 @@ body.going #wxChip{top:calc(env(safe-area-inset-top) + 12px)}
 .offbox{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card)}
 #libList{list-style:none;padding:0;margin:0}
 #libList li{padding:12px 0;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+#libList .nmr{display:flex;align-items:flex-start;gap:10px}#libList .nmr .nm{flex:1;min-width:0}#libList .nmr .x{flex:none;width:40px;height:40px;min-height:40px;padding:0;border-radius:12px;display:grid;place-items:center;border:1px solid var(--t-line);background:transparent;color:var(--t-muted);font-size:20px;box-shadow:none}
+#libList .act{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none}#libList .act::-webkit-scrollbar{display:none}#libList .act>*{flex:1 1 auto;min-width:0;padding-left:10px!important;padding-right:10px!important;white-space:nowrap}#libList .act>.hint{flex:none}
 #libList .nm{font-weight:700;font-size:calc(16px*var(--fs,1));line-height:1.3}
 #libList .facts{font-size:calc(13px*var(--fs,1));color:var(--mut);display:flex;flex-wrap:wrap;gap:2px 12px}
 #libList .facts b{color:var(--ink);font-weight:600}
@@ -1062,7 +1064,7 @@ const pkBase=()=>(opt.trUrl||opt.pmUrl||'').replace(/\/(trails-hu|basemap-hu)\.p
 const fmtMB=b=>b>=1e9?(b/1e9).toFixed(2).replace('.',',')+' GB':Math.round(b/1e6)+' MB';
 async function pkIndex(){const B=pkBase();if(B&&navigator.onLine!==false){try{const r=await fetch(B+'/offline/index.json',{cache:'no-store'});if(r.ok){PK.idx=await r.json();ls('pkIndex',JSON.stringify(PK.idx))}}catch(e){}}
   if(!PK.idx){try{PK.idx=JSON.parse(ls('pkIndex')||'null')}catch(e){}}return PK.idx}
-const PKINDS=['basemap','trails','graph','places','names','dem'];
+const PKINDS=['basemap','trails','graph','places','names','dem'];PK.noCell=PK.noCell||new Set();
 function pkState(c){const ks=PKINDS.filter(k=>c.files[k]),ms=ks.map(k=>PK.meta.get(c.cc+'|'+k)),have=ms.filter(Boolean),pend=ks.map(k=>PK.meta.get(c.cc+'|'+k+'|new')).filter(Boolean);
   const complete=have.length===ks.length&&have.every(m=>m.complete),old=have.some(m=>m.complete&&c.files[m.kind]&&c.files[m.kind].modified!==m.modified&&!m.imported)||(!complete&&have.some(m=>m.complete));
   // haladás: a most letöltendő (új vagy frissülő) fájlok bájtjai
@@ -1121,7 +1123,7 @@ async function pkDownload(cc){const idx=await pkIndex()||PK.idx,c=idx?.countries
       if(T&&T.modified!==f.modified){if(!cur||(cur.key||cur.id)!==T.key)await pkDropChunks(T.key,T.n);await pkDelMeta(tid);T=null}
       if(!T){T={id:tid,cc,kind:'pending',real:kind,size:f.size,modified:f.modified,ver:f.ver||'',file:f.file,key:id+'@'+(f.ver||f.modified)+'~'+Date.now().toString(36),n:Math.ceil(f.size/PK.C),done:[],complete:false};await pkSaveMeta(T)} // egyedi jelölés: a frissítés soha nem írhatja felül vagy törölheti a használt csomag darabjait, akkor sem, ha a verziója azonos
       let ok=T.complete;
-      if(!ok&&cur?.complete&&(kind==='graph'||kind==='names')&&!T.done.some(Boolean)){try{ok=await pkCellUpdate(url,cur,T,ctl)}catch(e){logL('warn',`${f.file}: a cellánkénti frissítés nem sikerült (${e.message}), teljes letöltés`);T.done=[];T.n=Math.ceil(f.size/PK.C);T.size=f.size}}
+      if(!ok&&cur?.complete&&(kind==='graph'||kind==='names')&&!T.done.some(Boolean)&&!PK.noCell.has(id)){try{ok=await pkCellUpdate(url,cur,T,ctl)}catch(e){logL('warn',`${f.file}: a cellánkénti frissítés nem sikerült (${e.message}), teljes letöltés`);T.done=[];T.n=Math.ceil(f.size/PK.C);T.size=f.size}}
       if(!ok&&!ctl.stop){let i=0,last=Date.now();
         const one=async k=>{const a=k*PK.C,z=Math.min(f.size,a+PK.C)-1;const b=await pkRange(url,a,z,ctl,f.size);await pkPut(T.key+'|'+k,b);T.done[k]=1;dl+=b.size};
         await Promise.all(Array.from({length:3},async()=>{while(i<T.n&&!ctl.stop){const k=i++;if(T.done[k])continue;await one(k);if(Date.now()-last>1500){last=Date.now();await pkSaveMeta(T);pkRender()}}}));
@@ -1132,11 +1134,13 @@ async function pkDownload(cc){const idx=await pkIndex()||PK.idx,c=idx?.countries
       try{if(kind==='basemap'||kind==='trails'||kind==='dem'){const h=await pkPM(M).getHeader();M.bounds=[h.minLon,h.minLat,h.maxLon,h.maxLat];M.maxzoom=h.maxZoom;if(kind==='dem')ls('demMZ',h.maxZoom)}
         await pkVerify(M)}
       catch(e){await pkDropChunks(T.key,T.n);await pkDelMeta(tid);PK.pm.delete(id);PKG.delete(id);PKP.delete(id);
+        // a cellánkénti frissítés a régi csomag celláit is újrahasznosítja: ha azok közül volt hibás, ugyanez a fájl teljes letöltéssel jön újra
+        if(T.cellsGot!=null&&!PK.noCell.has(id)){PK.noCell.add(id);logL('warn',`${f.file}: a cellánkénti frissítés ellenőrzése nem sikerült (${e.message}), teljes letöltés következik`);const er=new Error('teljes letöltés');er.retryFull=true;throw er}
         logL('bad',`${f.file}: a frissítés hibás (${e.message}), a korábbi csomag marad`);throw new Error(`a frissített ${kind} fájl hibás, a korábbi, működő változat maradt meg`)}
       PK.pm.delete(id);PKG.delete(id);await pkSaveMeta(M);await pkDelMeta(tid);
       if(cur&&(cur.key||cur.id)!==M.key)await pkDropChunks(cur.key||cur.id,cur.n);pkRender()}
     if(!ctl.stop){logL('ok',`Országcsomag kész: ${c.name}`);Shell.toast(`${c.name}: a térkép, a keresés és a tervezés kész, net nélkül is működik.`,6000);restyle();pkPatchCheck(true)}}
-  catch(e){logL('bad','Országcsomag letöltése megszakadt: '+e.message);Shell.toast('A letöltés megszakadt ('+e.message+'). A Folytatás gombbal onnan megy tovább, ahol abbamaradt.',7000)}
+  catch(e){if(e.retryFull){setTimeout(()=>pkDownload(cc),300);return}logL('bad','Országcsomag letöltése megszakadt: '+e.message);Shell.toast('A letöltés megszakadt ('+e.message+'). A Folytatás gombbal onnan megy tovább, ahol abbamaradt.',7000)}
   finally{PK.run.delete(cc);try{wl?.release()}catch(e){}pkRender()}}
 // sérült csomag javítása: csak a hibás fájl kerül ki, és ha van net, az országcsomag letöltése pótolja (a többi, ép fájl nem töltődik újra)
 async function pkRepair(ids){if(navigator.onLine===false){Shell.toast('A csomag egy része hibás. Ha lesz net, a Beállítások → Országcsomagok részben frissítsd; addig a többi rész működik.',7000);return}
@@ -2799,9 +2803,12 @@ $('#swapDo').onclick=async()=>{
   await computeRoute()};
 
 /* --- GPX --- */
+// nyomvonal-pontok: felvett útnál a valódi idővel és magassággal; tervezett útnál az úthálózat magasságával (időt nem találunk ki)
+function gpxTrk(T){if(T.recTrack?.length>1)return T.recTrack.map(p=>`<trkpt lat="${p[0]}" lon="${p[1]}">${p[2]!=null?`<ele>${p[2]}</ele>`:''}${p[3]?`<time>${new Date(p[3]).toISOString()}</time>`:''}</trkpt>`).join('\n');
+  const L=T.route?.legs||[];return L.flatMap(l=>l.c.map((p,i)=>{const h=Array.isArray(l.h)?l.h[i]:null;return`<trkpt lat="${p[0]}" lon="${p[1]}">${h!=null?`<ele>${Math.round(h*10)/10}</ele>`:''}</trkpt>`})).join('\n')}
 $('#gpxBtn').onclick=()=>{if(!tour)return;
   const pts=tour.stops.filter(pos);
-  const x=`<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Turaterv" xmlns="http://www.topografix.com/GPX/1/1">\n<metadata><name>${esc(tour.title)}</name></metadata>\n${pts.map(s=>`<wpt lat="${pos(s)[0]}" lon="${pos(s)[1]}"><name>${esc(s.name)}</name><desc>${esc(s.description||'')}</desc></wpt>`).join('\n')}\n<rte><name>${esc(tour.title)}</name>\n${pts.map(s=>`<rtept lat="${pos(s)[0]}" lon="${pos(s)[1]}"><name>${esc(s.name)}</name></rtept>`).join('\n')}\n</rte>\n${tour.route?`<trk><name>${esc(tour.title)}</name><trkseg>\n${tour.route.legs.flatMap(l=>l.c).map(p=>`<trkpt lat="${p[0]}" lon="${p[1]}"/>`).join('\n')}\n</trkseg></trk>\n`:''}</gpx>`;
+  const x=`<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Turaterv" xmlns="http://www.topografix.com/GPX/1/1">\n<metadata><name>${esc(tour.title)}</name></metadata>\n${pts.map(s=>`<wpt lat="${pos(s)[0]}" lon="${pos(s)[1]}"><name>${esc(s.name)}</name><desc>${esc(s.description||'')}</desc></wpt>`).join('\n')}\n<rte><name>${esc(tour.title)}</name>\n${pts.map(s=>`<rtept lat="${pos(s)[0]}" lon="${pos(s)[1]}"><name>${esc(s.name)}</name></rtept>`).join('\n')}\n</rte>\n${tour.route||tour.recTrack?`<trk><name>${esc(tour.title)}</name><trkseg>\n${gpxTrk(tour)}\n</trkseg></trk>\n`:''}</gpx>`;
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([x],{type:'application/gpx+xml'}));
   a.download=(tour.title||'tura').replace(/[^\p{L}\d]+/gu,'_')+'.gpx';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
 
@@ -3131,8 +3138,8 @@ async function renderLib(){
   $('#libList').innerHTML=list.map(t=>{const f=facts(t),d=t.savedAt?new Date(t.savedAt).toLocaleDateString('hu-HU',{year:'numeric',month:'short',day:'numeric'}):'';
     const ren=libRename===t.id?`<div class="ren"><input id="renIn" value="${esc(t.name||t.title)}"><button data-ok="${esc(t.id)}" class="b p">Mentés</button></div>`:'';
     const act=libConfirm===t.id?`<span class="hint">Biztosan törlöd?</span><button data-yes="${esc(t.id)}" style="border-color:var(--bad);color:var(--bad)">Törlés</button><button data-no="1">Mégse</button>`
-      :`<button class="open" data-open="${esc(t.id)}">Megnyitás</button><button data-ren="${esc(t.id)}">Átnevezés</button>${t.recTrack?.length>1?`<button data-post="${esc(t.id)}">Poszt</button>`:''}<button data-exp="${esc(t.id)}">Megosztás</button><button data-del="${esc(t.id)}" aria-label="Törlés">×</button>`;
-    return `<li><div><div class="nm">${esc(t.name||t.title)}</div><div class="facts">${t.area?`<span>${esc(t.area)}</span>`:''}<span>${f.mode}</span><span><b>${f.n}</b> megálló</span>
+      :`<button class="open" data-open="${esc(t.id)}">Megnyitás</button><button data-ren="${esc(t.id)}">Átnevezés</button>${t.recTrack?.length>1?`<button data-post="${esc(t.id)}">Poszt</button>`:''}<button data-exp="${esc(t.id)}">Megosztás</button>`;
+    return `<li><div><div class="nmr"><div class="nm">${esc(t.name||t.title)}</div>${libConfirm===t.id?'':`<button class="x" data-del="${esc(t.id)}" aria-label="Törlés">×</button>`}</div><div class="facts">${t.area?`<span>${esc(t.area)}</span>`:''}<span>${f.mode}</span><span><b>${f.n}</b> megálló</span>
       ${f.km!=null?`<span><b>${fmtD(f.km)}</b></span>`:''}${f.up!=null?`<span>↑ <b>${Math.round(f.up)} m</b></span>`:''}${f.time!=null?`<span><b>${fmtT(f.time)}</b></span>`:''}${d?`<span>mentve: ${d}</span>`:''}${t.offAt?'<span>✓ offline térkép</span>':''}</div></div>
       <div class="act">${act}</div>${ren}</li>`}).join('')||'<li><span class="hint">Nincs találat.</span></li>';
   if(libRename)$('#renIn')?.focus()}
@@ -3239,7 +3246,7 @@ async function aiPasteNow(){let t='';try{t=await navigator.clipboard.readText()}
 function pillState(){const sb=$('#shareBtn');if(sb)sb.hidden=!tour?.route;capRender?.()}
 // megosztás: GPX fájl (iPhone-on megosztási lap), máshol letöltés
 function gpxText(){const pts=tour.stops.filter(pos),L=tour.route?.legs?.flatMap(l=>l.c)||[];
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Turaterv" xmlns="http://www.topografix.com/GPX/1/1">\n<metadata><name>${esc(tour.title)}</name></metadata>\n${pts.map(s=>`<wpt lat="${pos(s)[0]}" lon="${pos(s)[1]}"><name>${esc(s.name)}</name></wpt>`).join('\n')}\n${L.length?`<trk><name>${esc(tour.title)}</name><trkseg>${L.map(p=>`<trkpt lat="${p[0]}" lon="${p[1]}"/>`).join('')}</trkseg></trk>`:''}\n</gpx>`}
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Turaterv" xmlns="http://www.topografix.com/GPX/1/1">\n<metadata><name>${esc(tour.title)}</name></metadata>\n${pts.map(s=>`<wpt lat="${pos(s)[0]}" lon="${pos(s)[1]}"><name>${esc(s.name)}</name></wpt>`).join('\n')}\n${L.length?`<trk><name>${esc(tour.title)}</name><trkseg>${gpxTrk(tour)}</trkseg></trk>`:''}\n</gpx>`}
 async function shareTour(){if(!tour)return;const fn=(tour.name||tour.title||'tura').replace(/[^\p{L}\d]+/gu,'_')+'.gpx',file=new File([gpxText()],fn,{type:'application/gpx+xml'});
   try{if(navigator.canShare?.({files:[file]})){await navigator.share({files:[file],title:tour.name||tour.title});return}}catch(e){if(e.name==='AbortError')return}
   const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=fn;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
