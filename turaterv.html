@@ -380,6 +380,7 @@ body.going #dock,body.going #drawDock,body.drawing #dock,body.moving #dock{displ
 .setrow .si{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,var(--t-acc) 15%,transparent);color:var(--t-acc)}
 .setrow svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .setrow b{flex:1}.setrow .chev{color:var(--t-muted)}
+.setrow.xlink{background:#00D285;color:#04271B;border:0;border-radius:14px;padding:0 12px;margin-bottom:6px}.setrow.xlink .si{background:rgba(4,39,27,.14);color:#04271B}.setrow.xlink .chev{color:#04271B}
 .recst{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:4px 0 14px;text-align:center}
 .recst div{padding:10px 4px;border-radius:12px;background:color-mix(in srgb,var(--t-text) 6%,transparent);display:flex;flex-direction:column;gap:2px}
 .recst b{font:700 calc(18px*var(--fs,1)) system-ui}.recst small{color:var(--t-muted)}
@@ -695,7 +696,7 @@ body.going #dock,body.going #drawDock,body.drawing #dock,body.moving #dock{displ
 
 <section class="sheet peek" id="sh-set"><div class="grab"></div><div class="sh-h"><span class="shi" style="--c:var(--t-muted)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg></span><b class="sht">Beállítások</b><button class="rb" data-close aria-label="Bezárás"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>
   <div class="ctl">
-    <div class="full setnav"><a class="setrow" id="toGame" href="nyomozas.html"><span class="si"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></span><b>Nyomozós játék</b><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>
+    <div class="full setnav"><a class="setrow xlink" id="toGame" href="nyomozas.html"><span class="si"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 11c4 1.6 16 1.6 20 0"/><path d="M5.8 10.6 7.4 4.3A1.5 1.5 0 0 1 8.9 3h6.2a1.5 1.5 0 0 1 1.5 1.3l1.6 6.3"/><path d="M6.6 7.6c3.5.8 7.3.8 10.8 0"/><circle cx="7" cy="17.5" r="3"/><circle cx="17" cy="17.5" r="3"/><path d="M10 17.3c1.3-.9 2.7-.9 4 0"/></svg></span><b>Nyomozós játék</b><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>
       <button class="setrow" type="button" data-sh="layers"><span class="si"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 10 5-10 5L2 7z"/><path d="m2 12 10 5 10-5M2 17l10 5 10-5"/></svg></span><b>Térképrétegek</b><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button></div>
     <h4 class="sgh full">Navigáció</h4>
     <label class="full tgl"><span>Értesítés letéréskor, ha az app a háttérben van</span><input type="checkbox" id="optBg" role="switch"></label>
