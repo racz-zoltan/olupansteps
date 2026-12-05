@@ -3770,7 +3770,7 @@ if(0)try{navigator.permissions?.query({name:'geolocation'}).then(st=>{if(st.stat
 $('#goShr').onclick=()=>shareNow();
 
 /* --- túraposzt rögzített útból (B: sötét, csak a vonal · C: matrica, fotóra vagy átlátszó háttérrel) — a telefonon készül, szerver nélkül --- */
-const PST={tpl:'C',photo:null,data:null,url:'',ov:{x:0,y:0,s:1}};
+const PST={tpl:'C',photo:null,data:null,url:'',L:null,act:null};
 const LOGO_PIN=new Path2D('M256,472 C214,412 106,322 106,212 A150,150 0 1 1 406,212 C406,322 298,412 256,472Z'),LOGO_SOLE=new Path2D('M0,-78 C30,-78 42,-50 40,-20 C38,6 23,20 23,38 L-21,38 C-21,20 -38,6 -38,-20 C-40,-50 -30,-78 0,-78Z M-21,50 L23,50 C25,68 18,86 1,86 C-16,86 -23,68 -21,50Z');
 const PF='-apple-system,system-ui,"Segoe UI",Inter,Roboto,sans-serif';
 function pLogo(c,x,y,s,bg){c.save();c.translate(x,y);c.scale(s/512,s/512);c.translate(0,-11);c.fillStyle='#F1EDE4';c.fill(LOGO_PIN);c.beginPath();c.arc(256,212,110,0,7);c.fillStyle=bg||'#1C2128';c.fill();
@@ -3788,7 +3788,7 @@ function pRoute(c,P,x,y,w,h,o){if(P.length<2)return;const k=Math.cos(P[0][0]*Mat
   const line=()=>{c.beginPath();P.forEach((p,i)=>i?c.lineTo(X(p),Y(p)):c.moveTo(X(p),Y(p)))};c.lineCap='round';c.lineJoin='round';
   // fény balról-felülről: vetett árnyék jobbra-lefelé, és egy keskeny fényes él a vonal bal-felső oldalán
   c.save();c.shadowColor='rgba(0,0,0,.42)';c.shadowBlur=o.w*.9;c.shadowOffsetX=o.w*.45;c.shadowOffsetY=o.w*.6;line();c.strokeStyle='#00D285';c.lineWidth=o.w;c.stroke();c.restore();
-  c.save();c.translate(-o.w*.16,-o.w*.2);line();c.strokeStyle='rgba(255,255,255,.38)';c.lineWidth=o.w*.32;c.stroke();c.restore()}
+  {const r=-(o.r||0),hx=-o.w*.16,hy=-o.w*.2;c.save();c.translate(hx*Math.cos(r)-hy*Math.sin(r),hx*Math.sin(r)+hy*Math.cos(r))}line();c.strokeStyle='rgba(255,255,255,.38)';c.lineWidth=o.w*.32;c.stroke();c.restore()}
 function pProf(c,pr,x,y,w,h){if(pr.length<3)return false;const D=pr.at(-1)[0]||1;let lo=1e9,hi=-1e9;for(const p of pr){lo=Math.min(lo,p[1]);hi=Math.max(hi,p[1])}const span=Math.max(40,hi-lo);
   const X=p=>x+p[0]/D*w,Y=p=>y+h-(p[1]-lo)/span*h*.9;c.beginPath();c.moveTo(x,y+h);pr.forEach(p=>c.lineTo(X(p),Y(p)));c.lineTo(x+w,y+h);c.closePath();c.fillStyle='rgba(0,210,133,.16)';c.fill();
   c.beginPath();pr.forEach((p,i)=>i?c.lineTo(X(p),Y(p)):c.moveTo(X(p),Y(p)));c.strokeStyle='#00D285';c.lineWidth=5;c.lineJoin='round';c.stroke();return true}
@@ -3802,31 +3802,39 @@ function pBrand(c,x,y,col,sub,size){const s=size/1000;c.save();c.translate(x,y);
   c.save();c.textBaseline='alphabetic';c.fillStyle=sub;c.font=`600 ${Math.round(size*.3)}px ${PF}`;c.fillText('seta.olupan.com',x+size*.02,y+size*.5);c.restore()
 }
 function pFit(c,t,max){let s=t;while(c.measureText(s).width>max&&s.length>3)s=s.slice(0,-2);return s===t?t:s.trimEnd()+'…'}
+// a poszt két külön mozgatható rétege: r = útvonal (mozgatás, nagyítás, forgatás), t = feliratok és számok (mozgatás, nagyítás)
+const PBOX={C:{r:[190,860,700,460],t:[80,1385,920,530]},B:{r:[90,235,900,440],t:[60,690,960,640]}};
+const pL0=()=>({r:{x:0,y:0,s:1,r:0},t:{x:0,y:0,s:1,r:0}}),pL=()=>(PST.L||={C:pL0(),B:pL0()})[PST.tpl==='B'?'B':'C'],pBx=k=>PBOX[PST.tpl==='B'?'B':'C'][k];
+function pLay(c,k,fn){const o=pL()[k],b=pBx(k),cx=b[0]+b[2]/2,cy=b[1]+b[3]/2;c.save();c.translate(cx+o.x,cy+o.y);c.rotate(o.r);c.scale(o.s,o.s);c.translate(-cx,-cy);fn();c.restore()}
+// a vászon egy pontja benne van-e a réteg (elforgatott, nagyított) dobozában; d: tűrés a vászon képpontjaiban
+function pHit(k,x,y,d){const o=pL()[k],b=pBx(k),cx=b[0]+b[2]/2,cy=b[1]+b[3]/2;let u=x-cx-o.x,v=y-cy-o.y;const co=Math.cos(-o.r),si=Math.sin(-o.r);[u,v]=[(u*co-v*si)/o.s,(u*si+v*co)/o.s];
+  const m=d/o.s;return Math.abs(u)<=b[2]/2+m&&Math.abs(v)<=b[3]/2+m?Math.hypot(u,v)*o.s:null}
 function postDraw(){const D=PST.data,cv=document.createElement('canvas'),B=PST.tpl==='B',W=1080,Hh=B?1350:1920;cv.width=W;cv.height=Hh;const c=cv.getContext('2d');
   const dt=D.date.toLocaleDateString('hu-HU',{year:'numeric',month:'long',day:'numeric'});
   if(B){c.fillStyle='#1C2128';c.fillRect(0,0,W,Hh);c.textBaseline='alphabetic';c.fillStyle='#F1EDE4';c.font=`700 52px ${PF}`;c.fillText(pFit(c,D.name,800),70,130);
     c.fillStyle='#94A3B8';c.font=`500 34px ${PF}`;c.fillText(dt,70,182);pLogo(c,900,58,120);
-    pRoute(c,D.P,90,235,900,440,{w:14});const hp=pProf(c,D.prof,70,700,940,110);pStats(c,D,70,hp?865:780,940,'#F1EDE4','#94A3B8',72);pBrand(c,70,1262,'#F1EDE4','#94A3B8',104)}
+    pLay(c,'r',()=>pRoute(c,D.P,90,235,900,440,{w:14,r:pL().r.r}));pLay(c,'t',()=>{const hp=pProf(c,D.prof,70,700,940,110);pStats(c,D,70,hp?865:780,940,'#F1EDE4','#94A3B8',72);pBrand(c,70,1262,'#F1EDE4','#94A3B8',104)})}
   else{if(PST.photo){const im=PST.photo,s=Math.max(W/im.naturalWidth,Hh/im.naturalHeight),iw=im.naturalWidth*s,ih=im.naturalHeight*s;c.drawImage(im,(W-iw)/2,(Hh-ih)/2,iw,ih);
       const g=c.createLinearGradient(0,Hh*.45,0,Hh);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.62)');c.fillStyle=g;c.fillRect(0,0,W,Hh)}
-    const o=PST.ov;c.save();c.translate(540+o.x,1350+o.y);c.scale(o.s,o.s);c.translate(-540,-1350);pRoute(c,D.P,190,860,700,460,{w:14});
-    c.shadowColor='rgba(0,0,0,.35)';c.shadowBlur=PST.photo?12:0;pStats(c,D,90,1390,900,'#ffffff','rgba(255,255,255,.9)',72);pBrand(c,90,1800,'#ffffff','rgba(255,255,255,.9)',124);c.restore()}
+    pLay(c,'r',()=>pRoute(c,D.P,190,860,700,460,{w:14,r:pL().r.r}));
+    pLay(c,'t',()=>{c.shadowColor='rgba(0,0,0,.35)';c.shadowBlur=PST.photo?12:0;pStats(c,D,90,1390,900,'#ffffff','rgba(255,255,255,.9)',72);pBrand(c,90,1800,'#ffffff','rgba(255,255,255,.9)',124)})}
   return cv}
 function postRender(){const cv=postDraw(),pv=$('#pstImg');PST.cv=cv;if(!pv)return;pv.width=cv.width;pv.height=cv.height;const c=pv.getContext('2d');c.clearRect(0,0,pv.width,pv.height);c.drawImage(cv,0,0);
-  pv.classList.toggle('trans',PST.tpl==='C'&&!PST.photo);pv.classList.toggle('adj',PST.tpl==='C')}
+  if(PST.act){const k=PST.act,o=pL()[k],b=pBx(k),cx=b[0]+b[2]/2,cy=b[1]+b[3]/2;c.save();c.translate(cx+o.x,cy+o.y);c.rotate(o.r);c.scale(o.s,o.s);c.setLineDash([18/o.s,12/o.s]);c.lineWidth=4/o.s;c.strokeStyle='rgba(255,255,255,.85)';c.shadowColor='rgba(0,0,0,.6)';c.shadowBlur=6;c.strokeRect(-b[2]/2,-b[3]/2,b[2],b[3]);c.restore()}
+  pv.classList.toggle('trans',PST.tpl==='C'&&!PST.photo);pv.classList.toggle('adj',true)}
 const postType=()=>PST.tpl==='C'&&PST.photo?'image/jpeg':'image/png';
 const postBlob=()=>new Promise(r=>(PST.cv||postDraw()).toBlob(r,postType(),.92));
-function postOpen(pts,name,t0,t1){if(!pts||pts.length<2){Shell.toast('Ehhez a túrához nincs rögzített nyomvonal.');return}PST.data=postData(pts,name,t0,t1);PST.photo=null;PST.ov={x:0,y:0,s:1};
+function postOpen(pts,name,t0,t1){if(!pts||pts.length<2){Shell.toast('Ehhez a túrához nincs rögzített nyomvonal.');return}PST.data=postData(pts,name,t0,t1);PST.photo=null;PST.L=null;PST.act=null;
   let sh=$('#sh-post');if(!sh){sh=document.createElement('section');sh.className='sheet peek full';sh.id='sh-post';document.body.appendChild(sh)}
   sh.innerHTML=`<div class="grab"></div><div class="sh-h"><b class="sht">Poszt készítése</b><button class="rb" data-close aria-label="Lecsukás"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>
     <div class="seg pstseg" role="radiogroup" aria-label="Sablon"><button type="button" role="radio" data-t="C">Matrica</button><button type="button" role="radio" data-t="B">Sötét</button></div>
-    <div class="pstprev"><canvas id="pstImg" role="img" aria-label="A poszt előnézete"></canvas></div><p class="hint pstadj" id="pstAdj">Matricánál húzással mozgathatod, két ujjal nagyíthatod a vonalat és a számokat.</p>
+    <div class="pstprev"><canvas id="pstImg" role="img" aria-label="A poszt előnézete"></canvas></div><p class="hint pstadj" id="pstAdj">A vonalat és a feliratokat külön húzhatod; két ujjal nagyíthatsz, a vonalat forgathatod is.</p>
     <div class="pstc" id="pstC" hidden><label class="b pstph" for="pstFile" role="button">Fotó</label><input type="file" id="pstFile" accept="image/*" hidden><button class="b" type="button" id="pstNo" hidden>Átlátszó</button>
       <p class="hint" id="pstH">Átlátszó matrica: bármelyik sztoriképre ráteheted.</p></div>
     <div class="btns pstbtns"><button class="b" type="button" id="pstCopy">Másolás matricának</button><button class="b p" type="button" id="pstShare">Megosztás</button></div>`;
   sh.querySelector('[data-close]').onclick=()=>Shell.close('user');
   const seg=()=>{sh.querySelectorAll('[data-t]').forEach(b=>{const on=b.dataset.t===PST.tpl;b.classList.toggle('on',on);b.setAttribute('aria-checked',String(on))});$('#pstC').hidden=PST.tpl!=='C';
-    $('#pstNo').hidden=!PST.photo;$('#pstAdj').hidden=PST.tpl!=='C';$('#pstCopy').hidden=PST.tpl!=='C'||!!PST.photo||!window.ClipboardItem;$('#pstH').textContent=PST.photo?'A fotó nem hagyja el a telefont.':'Átlátszó matrica: bármelyik sztoriképre ráteheted.';$('#pstC').querySelector('.pstph').textContent=PST.photo?'Másik fotó':'Fotó';postRender()};
+    $('#pstNo').hidden=!PST.photo;$('#pstAdj').hidden=false;$('#pstCopy').hidden=PST.tpl!=='C'||!!PST.photo||!window.ClipboardItem;$('#pstH').textContent=PST.photo?'A fotó nem hagyja el a telefont.':'Átlátszó matrica: bármelyik sztoriképre ráteheted.';$('#pstC').querySelector('.pstph').textContent=PST.photo?'Másik fotó':'Fotó';postRender()};
   sh.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{PST.tpl=b.dataset.t;seg()});
   $('#pstFile').onchange=e=>{const f=e.target.files?.[0];if(!f)return;const im=new Image();im.onload=()=>{PST.photo=im;seg()};im.onerror=()=>Shell.toast('Ezt a képet nem sikerült megnyitni.');im.src=URL.createObjectURL(f)};
   $('#pstNo').onclick=()=>{PST.photo=null;$('#pstFile').value='';seg()};
@@ -3837,13 +3845,19 @@ function postOpen(pts,name,t0,t1){if(!pts||pts.length<2){Shell.toast('Ehhez a t�
   $('#pstCopy').onclick=async()=>{try{const pr=new Promise(r=>(PST.cv||postDraw()).toBlob(r,'image/png'));await navigator.clipboard.write([new ClipboardItem({'image/png':pr})]);Shell.toast('Kimásolva: az Instagram-sztoriban tartsd nyomva a képernyőt, és válaszd a Beillesztést.',4500)}
     catch(e){Shell.toast('A másolás itt nem sikerült; használd a Megosztást, és mentsd a képet.')}};
   {const pv=$('#pstImg'),pt=new Map();let st=null;const k=()=>pv.width/pv.getBoundingClientRect().width;
-    const snap=()=>{const a=[...pt.values()];st={ov:{...PST.ov},a,d:a.length>1?Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y):0,cx:a.reduce((s,p)=>s+p.x,0)/a.length,cy:a.reduce((s,p)=>s+p.y,0)/a.length}};
+    const cvp=e=>{const r=pv.getBoundingClientRect();return{x:(e.clientX-r.left)*k(),y:(e.clientY-r.top)*k()}};
+    const snap=()=>{const a=[...pt.values()],L=pL()[PST.act];st={o:{...L},d:a.length>1?Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y):0,an:a.length>1?Math.atan2(a[1].y-a[0].y,a[1].x-a[0].x):0,cx:a.reduce((s,p)=>s+p.x,0)/a.length,cy:a.reduce((s,p)=>s+p.y,0)/a.length}};
     let raf=0;const draw=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(postRender)};
-    pv.addEventListener('pointerdown',e=>{if(PST.tpl!=='C')return;pv.setPointerCapture(e.pointerId);pt.set(e.pointerId,{x:e.clientX,y:e.clientY});snap();e.preventDefault()});
-    pv.addEventListener('pointermove',e=>{if(!pt.has(e.pointerId)||!st)return;pt.set(e.pointerId,{x:e.clientX,y:e.clientY});const a=[...pt.values()],cx=a.reduce((s,p)=>s+p.x,0)/a.length,cy=a.reduce((s,p)=>s+p.y,0)/a.length;
-      PST.ov.x=st.ov.x+(cx-st.cx)*k();PST.ov.y=st.ov.y+(cy-st.cy)*k();if(a.length>1&&st.d)PST.ov.s=Math.max(.35,Math.min(2.2,st.ov.s*Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)/st.d));draw()});
-    const up=e=>{pt.delete(e.pointerId);if(pt.size)snap();else st=null};pv.addEventListener('pointerup',up);pv.addEventListener('pointercancel',up);
-    pv.addEventListener('dblclick',()=>{PST.ov={x:0,y:0,s:1};draw()})}
+    // melyik réteget fogta meg: amelyiknek a dobozába esik (a középpontjához közelebbi), különben a közelebbi réteg
+    const pick=p=>{const h=['r','t'].map(q=>[q,pHit(q,p.x,p.y,40)]).filter(v=>v[1]!=null).sort((a,b)=>a[1]-b[1]);if(h.length)return h[0][0];
+      const dd=q=>{const o=pL()[q],b=pBx(q);return Math.hypot(p.x-(b[0]+b[2]/2+o.x),p.y-(b[1]+b[3]/2+o.y))};return dd('r')<=dd('t')?'r':'t'};
+    pv.addEventListener('pointerdown',e=>{pv.setPointerCapture(e.pointerId);if(!pt.size)PST.act=pick(cvp(e));pt.set(e.pointerId,{x:e.clientX,y:e.clientY});snap();draw();e.preventDefault()});
+    pv.addEventListener('pointermove',e=>{if(!pt.has(e.pointerId)||!st)return;pt.set(e.pointerId,{x:e.clientX,y:e.clientY});const a=[...pt.values()],cx=a.reduce((s,p)=>s+p.x,0)/a.length,cy=a.reduce((s,p)=>s+p.y,0)/a.length,L=pL()[PST.act];
+      L.x=st.o.x+(cx-st.cx)*k();L.y=st.o.y+(cy-st.cy)*k();
+      if(a.length>1&&st.d){L.s=Math.max(.35,Math.min(2.4,st.o.s*Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)/st.d));
+        if(PST.act==='r'){let r=st.o.r+Math.atan2(a[1].y-a[0].y,a[1].x-a[0].x)-st.an;const q=Math.PI/2,n=Math.round(r/q)*q;if(Math.abs(r-n)<.05)r=n;L.r=r}}draw()});
+    const up=e=>{pt.delete(e.pointerId);if(pt.size)snap();else{st=null;PST.act=null;draw()}};pv.addEventListener('pointerup',up);pv.addEventListener('pointercancel',up);
+    pv.addEventListener('dblclick',e=>{const q=pick(cvp(e));pL()[q]={x:0,y:0,s:1,r:0};PST.act=null;draw()})}
   Shell.open('post');sh.classList.add('full');seg()}
 
 Shell.onOpen.hub=()=>{if(H.mode==='search')sugRun()};

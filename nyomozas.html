@@ -1564,7 +1564,7 @@ const NREC=(()=>{try{return JSON.parse(localStorage.getItem('ny_recCur'))}catch(
 function nrecKeep(){try{localStorage.setItem('ny_recCur',JSON.stringify(NREC))}catch(e){}}
 function nrecFix(p){if(!NREC.on||p.coords.accuracy>35)return;const q=[p.coords.latitude,p.coords.longitude,p.coords.altitude??null,Date.now()],l=NREC.pts.at(-1);
   if(l){const dd=hav([l[0],l[1]],[q[0],q[1]]);if(dd<5)return;NREC.d+=dd}NREC.pts.push(q);if(NREC.pts.length%4===0)nrecKeep()}
-function nrecStart(auto){Object.assign(NREC,{on:true,pts:[],t0:Date.now(),t1:0,d:0,scen:SCEN.id});if(me)NREC.pts.push([me[0],me[1],null,Date.now()]);nrecKeep();cockUi();pocketSync();Shell.toast(auto?'Az utadat rögzítjük, hogy a végén posztot készíthess belőle. A Felvétel gombbal bármikor leállíthatod.':'Felvétel indul: ha leállítod, az utad a Túraterv Mentései közé kerül.',5000)}
+function nrecStart(auto){Object.assign(NREC,{on:true,pts:[],t0:Date.now(),t1:0,d:0,scen:SCEN.id});if(me)NREC.pts.push([me[0],me[1],null,Date.now()]);nrecKeep();cockUi();pocketSync();Shell.toast('Felvétel indul. Leállítás után a térkép Mentései között találod.',4500)}
 function libPut(o){return new Promise((ok,no)=>{const r=indexedDB.open('turaterv',1);r.onupgradeneeded=()=>r.result.createObjectStore('tours',{keyPath:'id'});r.onerror=()=>no(r.error);
   r.onsuccess=()=>{const db=r.result,tx=db.transaction('tours','readwrite');tx.objectStore('tours').put(o);tx.oncomplete=()=>{db.close();ok()};tx.onerror=()=>no(tx.error)}})}
 async function nrecSaveLib(){const pts=NREC.pts.slice();if(pts.length<2){try{localStorage.removeItem('ny_recCur')}catch(e){}NREC.pts=[];Shell.toast('Túl rövid volt a felvétel, nem mentettük.');return}
@@ -1658,7 +1658,7 @@ document.querySelectorAll('#curIco [data-go]').forEach(b=>b.onclick=()=>tab(b.da
 document.querySelectorAll('[data-backplay]').forEach(b=>b.onclick=()=>tab('vPlay'));
 $('#contBtn').onclick=()=>{unlockAudio();emit('resume');wakeOn();keepOn();try{Steps.start(STEPKEY)}catch(e){}watch();checkArrive();render();if(Shell.cur!=='vPlay')tab('vPlay')};
 $('#againBtn').onclick=()=>{resetGame()};twoTap($('#restartBtn'),()=>resetGame());
-$('#startBtn').onclick=()=>{unlockAudio();askNotify();wakeOn();keepOn();try{Steps.start(STEPKEY)}catch(e){}if(!S.started)emit('start');watch();if(!NREC.on)nrecStart(true);checkArrive();render();if(Shell.cur!=='vPlay')tab('vPlay')};
+$('#startBtn').onclick=()=>{unlockAudio();askNotify();wakeOn();keepOn();try{Steps.start(STEPKEY)}catch(e){}if(!S.started)emit('start');watch();checkArrive();render();if(Shell.cur!=='vPlay')tab('vPlay')};
 ['pointerdown','touchend','keydown'].forEach(ev=>document.addEventListener(ev,unlockAudio,{passive:true,capture:true}));
 const elapsed=()=>((S.finished||S.paused||Date.now())-S.started-S.pausedMs);
 setInterval(()=>{if(S.started)$('#clock').textContent=fmtClock(elapsed())+(S.paused?' (szünet)':'');try{$('#stepN').textContent=Steps.fromMeters(Steps.keyMeters(STEPKEY)).toLocaleString('hu-HU')}catch(e){}},1000);
