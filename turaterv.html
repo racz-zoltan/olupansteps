@@ -478,7 +478,7 @@ body.going #dock,body.going #drawDock,body.drawing #dock,body.moving #dock{displ
 .pstprev{display:flex;justify-content:center;margin:0 0 10px}
 #pstImg{max-width:100%;max-height:min(58dvh,560px);touch-action:none;border-radius:14px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 #pstImg.trans{background:repeating-conic-gradient(#5b636b 0% 25%,#6e767e 0% 50%) 0 0/18px 18px}
-.pstc{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.pstc .hint{flex-basis:100%;margin:2px 0 0}
+.pstc{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}.pstc>.b{flex:1 1 0;min-width:0;margin:0!important;display:flex;align-items:center;justify-content:center;box-sizing:border-box;white-space:nowrap}.pstc .hint{flex-basis:100%;margin:2px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pstbtns{display:flex;gap:8px}.pstbtns .b{flex:1;justify-content:center}#pstImg.adj{cursor:grab}.pstadj{text-align:center;margin:-4px 0 8px}
 #splash .wmark{width:min(46vw,190px);height:auto;margin-top:22px;display:block}
 .altlong,.altshort{font-style:normal;font-weight:600;font-size:calc(12.5px*var(--fs,1));padding:2px 8px;border-radius:8px;margin-left:6px;vertical-align:2px}.altlong{color:var(--t-warn);background:color-mix(in srgb,var(--t-warn) 14%,transparent)}.altshort{color:var(--t-muted);background:color-mix(in srgb,var(--t-text) 8%,transparent)}
@@ -3820,12 +3820,12 @@ function postOpen(pts,name,t0,t1){if(!pts||pts.length<2){Shell.toast('Ehhez a t�
   sh.innerHTML=`<div class="grab"></div><div class="sh-h"><b class="sht">Poszt készítése</b><button class="rb" data-close aria-label="Lecsukás"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>
     <div class="seg pstseg" role="radiogroup" aria-label="Sablon"><button type="button" role="radio" data-t="C">Matrica</button><button type="button" role="radio" data-t="B">Sötét</button></div>
     <div class="pstprev"><canvas id="pstImg" role="img" aria-label="A poszt előnézete"></canvas></div><p class="hint pstadj" id="pstAdj">Matricánál húzással mozgathatod, két ujjal nagyíthatod a vonalat és a számokat.</p>
-    <div class="pstc" id="pstC" hidden><label class="b pstph" for="pstFile">Fotó választása</label><input type="file" id="pstFile" accept="image/*" hidden><button class="b" type="button" id="pstNo" hidden>Fotó nélkül (átlátszó)</button>
-      <p class="hint" id="pstH">Fotó nélkül átlátszó matrica lesz: az Instagram-sztoriban bármelyik képre ráteheted.</p></div>
+    <div class="pstc" id="pstC" hidden><label class="b pstph" for="pstFile" role="button">Fotó</label><input type="file" id="pstFile" accept="image/*" hidden><button class="b" type="button" id="pstNo" hidden>Átlátszó</button>
+      <p class="hint" id="pstH">Átlátszó matrica: bármelyik sztoriképre ráteheted.</p></div>
     <div class="btns pstbtns"><button class="b" type="button" id="pstCopy">Másolás matricának</button><button class="b p" type="button" id="pstShare">Megosztás</button></div>`;
   sh.querySelector('[data-close]').onclick=()=>Shell.close('user');
   const seg=()=>{sh.querySelectorAll('[data-t]').forEach(b=>{const on=b.dataset.t===PST.tpl;b.classList.toggle('on',on);b.setAttribute('aria-checked',String(on))});$('#pstC').hidden=PST.tpl!=='C';
-    $('#pstNo').hidden=!PST.photo;$('#pstAdj').hidden=PST.tpl!=='C';$('#pstCopy').hidden=PST.tpl!=='C'||!!PST.photo||!window.ClipboardItem;$('#pstH').textContent=PST.photo?'A fotó csak ezen a telefonon kerül a posztba, sehova nem töltjük fel.':'Fotó nélkül átlátszó matrica lesz: az Instagram-sztoriban bármelyik képre ráteheted.';postRender()};
+    $('#pstNo').hidden=!PST.photo;$('#pstAdj').hidden=PST.tpl!=='C';$('#pstCopy').hidden=PST.tpl!=='C'||!!PST.photo||!window.ClipboardItem;$('#pstH').textContent=PST.photo?'A fotó nem hagyja el a telefont.':'Átlátszó matrica: bármelyik sztoriképre ráteheted.';$('#pstC').querySelector('.pstph').textContent=PST.photo?'Másik fotó':'Fotó';postRender()};
   sh.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{PST.tpl=b.dataset.t;seg()});
   $('#pstFile').onchange=e=>{const f=e.target.files?.[0];if(!f)return;const im=new Image();im.onload=()=>{PST.photo=im;seg()};im.onerror=()=>Shell.toast('Ezt a képet nem sikerült megnyitni.');im.src=URL.createObjectURL(f)};
   $('#pstNo').onclick=()=>{PST.photo=null;$('#pstFile').value='';seg()};
