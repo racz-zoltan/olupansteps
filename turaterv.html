@@ -999,7 +999,7 @@ async function offPut(entries,store='tiles'){const d=await offDB();return new Pr
    Az R2 offline/ mappájából országonként: alaptérkép (14-es nagyításig), jelzésréteg, gyalogos úthálózat (offline útvonaltervezéshez).
    A fájlok 8 MB-os darabokban kerülnek az IndexedDB-be, így a letöltés megszakítás után folytatható, és a térkép csak a kellő részt olvassa.
    A csomag fájlba menthető (.ttpack) és onnan visszatölthető, újra letöltés nélkül. */
-const PK={C:8*1024*1024,meta:new Map(),pm:new Map(),run:new Map(),idx:null};
+const PK={C:8*1024*1024,meta:new Map(),pm:new Map(),run:new Map(),reNew:new Map(),idx:null};
 let pkDBp=null;
 // az iOS a háttérbe tett app adatbázis-kapcsolatát néha csendben elveszíti: utána minden kérés örökre vár (nem jön a letöltés, nem lehet törölni, a térkép csempéi sem töltődnek)
 // ezért: időkorlát, és ha lejár vagy a kapcsolat hibát jelez, új kapcsolatot nyitunk és egyszer újrapróbáljuk (a műveletek ismételhetők: put/get/delete)
@@ -1179,8 +1179,10 @@ async function pkDownload(cc){if(window.Gate?.packBlocked())return;const idx=awa
         logL('bad',`${f.file}: a frissítés hibás (${(e?.message||e)}), a korábbi csomag marad`);throw new Error(`a frissített ${kind} fájl hibás, a korábbi, működő változat maradt meg`)}
       PK.pm.delete(id);PKG.delete(id);await pkSaveMeta(M);await pkDelMeta(tid);
       if(cur&&(cur.key||cur.id)!==M.key)await pkDropChunks(cur.key||cur.id,cur.n);pkRender()}
-    if(!ctl.stop){logL('ok',`Országcsomag kész: ${c.name}`);Shell.toast(`${c.name}: a térkép, a keresés és a tervezés kész, net nélkül is működik.`,6000);restyle();pkPatchCheck(true)}}
-  catch(e){if(e?.retryFull){setTimeout(()=>pkDownload(cc),300);return}const em=pkErr(e);if(/IndexedDB|adatbázis|offline tár|database/i.test((e?.message||'')+em)||em==='a telefon tárhelye megtelt')PK.dbErr=em;logL('bad','Országcsomag letöltése megszakadt: '+em+' ('+(e?.message||e?.name||e)+')');Shell.toast(em==='a telefon tárhelye megtelt'?FULLMSG:'A letöltés megszakadt ('+em+'). A Folytatás gombbal onnan megy tovább, ahol abbamaradt.',em==='a telefon tárhelye megtelt'?12000:7000)}
+    if(!ctl.stop){PK.reNew.delete(cc);logL('ok',`Országcsomag kész: ${c.name}`);Shell.toast(`${c.name}: a térkép, a keresés és a tervezés kész, net nélkül is működik.`,6000);restyle();pkPatchCheck(true)}}
+  catch(e){if(e?.retryFull){setTimeout(()=>pkDownload(cc),300);return}
+    // letöltés közben a szerveren új változat jelent meg, a régit pedig törölték: friss jegyzékkel az új változatot töltjük (egyszer próbáljuk újra, nem ismételjük végtelenül)
+    if(/HTTP 404|HTTP 416|megváltozott a szerveren/.test(e?.message||'')&&!ctl.dead&&(PK.reNew.get(cc)||0)<1){PK.reNew.set(cc,(PK.reNew.get(cc)||0)+1);logL('warn',`${cc}: a szerveren közben új változat lett, azt töltjük le`);Shell.toast('Közben frissült a térképcsomag a szerveren: az új változat töltődik le.',6000);setTimeout(()=>pkDownload(cc),800);return}const em=pkErr(e);if(/IndexedDB|adatbázis|offline tár|database/i.test((e?.message||'')+em)||em==='a telefon tárhelye megtelt')PK.dbErr=em;logL('bad','Országcsomag letöltése megszakadt: '+em+' ('+(e?.message||e?.name||e)+')');Shell.toast(em==='a telefon tárhelye megtelt'?FULLMSG:'A letöltés megszakadt ('+em+'). A Folytatás gombbal onnan megy tovább, ahol abbamaradt.',em==='a telefon tárhelye megtelt'?12000:7000)}
   finally{PK.run.delete(cc);finR();try{wl?.release()}catch(e){}if(!ctl.dead)pkRender()}}
 // sérült csomag javítása: csak a hibás fájl kerül ki, és ha van net, az országcsomag letöltése pótolja (a többi, ép fájl nem töltődik újra)
 async function pkRepair(ids){if(navigator.onLine===false){Shell.toast('A csomag egy része hibás. Ha lesz net, a Beállítások → Országcsomagok részben frissítsd; addig a többi rész működik.',7000);return}

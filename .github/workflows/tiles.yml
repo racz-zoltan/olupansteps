@@ -279,19 +279,36 @@ jobs:
           done
           aws s3 cp offline_index.json "s3://${R2_BUCKET}/offline/index.json" --endpoint-url "$EP" \
             --content-type application/json --cache-control 'no-cache, max-age=0'
-          # takarítás: a jegyzékben már nem szereplő, 10 napnál régebbi offline fájlok törlése (a félbehagyott letöltések addig befejezhetők)
+          # takarítás: fájlonként (fajta + ország) csak a jegyzékben szereplő mai változat marad, és a közvetlenül előtte lévő is, de csak 2 napig,
+          # hogy a frissítés pillanatában félbehagyott letöltések befejeződhessenek (az app ezután az új változatra vált); minden régebbi törlődik
           python3 tiles/offline_index.py keep offline_index.json > keep.txt
           aws s3 ls "s3://${R2_BUCKET}/offline/" --endpoint-url "$EP" > offline_ls.txt
           python3 - <<'PY' > del.txt
-          import datetime
+          import datetime, re
           keep = set(open('keep.txt').read().split())
-          lim = (datetime.datetime.utcnow() - datetime.timedelta(days=10)).strftime('%Y-%m-%d')
+          lim = (datetime.datetime.utcnow() - datetime.timedelta(days=2)).strftime('%Y-%m-%d %H:%M:%S')
+          grp = {}
           for line in open('offline_ls.txt'):
               p = line.split()
               if len(p) < 4: continue
-              f = 'offline/' + p[3]
-              if f in keep or p[3] in ('index.json', 'patch.json') or p[3].startswith('patch-'): continue
-              if p[0] < lim: print(f)
+              n = p[3]
+              if n in ('index.json', 'patch.json') or n.startswith('patch-'): continue
+              m = re.match(r'^(.+?)-(\d{8,12})\.(pmtiles|bin|json\.gz)$', n)
+              if not m: continue
+              grp.setdefault((m.group(1), m.group(3)), []).append((m.group(2), p[0] + ' ' + p[1], 'offline/' + n))
+          for k, L in grp.items():
+              L.sort(key=lambda x: x[0].ljust(12, '0'), reverse=True)
+              cur = [x for x in L if x[2] in keep]
+              if not cur:
+                  continue  # ez a fájl már nincs a jegyzékben (pl. megszűnt ország): kézzel döntsünk róla
+              top = max(cur, key=lambda x: x[0].ljust(12, '0'))[0].ljust(12, '0')
+              older = [x for x in L if x[2] not in keep and x[0].ljust(12, '0') < top]
+              newer = [x for x in L if x[2] not in keep and x[0].ljust(12, '0') > top]
+              for i, x in enumerate(older):
+                  if i == 0 and x[1] >= lim: continue  # az előző változat még 2 napig
+                  print(x[2])
+              for x in newer:
+                  if x[1] < lim: print(x[2])  # félbemaradt futás feltöltött, de jegyzékbe nem került fájlja
           PY
           while read -r F; do [ -n "$F" ] && aws s3 rm "s3://${R2_BUCKET}/$F" --endpoint-url "$EP" --only-show-errors && echo "törölve: $F"; done < del.txt
           # verziójelző: az app ennek alapján tölti le az új heti fájlt (a régi a telefon gyorsítótárában maradhatna)
