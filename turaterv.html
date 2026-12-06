@@ -2114,6 +2114,12 @@ function buildGraph(els,mode,noSteps){
   let shOk=false;for(const t of WT.values())if(t[3]){shOk=true;break}
   return{N,A,Z,hmin,wayRel,ferry,mil,WT,shOk,main:[...A.keys()].filter(k=>comp.get(k)===best||size.get(comp.get(k))>=30)}}
 function snap(G,p){let b=null,bd=Infinity;for(const id of G.main){const d=hav(p,G.N.get(id));if(d<bd){bd=d;b=id}}return[b,bd]}
+// városi séta: a megállót „útba ejtjük”. A közeli (≤75 m) átmenő utcapontok közül azt választjuk, amelyik az előző és a következő megálló között a legkevésbé kerülő,
+// zsákutcát (egy szomszédú pont, pl. udvarba vezető járda vége) csak akkor, ha más nincs. Így nem megyünk be és jövünk vissza ugyanazon az úton minden megállónál.
+function snapPass(G,p,a,b){let best=null;const R=75;
+  for(const id of G.main){const q=G.N.get(id);if(Math.abs(q[0]-p[0])>.0008||Math.abs(q[1]-p[1])>.0012)continue;const d=hav(p,q);if(d>R)continue;const deg=(G.A.get(id)||[]).length;if(deg<2)continue;
+    const v=(a?hav(a,q):0)+(b?hav(q,b):0)+d*.6;if(!best||v<best.v)best={id,d,v}}
+  return best?[best.id,best.d]:snap(G,p)}
 // a pont vetülete a legközelebbi útszakaszra (nem csak a legközelebbi csomópontra): így az útvonal pontosan az úton kezdődik és végződik
 function snapEdge(G,p,maxD=80){const cl=Math.cos(p[0]*Math.PI/180),X=q=>[(q[1]-p[1])*111320*cl,(q[0]-p[0])*110540];let best=null;
   for(const u of G.main){const a=G.N.get(u);if(Math.abs(a[0]-p[0])>0.004||Math.abs(a[1]-p[1])>0.006)continue;const A=X(a);
@@ -2314,7 +2320,7 @@ async function computeRoute(){
         if(hasH)try{await elevation(tour.route);em=''}catch(e){}
         save();render();
         $('#verMsg').textContent=em.trim();throw 'done'}}
-    const sn=P.map(p=>snap(G,p)),legs=[],warn=[];
+    const walkPass=tour.mode==='walk'&&!tour.drawn,sn=P.map((p,i)=>walkPass&&i>0&&i<P.length-1&&!S[i].kind&&!S[i].via?snapPass(G,p,P[i-1],P[i+1]):snap(G,p)),legs=[],warn=[];
     sn.forEach((x,i)=>{if(x[1]>150)warn.push(`${S[i].name} ${fmtD(x[1])}-re esik a legközelebbi jelzett úttól vagy utcától`)});
     const gaps=[];
     const usedPen=tour.mode==='walk'?new Map():null;
@@ -2497,7 +2503,7 @@ const isPlaceHit=h=>(h.class||h.category)==='place'||/^(city|town|village|hamlet
 const isSett=s=>!!s&&(s.place||/telepules|falu|varos|kozseg|helyseg/.test(norm(s.category||''))||(()=>{const m=(s.match||'').split(',').map(x=>norm(x.trim()));return m.length>1&&m[0]===norm(s.name||'')&&/jaras|kerulet|varmegye|megye/.test(m[1]||'')})());
 // a felhasználó maga választotta pont (Honnan, hová?, rajzolt túra, köztes cél, áthelyezett pont): nem kérünk rá cserét, a legközelebbi úthoz kötjük
 const userPick=s=>!!s&&(s.user||s.via||s.moved||tour?.ab||tour?.drawn);
-const stopTol=i=>{const s=tour?.stops?.[i];if(isSett(s)||userPick(s))return 1500;if(s?.offroadOk)return 400;const E=s&&expKind(s);return E&&(E===EXK.lodging||E===EXK.eat||E===EXK.church||E===EXK.castle)?150:40};
+const stopTol=i=>{const s=tour?.stops?.[i];if(isSett(s)||userPick(s))return 1500;if(s?.offroadOk)return 400;if(tour?.mode==='walk'&&!s?.via&&!s?.kind)return 80;const E=s&&expKind(s);return E&&(E===EXK.lodging||E===EXK.eat||E===EXK.church||E===EXK.castle)?150:40};
 // Az AI-túra állomásainak helyre tétele a letöltött név- és helyjegyzékből (külső szolgáltatás nélkül, net nélkül is).
 // Az AI koordinátája csak a környéket adja meg: a név alapján a valódi objektum koordinátáját használjuk.
 const PLACEK=/^place=(city|town|village|hamlet|suburb|quarter|neighbourhood|isolated_dwelling|locality)$/;

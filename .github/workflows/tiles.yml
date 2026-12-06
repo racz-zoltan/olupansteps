@@ -132,7 +132,7 @@ jobs:
               # névjegyzék (az AI-túrák állomásainak ellenőrzéséhez): nevesített helyek a lenti kulcsokkal, a hivatkozott pontokkal
               osmium tags-filter "$C.osm.pbf" nwr/name nwr/checkpoint -o nm0.osm.pbf --overwrite
               osmium tags-filter nm0.osm.pbf nwr/tourism nwr/historic nwr/man_made nwr/amenity nwr/leisure nwr/natural nwr/building nwr/railway \
-                nwr/shop nwr/place nwr/office nwr/craft nwr/aerialway nwr/memorial nwr/healthcare nwr/sport nwr/club nwr/checkpoint n/highway=bus_stop \
+                nwr/shop nwr/place nwr/office nwr/craft nwr/aerialway nwr/memorial nwr/healthcare nwr/sport nwr/club nwr/checkpoint n/highway=bus_stop wr/highway=pedestrian \
                 -o "nm-$C.osm.pbf" --overwrite
               rm -f nm0.osm.pbf
               # offline helykereső: települések, csúcsok, kilátók, források, menedékházak, megállók

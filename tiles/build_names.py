@@ -12,7 +12,7 @@ Fájlformátum (mint az úthálózaté, cellákra bontva, véletlen eléréssel 
   fejléc: {"v":1,"cc":"hu","cell":0.1,"built":"…","cells":{"<x>_<y>":[eltolás,hossz,ujjlenyomat],…}}
   cella:  {"p":[[név, lat*1e5, lon*1e5, "kulcs=érték", ref, pecsételőhely(0/1)],…]}
 """
-import gzip, hashlib, json, math, struct, sys, time
+import gzip, hashlib, json, math, re, struct, sys, time
 from collections import defaultdict
 
 import osmium
@@ -29,6 +29,10 @@ def kind(t):
         return 'checkpoint=' + t['checkpoint']
     if t.get('highway') == 'bus_stop':
         return 'highway=bus_stop'
+    if t.get('highway') == 'pedestrian':
+        # sétálóutca és tér (a városi séták gyakori megállói: Széchenyi tér, Baross út); a tér területként vagy a nevéről ismerhető fel
+        nm = (t.get('name:hu') or t.get('name') or '').lower()
+        return 'place=square' if t.get('area') == 'yes' or re.search(r'(\btér|\btere|platz|námestie|trg|square)$', nm) else 'highway=pedestrian'
     for k in KEYS:
         v = t.get(k)
         if v and not (k == 'building' and v in SKIP_BUILDING and len(t) <= 3):
