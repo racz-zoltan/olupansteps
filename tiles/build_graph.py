@@ -166,6 +166,7 @@ class Routes(osmium.SimpleHandler):
         super().__init__()
         self.mark = {}
         self.rels = {}       # reláció id -> [név, jel, szín, betűjel, szaggatott, from, to]
+        self.relx = {}       # reláció id -> [network, ref] (a táblázat végére: a régebbi app is olvassa)
         self.way_rels = defaultdict(list)
 
     def relation(self, r):
@@ -182,6 +183,7 @@ class Routes(osmium.SimpleHandler):
         rm = rel_mark(dict(t))
         if rm:
             self.rels[r.id] = [rm['name'], rm['mk'], rm['c'], rm['lab'], rm['d'], t.get('from') or '', t.get('to') or '']
+            self.relx[r.id] = [t.get('network') or '', t.get('ref') or '']
             for m in r.members:
                 if m.type == 'w':
                     self.way_rels[m.ref].append(r.id)
@@ -463,7 +465,7 @@ def main():
     # a turistaút-relációk táblázata egy „rels” álcellában (az app csak koppintáskor olvassa be)
     rels_n, rels_gz = 0, 0
     if rbox:
-        tab = [[r] + R.rels[r] + [[round(v * 1e5) for v in rbox[r]]] for r in sorted(rbox)]
+        tab = [[r] + R.rels[r] + [[round(v * 1e5) for v in rbox[r]]] + R.relx.get(r, ['', '']) for r in sorted(rbox)]
         js = json.dumps({'r': tab}, ensure_ascii=False, separators=(',', ':')).encode()
         gz = gzip.compress(js, 9, mtime=0)
         index['rels'] = [off, len(gz), hashlib.sha1(js).hexdigest()[:12]]

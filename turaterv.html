@@ -595,23 +595,35 @@ body.going #dock,body.going #drawDock,body.drawing #dock,body.moving #dock{displ
   <label for="extra">Egyéb kérés</label>
   <input id="extra" placeholder="pl. kb. 15 km, legyen benne egy jó kávézó">
   </div>
-  <div class="apane" data-ap="day" hidden><p class="hint">Egynapos túra A-ból B-be, akár egy köztes ponton át.</p>
-    <label for="dFrom">Honnan?</label><input id="dFrom" placeholder="pl. Pilisszentlászló">
-    <label for="dTo">Hová? (nem kötelező)</label><input id="dTo" placeholder="pl. Zebegény – üresen hagyva az AI javasol célt">
-    <label for="dVia">Min keresztül? (nem kötelező)</label><input id="dVia" placeholder="pl. Dobogókő">
+  <div class="apane" data-ap="day" hidden><p class="hint">Egynapos túra: az AI turistautat javasol, a nyomvonalat, a megállókat és a szintet az app adja a valós térképről.</p>
+    <label for="dCountry">Ország</label><select id="dCountry" class="aiCountry"></select>
+    <label for="dFrom">Honnan? (nem kötelező)</label><input id="dFrom" placeholder="pl. Pilisszentlászló – üresen az AI javasol">
+    <label class="tgl"><input type="checkbox" id="dLoop"> Körtúra (ugyanoda érkezem vissza)</label>
+    <div id="dToBox"><label for="dTo">Hová? (nem kötelező)</label><input id="dTo" placeholder="pl. Zebegény"></div>
+    <label for="dVia">Min keresztül? (nem kötelező, több is lehet, vesszővel)</label><input id="dVia" placeholder="pl. Dobogókő, Prédikálószék">
     <div class="row"><div><label for="dMode">Mód</label><select id="dMode"><option value="hike" selected>Túra</option><option value="walk">Séta</option><option value="bike">Kerékpár</option></select></div>
       <div><label for="dPace">Tempó</label><select id="dPace"><option value="nyugodt">Nyugodt</option><option value="átlagos" selected>Átlagos</option><option value="gyors">Gyors</option></select></div></div>
-    <label for="dMax">Legfeljebb ennyi idő (óra, nem kötelező)</label><input id="dMax" type="number" inputmode="decimal" min="1" max="14" step="0.5" placeholder="pl. 5">
+    <div class="row"><div><label for="dMax">Legfeljebb idő (óra)</label><input id="dMax" type="number" inputmode="decimal" min="1" max="14" step="0.5" placeholder="nem kötelező"></div>
+      <div><label for="dClimb">Legfeljebb szint (m)</label><input id="dClimb" type="number" inputmode="numeric" min="100" max="3000" step="50" placeholder="nem kötelező"></div></div>
     <label for="dExtra">Egyéb kérés</label><input id="dExtra" placeholder="pl. legyen kilátó, a végén vasútállomás">
   </div>
-  <div class="apane" data-ap="multi" hidden><p class="hint">Többnapos vándortúra: napi szakaszok, a végükön szállás vagy ki- és beszállási pont.</p>
-    <label for="mStart">Kiindulópont</label><input id="mStart" placeholder="pl. Hollóháza vagy Szob">
-    <label for="mTrail">Jelzés</label><select id="mTrail"><option value="">Bármelyik jelzett turistaút</option><option value="kék">Kék jelzés (pl. az Országos Kéktúra)</option><option value="piros">Piros jelzés</option><option value="zöld">Zöld jelzés</option><option value="sárga">Sárga jelzés</option></select>
-    <label>Irány (több is lehet)</label><div class="chips" id="mDir"><label><input type="checkbox" value="észak">Észak</label><label><input type="checkbox" value="dél">Dél</label><label><input type="checkbox" value="kelet">Kelet</label><label><input type="checkbox" value="nyugat">Nyugat</label></div>
+  <div class="apane" data-ap="multi" hidden><p class="hint">Többnapos túra: az app a valós turistaúton bontja napokra, és ő keresi a szállásokat és a megállókat.</p>
+    <label for="mCountry">Ország</label><select id="mCountry" class="aiCountry"></select>
+    <label>A túra jellege</label><div class="seg" id="mType" role="radiogroup"><button data-t="wander" class="on" role="radio">Vándortúra</button><button data-t="mixed" role="radio">Vegyes</button><button data-t="star" role="radio">Csillagtúra</button></div>
+    <p class="hint" id="mTypeHint">Minden nap továbbmész, minden este máshol alszol.</p>
+    <div id="mNightsBox" hidden><label for="mNights">Legfeljebb ennyi éjszaka egy helyen</label><select id="mNights"><option value="2" selected>2</option><option value="3">3</option></select></div>
+    <label for="mStart" id="mStartLab">Kiindulópont</label><input id="mStart" placeholder="pl. Hollóháza, Zell am See – üresen az AI javasol">
+    <div id="mTrailBox"><label for="mFeat">Kiemelt útvonal (nem kötelező)</label><select id="mFeat"><option value="">Bármelyik jelzett turistaút</option></select>
+      <label for="mTrailName">Vagy a turistaút neve, száma (nem kötelező)</label><input id="mTrailName" placeholder="pl. Arnoweg, 719, Országos Kéktúra">
+      <div id="mColBox"><label for="mTrail">Jelzés színe</label><select id="mTrail"><option value="">Bármelyik</option><option value="kék">Kék jelzés</option><option value="piros">Piros jelzés</option><option value="zöld">Zöld jelzés</option><option value="sárga">Sárga jelzés</option></select></div>
+      <label>Irány (több is lehet, nem kötelező)</label><div class="chips" id="mDir"><label><input type="checkbox" value="észak">Észak</label><label><input type="checkbox" value="dél">Dél</label><label><input type="checkbox" value="kelet">Kelet</label><label><input type="checkbox" value="nyugat">Nyugat</label></div></div>
     <div class="row"><div><label for="mDays">Napok</label><input id="mDays" type="number" inputmode="numeric" min="2" max="14" value="3"></div>
-      <div><label for="mKm">Napi max. km</label><input id="mKm" type="number" inputmode="numeric" min="5" max="60" value="20"></div></div>
+      <div><label for="mKm">Napi max. km</label><input id="mKm" type="number" inputmode="numeric" min="5" max="60" value="20"></div>
+      <div><label for="mClimb">Napi max. szint (m)</label><input id="mClimb" type="number" inputmode="numeric" min="100" max="3000" step="50" placeholder="nem kötelező"></div></div>
     <label>Szállás</label><div class="seg" id="mLodge" role="radiogroup"><button data-l="sátor" role="radio">Saját sátor</button><button data-l="turistaszállás vagy panzió" class="on" role="radio">Szálló, panzió</button><button data-l="szálloda" role="radio">Hotel</button></div>
+    <p class="hint">Ha egy nap végén nincs a kért fajta szállás, az app másikat választ, és jelzi.</p>
     <label for="mExtra">Egyéb kérés</label><input id="mExtra" placeholder="pl. a napok végén legyen vasút is">
+    <div class="btns" id="mDirectBox" hidden><button class="b" type="button" id="mDirect">Tervezés ezen az úton, AI nélkül</button></div>
   </div>
   <div class="apane" data-ap="paste" hidden>
 
@@ -973,11 +985,18 @@ function showRoutes(d){const L=d.suggestions.filter(x=>x&&(x.trail?.name||x.name
   $('#msgs').innerHTML=`<div class="okm">Válassz egy turistautat: az app a valós nyomvonalon bontja napokra, és ő keresi a szállásokat és a megállókat.</div>`+L.map((x,i)=>`<div class="card" style="margin:8px 0;padding:10px 12px;border:1px solid var(--line);border-radius:12px"><b>${esc(x.name||x.trail?.name)}</b><div class="hint">${esc([x.trail?.name,x.trail?.ref,x.area,x.difficulty].filter(Boolean).join(' · '))}</div>${x.why?`<div style="margin:4px 0">${esc(x.why)}</div>`:''}<div class="hint">${esc([x.from?.name,x.to?.name].filter(Boolean).join(' → '))}${x.huts?.length?' · szállás: '+esc(x.huts.map(h=>h.name||h).join(', ')):''}</div><div class="btns sm"><button class="b p" type="button" data-rt="${i}">Ezt választom</button></div></div>`).join('');
   $$('#msgs [data-rt]').forEach(b=>b.onclick=()=>{const x=L[+b.dataset.rt];closeSheet();planFromSuggestion(x,d.request||{})});openAi('paste')}
 let LASTROUTES=null;
+function showBases(d){const L=d.bases.filter(x=>x&&x.name&&x.lat!=null).slice(0,5);
+  $('#msgs').innerHTML=`<div class="okm">Válassz szállást: az app a környék valós turistaútjaiból rakja össze a napi körtúrákat.</div>`+L.map((x,i)=>`<div class="card" style="margin:8px 0;padding:10px 12px;border:1px solid var(--line);border-radius:12px"><b>${esc(x.name)}</b>${x.area?`<div class="hint">${esc(x.area)}</div>`:''}${x.why?`<div style="margin:4px 0">${esc(x.why)}</div>`:''}<div class="btns sm"><button class="b p" type="button" data-bs="${i}">Ezt választom</button></div></div>`).join('');
+  $$('#msgs [data-bs]').forEach(b=>b.onclick=async()=>{const x=L[+b.dataset.bs],q=d.request||{};let p=[+x.lat,+x.lon],nm=x.name;
+    // a szállás valós helye: név szerint a térképen, az AI koordinátája körül
+    try{const N=(await pkNamesNear(p,2500))||[];const hit=N.filter(y=>y.n&&norm(y.n)===norm(x.name)).sort((a,b)=>a.d-b.d)[0];if(hit){p=hit.p;nm=hit.n}}catch(e){}
+    closeSheet();try{await tpStar({name:nm,p},{days:q.days,maxKm:q.maxKm,maxClimb:q.maxClimb,why:x.why,area:x.area,request:q})}catch(e){Shell.toast('A csillagtúrát nem sikerült összeállítani: '+(e?.message||e),7000);showBases(d);openSheet('ai')}});openAi('paste')}
 function load(raw){
   let d;
   try{d=parse(raw)}catch(err){showMsgs(['JSON hiba: '+err.message],raw);openAi('paste');return}
   if(d.__truncated){delete d.__truncated;Shell.toast('Az AI válasza félbeszakadt: a teljes megállókat betöltöttük.',4000)}
   if(Array.isArray(d.suggestions)){showRoutes(d);return}
+  if(Array.isArray(d.bases)){showBases(d);return}
   flatDays(d);
   if(Array.isArray(d.candidates)&&!(Array.isArray(d.stops)&&d.stops.length)){d.stops=d.candidates.map((c,i)=>Object.assign({},c,{order:i+1}));delete d.candidates;d.pool=true}
   const errs=validate(d);showMsgs(errs,raw);if(errs.length){openAi('paste');return}
@@ -1600,6 +1619,14 @@ async function nomin(q,sig){const c=map.getCenter();
 // a lekérdezés egyre rövidebb elejei (legfeljebb 6 próba, legalább 3 betű)
 function prefixes(q){const out=[],L=q.length,st=Math.max(2,Math.round(L/8));for(let n=L-st;n>=3&&out.length<6;n-=st){const s=q.slice(0,n).trim();if(s.length>=3&&!out.includes(s))out.push(s)}return out}
 // keresés csak a letöltött országcsomagok hely- és névjegyzékéből: gépelés közben is, net nélkül is, külső szolgáltatás nélkül
+async function trailSearch(q){const nq=norm(q).trim();if(nq.length<3)return[];await PK.loadP;const out=[],seen=new Set(),c=map.getCenter();
+  for(const m of pkReady('graph')){let h;try{h=await pkGraphHead(m)}catch(e){continue}if(!h.cells.rels)continue;const R=await relTable(m,h);if(!R)continue;
+    for(const r of R.values()){const rn=norm(r.n||'');if(!rn||!rn.includes(nq))continue;const k=rn+'|'+(r.mk||'');if(seen.has(k))continue;seen.add(k);const la=(r.bb[0]+r.bb[2])/2,lo=(r.bb[1]+r.bb[3])/2;
+      out.push({nm:r.n,t:'trail',sub:['turistaút',r.lab,r.from&&r.to?`${r.from} – ${r.to}`:''].filter(Boolean).join(' · '),lat:la,lon:lo,bb:null,rel:{n:r.n,ref:r.lab||''},sc:(rn.startsWith(nq)?0:1)+hav([c.lat,c.lng],[la,lo])/5e5})}}
+  return out.sort((a,b)=>a.sc-b.sc).slice(0,5)}
+async function openTrailRel(x){W.open('A turistaút betöltése');let b=null;try{b=await relFind(x.rel?.n||x.nm,x.rel?.ref,[x.lat,x.lon])}catch(e){}W.close();
+  if(!b?.p){Shell.toast('Ezt a turistautat nem sikerült kiolvasni az úthálózatból.',5000);return}
+  map.easeTo({center:[b.p[1],b.p[0]],zoom:Math.max(map.getZoom(),11),duration:500,easing:ESH});trailTap(b.p,{properties:{mk:b.r.mk||'',name:b.r.n,c:b.r.c,lab:b.r.lab}})}
 async function geoSearch(q,{deep=false,sig}={}){const it=await pkSearch(q);return{it,used:q,off:true}}
 function resHTML(r,q,go){if(!r.it.length)return`<li class="qnote">${pkReady('places').length?'Nincs találat a letöltött országcsomagokban. Próbáld rövidebben, vagy a település nevével. (Utcára, házszámra nem keresünk.)':'A kereséshez töltsd le az országcsomagot: Beállítások → Országcsomagok.'}</li>`;
   const note=r.short?`<li class="qnote">Pontos találat nincs, erre kerestünk: „${esc(r.used)}”</li>`:r.stale?`<li class="qnote">„${esc(q)}” már nem ad találatot. Az utolsó értelmes keresés („${esc(r.used)}”) eredményei:</li>`:'';
@@ -2816,6 +2843,7 @@ function dayStats(R,legT){const S=tour.stops;if(!S.some(s=>s.day))return[];const
   return Object.values(D).sort((a,b)=>a.day-b.day)}
 function planCheck(R,move,stay,dist){const lg=[];if(tour.loopGap&&!tour.loopClosed)lg.push({lv:'warn',t:'Nem lett körtúra',x:`Körtúrát kértél, de az utolsó megálló (${tour.stops.at(-1)?.name}) ${fmtD(tour.loopGap)}-re van a kiindulóponttól (${tour.stops[0]?.name}). Ez túl messze van ahhoz, hogy magától visszavezessünk: kérd meg az AI-t, hogy a kör a kiindulópont közelében érjen véget, vagy a Rajzolóval told hozzá a visszautat.`});return lg.concat(planCheck0(R,move,stay,dist))}
 function planCheck0(R,move,stay,dist){const out=[],q=tour.request||{},tot=move+stay,S=tour.stops;
+  if(tour.trailPlan?.notes?.length)out.push({lv:'info',t:'A turistaút-tervről',x:tour.trailPlan.notes.join(' ')});
   if(tour.poolInfo?.none)out.push({lv:'warn',t:'A javasolt helyek egyikét sem találtuk a térképen',x:'Ezért a megállókat nem válogattuk és nem rendeztük sorba. Nézd meg, le van-e töltve a terület országcsomagja; ha igen, kérj új jelöltlistát az AI-tól.'});
   else if(tour.poolInfo){const I=tour.poolInfo;out.push({lv:'info',t:'Az app válogatta és rendezte a megállókat',x:`Az AI ${I.total} helyet javasolt. Ebből ${I.used} került a sétába (a kb. ${fmtT(I.budget)} időkeretbe a gyaloglás és megállónként 5 perc számít; ki meddig marad, az a tiéd). A sorrendet a valós térkép alapján az app állította össze.${I.dropped.length?` Nem találtuk a térképen, ezért kimaradt: ${I.dropped.join(', ')}.`:''}${I.spare.length?` Tartalékban maradt: ${I.spare.map(x=>x.name).join(', ')}.`:''}`})}
   const maxMin=+q.maxMinutes||+q.durationMinutes||0,kmT=+q.distanceKm||0,maxKm=+q.maxKm||0;
@@ -2860,7 +2888,7 @@ function planAudit(R){const S=tour.stops,out=[],q=tour.request||{},maxKm=+q.maxK
     const cur=seqLen(P),bo=bestOrder(P);if(!bo||!(bo.len<cur*.8&&cur-bo.len>800))continue;
     out.push({lv:'warn',t:`${g.d?g.d+'. nap: oda-vissza':'Oda-vissza'} vezet a sorrend`,x:`A megállók valós helyén az AI sorrendje visszafordul (légvonalban ${fmtD(cur)}). Ez a sorrend rövidebb lenne (${fmtD(bo.len)}): ${bo.ord.slice(1,-1).map(k=>S[ix[k]].name).join(' → ')}.`,
       act:{a:'order',i0:g.a,ord:bo.ord},btn:'Sorrend javítása',ai:`${g.d?g.d+'. nap: ':''}a megállók sorrendje a valós helyükön oda-vissza vezet`})}
-  for(let j=1;j<S.length;j++){const s=S[j];if(s.kind==='start'||s.kind==='back')continue;
+  for(let j=1;j<S.length;j++){const s=S[j];if(s.kind==='start'||s.kind==='back'||tour.star||s.overnight)continue;
     const i=S.findIndex((x,k)=>k<j&&x.kind!=='start'&&same(x,s));if(i<0)continue;if(i===0&&j===S.length-1)continue; // körtúra: a vége ugyanoda visz, ahonnan indultif(j-i<=2&&dayOf(i)!==dayOf(j))continue;if(j-i===1)continue;
     out.push({lv:'warn',t:`${s.name}: kétszer szerepel`,x:`${multi?(dayOf(i)===dayOf(j)?`${azN(dayOf(i),1)} ${dayOf(i)}. nap kétszer`:`${azN(dayOf(i),1)} ${dayOf(i)}. és ${azN(dayOf(j))} ${dayOf(j)}. nap is`):'A túra kétszer'} ugyanide visz (${i+1}. és ${j+1}. megálló). Ha nem szándékos, a második kihagyható.`,act:{a:'drop',i:j,n:s.name},btn:'A második kihagyása',ai:`„${s.name}” kétszer szerepel (${i+1}. és ${j+1}. megálló)`})}
   if(maxKm&&multi&&R){const m=MODES[tour.mode]||MODES.walk,DY=dayStats(R,l=>l.t??l.d/1000/m.v*60);
@@ -3477,7 +3505,34 @@ const SCHEMA_MULTI=`{
 let aiTab='loop';
 function atab(k){aiTab=k;$$('.aitabs [data-at]').forEach(b=>b.classList.toggle('on',b.dataset.at===k));$$('.apane').forEach(p=>p.hidden=p.dataset.ap!==k);$('#aiFoot').hidden=k==='paste';try{sessionStorage.setItem('atab',k)}catch(e){}}
 $$('.aitabs [data-at]').forEach(b=>b.onclick=()=>atab(b.dataset.at));
-const openAi=k=>{atab(k||aiTab);openSheet('ai')};
+const openAi=k=>{atab(k||aiTab);aiFormInit();openSheet('ai')};
+// az űrlapok: ország a letöltött csomagokból; a többnapos túra jellege; kiemelt útvonalak a csomag relációiból (országos, nemzetközi utak)
+function aiFormInit(){const ccs=[...new Set(pkReady('graph').map(m=>m.cc))],sv=ls('aiCC');
+  $$('.aiCountry').forEach(sel=>{const cur=sel.value||sv||ccs[0]||'';sel.innerHTML=(ccs.length?'':'<option value="">Nincs letöltött országcsomag</option>')+ccs.map(c=>`<option value="${c}"${c===cur?' selected':''}>${esc(ccName(c))}</option>`).join('')});
+  mFormSync();featFill()}
+async function featFill(){const cc=$('#mCountry')?.value,sel=$('#mFeat');if(!sel)return;const keep=sel.value;sel.innerHTML='<option value="">Bármelyik jelzett turistaút</option>';if(!cc)return;
+  const L=[];try{for(const m of pkReady('graph').filter(m=>m.cc===cc)){const h=await pkGraphHead(m);if(!h.cells.rels)continue;const R=await relTable(m,h);if(!R)continue;
+    const all=[...R.values()].filter(r=>r.n),hasNet=all.some(r=>r.net),pick=hasNet?all.filter(r=>/^(iwn|nwn)$/.test(r.net)):all,sz=r=>Math.hypot(r.bb[2]-r.bb[0],(r.bb[3]-r.bb[1])*.7);
+    const by=new Map();for(const r of pick.sort((a,b)=>sz(b)-sz(a))){const k=norm(r.n).replace(/\s*\d+\.?\s*(szakasz|etappe|teil).*$/,'');if(!by.has(k))by.set(k,r)}
+    L.push(...[...by.values()].slice(0,hasNet?25:12))}}catch(e){}
+  sel.innerHTML+=L.map(r=>`<option value="${esc(r.n)}">${esc(r.n)}${r.ref&&!r.n.includes(r.ref)?` (${esc(r.ref)})`:''}</option>`).join('');if(keep)sel.value=keep}
+function mFormSync(){const ty=$('#mType .on')?.dataset.t||'wander',cc=$('#mCountry')?.value;
+  $('#mTypeHint').textContent=ty==='star'?'Egy szálláson alszol végig, onnan minden nap más körtúrát teszel.':ty==='mixed'?'Továbbmész, de egy-egy jó helyen több éjszakát is maradhatsz, és onnan körtúrát teszel.':'Minden nap továbbmész, minden este máshol alszol.';
+  $('#mNightsBox').hidden=ty!=='mixed';$('#mTrailBox').hidden=ty==='star';$('#mStartLab').textContent=ty==='star'?'A szállás környéke (település)':'Kiindulópont';
+  $('#mColBox').hidden=cc!=='hu';$('#mDirectBox').hidden=ty==='star'?!$('#mStart').value.trim():!($('#mFeat').value||$('#mTrailName').value.trim());$('#mDirect').textContent=ty==='star'?'Csillagtúra innen, AI nélkül':'Tervezés ezen az úton, AI nélkül';$('#dToBox').hidden=$('#dLoop').checked}
+$$('#mType button').forEach(b=>b.onclick=()=>{$$('#mType button').forEach(x=>x.classList.toggle('on',x===b));mFormSync()});
+['#mFeat','#mTrailName','#dLoop','#mStart'].forEach(q=>$(q)?.addEventListener('input',mFormSync));$('#dLoop')?.addEventListener('change',mFormSync);
+$$('.aiCountry').forEach(sel=>sel.addEventListener('change',()=>{ls('aiCC',sel.value);$$('.aiCountry').forEach(x=>{x.value=sel.value});mFormSync();featFill()}));
+// AI nélkül: a megnevezett (vagy kiemelt) turistaút, a kiindulóponthoz legközelebbi részétől
+$('#mDirect')?.addEventListener('click',async()=>{const name=$('#mTrailName').value.trim()||$('#mFeat').value,st=$('#mStart').value.trim(),ty=$('#mType .on')?.dataset.t||'wander';
+  if(ty==='star'){let h=null;try{h=(await pkSearch(st))[0]}catch(e){}if(!h){Shell.toast(`„${st}” nem található a letöltött térképen.`,6000);return}closeSheet();try{await tpStar({name:h.nm,p:[h.lat,h.lon]},{days:+$('#mDays').value,maxKm:+$('#mKm').value,maxClimb:+$('#mClimb').value||0,request:{type:'multi',tour:'star',start:st}})}catch(e){Shell.toast('A csillagtúrát nem sikerült összeállítani: '+(e?.message||e),7000)}return}
+  let near=null;if(st){try{const h=(await pkSearch(st))[0];if(h)near=[h.lat,h.lon]}catch(e){}}if(!near){const c=map.getCenter();near=[c.lat,c.lng]}
+  closeSheet();W.open('A turistaút keresése');let b=null;try{b=await relFind(name,/^\d+[a-z]?$/i.test(name)?name:'',near)}catch(e){}
+  if(!b){W.close();Shell.toast(`„${name}” turistautat nem találtuk ${st?st+' környékén ':''}a letöltött úthálózatban.`,7000);openSheet('ai');return}
+  let g=await trailGeom(b);if(g?.big)g=await trailGeom(b,[near[0]-.5,near[1]-.7,near[0]+.5,near[1]+.7]);W.close();
+  if(!g?.path?.length){Shell.toast('A turistaút nem olvasható ki az úthálózatból.',6000);return}
+  let P=g.path;const a=tpProj(P,near);if(a.i>P.length/2)P=P.slice().reverse();
+  await tpBuild(P,{relId:b.r.id,startAt:a.off<6000?near:null,days:+$('#mDays').value,maxKm:+$('#mKm').value,maxClimb:+$('#mClimb').value||0,lodging:$('#mLodge .on')?.dataset.l,mixed:ty==='mixed'?(+$('#mNights').value||2):0,trail:b.r.n,title:b.r.n,request:{type:'multi',tour:ty,featured:name}})});
 $$('#mLodge button').forEach(b=>b.onclick=()=>{$$('#mLodge button').forEach(x=>x.classList.toggle('on',x===b))});
 // túravezetői logika: előbb a nyomvonal, aztán a szakaszok, végül a megállók; egy irányban, visszafordulás nélkül
 const lineRule=(kind)=>{const multi=kind==='multi',loop=kind==='loop';return`- Úgy tervezz, mint egy túravezető, ebben a sorrendben: (1) előbb a teljes nyomvonalat válaszd ki (melyik jelzett úton, honnan hová${loop?', körben':''}); (2) ${multi?'osszd fel napi szakaszokra szállástól szállásig':'határozd meg a kezdő- és a végpontot'}; (3) csak ezután válassz megállókat, és csak olyat, ami a nyomvonalon vagy közvetlenül mellette van.
@@ -3488,9 +3543,10 @@ const lineRule=(kind)=>{const multi=kind==='multi',loop=kind==='loop';return`- �
 const reqRule=r=>`- A JSON gyökerébe tedd bele változatlanul a kérés adatait is: "request": ${JSON.stringify(r)}. Ebből ellenőrizzük, hogy a terv idő és táv szerint megfelel-e a kérésnek.
 - A koordináták a megadott helyre mutassanak (ne egy azonos nevű másik helyre, és ne a folyó túlpartjára).
 - Ha egy megálló település, a category legyen „település”.`;
-function promptDay(){const f=$('#dFrom').value.trim(),t=$('#dTo').value.trim(),v=$('#dVia').value.trim(),m=$('#dMode').value,h=+$('#dMax').value||0,ex=$('#dExtra').value.trim();
-  if(!f)return null;const r={type:'day',from:f,to:t||null,via:v||null,mode:m,maxMinutes:h?Math.round(h*60):null};
-  if(m==='hike')return promptRoutes(Object.assign({},r,{days:1,maxKm:h?Math.round(h*3.5):18}),`Javasolj egynapos gyalogtúrához jelzett turistautat vagy annak egy szakaszát. Kiindulás környéke: ${f}.${t?` Cél: ${t}.`:''}${v?` Útközben érintse: ${v}.`:''}${h?` Legfeljebb kb. ${h} óra menetidő.`:''}${ex?` További kérés: ${ex}`:''}`);
+function promptDay(){const f=$('#dFrom').value.trim(),lp=$('#dLoop').checked,t=lp?'':$('#dTo').value.trim(),v=$('#dVia').value.trim(),m=$('#dMode').value,h=+$('#dMax').value||0,cl=+$('#dClimb').value||0,ex=$('#dExtra').value.trim(),cc=$('#dCountry').value,cn=cc?ccName(cc):'';
+  const r={type:'day',country:cc||null,from:f||null,to:t||null,via:v||null,loop:lp,mode:m,maxMinutes:h?Math.round(h*60):null,maxClimb:cl||null};
+  if(m==='hike')return promptRoutes(Object.assign({},r,{days:1,maxKm:h?Math.round(h*3.5):18}),`Javasolj egynapos gyalogtúrához jelzett turistautat vagy annak egy szakaszát${cn?` ${cn} területén`:''}.${f?` Kiindulás környéke: ${f}.`:' A kiindulópontot te javasold (vasút vagy busz közelében).'}${lp?' Körtúra legyen: ugyanoda érkezzen vissza.':t?` Cél: ${t}.`:''}${v?` Útközben érintse: ${v}.`:''}${h?` Legfeljebb kb. ${h} óra menetidő.`:''}${cl?` Legfeljebb kb. ${cl} m szintemelkedés.`:''} Tempó: ${$('#dPace').value}.${ex?` További kérés: ${ex}`:''}`);
+  if(!f)return null;
   return `Tervezz egy egynapos ${MODES[m].ask}. Indulás: ${f}.${t?` Cél: ${t}.`:' A célt te javasold: a végén legyen vasút vagy busz.'}${v?` Útközben érintse: ${v}.`:''}
 ${h?`Legfeljebb kb. ${h} óra legyen az út és a megállók együtt.`:'A hossza legyen egy kényelmes napi túra.'} Tempó: ${$('#dPace').value}.
 ${ex?`További kérés: ${ex}\n`:''}
@@ -3532,9 +3588,29 @@ Szabályok:
 - A szövegeket magyarul írd. A válaszod KIZÁRÓLAG egy JSON objektum legyen, magyarázat nélkül, egy kódblokkban, csak egyenes idézőjelekkel ("), ebben a sémában:
 
 ${SCHEMA_ROUTES}`}
-function promptMulti(){const s=$('#mStart').value.trim();if(!s)return null;const tr=$('#mTrail').value,dirs=[...document.querySelectorAll('#mDir input:checked')].map(i=>i.value),
-    days=+$('#mDays').value||3,km=+$('#mKm').value||20,lodge=$('#mLodge .on')?.dataset.l||'turistaszállás vagy panzió',ex=$('#mExtra').value.trim();
-  const r={type:'multi',start:s,trail:tr||null,directions:dirs,days,maxKm:km,lodging:lodge};
+const SCHEMA_BASES=`{
+  "version": 3,
+  "kind": "bases",
+  "request": { ...a kérés adatai változatlanul... },
+  "bases": [
+    { "name": "szállás vagy település neve, ahogy az OSM-en szerepel", "lat": 47.12345, "lon": 12.12345, "area": "hegység, vidék", "why": "1–2 mondat: milyen körtúrák indulnak innen" }
+  ]
+}`;
+function promptBases(r,txt){return `${txt}
+Fontos: NEM kell napokat és útvonalat tervezned. Az app a szállás körüli valós turistautakból maga rakja össze a napi körtúrákat (csúcsok, kilátók, források), úgy, hogy a napok ne ismételjék ugyanazt az utat.
+Szabályok:
+- Adj 3 különböző javaslatot: egy-egy létező szállást vagy települést, ahonnan sok jelzett turistaút indul, különböző irányokba.
+- A koordináta 5 tizedesjegyű legyen, és magára a helyre mutasson. Ha tudsz keresni a weben, ellenőrizd az openstreetmap.org-on.
+- A JSON gyökerébe tedd bele változatlanul a kérés adatait is: "request": ${JSON.stringify(r)}.
+- A szövegeket magyarul írd. A válaszod KIZÁRÓLAG egy JSON objektum legyen, magyarázat nélkül, egy kódblokkban, csak egyenes idézőjelekkel ("), ebben a sémában:
+
+${SCHEMA_BASES}`}
+function promptMulti(){const s=$('#mStart').value.trim(),cc=$('#mCountry').value,cn=cc?ccName(cc):'',ty=$('#mType .on')?.dataset.t||'wander',tr=cc==='hu'?$('#mTrail').value:'',feat=$('#mFeat').value,tn=$('#mTrailName').value.trim(),dirs=[...document.querySelectorAll('#mDir input:checked')].map(i=>i.value),
+    days=+$('#mDays').value||3,km=+$('#mKm').value||20,cl=+$('#mClimb').value||0,lodge=$('#mLodge .on')?.dataset.l||'turistaszállás vagy panzió',ex=$('#mExtra').value.trim(),nights=+$('#mNights').value||2;
+  const r={type:'multi',tour:ty,country:cc||null,start:s||null,trail:tr||null,featured:feat||tn||null,directions:dirs,days,maxKm:km,maxClimb:cl||null,lodging:lodge,...(ty==='mixed'?{maxNights:nights}:{})};
+  if(ty==='star')return promptBases(r,`Javasolj ${days} napos csillagtúrához szálláshelyet${cn?` ${cn} területén`:''}: egy helyen alszom minden éjjel, és onnan naponta körtúrát teszek jelzett turistautakon.${s?` Környék: ${s}.`:''} Egy nap legfeljebb ${km} km${cl?`, legfeljebb ${cl} m szint`:''}. Szállás: ${lodge}.${ex?` További kérés: ${ex}`:''}`);
+  const tx=`${feat||tn?`${/^[aáeéiíoóöőuúüű]/i.test(feat||tn)?'Az':'A'} „${feat||tn}” turistautat szeretném: ennek egy ${days} napos szakaszát javasold.`:`Javasolj ${days} napos gyalogos ${ty==='mixed'?'túrához':'vándortúrához'} jelzett turistautat${cn?` ${cn} területén`:''}.`}${s?` Kiindulási környék: ${s}.`:''}${tr?` Lehetőleg ${tr} jelzésű út legyen.`:''}${dirs.length?` Irány: ${dirs.join(', ')}.`:''} Egy nap legfeljebb ${km} km${cl?`, legfeljebb ${cl} m szint`:''}. Szállás: ${lodge}.${ty==='mixed'?` Megengedett, hogy legfeljebb ${nights} éjszakát töltsek egy szálláson, és onnan egy napra körtúrát tegyek: ehhez olyan utat javasolj, amely mentén van ilyen jó kiindulópont.`:''}${ex?` További kérés: ${ex}`:''}`;
+  return promptRoutes(r,tx);
   return promptRoutes(r,`Javasolj ${days} napos gyalogos vándortúrához jelzett turistautat. Kiindulási környék: ${s}.${tr?` Lehetőleg ${tr} jelzésű út legyen.`:''}${dirs.length?` Irány: ${dirs.join(', ')}.`:''} Egy nap legfeljebb ${km} km. Szállás: ${lodge}.${ex?` További kérés: ${ex}`:''}`);
   return `Tervezz egy ${days} napos gyalogos vándortúrát jelzett turistautakon. Kiindulópont: ${s}.
 ${tr?`Lehetőleg a ${tr} jelzésen haladjon.`:'Bármelyik jelzett turistaúton haladhat.'}${dirs.length?` Irány: ${dirs.join(', ')}.`:''}
@@ -3806,11 +3882,11 @@ const sico=(k,sz=20)=>SICO[k]?`<svg viewBox="0 0 24 24" width="${sz}" height="${
 const KIC={city:'city',town:'city',village:'village',hamlet:'village',suburb:'village',locality:'pin',peak:'peak',volcano:'peak',saddle:'peak',spring:'spring',cave_entrance:'cave',viewpoint:'viewpoint',alpine_hut:'hut',wilderness_hut:'hut',shelter:'hut',camp_site:'camp',
   attraction:'attraction',museum:'museum',station:'train',bus:'bus',tram:'tram',ferry:'ferry',castle:'castle',fort:'castle',ruins:'ruins',lake:'lake',eat:'eat',shop:'shop',pharmacy:'pharmacy',toilets:'toilets',hotel:'hotel',guesthouse:'guesthouse',hostel:'hostel',water:'water',sauna:'sauna',steam:'steam',bath:'steam',gym:'gym'};
 const KCOL={city:'#64748B',village:'#64748B',pin:'#64748B',lake:'#0284C7',cave:'#78716C',sauna:'#C2410C',steam:'#0E7490',gym:'#4F46E5',hist:'#64748B'};
-function kIcon(t,sz=19){const k=KIC[t]||t||'pin',d=POIL[k]||SICO[k]||SICO.pin,c=(POI[k]||[])[0]||KCOL[k]||'#64748B';
+function kIcon(t,sz=19){const k=t==='trail'?'route':KIC[t]||t||'pin',d=POIL[k]||SICO[k]||SICO.pin,c=(POI[k]||[])[0]||KCOL[k]||'#64748B';
   return`<span class="hi" style="--c:${c}"><svg viewBox="0 0 24 24" width="${sz}" height="${sz}" aria-hidden="true"><path d="${d}"/></svg></span>`}
 const CCN0={hu:'Magyarország',at:'Ausztria',si:'Szlovénia',sk:'Szlovákia',hr:'Horvátország',ro:'Románia',rs:'Szerbia',ua:'Ukrajna',cz:'Csehország',pl:'Lengyelország',de:'Németország',it:'Olaszország',ch:'Svájc'};
 const ccName=cc=>{const c=PK.idx?.countries?.find?.(x=>x.cc===cc);return c?.name||CCN0[cc]||String(cc||'').toUpperCase()};
-const subOf=x=>[PKK[x.t]||'',x.ad||'',x.s&&x.s!==x.nm?x.s:'',x.cc&&x.cc!=='hu'?ccName(x.cc):''].filter(Boolean).join(', ');
+const subOf=x=>x.t==='trail'?x.sub:[PKK[x.t]||'',x.ad||'',x.s&&x.s!==x.nm?x.s:'',x.cc&&x.cc!=='hu'?ccName(x.cc):''].filter(Boolean).join(', ');
 function rowHTML(x,i,o={}){return`<li data-i="${i}"${o.hist?' class="sw"':''}><div class="hrow">${o.hist?`<span class="hi hh">${sico('hist',18)}</span>`:kIcon(x.t)}<span class="ht"><b>${esc(x.nm)}</b>${subOf(x)?` <small>(${esc(subOf(x))})</small>`:''}</span></div>${o.hist?'<span class="hdel" aria-hidden="true">Törlés</span>':''}</li>`}
 
 /* --- állapot: a panel bezárása nem töröl, csak nézetet vált --- */
@@ -3859,14 +3935,14 @@ $('#hHistMore').onclick=()=>{histOpen=!histOpen;histRender()};
   const up=()=>{if(!li)return;const el=li;li=null;if(lock!==1)return;el.dataset.sw='1';if(dx<-90){el.firstChild.style.transform='translateX(-110%)';const i=+el.dataset.i;setTimeout(()=>{const L=histGet();L.splice(i,1);histSet(L);histRender()},180)}else el.firstChild.style.transform='';setTimeout(()=>delete el.dataset.sw,50)};
   ul.addEventListener('pointerup',up);ul.addEventListener('pointercancel',up)}
 $('#hHist').addEventListener('click',e=>{const li=e.target.closest('li');if(!li||li.dataset.sw)return;const x=histGet()[+li.dataset.i];if(x)hitPick(x)});
-function hitPick(x){histAdd(x);hq.value=x.nm;H.q=x.nm;$('#hqX').hidden=false;hq.blur();$('#hRes').hidden=true;$('#hHistW').hidden=true;flyToHit(x);
+function hitPick(x){if(x.t==='trail'){hq.value=x.nm;H.q=x.nm;hq.blur();$('#hRes').hidden=true;$('#hHistW').hidden=true;openTrailRel(x);return}histAdd(x);hq.value=x.nm;H.q=x.nm;$('#hqX').hidden=false;hq.blur();$('#hRes').hidden=true;$('#hHistW').hidden=true;flyToHit(x);
   pickAt([x.lat,x.lon],{name:x.nm,sub:subOf(x),noFly:true})}
 function resRender(q){const ul=$('#hRes');if(!q){ul.hidden=true;return}
   ul.innerHTML=hqRes.length?hqRes.map((x,i)=>rowHTML(x,i)).join(''):`<li class="qnote">${pkReady('places').length?'Nincs találat.':'A kereséshez töltsd le az országcsomagot: Beállítások → Országcsomagok.'}</li>`;ul.hidden=false}
 async function hqRun(){const q=hq.value.trim();H.q=q;hubSave();$('#hqX').hidden=!q;
   if(/#s=/.test(q)){const ok=await shareImport(q);if(ok){hq.value='';H.q='';return}}
   if(q.length<2){hqRes=[];resRender('');histRender();searchSugVis();return}
-  $('#hHistW').hidden=true;try{hqRes=await pkSearch(q)}catch(e){hqRes=[]}if(hq.value.trim()!==q)return;resRender(q);searchSugVis();capRender()}
+  $('#hHistW').hidden=true;try{hqRes=await pkSearch(q)}catch(e){hqRes=[]}try{const T=await trailSearch(q);if(T.length)hqRes=hqRes.slice(0,8).concat(T)}catch(e){}if(hq.value.trim()!==q)return;resRender(q);searchSugVis();capRender()}
 hq.addEventListener('input',()=>{clearTimeout(hqT);if(H.place&&hq.value.trim()!==(H.place.name||''))placeClear(true);hqT=setTimeout(hqRun,220)});
 hq.addEventListener('focus',()=>{if(!hq.value.trim())histRender()});
 hq.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();clearTimeout(hqT);hqRun().then(()=>{if(hqRes[0])hitPick(hqRes[0])})}});
@@ -4256,7 +4332,7 @@ async function pkCell(m,h,k,keep){const ck=m.id+'|'+m.modified+'|'+k;let c=PKC.g
   c=await pkGunzip((await h.__src.getBytes(h.__base+e[0],e[1])).data);if(keep){PKC.set(ck,c);if(PKC.size>10)PKC.delete(PKC.keys().next().value)}return c}
 const PKR=new Map();
 async function relTable(m,h){const ck=m.id+'|'+m.modified;let t=PKR.get(ck);if(t)return t;const c=await pkCell(m,h,'rels');if(!c)return null;
-  t=new Map(c.r.map(r=>[r[0],{id:r[0],n:r[1],mk:r[2],c:r[3],lab:r[4],d:r[5],from:r[6],to:r[7],bb:r[8].map(v=>v/1e5)}]));PKR.set(ck,t);return t}
+  t=new Map(c.r.map(r=>[r[0],{id:r[0],n:r[1],mk:r[2],c:r[3],lab:r[4],d:r[5],from:r[6],to:r[7],bb:r[8].map(v=>v/1e5),net:r[9]||'',ref:r[10]||''}]));PKR.set(ck,t);return t}
 function lineDist(p,P){const kx=Math.cos(p[0]*Math.PI/180)*111320,ky=110540;let best=1e9;
   for(let i=1;i<P.length;i++){const ax=(P[i-1][1]-p[1])*kx,ay=(P[i-1][0]-p[0])*ky,bx=(P[i][1]-p[1])*kx,by=(P[i][0]-p[0])*ky,dx=bx-ax,dy=by-ay,L=dx*dx+dy*dy;
     let t=L?-(ax*dx+ay*dy)/L:0;t=Math.max(0,Math.min(1,t));best=Math.min(best,Math.hypot(ax+t*dx,ay+t*dy))}return best}
@@ -4274,7 +4350,7 @@ async function trailFind(p,mk,nm){await PK.loadP;let old=false;
 function dij(adj,s){const D=new Map([[s,0]]),P=new Map(),H=[[0,s]];const push=x=>{H.push(x);let i=H.length-1;while(i){const j=(i-1)>>1;if(H[j][0]<=H[i][0])break;[H[i],H[j]]=[H[j],H[i]];i=j}};
   const pop=()=>{const t=H[0],l=H.pop();if(H.length){H[0]=l;let i=0;for(;;){const a=2*i+1,b=a+1;let m=i;if(a<H.length&&H[a][0]<H[m][0])m=a;if(b<H.length&&H[b][0]<H[m][0])m=b;if(m===i)break;[H[i],H[m]]=[H[m],H[i]];i=m}}return t};
   while(H.length){const[d,u]=pop();if(d>D.get(u))continue;for(const[v,w]of adj.get(u)||[]){const nd=d+w;if(nd<(D.get(v)??Infinity)){D.set(v,nd);P.set(v,u);push([nd,v])}}}return{D,P}}
-async function trailGeom(b){const{r,m,h,w}=b,keys=pkCellKeys(r.bb,h.cell||.1);if(keys.length>400)return{big:true};
+async function trailGeom(b,lim){const{r,m,h,w}=b,bb=lim?[Math.max(r.bb[0],lim[0]),Math.max(r.bb[1],lim[1]),Math.min(r.bb[2],lim[2]),Math.min(r.bb[3],lim[3])]:r.bb;if(bb[0]>bb[2]||bb[1]>bb[3])return null;const keys=pkCellKeys(bb,h.cell||.1);if(keys.length>400)return{big:true};
   const N=new Map(),W=new Map();
   for(const k of keys){const c=await pkCell(m,h,k,false);if(!c)continue;const need=[];for(const x of c.w)if(x[5]?.includes(r.id)&&!W.has(x[0])){W.set(x[0],x[3]);need.push(...x[3])}
     if(need.length){const S=new Set(need);for(const n of c.n)if(S.has(n[0])&&!N.has(n[0]))N.set(n[0],[n[1]/1e5,n[2]/1e5,n[3]])}}
@@ -4284,12 +4360,12 @@ async function trailGeom(b){const{r,m,h,w}=b,keys=pkCellKeys(r.bb,h.cell||.1);if
   // a koppintott darabbal összefüggő rész; ennek két legtávolabbi pontja között a fő vonal (a leágazások is kirajzolódnak)
   const d1=dij(adj,s0);let A=s0;for(const[k,v]of d1.D)if(v>d1.D.get(A))A=k;
   const d2=dij(adj,A);let B=A;for(const[k,v]of d2.D)if(v>d2.D.get(B))B=k;
-  let path=[];for(let u=B;u!=null;u=d2.P.get(u))path.push(N.get(u));
+  let path=[];for(let u=B;u!=null;u=d2.P.get(u))path.push(N.get(u));const main=path;let uniq=0;
   const comp=new Set(d1.D.keys()),lines=[];let parts=0;
   // körtúra, leágazás: a két legtávolabbi pont közti legrövidebb út csak a kör felét járja be. Ezért a teljes összefüggő részt egyetlen bejárással járjuk végig
   // (Euler-út: a páratlan fokú csomópontok közül a két legtávolabbi a kezdet és a vég, a többi párt a köztük lévő legrövidebb szakasz megkettőzésével kötjük össze)
   try{const ek=new Set(),E=[],inc=new Map(),addE=(u,v,d)=>{const k=u<v?u+'|'+v:v+'|'+u;if(ek.has(k)||u===v)return;ek.add(k);const i=E.length;E.push([u,v,d]);for(const x of[u,v]){let L=inc.get(x);if(!L)inc.set(x,L=[]);L.push(i)}};
-    for(const u of comp)for(const[v,d]of adj.get(u)||[])addE(u,v,d);
+    for(const u of comp)for(const[v,d]of adj.get(u)||[])addE(u,v,d);uniq=E.reduce((a,e)=>a+e[2],0);
     const odd=[...inc.keys()].filter(x=>inc.get(x).length%2);
     if(E.length&&E.length<60000&&odd.length<=40){let st=A;const extra=[];
       if(odd.length){const DD=new Map(odd.map(o=>[o,dij(adj,o)]));let bx=-1,pa=odd[0],pb=odd[1];
@@ -4304,7 +4380,9 @@ async function trailGeom(b){const{r,m,h,w}=b,keys=pkCellKeys(r.bb,h.cell||.1);if
       if(seq.length>1&&used.every(Boolean))path=seq.reverse().map(i=>N.get(i)).filter(Boolean)}}
   catch(e){logL?.('warn','Turistaút bejárása: '+(e?.message||e))}
   for(const nd of W.values()){if(comp.has(nd[0])||comp.has(nd.at(-1)))lines.push(nd.map(i=>N.get(i)).filter(Boolean).map(q=>[q[1],q[0]]));else parts++}
-  return{path,lines,parts}}
+  // ha a bejárás sok leágazást kétszer járna (pl. hüttékhez vezető mellékutak a relációban), a fő vonalat használjuk; körtúránál a bejárás marad
+  if(path!==main&&uniq>0){let L=0;for(let i=1;i<path.length;i++)L+=hav(path[i-1],path[i]);if(L>uniq*1.15)path=main}
+  return{path,main,lines,parts,lim:!!lim}}
 function trStats(P){let d=0,up=0,dn=0,ref=null,lo=1e9,hi=-1e9;const prof=[];
   for(let i=0;i<P.length;i++){if(i)d+=hav(P[i-1],P[i]);const z=P[i][2];if(z==null)continue;prof.push([d,z]);lo=Math.min(lo,z);hi=Math.max(hi,z);
     if(ref==null)ref=z;else if(z-ref>=3){up+=z-ref;ref=z}else if(ref-z>=3){dn+=ref-z;ref=z}}
@@ -4337,7 +4415,7 @@ async function trailTap(p,f){const pr=f.properties||{},mk=pr.mk||'',nm=pr.name||
   const msg=t=>{const el=$('#trMsg');if(el)el.textContent=t};
   if(!b){msg(pkReady('graph').length?'Ehhez a vonalhoz nem találtunk turistaút-relációt az úthálózatban. A térképen a most látható része van kiemelve.':'A teljes szakaszhoz, a hosszhoz és a szintprofilhoz töltsd le az országcsomagot (Beállítások → Országcsomagok). Most a látható része van kiemelve.');return}
   if(b.old){msg('A teljes szakaszhoz és a szintprofilhoz frissítsd az országcsomagot. Most a látható része van kiemelve.');return}
-  let g=null;try{g=await trailGeom(b)}catch(e){logL?.('warn','Turistaút: '+(e?.message||e))}if(tok!==TRS.tok)return;
+  let g=null;try{g=await trailGeom(b);if(g?.big)g=await trailGeom(b,[p[0]-.35,p[1]-.5,p[0]+.35,p[1]+.5])}catch(e){logL?.('warn','Turistaút: '+(e?.message||e))}if(tok!==TRS.tok)return;
   if(!g||g.big){msg(g?.big?'Ez a reláció nagyon hosszú, egyben nem rajzoljuk ki. A térképen a most látható része van kiemelve.':'A szakasz nem olvasható az úthálózatból.');return}
   let P=g.path;const r=b.r;
   // irány: ha a relációnak van kiindulópontja (from, vagy a név „A – B” alakú), onnan indul
@@ -4350,11 +4428,11 @@ async function trailTap(p,f){const pr=f.properties||{},mk=pr.mk||'',nm=pr.name||
   const hl=S.lo!=null?`<p class="hint trhl">Legmagasabb pont ${S.hi} m · legalacsonyabb ${S.lo} m</p>`:'<p class="hint">A szintekhez frissítsd az országcsomagot (a régi úthálózatban nincs magasság).</p>';
   const sh=trOpen(trHead(r,nm)+st+hl+(S.prof.length>2?`<svg id="trProf" class="trprof" role="img" aria-label="Szintprofil: húzd rajta az ujjad, a térképen látod, hol jársz"></svg><div id="trRead" class="hint trread"> </div>`:'')+
     `<div class="btns"><button class="b p" type="button" data-tr="plan">Túra végig rajta</button><button class="b" type="button" data-tr="to">Útvonal a kezdetéhez</button></div>`+
-    `<details class="trmd"><summary>Többnapos túra ezen az úton</summary><div class="row"><div><label>Napok</label><input type="number" id="trDays" min="2" max="14" value="${Math.max(2,Math.ceil(S.d/18000))}"></div><div><label>Napi legfeljebb (km)</label><input type="number" id="trKm" min="5" max="40" value="20"></div></div><label class="tgl"><input type="checkbox" id="trRev"> Fordított irányban</label><div class="btns"><button class="b p" type="button" data-tr="multi">Napokra bontás szállásokkal</button></div><p class="hint">A napok végére valódi szállás kerül (turistaház, panzió, kemping) legfeljebb 1,5 km-re az úttól, vagy vasút, felvonó. Az út mentén a csúcsok, kilátók és források lesznek a megállók.</p></details>`+
-    `<p class="hint">${g.parts?'Az OSM-ben ez a jelzés több, nem összefüggő darabból áll: a koppintott összefüggő részt mutatjuk. ':''}A menetidő becslés: 4 km/óra, és 100 m emelkedőnként 10 perc. Forrás: OpenStreetMap.</p>`);
+    `<details class="trmd"><summary>Többnapos túra ezen az úton</summary><div class="row"><div><label>Napok</label><input type="number" id="trDays" min="1" max="14" value="${Math.max(2,Math.ceil(S.d/18000))}"></div><div><label>Napi legfeljebb (km)</label><input type="number" id="trKm" min="5" max="40" value="20"></div></div><label for="trFrom">Honnan indulsz?</label><select id="trFrom"><option value="start">Az út elejéről</option><option value="tap">Ahová a turistaúton koppintottál</option></select><label class="tgl"><input type="checkbox" id="trRev"> Fordított irányban</label><p class="hint">Ha az út hosszabb, mint amennyi a napokba belefér, csak egy szakaszát tervezzük meg; ha rövidebb, egy csatlakozó jelzett úton folytatjuk.</p><div class="btns"><button class="b p" type="button" data-tr="multi">Napokra bontás szállásokkal</button></div><p class="hint">A napok végére valódi szállás kerül (turistaház, panzió, kemping) legfeljebb 1,5 km-re az úttól, vagy vasút, felvonó. Az út mentén a csúcsok, kilátók és források lesznek a megállók.</p></details>`+
+    `<p class="hint">${g.lim?'Ez nagyon hosszú turistaút: a koppintás környékén lévő (kb. 80 km-es) szakaszát mutatjuk. ':''}${g.parts?'Az OSM-ben ez a jelzés több, nem összefüggő darabból áll: a koppintott összefüggő részt mutatjuk. ':''}A menetidő becslés: 4 km/óra, és 100 m emelkedőnként 10 perc. Forrás: OpenStreetMap.</p>`);
   if(S.prof.length>2)trProf(S);
   sh.querySelector('[data-tr="plan"]').onclick=async()=>{const Q=P.map(q=>[q[0],q[1]]),t=r.n||nm;Shell.close();await sketchToTour(Q);if(tour?.drawn&&t){tour.title=t;save();render()}};
-  sh.querySelector('[data-tr="multi"]').onclick=async()=>{const Q=$('#trRev').checked?P.slice().reverse():P,t=r.n||nm;Shell.close();try{await tpBuild(Q,{days:+$('#trDays').value,maxKm:+$('#trKm').value,trail:t,title:t})}catch(e){Shell.toast('Nem sikerült: '+(e?.message||e),7000)}};
+  sh.querySelector('[data-tr="multi"]').onclick=async()=>{const Q=$('#trRev').checked?P.slice().reverse():P,t=r.n||nm;const sa=$('#trFrom').value==='tap'?p:null;Shell.close();try{await tpBuild(Q,{relId:r.id,startAt:sa,days:+$('#trDays').value,maxKm:+$('#trKm').value,trail:t,title:t})}catch(e){Shell.toast('Nem sikerült: '+(e?.message||e),7000)}};
   sh.querySelector('[data-tr="to"]').onclick=()=>{const q=P[0];Shell.close();abSet('B',{name:(r.from||r.n||nm||'A turistaút kezdete'),p:[q[0],q[1]]});hubOpen('route');abSugRun?.()}}
 /* ===== Turistaút-alapú túra: a nyomvonal maga a jelzett út, a napokat, a szállásokat és a megállókat az app választja a valós térképről ===== */
 const TP_LODGE=/^(tourism=(alpine_hut|guest_house|hostel|hotel|motel|chalet|apartment|camp_site)|building=hotel)$/,TP_HUT=/^tourism=(alpine_hut)$/,TP_TRANS=/^(railway=(station|halt)|aerialway=station|public_transport=station)$/,
@@ -4369,17 +4447,76 @@ async function tpAlong(P,cum,re,maxOff,step=700){const seen=new Map();
       const pr=tpProj(P,y.p);if(pr.off>maxOff)continue;seen.set(key,{n:y.n||POI[(y.k.split('=')[1])]?.[2]||TPCAT(y.k),k:y.k,p:y.p,ref:y.ref,i:pr.i,off:pr.off,s:cum[pr.i]})}}
   return[...seen.values()].sort((a,b)=>a.s-b.s)}
 // napokra bontás: a nap végei valódi szállások (vagy vasút/felvonó) legfeljebb ~1,5 km-re az úttól; a napok hossza egyenletes, és egyik sem hosszabb a kértnél
-function tpStages(L,C,days,maxM,pref){const S0={s:0,off:0,start:true},E={s:L,off:0,end:true},cand=C.filter(c=>c.s>300&&c.s<L-300);
+function tpStages(L,C,days,maxM,pref,openEnd,ex={}){const S0={s:0,off:0,start:true,i:0},E={s:L,off:0,end:true,i:ex.iEnd??0},cand=C.filter(c=>c.s>300&&c.s<L-300);
   const len=(a,b)=>b.s-a.s+a.off+b.off,tgt=L/days;
-  const cost=(a,b,last)=>{const d=len(a,b);if(d>maxM*1.08)return 1e9;let v=((d-tgt)/tgt)**2*100+(b.off||0)/120;if(!last){if(TP_TRANS.test(b.k||''))v+=4;if(TP_HUT.test(b.k||''))v-=2;if(pref.some(n=>n&&b.n&&norm(b.n).includes(n)))v-=6}return v};
+  const cost=(a,b,last)=>{const d=len(a,b);if(d>maxM*1.08)return 1e9;let v=((d-(openEnd?Math.min(tgt,maxM*.92):tgt))/tgt)**2*100+(b.off||0)/120;if(last&&openEnd){if(b.end)v+=8;else if(TP_TRANS.test(b.k||''))v-=5;else v-=1}if(ex.maxUp&&ex.cu){const up=ex.cu[b.i]-ex.cu[a.i];if(up>ex.maxUp*1.1)v+=20+40*(up/ex.maxUp-1)}if(!last){if(TP_TRANS.test(b.k||''))v+=4;if(TP_HUT.test(b.k||''))v-=2;if(ex.lre&&ex.lre.test(b.k||''))v-=3;if(pref.some(n=>n&&b.n&&norm(b.n).includes(n)))v-=6}return v};
   const N=[S0,...cand,E];let F=[new Map([[0,{v:0,prev:null}]])];
-  for(let k=1;k<=days;k++){const M=new Map(),last=k===days;for(const[i,fi]of F[k-1]){for(let j=i+1;j<N.length;j++){if(last&&!N[j].end)continue;if(!last&&N[j].end)continue;const c=cost(N[i],N[j],last);if(c>=1e9)continue;const v=fi.v+c;const o=M.get(j);if(!o||v<o.v)M.set(j,{v,prev:i})}}F.push(M)}
-  const fin=F[days].get(N.length-1);if(!fin)return null;const out=[];let j=N.length-1;for(let k=days;k>=1;k--){out.unshift(N[j]);j=F[k].get(j).prev}return out}
-async function tpBuild(P,o){if(!P||P.length<2)throw new Error('nincs nyomvonal');const cum=tpCum(P),L=cum.at(-1),maxM=(+o.maxKm||20)*1000;
-  W.open('Túra összeállítása a turistaúton');W.step('Szállások keresése az út mentén');
+  for(let k=1;k<=days;k++){const M=new Map(),last=k===days;for(const[i,fi]of F[k-1]){for(let j=i+1;j<N.length;j++){if(last&&!N[j].end&&!openEnd)continue;if(!last&&N[j].end)continue;const c=cost(N[i],N[j],last);if(c>=1e9)continue;const v=fi.v+c;const o=M.get(j);if(!o||v<o.v)M.set(j,{v,prev:i})}}F.push(M)}
+  let j=N.length-1;if(openEnd){let bv=Infinity;for(const[k,v]of F[days])if(v.v<bv){bv=v.v;j=k}}const fin=F[days].get(j);if(!fin)return null;const out=[];for(let k=days;k>=1;k--){out.unshift(N[j]);j=F[k].get(j).prev}return out}
+// folytatás: a nyomvonal végén csatlakozó másik jelzett út (a végponttól elfelé tartó, leghosszabb része)
+async function relNextAt(pt,excl){const out=[];await PK.loadP;
+  for(const m of pkReady('graph')){let h;try{h=await pkGraphHead(m)}catch(e){continue}if(!h.cells.rels)continue;const R=await relTable(m,h);if(!R)continue;
+    for(const k of pkCellKeys([pt[0]-.002,pt[1]-.003,pt[0]+.002,pt[1]+.003],h.cell||.1)){const c=await pkCell(m,h,k,true);if(!c)continue;const near=new Set(c.n.filter(n=>hav(pt,[n[1]/1e5,n[2]/1e5])<90).map(n=>n[0]));if(!near.size)continue;
+      for(const w of c.w){if(!w[5]||!w[3].some(i=>near.has(i)))continue;for(const rid of w[5]){if(excl.has(rid)||out.some(x=>x.r.id===rid))continue;const r=R.get(rid);if(r)out.push({r,m,h,w:w[0]})}}}}
+  return out.slice(0,6)}
+async function tpExtend(P,excl,need){const used=new Set(excl),names=[];let Q=P.slice();
+  for(let round=0;round<2&&need>2000;round++){const end=Q.at(-1),C=await relNextAt(end,used);let best=null;
+    for(const b of C){let g=null;try{g=await trailGeom(b,[end[0]-.25,end[1]-.35,end[0]+.25,end[1]+.35])}catch(e){}const path=g?.main||g?.path;if(!path||path.length<3)continue;
+      const pr=tpProj(path,end);if(pr.off>200)continue;const A=path.slice(pr.i),B=path.slice(0,pr.i+1).reverse(),la=tpCum(A).at(-1),lb=tpCum(B).at(-1),away=la>=lb?A:B,len=Math.max(la,lb);
+      if(len>2000&&(!best||len>best.len))best={away,len,r:b.r}}
+    if(!best)break;used.add(best.r.id);let take=best.away;if(best.len>need*1.3){const c=tpCum(take);let k=c.findIndex(v=>v>=need*1.15);if(k>5)take=take.slice(0,k+1)}
+    Q=Q.concat(take.slice(1));need-=tpCum(take).at(-1);names.push(best.r.n||'jelzett út')}
+  return names.length?{P:Q,names}:null}
+async function relsNear(pt,R0,excl){const out=[];await PK.loadP;for(const m of pkReady('graph')){let h;try{h=await pkGraphHead(m)}catch(e){continue}if(!h.cells.rels)continue;const R=await relTable(m,h);if(!R)continue;
+  for(const r of R.values()){if(excl.has(r.id)||!r.n)continue;const b=r.bb,dx=Math.max(0,b[0]-pt[0],pt[0]-b[2])*111000,dy=Math.max(0,b[1]-pt[1],pt[1]-b[3])*75000;if(Math.hypot(dx,dy)<=R0&&!out.includes(r.n))out.push(r.n)}}return out.slice(0,5)}
+// körtúrák egy szállás körül: 1–2 célpont (csúcs, kilátó, vár, forrás…) a térkép adataiból; a napok egymás útjait kerülik
+async function starPlan(base,n,maxM,maxUp){const R=Math.min(12000,maxM/2.4),dl=(R+2500)/111320,dn=dl/Math.cos(base[0]*Math.PI/180);
+  let NX=[];try{NX=await ovpTips(base,R)}catch(e){}const T=tourTargets(base,R,NX).filter(t=>t.d>500);if(!T.length)return[];
+  const j=await pkGraphEls([base[0]-dl,base[1]-dn,base[0]+dl,base[1]+dn]);if(!j)return[];const G=buildGraph(j.elements,'hike',$('#noSteps')?.checked);if(!G.main.length)return[];
+  const C=[];for(const t of T){const est=2*t.d*1.3;if(est>=maxM*.3&&est<=maxM*1.05)C.push({T:[t],est,sc:TW[t.k]*.7,b:brg(base,t.p)})}
+  for(let i=0;i<T.length;i++)for(let k=i+1;k<T.length;k++){const a=T[i],b=T[k];let da=Math.abs(brg(base,a.p)-brg(base,b.p));da=Math.min(da,360-da);if(da<30||da>160)continue;
+    const est=(a.d+hav(a.p,b.p)+b.d)*1.3;if(est<maxM*.4||est>maxM*1.05)continue;const o=brg(base,a.p)<brg(base,b.p)?[a,b]:[b,a];C.push({T:o,est,sc:TW[a.k]+TW[b.k]+1,b:(brg(base,a.p)+brg(base,b.p))/2})}
+  C.forEach(c=>c.rank=c.sc-Math.abs(c.est-maxM*.75)/maxM*3);C.sort((a,b)=>b.rank-a.rank);
+  const out=[],usedT=new Set(),pen=new Map(),bs=snap(G,base)[0];
+  for(const c of C){if(out.length>=n)break;if(c.T.some(t=>usedT.has(norm(t.n))))continue;if(out.some(o=>{let d=Math.abs(o.b-c.b);d=Math.min(d,360-d);return d<45})&&C.length>n*3)continue;
+    const pts=[bs,...c.T.map(t=>snap(G,t.p)[0]),bs],legs=[];let ok=true,d=0,up=0;
+    for(let i=1;i<pts.length;i++){const r=astar(G,pts[i-1],pts[i],pen);if(!r){ok=false;break}const h=r.h||r.c.map(()=>null);const lg={c:r.c.map(q=>[q[0],q[1]]),d:r.d,h:h.every(v=>v!=null)?h:undefined,trail:r.trail||0};const[u,dn2]=lg.h?hyst(lg.h):[0,0];lg.up=u;lg.down=dn2;lg.t=Math.round(r.d/1000/4*60+u/10);legs.push(lg);d+=r.d;up+=u}
+    if(!ok||d>maxM*1.15||(maxUp&&up>maxUp*1.2))continue;for(const l of legs)for(let i=1;i<l.c.length;i++){}c.T.forEach(t=>usedT.add(norm(t.n)));
+    // a következő napok kerüljék ezt az utat (a szállás közvetlen környéke kivétel)
+    try{for(let i=1;i<pts.length;i++){const r=astar(G,pts[i-1],pts[i],pen);for(const[k]of r?.ek||[])pen.set(k,3)}}catch(e){}
+    out.push({T:c.T,legs,d,up,b:c.b})}
+  return out}
+async function tpStar(base,o){W.open('Csillagtúra összeállítása');const days=Math.max(1,+o.days||3),maxM=(+o.maxKm||20)*1000,maxUp=+o.maxClimb||0,notes=[];
+  W.step('Célpontok és körtúrák a szállás körül');let L=[];try{L=await starPlan(base.p,days,maxM,maxUp)}catch(e){}
+  if(!L.length){W.close();throw new Error('a szállás körül nem találtunk járható körtúrát a letöltött úthálózatban')}
+  if(L.length<days)notes.push(`${days} napra nem találtunk elég különböző körtúrát a szállás körül, ezért ${L.length} napos lett a terv.`);
+  const at=q=>({ai:q,ver:q,vst:'ok',how:'trail',match:'a térkép adatai alapján'}),stops=[Object.assign({name:base.name,category:'turistaház',description:'A csillagtúra szállása: minden este ide érkezel vissza.',stayMinutes:0,kind:'start',day:1},at(base.p))],legs=[];
+  L.forEach((lp,d)=>{lp.T.forEach(t=>stops.push(Object.assign({name:t.n,category:(POI[t.k]?.[2]||'látnivaló').toLowerCase(),description:'Célpont a térkép adatai alapján; az utolsó szakasz jelöletlen is lehet.',stayMinutes:/peak|viewpoint/.test(t.k)?10:5,day:d+1,offroadOk:true},at(t.p))));
+    stops.push(Object.assign({name:base.name,category:'turistaház',description:`${d+1}. nap vége: vissza a szállásra.`,stayMinutes:0,day:d+1,overnight:d<L.length-1},at(base.p)));legs.push(...lp.legs)});
+  stops.forEach((x,i)=>{x.order=i+1});
+  tour={version:1,title:o.title||`${base.name} – ${L.length} napos csillagtúra`,area:o.area||'',mode:'hike',theme:o.why||'',star:true,app:true,trailPlan:{trail:'',days:L.length,notes},request:o.request||{type:'multi',tour:'star',days},multiDay:L.length,stops,route:{legs,at:Date.now(),src:'trail'}};
+  try{await elevation(tour.route)}catch(e){}save();render();W.close(`Kész: ${L.length} körtúra`);openSheet('route');if(notes.length)Shell.toast(notes[0],7000);return tour}
+async function tpBuild(P,o){if(!P||P.length<2)throw new Error('nincs nyomvonal');const maxM=(+o.maxKm||20)*1000,days0=+o.days||0,notes=[];
+  W.open('Túra összeállítása a turistaúton');
+  // kezdés a koppintott pontnál
+  if(o.startAt){const i=tpProj(P,o.startAt).i;if(i>0&&i<P.length-5){P=P.slice(i);notes.push('A túra ott kezdődik, ahová a turistaúton koppintottál.')}}
+  let cum=tpCum(P),L=cum.at(-1);
+  // rövid út, sok nap: folytatás egy csatlakozó jelzett úton (ha van), különben a környék turistautait ajánljuk
+  if(days0>1&&L<days0*maxM*.6&&o.relId!=null&&!o.mixed){W.step('Csatlakozó turistaút keresése');const ex=await tpExtend(P,new Set([o.relId]),days0*maxM*.85-L);
+    if(ex){P=ex.P;notes.push(`${o.trail?`„${o.trail}” `:'Ez az út '}${fmtD(L)} hosszú, ez ${days0} napra kevés, ezért a végénél csatlakozó ${ex.names.map(n=>`„${n}”`).join(', majd ')} úton folytattuk.`);cum=tpCum(P);L=cum.at(-1)}
+    else{const nb=await relsNear(P.at(-1),10000,new Set([o.relId]));notes.push(`${o.trail?`„${o.trail}” `:'Ez az út '}${fmtD(L)} hosszú, és a végéhez nem csatlakozik másik jelzett út, ezért a napok rövidebbek lettek.${nb.length?` A környék turistaútjai, amelyekkel kiegészítheted: ${nb.join(', ')}.`:''}`)}}
+  // hosszú út, kevés nap: csak az első szakasz, amely a napokba belefér (valódi szállásnál vagy megállónál ér véget)
+  let openEnd=false;if(days0&&L>days0*maxM*1.05){const k=cum.findIndex(v=>v>=days0*maxM*1.1);if(k>5){notes.push(`A teljes út ${fmtD(L)}; ${days0} napba ennek az első szakasza fér bele, a túra egy szállásnál vagy tömegközlekedési pontnál ér véget.`);P=P.slice(0,k+1);cum=tpCum(P);L=cum.at(-1);openEnd=true}}
+  // a kért szállásfajta; a napi szint a nyomvonal pontjainak magasságából (3 m-es tűréssel)
+  const LK=o.lodging==='sátor'?{re:/camp_site/,lab:'kemping vagy sátorhely'}:o.lodging==='szálloda'?{re:/hotel|motel/,lab:'szálloda'}:{re:/alpine_hut|guest_house|hostel|chalet|apartment|wilderness_hut/,lab:'turistaház, szálló vagy panzió'};
+  const cu=[0];{let ref=P[0][2],acc=0;for(let i=1;i<P.length;i++){const z=P[i][2];if(z!=null&&ref!=null){if(z-ref>=3){acc+=z-ref;ref=z}else if(ref-z>=3)ref=z}else if(z!=null)ref=z;cu.push(acc)}}
+  const maxUp=+o.maxClimb||0,SX={cu,maxUp,lre:LK.re,iEnd:P.length-1};
+  W.step('Szállások keresése az út mentén');
   const C=(await tpAlong(P,cum,new RegExp(TP_LODGE.source.slice(0,-1)+'|'+TP_TRANS.source.slice(1)),1500,900)).filter(c=>c.n);
   let days=Math.max(1,+o.days||Math.ceil(L/maxM)),st=null;const pref=(o.huts||[]).map(h=>norm(h.name||h||'')).filter(Boolean);
-  if(days>1){st=tpStages(L,C,days,maxM,pref);let tries=0;while(!st&&tries<3){days++;tries++;st=tpStages(L,C,days,maxM,pref)}}
+  // vegyes túra: ha az út rövidebb, mint a napok, a többletnapokat egy-egy szállásról tett körtúrával töltjük ki (nem toldunk hozzá másik utat)
+  let loopDays=0;if(o.mixed&&days0>1){const td=Math.min(days0,Math.max(1,Math.ceil(L/(maxM*.95))));loopDays=days0-td;days=td}
+  if(days>1||openEnd){st=tpStages(L,C,days,maxM,pref,openEnd,SX);let tries=0;while(!st&&tries<3&&!openEnd){days++;tries++;st=tpStages(L,C,days,maxM,pref,false,SX)}if(!st&&openEnd){st=tpStages(L,C,days,maxM*1.15,pref,true,SX)}}
   else st=[{s:L,off:0,end:true}];
   if(!st){W.close();throw new Error(`az út mentén nem találtunk olyan szállásokat, amelyekkel a napok ${o.maxKm} km alatt maradnak`)}
   W.step('Látnivalók, csúcsok és források az út mentén');
@@ -4392,7 +4529,8 @@ async function tpBuild(P,o){if(!P||P.length<2)throw new Error('nincs nyomvonal')
     const sc=x=>(/peak/.test(x.k)?5:/viewpoint/.test(x.k)?4:/spring|drinking/.test(x.k)?3:/checkpoint/.test(x.k)?4:/hut|shelter/.test(x.k)?2:/saddle/.test(x.k)?2:1);
     const pool=SG.filter(x=>x.i>a.i+2&&x.i<ei-2).sort((x,y)=>sc(y)-sc(x)),pick=[];for(const x of pool){if(pick.length>=5)break;if(pick.some(y=>Math.abs(y.s-x.s)<1200))continue;pick.push(x)}
     pick.sort((x,y)=>x.s-y.s).forEach(x=>stops.push(Object.assign({name:x.n,category:TPCAT(x.k),description:x.off>60?`${fmtD(x.off)}-re az úttól.`:'',stayMinutes:/peak|viewpoint/.test(x.k)?10:5,...(x.ref?{ref:x.ref}:{}),day:st.length>1?d+1:undefined},at(x.p,x.i))));
-    if(e.end){stops.push(Object.assign({name:o.toName||await near(P.at(-1))||'Cél',category:'cél',description:'A túra vége a jelzett úton. Innen tömegközlekedéssel vagy felvonóval lehet továbbjutni: nézd meg a menetrendet.',stayMinutes:0,day:st.length>1?d+1:undefined,...(st.length>1?{overnight:false}:{})},at(P.at(-1),P.length-1)))}
+    if(e.end){stops.push(Object.assign({name:o.toName||await near(P.at(-1))||'Cél',category:'cél',description:openEnd?'A szakasz vége a jelzett úton: a közelben nem találtunk szállást vagy megállót, innen a legközelebbi településre kell lejutni.':'A túra vége a jelzett úton. Innen tömegközlekedéssel vagy felvonóval lehet továbbjutni: nézd meg a menetrendet.',stayMinutes:0,day:st.length>1?d+1:undefined,...(st.length>1?{overnight:false}:{})},at(P.at(-1),P.length-1)))}
+    else if(d===st.length-1)stops.push(Object.assign({name:e.n,category:TP_TRANS.test(e.k)?'vasútállomás':'turistaház',description:`A túra vége${e.off>80?`, ${fmtD(e.off)}-re az úttól`:''}. ${TP_TRANS.test(e.k)?'Innen tömegközlekedéssel lehet továbbjutni (nézd meg a menetrendet).':'Szállás; innen a legközelebbi buszhoz vagy vasúthoz kell lejutni.'}`,stayMinutes:0,day:st.length>1?d+1:undefined},at(e.p,e.i),{off:e.off}));
     else stops.push(Object.assign({name:e.n,category:TP_TRANS.test(e.k)?'vasútállomás':'turistaház',description:`${d+1}. nap vége${e.off>80?`, ${fmtD(e.off)}-re az úttól`:''}. ${TP_TRANS.test(e.k)?'Itt nincs szállás: innen lehet lejutni éjszakára (nézd meg a menetrendet).':'Foglalás ajánlott; a nyitvatartást ellenőrizd.'}`,stayMinutes:0,day:d+1,overnight:true},at(e.p,e.i),{off:e.off}));
     a={s:e.s,i:ei}}
   // útvonal: a jelzett út szakaszai; az úttól távolabbi szálláshoz a letöltött úthálózaton keresünk utat
@@ -4404,11 +4542,23 @@ async function tpBuild(P,o){if(!P||P.length<2)throw new Error('nincs nyomvonal')
     if((B.off||0)>80){const r=await conn(P[B.ti],B.ver);if(r){c=c.concat(r.c);h=h.concat(r.h||r.c.map(()=>h.at(-1)))}else{c.push(B.ver);h.push(h.at(-1))}}
     let d=0;for(let q=1;q<c.length;q++)d+=hav(c[q-1],c[q]);const[up,dn]=h.every(v=>v!=null)?hyst(h):[null,null];
     legs.push({c,d,h:h.every(v=>v!=null)?h:undefined,up,down:dn,trail:1,t:Math.round(d/1000/4*60+(up||0)/10),name:`${A.name} → ${B.name}`})}
+  // szállás: ahol nem a kért fajta jutott, jelezzük
+  st.forEach((e,d)=>{if(e.end||d===st.length-1||!e.k)return;if(!LK.re.test(e.k))notes.push(`A ${d+1}. nap végén 1,5 km-en belül nincs ${LK.lab}, ezért ${TP_TRANS.test(e.k)?'ki- és beszállási pont (vasút, felvonó)':'más fajta szállás'} lett: ${e.n}.`)});
+  // vegyes: körtúranapok a legjobb szállásokon (egy helyen legfeljebb o.mixed éjszaka)
+  if(loopDays>0){W.step('Körtúrák a szállások körül');let left=loopDays;const hosts=stops.map((x,i)=>x.overnight?i:-1).filter(i=>i>0);
+    if(!hosts.length)notes.push(`A ${days0} napból ${days} kell az úthoz; köztes szállás híján a további napokra nem tudtunk körtúrát tenni.`);
+    for(const hi of hosts.slice().reverse()){if(left<=0)break;const H=stops[hi],k=Math.min(left,(o.mixed||2)-1);let loops=[];try{loops=await starPlan(H.ver,k,maxM,maxUp)}catch(e){}if(!loops.length)continue;
+      const ins=[],il=[];let dd=H.day;for(const lp of loops){dd++;lp.T.forEach(t=>ins.push(Object.assign({name:t.n,category:(POI[t.k]?.[2]||'látnivaló').toLowerCase(),description:'Körtúra a szállásról, a térkép adatai alapján.',stayMinutes:/peak|viewpoint/.test(t.k)?10:5,day:dd,offroadOk:true},at(t.p,null))));
+        ins.push(Object.assign({name:H.name,category:H.category,description:`${dd}. nap: körtúra után vissza a szállásra.`,stayMinutes:0,day:dd,overnight:true},at(H.ver,null)));il.push(...lp.legs)}
+      const sh=loops.length;stops.forEach((x,i)=>{if(i>hi&&x.day)x.day+=sh});stops.splice(hi+1,0,...ins);legs.splice(hi,0,...il);left-=sh;notes.push(`${H.name}: ${sh+1} éjszaka, ${sh} körtúranappal.`)}
+    if(left>0)notes.push(`${left} nappal kevesebb lett a terv: nem találtunk elég körtúrát a szállások körül.`);days+=loopDays-left}
+  // napi szint
+  if(maxUp){const D={};legs.forEach((l,k)=>{const d=stops[k+1]?.day||1;D[d]=(D[d]||0)+(l.up||0)});for(const[d,u]of Object.entries(D))if(u>maxUp*1.1)notes.push(`A ${d}. nap kb. ${Math.round(u)} m szintemelkedés, a kért ${maxUp} m fölött.`)}
   stops.forEach((x,i)=>{x.order=i+1});
-  tour={version:1,title:o.title||`${o.trail||'Túra'} – ${days>1?days+' nap':'egynapos'}`,area:o.area||'',mode:'hike',theme:o.why||'',trailPlan:{trail:o.trail||'',km:Math.round(L/100)/10,days},app:true,request:o.request||{type:days>1?'multi':'day',days,maxKm:o.maxKm},...(days>1?{multiDay:days}:{}),stops,route:{legs,at:Date.now(),src:'trail'}};
+  tour={version:1,title:o.title||`${o.trail||'Túra'} – ${days>1?days+' nap':'egynapos'}`,area:o.area||'',mode:'hike',theme:o.why||'',trailPlan:{trail:o.trail||'',km:Math.round(L/100)/10,days,notes},app:true,request:o.request||{type:days>1?'multi':'day',days,maxKm:o.maxKm},...(days>1?{multiDay:days}:{}),stops,route:{legs,at:Date.now(),src:'trail'}};
   try{await elevation(tour.route)}catch(e){}
   save();render();W.close(`Kész: ${fmtD(L)}${days>1?`, ${days} nap`:''}`);openSheet('route');
-  if(+o.days&&days!==+o.days)Shell.toast(`${o.days} napba nem fért bele a kért napi távval: ${days} napra bontottuk.`,7000);
+  if(+o.days&&days!==+o.days)Shell.toast(`${o.days} napba nem fért bele a kért napi távval: ${days} napra bontottuk.`,7000);else if(notes.length)Shell.toast(notes[0],8000);
   return tour}
 // turistaút keresése név (és jelzésszám) szerint a letöltött úthálózat relációi között, a megadott pont közelében
 async function relFind(name,ref,near){await PK.loadP;const nn=norm(name||''),rr=norm(ref||'');let best=null;
@@ -4419,17 +4569,21 @@ async function relFind(name,ref,near){await PK.loadP;const nn=norm(name||''),rr=
   if(!best)return null;const{r,m,h}=best,c0=near||[(r.bb[0]+r.bb[2])/2,(r.bb[1]+r.bb[3])/2];
   // egy út a relációból (lehetőleg a kezdőpont közelében), ettől indul az összefüggő rész kiolvasása
   const keys=pkCellKeys([c0[0]-.05,c0[1]-.07,c0[0]+.05,c0[1]+.07],h.cell||.1).concat(pkCellKeys(r.bb,h.cell||.1));const done=new Set();
-  for(const k of keys){if(done.has(k))continue;done.add(k);if(done.size>200)break;const c=await pkCell(m,h,k,true);if(!c)continue;for(const w of c.w)if(w[5]?.includes(r.id))return{r,m,h,w:w[0]}}
+  for(const k of keys){if(done.has(k))continue;done.add(k);if(done.size>200)break;const c=await pkCell(m,h,k,true);if(!c)continue;for(const w of c.w)if(w[5]?.includes(r.id)){const n0=c.n.find(n=>n[0]===w[3][0]);return{r,m,h,w:w[0],p:n0?[n0[1]/1e5,n0[2]/1e5]:null}}}
   return null}
 async function planFromSuggestion(sg,req){try{
     const fr=sg.from&&sg.from.lat!=null?[+sg.from.lat,+sg.from.lon]:null,to=sg.to&&sg.to.lat!=null?[+sg.to.lat,+sg.to.lon]:null;
+    const back=m=>{W.close();if(LASTROUTES){showRoutes(LASTROUTES);openSheet('ai')}Shell.toast(m,7000)};
     W.open('A turistaút keresése');const b=await relFind(sg.trail?.name||sg.name,sg.trail?.ref,fr||to);
-    if(!b){W.close();Shell.toast(`„${sg.trail?.name||sg.name}” turistautat nem találtuk a letöltött úthálózatban. Próbáld a következő javaslatot.`,7000);return}
-    const g=await trailGeom(b);if(!g||g.big||!g.path?.length){W.close();Shell.toast('A turistaút nem olvasható ki egyben az úthálózatból.',6000);return}
+    if(!b)return back(`„${sg.trail?.name||sg.name}” turistautat nem találtuk a letöltött úthálózatban. Válassz másik javaslatot.`);
+    // hosszú (több száz km-es) utaknál csak a kért szakasz környékét olvassuk ki
+    const pts=[fr,to].filter(Boolean),pad=.12,lim=pts.length?[Math.min(...pts.map(q=>q[0]))-pad,Math.min(...pts.map(q=>q[1]))-pad*1.5,Math.max(...pts.map(q=>q[0]))+pad,Math.max(...pts.map(q=>q[1]))+pad*1.5]:null;
+    let g=await trailGeom(b);if(g?.big&&lim)g=await trailGeom(b,lim);
+    if(!g||g.big||!g.path?.length)return back(g?.big?'Ez a turistaút túl hosszú, és a kért szakasza sem olvasható ki egyben. Válassz másik javaslatot.':'A turistaút nem olvasható ki az úthálózatból. Válassz másik javaslatot.');
     let P=g.path;if(fr&&to){const a=tpProj(P,fr),z=tpProj(P,to);if(a.i>z.i){P=P.slice().reverse();}const a2=tpProj(P,fr).i,z2=tpProj(P,to).i;if(z2-a2>5&&(a.off<3000&&z.off<3000))P=P.slice(a2,z2+1)}
     else if(fr){const a=tpProj(P,fr);if(a.i>P.length/2)P=P.slice().reverse()}
-    W.close();await tpBuild(P,{days:req?.days||sg.days||1,maxKm:req?.maxKm||20,huts:sg.huts,trail:sg.trail?.name||sg.name,title:sg.title||sg.name,area:sg.area,fromName:sg.from?.name,toName:sg.to?.name,why:sg.why,request:req})}
-  catch(e){W.close();Shell.toast('A túrát nem sikerült összeállítani: '+(e?.message||e),7000);logL('bad','Turistaút-terv: '+(e?.message||e))}}
+    W.close();await tpBuild(P,{relId:b.r.id,maxClimb:req?.maxClimb||0,lodging:req?.lodging,mixed:req?.tour==='mixed'?(+req.maxNights||2):0,days:req?.days||sg.days||1,maxKm:req?.maxKm||20,huts:sg.huts,trail:sg.trail?.name||sg.name,title:sg.title||sg.name,area:sg.area,fromName:sg.from?.name,toName:sg.to?.name,why:sg.why,request:req})}
+  catch(e){W.close();if(LASTROUTES){showRoutes(LASTROUTES);openSheet('ai')}Shell.toast('A túrát nem sikerült összeállítani: '+(e?.message||e)+'. Válassz másik javaslatot.',8000);logL('bad','Turistaút-terv: '+(e?.message||e))}}
 function trProf(S){const s=$('#trProf');if(!s)return;const W=600,Hh=120,pr=S.prof,D=pr.at(-1)[0]||1,lo=S.lo,span=Math.max(30,S.hi-S.lo),X=d=>d/D*W,Y=z=>Hh-6-(z-lo)/span*(Hh-14);
   s.setAttribute('viewBox',`0 0 ${W} ${Hh}`);s.setAttribute('preserveAspectRatio','none');
   const ln=pr.map((q,i)=>`${i?'L':'M'}${X(q[0]).toFixed(1)},${Y(q[1]).toFixed(1)}`).join('');
