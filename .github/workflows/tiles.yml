@@ -104,7 +104,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p osmcache
-          PARTS=""; PPARTS=""; STALE=""
+          PARTS=""; PPARTS=""; PRPARTS=""; STALE=""
           declare -A ISO=([hungary]=HU [slovenia]=SI [austria]=AT [slovakia]=SK [croatia]=HR [romania]=RO [serbia]=RS [montenegro]=ME [bosnia-herzegovina]=BA)
           # tartalék forrás: ugyanezek az adatok az Overpass API-ból (országonként két lekérdezés, hetente egyszer)
           ovp(){ local q="[out:xml][timeout:900][maxsize:2000000000];area[\"ISO3166-1\"=\"$1\"][admin_level=2]->.a;$2;(._;>;);out;"
@@ -120,6 +120,8 @@ jobs:
               osmium tags-filter "$C.osm.pbf" n/highway=bus_stop nw/public_transport=platform n/railway=station,halt,tram_stop \
                 nw/amenity=ferry_terminal,drinking_water w/route=ferry nw/tourism=museum,attraction,viewpoint,hostel,guest_house,chalet,hotel,alpine_hut,wilderness_hut,camp_site \
                 nw/historic=castle,ruins,fort,monument,memorial n/natural=spring,peak,saddle,volcano n/man_made=water_well -o "osmcache/p-$C.osm.pbf" --overwrite
+              # védett természeti területek (nemzeti park, tájvédelmi körzet, természetvédelmi terület, erdőrezervátum) a hivatkozott vonalakkal
+              osmium tags-filter "$C.osm.pbf" wr/boundary=protected_area,national_park wr/leisure=nature_reserve -o "osmcache/pr-$C.osm.pbf" --overwrite
               # az offline útvonaltervezéshez: minden út (a járhatóságot a build_graph.py szűri); nem kerül a gyorsítótárba, csak ehhez a futáshoz kell
               osmium tags-filter "$C.osm.pbf" w/highway w/route=ferry -o "hw-$C.osm.pbf" --overwrite
               # a kivonat replikációs sorszáma: a napi javítócsomag innen kezdve olvassa a Geofabrik napi változásait
@@ -158,16 +160,25 @@ jobs:
               echo "::error::$C: a Geofabrik nem érhető el, és nincs korábbi adat. Próbáld újra később."; exit 1
             fi
             PARTS="$PARTS osmcache/r-$C.osm.pbf"; PPARTS="$PPARTS osmcache/p-$C.osm.pbf"
+            [ -s "osmcache/pr-$C.osm.pbf" ] && PRPARTS="$PRPARTS osmcache/pr-$C.osm.pbf"
             sleep 20
           done
           [ -n "$STALE" ] && echo "Régebbi adatból:$STALE" || true
           osmium merge $PPARTS -o pois.osm.pbf --overwrite
           python3 tiles/build_pois.py pois.osm.pbf poi.geojsonseq
+          # védett területek: a poligonok külön rétegbe („prot”), a névcímkéjük a pontszerű helyek közé (k=prot)
+          PROTL=""
+          if [ -n "$PRPARTS" ]; then
+            osmium merge $PRPARTS -o prot.osm.pbf --overwrite
+            if python3 tiles/build_prot.py prot.osm.pbf prot.geojsonseq protpt.geojsonseq; then
+              cat protpt.geojsonseq >> poi.geojsonseq; [ -s prot.geojsonseq ] && PROTL="-L prot:prot.geojsonseq"
+            else echo "::warning::a védett területek rétege nem készült el"; fi
+          fi
           # a határon átnyúló útvonalak több kivonatban is szerepelnek: a merge az azonos objektumokat egyszer tartja meg
           osmium merge $PARTS -o routes.osm.pbf --overwrite
           python3 tiles/build_trails.py routes.osm.pbf trails.geojsonseq bike.geojsonseq
-          # három réteg egy fájlban: "trails" (turistajelzések), "bike" (kerékpáros útvonalak), "poi" (pontszerű helyek)
-          tippecanoe -o "$TRAILS_NAME" -L trails:trails.geojsonseq -L bike:bike.geojsonseq -L poi:poi.geojsonseq -Z7 -z14 -r1 --no-tile-size-limit --simplification=4 \
+          # négy réteg egy fájlban: "trails" (turistajelzések), "bike" (kerékpáros útvonalak), "poi" (pontszerű helyek), "prot" (védett területek)
+          tippecanoe -o "$TRAILS_NAME" -L trails:trails.geojsonseq -L bike:bike.geojsonseq -L poi:poi.geojsonseq $PROTL -Z7 -z14 -r1 --no-tile-size-limit --simplification=4 \
             --attribution='© OpenStreetMap contributors' --force -P
           ls -lh "$TRAILS_NAME"
 
@@ -195,7 +206,7 @@ jobs:
           for X in $OFFLINE; do
             C=$(echo "$X" | cut -d: -f1); CC=$(echo "$X" | cut -d: -f2)
             echo "::notice::$C: kezdés a lépés $((SECONDS/60)). percében"
-            # térkép és jelzésréteg: havonta (vagy kézi indításnál, ha kérik)
+            # térkép: havonta (vagy kézi indításnál, ha kérik); a jelzésréteg (benne a csúcsok, források, védett területek) minden futáskor
             if [ "$(python3 tiles/offline_index.py check prev_index.json "$CC" basemap "$VER" "$FULL")" = build ]; then
               pmtiles extract "$BASEMAP_NAME" "offline/basemap-$CC-$VER.pmtiles" --region="offline/$CC.geojson" --maxzoom="$OFFLINE_MAXZOOM"
             else echo "$C: a havi térkép marad"; fi

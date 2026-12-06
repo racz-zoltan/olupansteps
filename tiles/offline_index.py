@@ -2,7 +2,7 @@
 """Az offline csomagok jegyzéke (offline/index.json) a dátummal verziózott fájlokhoz.
 
 A fájlnevek változnak (pl. graph-hu-20261130.bin), így a Cloudflare gyorsítótára hosszan, biztonságosan tárolhatja őket;
-csak ez a kis jegyzék friss mindig (no-cache). A térkép és a jelzésréteg havonta frissül (addig az előző havi fájl marad),
+csak ez a kis jegyzék friss mindig (no-cache). A térkép havonta frissül (addig az előző havi fájl marad), a jelzésréteg minden futáskor,
 az úthálózat, a hely- és a névjegyzék hetente, a domborzat egyszer (nem változik); az úthálózatnál és a névjegyzéknél a telefon csak a megváltozott cellákat tölti le.
 
   offline_index.py check  előző.json <cc> <fajta> <VER> [FULL]   → kiírja: reuse | build
@@ -12,7 +12,7 @@ az úthálózat, a hely- és a névjegyzék hetente, a domborzat egyszer (nem v�
 import json, os, sys, time
 
 KINDS = {'basemap': 'pmtiles', 'trails': 'pmtiles', 'graph': 'bin', 'places': 'json.gz', 'names': 'bin', 'dem': 'pmtiles'}
-MONTHLY = ('basemap', 'trails')
+MONTHLY = ('basemap',)   # a jelzésréteg kicsi, és benne vannak a pontszerű helyek is: minden futáskor frissül
 STATIC = ('dem',)   # a domborzat nem változik: egyszer készül el, utána mindig az marad (csak kézi „full” indításra újul)
 NAMES = {'hu': 'Magyarország', 'at': 'Ausztria', 'si': 'Szlovénia', 'sk': 'Szlovákia'}
 

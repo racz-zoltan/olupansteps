@@ -8,7 +8,7 @@ használat: build_places.py poi.osm.pbf places-<cc>.json.gz
 Kimenet (gzip-pelt JSON): {"v":1,"p":[[név (magyarul, ha van), lat*1e5, lon*1e5, fajta, település, nyitvatartás, ihatóság, helyi név, cím,
                                         telefon, weboldal, e-mail, jelzők, magasság, ellenőrzés, leírás], …]}
   jelzők: „f1” fizetős, „f0” ingyenes; „wy” akadálymentes, „wl” részben, „wn” kerekesszékkel nem járható (pl. „f0wy”)
-  magasság: az OSM ele címkéje egész méterben; ellenőrzés: check_date / survey:date, ÉÉÉÉ-HH; leírás: legfeljebb 200 karakter
+  magasság: az OSM ele címkéje egész méterben; ellenőrzés: check_date / survey:date, ÉÉÉÉ-HH; leírás: legfeljebb 700 karakter (az app 200 után „Tovább” gombbal nyitja)
   (az adatlaphoz: ami net nélkül is hasznos a terepen)
 (a cím az OSM addr:* címkéiből: utca házszám, és ha eltér a legközelebbi településtől, a cím szerinti település; a végükről az üres mezők elmaradnak)
 A „település” a legközelebbi falu/város neve (nem települési helyeknél), hogy a találatlistában meg lehessen különböztetni
@@ -142,7 +142,7 @@ def extras(t, k):
     ds = first(t, 'description:hu', 'description')
     if not ds and t.get('inscription'):
         ds = 'Felirat: ' + t['inscription']
-    return [tel, web, mail, fl, ele, cd, short(ds) if ds else '']
+    return [tel, web, mail, fl, ele, cd, short(ds, 700) if ds else '']
 
 
 class H(osmium.SimpleHandler):
