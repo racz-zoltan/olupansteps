@@ -61,6 +61,27 @@ def mark(tags):
             'col': col, 'shape': shape}
 
 
+def rel_mark(t):
+    """Egy gyalogos útvonal-reláció jele és adatai (a csempe és az útvonalgráf ugyanezt használja), vagy None."""
+    if t.get('route') not in ('hiking', 'foot') or t.get('state') in ('proposed', 'disused', 'abandoned'):
+        return None
+    m = mark(t)
+    if not m and t.get('jel'):
+        # osmc:symbol nélküli/hibás magyar reláció: a jel=* első betűje a szín (k, p, s, z, l), a többi az alak
+        j = t['jel'].lower()
+        col = {'k': 'blue', 'p': 'red', 's': 'yellow', 'z': 'green', 'l': 'purple', 'f': 'black'}.get(j[:1])
+        sh = {'': 'bar', '+': 'cross', '3': 'triangle', 'q': 'rectangle', 'b': 'L', 'l': 'L', 'c': 'circle', 't': 'turned_T'}.get(j[1:])
+        if col and j[1:] == 'm':
+            m = mark({'osmc:symbol': f'{col}:white:::M:{col}'})
+        elif col and sh:
+            m = mark({'osmc:symbol': f'{col}:white:{col}_{sh}'})
+    if not m:
+        return None
+    m['rank'] = RANK.get(t.get('network', ''), 1)
+    m['name'] = t.get('name') or t.get('ref') or ''
+    return m
+
+
 class Rels(osmium.SimpleHandler):
     def __init__(self):
         super().__init__()
@@ -80,22 +101,9 @@ class Rels(osmium.SimpleHandler):
                 if mem.type == 'w':
                     self.way_bike.setdefault(mem.ref, []).append(r.id)
             return
-        if t.get('route') not in ('hiking', 'foot') or t.get('state') in ('proposed', 'disused', 'abandoned'):
-            return   # tervezett (még nem felfestett) útvonal nem kerül a térképre
-        m = mark(t)
-        if not m and t.get('jel'):
-            # osmc:symbol nélküli/hibás magyar reláció: a jel=* első betűje a szín (k, p, s, z, l), a többi az alak
-            j = t['jel'].lower()
-            col = {'k': 'blue', 'p': 'red', 's': 'yellow', 'z': 'green', 'l': 'purple', 'f': 'black'}.get(j[:1])
-            sh = {'': 'bar', '+': 'cross', '3': 'triangle', 'q': 'rectangle', 'b': 'L', 'l': 'L', 'c': 'circle', 't': 'turned_T'}.get(j[1:])
-            if col and j[1:] == 'm':
-                m = mark({'osmc:symbol': f'{col}:white:::M:{col}'})
-            elif col and sh:
-                m = mark({'osmc:symbol': f'{col}:white:{col}_{sh}'})
+        m = rel_mark(t)
         if not m:
-            return
-        m['rank'] = RANK.get(t.get('network', ''), 1)
-        m['name'] = t.get('name') or t.get('ref') or ''
+            return   # nem gyalogos jelzés, tervezett (még nem felfestett) útvonal, vagy nincs értelmezhető jele
         self.rels[r.id] = m
         for mem in r.members:
             if mem.type == 'w':

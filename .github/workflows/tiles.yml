@@ -110,7 +110,7 @@ jobs:
           ovp(){ local q="[out:xml][timeout:900][maxsize:2000000000];area[\"ISO3166-1\"=\"$1\"][admin_level=2]->.a;$2;(._;>;);out;"
             curl -sSf --retry 3 --retry-delay 90 --retry-all-errors --connect-timeout 30 --data-urlencode "data=$q" https://overpass-api.de/api/interpreter -o "$3"; }
           RQ='rel(area.a)[route~"^(hiking|foot|bicycle|mtb)$"]'
-          PQ='(node(area.a)[highway=bus_stop];nw(area.a)[public_transport=platform][bus=yes];node(area.a)[railway~"^(station|halt|tram_stop)$"];nw(area.a)[amenity~"^(ferry_terminal|drinking_water)$"];way(area.a)[route=ferry];nw(area.a)[tourism~"^(museum|attraction|viewpoint|hostel|guest_house|chalet|hotel|alpine_hut|wilderness_hut|camp_site)$"];nw(area.a)[historic~"^(castle|ruins|fort|monument|memorial)$"];node(area.a)[natural=spring];node(area.a)[man_made=water_well])'
+          PQ='(node(area.a)[highway=bus_stop];nw(area.a)[public_transport=platform][bus=yes];node(area.a)[railway~"^(station|halt|tram_stop)$"];nw(area.a)[amenity~"^(ferry_terminal|drinking_water)$"];way(area.a)[route=ferry];nw(area.a)[tourism~"^(museum|attraction|viewpoint|hostel|guest_house|chalet|hotel|alpine_hut|wilderness_hut|camp_site)$"];nw(area.a)[historic~"^(castle|ruins|fort|monument|memorial)$"];node(area.a)[natural~"^(spring|peak|saddle|volcano)$"];node(area.a)[man_made=water_well])'
 
           for C in $COUNTRIES; do
             # a Geofabrik letöltőszervere időnként elutasítja a felhős gépeket: türelmes újrapróbálkozás, országok között szünettel
@@ -119,7 +119,7 @@ jobs:
               # pontszerű helyek: megállók, látnivalók, szállások, kempingek, közkutak, források
               osmium tags-filter "$C.osm.pbf" n/highway=bus_stop nw/public_transport=platform n/railway=station,halt,tram_stop \
                 nw/amenity=ferry_terminal,drinking_water w/route=ferry nw/tourism=museum,attraction,viewpoint,hostel,guest_house,chalet,hotel,alpine_hut,wilderness_hut,camp_site \
-                nw/historic=castle,ruins,fort,monument,memorial n/natural=spring n/man_made=water_well -o "osmcache/p-$C.osm.pbf" --overwrite
+                nw/historic=castle,ruins,fort,monument,memorial n/natural=spring,peak,saddle,volcano n/man_made=water_well -o "osmcache/p-$C.osm.pbf" --overwrite
               # az offline útvonaltervezéshez: minden út (a járhatóságot a build_graph.py szűri); nem kerül a gyorsítótárba, csak ehhez a futáshoz kell
               osmium tags-filter "$C.osm.pbf" w/highway w/route=ferry -o "hw-$C.osm.pbf" --overwrite
               # a kivonat replikációs sorszáma: a napi javítócsomag innen kezdve olvassa a Geofabrik napi változásait
@@ -138,7 +138,7 @@ jobs:
                 nw/tourism=viewpoint,alpine_hut,wilderness_hut,camp_site,attraction,museum,hotel,guest_house,hostel,motel,apartment,chalet \
                 nw/amenity=shelter,ferry_terminal,restaurant,cafe,fast_food,pub,bar,biergarten,ice_cream,food_court,pharmacy,drinking_water,water_point,toilets,marketplace \
                 nw/shop=supermarket,convenience,bakery,greengrocer,butcher,deli,farm,general,pastry n/man_made=water_tap \
-                nw/historic=castle,ruins,fort n/railway=station,halt,tram_stop n/highway=bus_stop n/public_transport=platform \
+                nw/historic=castle,ruins,fort,monument,memorial n/railway=station,halt,tram_stop n/highway=bus_stop n/public_transport=platform \
                 nw/leisure=sauna,fitness_centre,sports_centre nw/amenity=public_bath \
                 -o "poi0-$C.osm.pbf" --overwrite
               # nevesített tavak (relációk is): előbb a víz, aztán ebből csak a névvel rendelkezők (a hivatkozott vonalakkal, pontokkal)

@@ -2,12 +2,14 @@
 """Pontszerű helyek a térképre (OSM): tömegközlekedési megállók névvel, látnivalók, szállások, kempingek, közkutak, források.
 
 Bemenet: osmium tags-filterrel előszűrt .osm.pbf; kimenet: GeoJSON-sorok (tippecanoe -L poi:...).
-Tulajdonságok:  k  fajta (bus, tram, train, ferry, museum, memhouse, attraction, viewpoint, castle, ruins, monument,
+Tulajdonságok:  k  fajta (peak, saddle, bus, tram, train, ferry, museum, memhouse, attraction, viewpoint, castle, ruins, monument,
                        hostel, guesthouse, hut, camp, hotel, water, spring, well)
                 n  név (ha van)
+                e  magasság méterben (csúcs, nyereg; az OSM ele címkéjéből)
 A 'tippecanoe.minzoom' szabja meg, hányas nagyítástól jelenik meg.
 """
 import json
+import re
 import sys
 
 import osmium
@@ -53,10 +55,24 @@ def kind(t):
         return 'attraction', 14
     if am == 'drinking_water' or (mm == 'water_well' and t.get('drinking_water') == 'yes'):
         return 'water', 14
+    # csúcsok és nyergek (a gerinctúrákhoz, csúcstámadáshoz): minél magasabb a csúcs, annál kisebb nagyításon látszik
+    if na in ('peak', 'volcano'):
+        e = ele_m(t)
+        if not t.get('name'):
+            return ('peak', 14) if e is not None else None
+        return 'peak', 10 if (e or 0) >= 900 else 11 if (e or 0) >= 600 else 12 if (e or 0) >= 350 else 13
+    if na == 'saddle':
+        return 'saddle', 13 if t.get('name') else 15
     if na == 'spring':
         return 'spring', 13 if t.get('name') else 15
     return None
 
+
+
+def ele_m(t):
+    """az OSM ele címke egész méterben ("1014", "1014 m", "1014.2"), vagy None"""
+    m = re.match(r'^\s*(-?\d+(?:[.,]\d+)?)\s*m?\s*$', t.get('ele') or '')
+    return round(float(m.group(1).replace(',', '.'))) if m else None
 
 
 def dw_state(t, default='u'):
@@ -96,6 +112,10 @@ class H(osmium.SimpleHandler):
         props = {'k': k}
         if nm:
             props['n'] = nm
+        if k in ('peak', 'saddle'):
+            e = ele_m(t)
+            if e is not None:
+                props['e'] = e
         if k in ('water', 'spring', 'well'):
             props['dw'] = dw_state(t, 'y' if t.get('amenity') == 'drinking_water' else 'u')
         self.out.write(json.dumps({'type': 'Feature', 'tippecanoe': {'minzoom': z}, 'properties': props,

@@ -17,6 +17,10 @@ Fájlformátum (kicsi és véletlen eléréssel olvasható):
             3–5. bit tracktype (0 nincs, 1–5 grade1–5), 6–8. bit burkolat (0 ismeretlen, 1 szilárd, 2 tömörített/murva,
             3 földes/füves, 4 nehéz: sár, homok, kő, törmelék), 9–10. bit trail_visibility (0 jó/ismeretlen, 1 bad, 2 horrible, 3 no),
             11. bit: katonai területen halad át (lő- és gyakorlótér: lőgyakorlat idején életveszélyes)
+          az út rekordjának 6. eleme (ha van): azoknak a jelzett útvonal-relációknak az OSM-azonosítói, amelyeken az út szerepel
+  „rels” álcella (ugyanúgy gzip-pelt JSON, ujjlenyomattal, így a cellánkénti frissítés ezt is kezeli):
+          {"r":[[reláció id, név, jel (mk, mint a csempén), szín, betűjel, szaggatott 0/1, from, to, [minLat, minLon, maxLat, maxLon]*1e5],…]}
+          ebből rajzolja ki az app a koppintott turistaút teljes szakaszát a szintprofillal
 (Az 1-es változatban a csomópont magassága és az út tulajdonságai hiányoznak; az app mindkettőt olvassa.)
 A cellakulcs: x = floor(lon/cell), y = floor(lat/cell). Egy út minden olyan cellába bekerül, amelyet érint (a teljes
 egyszerűsített pontsorával), így a cellahatáron átmenő élek mindkét oldalon megvannak; az app az azonos azonosítókat egyszer veszi.
@@ -28,6 +32,8 @@ import gzip, hashlib, json, math, struct, sys, time
 from collections import defaultdict
 
 import osmium
+
+from build_trails import rel_mark
 
 CELL = 0.1
 KEEP_M = 30          # az egyszerűsítésnél ennél sűrűbben nem tartunk meg köztes pontot (a csomópontok mindig megmaradnak)
@@ -159,6 +165,8 @@ class Routes(osmium.SimpleHandler):
     def __init__(self):
         super().__init__()
         self.mark = {}
+        self.rels = {}       # reláció id -> [név, jel, szín, betűjel, szaggatott, from, to]
+        self.way_rels = defaultdict(list)
 
     def relation(self, r):
         t = r.tags
@@ -170,6 +178,13 @@ class Routes(osmium.SimpleHandler):
                 old = self.mark.get(m.ref)
                 if old is None or code < old:
                     self.mark[m.ref] = code
+        # a csempén is látható (felfestett, értelmezhető jelű) relációk: a koppintott turistaút kiemeléséhez
+        rm = rel_mark(dict(t))
+        if rm:
+            self.rels[r.id] = [rm['name'], rm['mk'], rm['c'], rm['lab'], rm['d'], t.get('from') or '', t.get('to') or '']
+            for m in r.members:
+                if m.type == 'w':
+                    self.way_rels[m.ref].append(r.id)
 
 
 class Ways(osmium.SimpleHandler):
@@ -417,11 +432,21 @@ def main():
             print(f'::warning::{cc}: a domborzat nem olvasható ({e}), az úthálózat magasság nélkül készül', flush=True)
     cells = defaultdict(lambda: {'n': {}, 'w': []})
     nodes_total = 0
+    rbox, rref = {}, 0
     for wid, hw, kept, at in simp:
         nodes_total += len(kept)
         mk = R.mark.get(wid, 0)
         keys = {(math.floor(p[2] / CELL), math.floor(p[1] / CELL)) for p in kept}
         rec = [wid, hw, mk, [p[0] for p in kept], at]
+        rs = [r for r in R.way_rels.get(wid, ()) if r in R.rels]
+        if rs:
+            rec.append(rs)
+            rref += len(rs)
+            la0, la1 = min(p[1] for p in kept), max(p[1] for p in kept)
+            lo0, lo1 = min(p[2] for p in kept), max(p[2] for p in kept)
+            for r in rs:
+                b = rbox.get(r)
+                rbox[r] = [la0, lo0, la1, lo1] if not b else [min(b[0], la0), min(b[1], lo0), max(b[2], la1), max(b[3], lo1)]
         for k in keys:
             c = cells[k]
             c['w'].append(rec)
@@ -435,6 +460,16 @@ def main():
         index[f'{x}_{y}'] = [off, len(gz), hashlib.sha1(js).hexdigest()[:12]]
         off += len(gz)
         blobs.append(gz)
+    # a turistaút-relációk táblázata egy „rels” álcellában (az app csak koppintáskor olvassa be)
+    rels_n, rels_gz = 0, 0
+    if rbox:
+        tab = [[r] + R.rels[r] + [[round(v * 1e5) for v in rbox[r]]] for r in sorted(rbox)]
+        js = json.dumps({'r': tab}, ensure_ascii=False, separators=(',', ':')).encode()
+        gz = gzip.compress(js, 9, mtime=0)
+        index['rels'] = [off, len(gz), hashlib.sha1(js).hexdigest()[:12]]
+        off += len(gz)
+        blobs.append(gz)
+        rels_n, rels_gz = len(tab), len(gz)
     head = json.dumps({'v': 2, 'cc': cc, 'ele': bool(ele), 'cell': CELL, 'built': time.strftime('%Y-%m-%dT%H:%MZ', time.gmtime()), 'cells': index},
                       separators=(',', ':')).encode()
     with open(out, 'wb') as f:
@@ -445,6 +480,7 @@ def main():
             f.write(b)
     size = 8 + len(head) + off
     print(f'{cc}: {len(cells)} cella, {nodes_total} pont (egyszerűsítve), {size / 1e6:.1f} MB → {out}, {time.time() - t0:.0f} mp')
+    print(f'{cc}: turistaút-relációk: {rels_n} reláció, {rref} út–reláció kapcsolat; a táblázat {rels_gz / 1e3:.0f} kB (tömörítve)')
 
 
 if __name__ == '__main__':

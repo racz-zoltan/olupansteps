@@ -5,12 +5,16 @@ megállók, valamint a kategóriás kereséshez: étterem/kávézó, élelmiszer
 használat: build_places.py poi.osm.pbf places-<cc>.json.gz
   (a poi.osm.pbf egy osmium tags-filter kivonat, a hivatkozott pontokkal együtt, így a területként rajzolt helyek,
    pl. egy szupermarket épülete, a középpontjukkal kerülnek be)
-Kimenet (gzip-pelt JSON): {"v":1,"p":[[név (magyarul, ha van), lat*1e5, lon*1e5, fajta, település, nyitvatartás, ihatóság, helyi név, cím], …]}
+Kimenet (gzip-pelt JSON): {"v":1,"p":[[név (magyarul, ha van), lat*1e5, lon*1e5, fajta, település, nyitvatartás, ihatóság, helyi név, cím,
+                                        telefon, weboldal, e-mail, jelzők, magasság, ellenőrzés, leírás], …]}
+  jelzők: „f1” fizetős, „f0” ingyenes; „wy” akadálymentes, „wl” részben, „wn” kerekesszékkel nem járható (pl. „f0wy”)
+  magasság: az OSM ele címkéje egész méterben; ellenőrzés: check_date / survey:date, ÉÉÉÉ-HH; leírás: legfeljebb 200 karakter
+  (az adatlaphoz: ami net nélkül is hasznos a terepen)
 (a cím az OSM addr:* címkéiből: utca házszám, és ha eltér a legközelebbi településtől, a cím szerinti település; a végükről az üres mezők elmaradnak)
 A „település” a legközelebbi falu/város neve (nem települési helyeknél), hogy a találatlistában meg lehessen különböztetni
 az azonos nevű helyeket (pl. több „Kálvária” vagy „Szent István-forrás”).
 """
-import gzip, json, math, sys
+import gzip, json, math, re, sys
 from collections import defaultdict
 
 import osmium
@@ -69,9 +73,13 @@ def kind(t):
     h = t.get('historic')
     if h in ('castle', 'ruins', 'fort'):
         return h
+    # emlékmű, emlékhely (névvel; a kis emléktáblák, botlatókövek, sírok nem)
+    if h == 'monument' or (h == 'memorial' and t.get('memorial') not in MEMO_SKIP):
+        return 'monument'
     return None
 
 
+MEMO_SKIP = {'plaque', 'stolperstein', 'blue_plaque', 'stele', 'cross', 'war_memorial', 'grave'}
 OHK = {'eat', 'shop', 'pharmacy', 'toilets', 'hotel', 'guesthouse', 'hostel', 'sauna', 'steam', 'bath', 'gym'}
 WATER = {'lake', 'reservoir', 'pond', 'lagoon', 'oxbow', 'basin'}
 
@@ -94,6 +102,49 @@ def dw_state(t, default='u'):
     return s
 
 
+def first(t, *keys):
+    for k in keys:
+        v = (t.get(k) or '').strip()
+        if v:
+            return v.split(';')[0].strip()
+    return ''
+
+
+def short(v, n=200):
+    v = ' '.join(v.split())
+    if len(v) <= n:
+        return v
+    cut = v[:n].rsplit(' ', 1)[0]
+    return cut.rstrip(',;:–-') + '…'
+
+
+def extras(t, k):
+    """telefon, weboldal, e-mail, jelzők, magasság, ellenőrzés dátuma, leírás (az adatlaphoz)"""
+    if k in PLACE.values() or k in ('bus', 'tram'):
+        return [''] * 7     # településeknél, megállóknál ezek nem kellenek (és sok helyet foglalnának)
+    tel = first(t, 'phone', 'contact:phone', 'contact:mobile', 'mobile')
+    web = first(t, 'website', 'contact:website', 'url')
+    web = re.sub(r'^https?://(www\.)?', '', web).rstrip('/')[:100]
+    mail = first(t, 'email', 'contact:email')[:80]
+    fl = ''
+    fee = t.get('fee')
+    if fee in ('yes', 'no'):
+        fl += 'f1' if fee == 'yes' else 'f0'
+    wc = t.get('wheelchair')
+    if wc in ('yes', 'limited', 'no'):
+        fl += 'w' + wc[0]
+    ele = ''
+    m = re.match(r'^\s*(-?\d+(?:[.,]\d+)?)\s*(m)?\s*$', t.get('ele') or '')
+    if m:
+        ele = round(float(m.group(1).replace(',', '.')))
+    cd = first(t, 'check_date', 'survey:date')
+    cd = cd[:7] if re.match(r'^\d{4}-\d{2}', cd) else ''
+    ds = first(t, 'description:hu', 'description')
+    if not ds and t.get('inscription'):
+        ds = 'Felirat: ' + t['inscription']
+    return [tel, web, mail, fl, ele, cd, short(ds) if ds else '']
+
+
 class H(osmium.SimpleHandler):
     def __init__(self):
         super().__init__()
@@ -107,7 +158,10 @@ class H(osmium.SimpleHandler):
         # a helyi név is kereshető legyen (pl. „Blejsko jezero” mellett „Bledi-tó”), ha a magyar név más
         alt = t.get('name') or ''
         if alt == nm:
-            alt = ''
+            # ha nincs külön helyi név, a közismert másik név (alt_name) is kereshető legyen
+            alt = (t.get('alt_name') or '').split(';')[0].strip()
+            if alt == nm:
+                alt = ''
         if not nm and k not in NONAME:
             return
         # nyitvatartás (OSM opening_hours) a kategóriás helyeknél: az app ebből írja ki, nyitva van-e most
@@ -118,7 +172,7 @@ class H(osmium.SimpleHandler):
         hn = t.get('addr:housenumber') or ''
         ad = (st + (' ' + hn if hn else '')).strip() if st else ''
         city = t.get('addr:city') or ''
-        self.items.append([nm, round(lat * 1e5), round(lon * 1e5), k, oh, dw, alt, ad, city])
+        self.items.append([nm, round(lat * 1e5), round(lon * 1e5), k, oh, dw, alt, ad, city] + extras(t, k))
 
     def node(self, n):
         if n.tags and n.location.valid():
@@ -169,6 +223,7 @@ def main():
                         bd, best = d, t[0]
         return best
     seen, res = set(), []
+    fill = defaultdict(int)
     for x in h.items:
         key = (x[0], x[1] // 50, x[2] // 50, x[3])   # ugyanaz a hely kétszer (pl. megálló két oldala): egyszer
         if key in seen:
@@ -180,14 +235,22 @@ def main():
         if addr and x[8] and x[8] != town:
             addr = addr + ', ' + x[8]
         # mezők: 6. opening_hours, 7. ihatóság (y/n/c/u, +s időszakos), 8. helyi (nem magyar) név, 9. cím
-        row = x[:4] + [town, x[4], x[5], x[6], addr]
+        row = x[:4] + [town, x[4], x[5], x[6], addr] + x[9:]
         while len(row) > 5 and row[-1] == '':
             row.pop()
         res.append(row)
+        for i in range(9, len(row)):
+            if row[i] != '':
+                fill[i] += 1
     data = json.dumps({'v': 1, 'p': res}, ensure_ascii=False, separators=(',', ':')).encode()
     with open(out, 'wb') as f:
         f.write(gzip.compress(data, 9))
     print(f'{out}: {len(res)} hely, {len(data) / 1e6:.1f} MB → tömörítve {len(gzip.compress(data, 9)) / 1e6:.1f} MB')
+    # az adatlap új mezőinek kitöltöttsége és mérete (mennyit adnak a csomaghoz)
+    base = json.dumps({'v': 1, 'p': [r[:9] for r in res]}, ensure_ascii=False, separators=(',', ':')).encode()
+    names = {9: 'telefon', 10: 'weboldal', 11: 'e-mail', 12: 'díj/akadálymentesség', 13: 'magasság', 14: 'ellenőrzés', 15: 'leírás'}
+    print(f'{out}: adatlap-mezők: ' + ', '.join(f'{names[i]} {fill[i]}' for i in sorted(names)) +
+          f'; a helyjegyzék ezek nélkül {len(gzip.compress(base, 9)) / 1e6:.2f} MB lenne (tömörítve)')
 
 
 if __name__ == '__main__':

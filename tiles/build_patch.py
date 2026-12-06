@@ -25,7 +25,7 @@ def base_ways(path):
     for v in h['cells'].values():
         off, ln = v[0], v[1]
         c = json.loads(gzip.decompress(b[8 + hl + off:8 + hl + off + ln]))
-        for w in c['w']:
+        for w in c.get('w', ()):   # a „rels” álcellában nincs út
             if w[0] > 0:
                 ids.add(w[0])
     return ids
