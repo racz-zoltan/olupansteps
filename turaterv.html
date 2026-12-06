@@ -1405,6 +1405,7 @@ function buildStyle(){
     {id:'trsel-case',type:'line',source:'trsel',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#ffffff','line-width':['interpolate',['linear'],['zoom'],10,6,15,10]}},
     {id:'trsel-core',type:'line',source:'trsel',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':['get','c'],'line-width':['interpolate',['linear'],['zoom'],10,3.5,15,6]}},
     {id:'pick-halo',type:'circle',source:'pick',filter:['==',['get','h'],1],paint:{'circle-radius':21,'circle-color':'#000000','circle-opacity':N?.35:.22,'circle-stroke-color':'#ffffff','circle-stroke-width':2.5,'circle-stroke-opacity':.9,'circle-blur':.05}},
+    {id:'pick-jelly',type:'symbol',source:'pick',filter:['==',['get','h'],1],layout:{'icon-image':'pick-jelly','icon-allow-overlap':true,'icon-ignore-placement':true,'icon-rotation-alignment':'viewport',visibility:'none'}},
     // a pontszerű helyek két rétegben: túra és közlekedés (alapból látszik), egyéb helyek (szállás, múzeum, látnivaló; alapból rejtett)
     ...(TRVT?[{id:'poi',type:'symbol',source:'trails','source-layer':'poi',minzoom:10,filter:['match',['get','k'],POIT,true,false],layout:Object.assign(vis(opt.poi!==false),{'icon-image':['concat','poi-',['get','k'],['match',['slice',['coalesce',['get','dw'],''],0,1],'n','-no','c','-c','']],'icon-size':['interpolate',['linear'],['zoom'],11,.8,15,1],'icon-allow-overlap':false,'icon-padding':2,
         // a csúcsok közül a magasabb kap elsőbbséget, ha nem fér ki mind
@@ -2321,11 +2322,23 @@ const bez=(x1,y1,x2,y2)=>t=>{let u=t;for(let i=0;i<6;i++){const a=3*x1*u*(1-u)**
 function liftTo(p){const sh=document.querySelector('.sheet.on'),H=innerHeight,top=110,bot=sh?Math.max(200,sh.getBoundingClientRect().top-16):Math.max(200,Math.min(shTop&&shTop<H-120?shTop:H,H*.46)-16),q=map.project(ll(p)),W=innerWidth;
   if(q.y>top&&q.y<bot&&q.x>24&&q.x<W-70)return false;ivT=Date.now();map.easeTo({center:ll(p),offset:[0,Math.round((top+bot)/2-H/2)],duration:460,easing:ESH});return true}
 // „punty”: a jelölő ruganyosan leérkezik (rövid esés, kis rugózás)
-const N0=()=>Shell.mapDark?Shell.mapDark():false;let popRaf=0;function pickPop(poi){cancelAnimationFrame(popRaf);const t0=performance.now(),D=poi?720:480,S=poi?(t=>1-Math.exp(-5*t)*Math.cos(12.5*t)):(t=>1-Math.exp(-7*t)*Math.cos(10*t));
-  const step=now=>{if(!map.getStyle())return;const t=Math.min(1,(now-t0)/D),v=S(t);
-    try{if(poi&&map.getLayer('pick-halo')){map.setPaintProperty('pick-halo','circle-radius',21*(.55+.45*v));map.setPaintProperty('pick-halo','circle-opacity',(N0()?.35:.22)*Math.min(1,t*5));map.setPaintProperty('pick-halo','circle-stroke-opacity',.9*Math.min(1,t*5))}
-      if(!poi&&map.getLayer('pick-pt'))map.setPaintProperty('pick-pt','icon-translate',[0,-22*(1-v)])}catch(e){}
-    if(t<1)popRaf=requestAnimationFrame(step);else try{if(poi&&map.getLayer('pick-halo')){map.setPaintProperty('pick-halo','circle-radius',21);map.setPaintProperty('pick-halo','circle-opacity',N0()?.35:.22);map.setPaintProperty('pick-halo','circle-stroke-opacity',.9)}else if(map.getLayer('pick-pt'))map.setPaintProperty('pick-pt','icon-translate',[0,0])}catch(e){}};
+const N0=()=>Shell.mapDark?Shell.mapDark():false;let popRaf=0,jC=null;
+// zselé: a kör nem nő, hanem „leérkezik”: előbb szélesre lapul, aztán a végsőnél keskenyebbre ugrik, majd a helyére nyúlik (területtartó, csillapodó rezgés)
+function jellyImg(sx,sy,a){const P=2,W=76,R=21;jC=jC||document.createElement('canvas');jC.width=jC.height=W*P;const x=jC.getContext('2d');x.scale(P,P);
+  x.beginPath();x.ellipse(W/2,W/2,R*sx,R*sy,0,0,Math.PI*2);x.fillStyle=`rgba(0,0,0,${(N0()?.35:.22)*a})`;x.fill();x.lineWidth=2.5;x.strokeStyle=`rgba(255,255,255,${.9*a})`;x.stroke();
+  return x.getImageData(0,0,W*P,W*P)}
+function pickPop(poi){cancelAnimationFrame(popRaf);const t0=performance.now();
+  if(!poi){const D=480,S=t=>1-Math.exp(-7*t)*Math.cos(10*t);
+    const step=now=>{if(!map.getStyle())return;const t=Math.min(1,(now-t0)/D);try{map.setPaintProperty('pick-pt','icon-translate',[0,-22*(1-S(t))])}catch(e){}
+      if(t<1)popRaf=requestAnimationFrame(step);else try{map.setPaintProperty('pick-pt','icon-translate',[0,0])}catch(e){}};popRaf=requestAnimationFrame(step);return}
+  if(!map.getLayer('pick-jelly')||!map.getLayer('pick-halo'))return;
+  const D=.68,A=.46,K=6,W=22,shape=t=>{const d=A*Math.exp(-K*t)*Math.sin(W*t),sx=1+d;return[sx,1/Math.pow(sx,.85)]};
+  const fin=()=>{try{map.setLayoutProperty('pick-jelly','visibility','none');map.setPaintProperty('pick-halo','circle-opacity',N0()?.35:.22);map.setPaintProperty('pick-halo','circle-stroke-opacity',.9)}catch(e){}};
+  try{const [sx,sy]=shape(0),im=jellyImg(sx,sy,0);if(map.hasImage('pick-jelly'))map.updateImage('pick-jelly',im);else map.addImage('pick-jelly',im,{pixelRatio:2});
+    map.setPaintProperty('pick-halo','circle-opacity',0);map.setPaintProperty('pick-halo','circle-stroke-opacity',0);map.setLayoutProperty('pick-jelly','visibility','visible')}catch(e){fin();return}
+  const step=now=>{if(!map.getStyle())return;const t=Math.min(D,(now-t0)/1000),[sx,sy]=shape(t);
+    try{map.updateImage('pick-jelly',jellyImg(sx,sy,Math.min(1,t/.05)));map.triggerRepaint()}catch(e){fin();return}
+    if(t<D)popRaf=requestAnimationFrame(step);else fin()};
   popRaf=requestAnimationFrame(step)}
 let ivT=0;function inView(p){const n=Date.now();if(n-ivT<350)return;const B=visBand(),q=map.project(ll(p)),W=innerWidth;
   if(q.y>B.top&&q.y<B.bottom&&q.x>24&&q.x<W-70)return;ivT=n;
