@@ -2717,6 +2717,13 @@ function bestOrder(P){const n=P.length;if(n<4)return null;let best=[...Array(n-2
   return{ord:[0,...best,n-1],len:bl}}
 function azN(n,C){const a=n===1||n===5||(n>=50&&n<60)?'az':'a';return C?a[0].toUpperCase()+a.slice(1):a}
 function osmName(s){return s.how==='name'&&s.match?String(s.match).split(',')[0].trim():s.name}
+// visszafordulás keresése: az útvonalat 40 m-enként mintázzuk, és jelöljük azokat a pontokat, amelyek közelében (kb. 35 m) az útvonal már korábban (több mint 600 m-rel előbb) járt
+function backtrack(R){const ST=40,seen=new Map(),key=(la,lo)=>Math.round(la/.0003)+'|'+Math.round(lo/.00045);let s=0,dup=0;const pts=[];
+  for(const L of R.legs||[]){if(L.gap||!L.c||L.c.length<2)continue;for(let i=1;i<L.c.length;i++){const a=L.c[i-1],b=L.c[i],d=hav(a,b),n=Math.max(1,Math.ceil(d/ST));
+    for(let k=0;k<n;k++){const t=k/n,la=a[0]+(b[0]-a[0])*t,lo=a[1]+(b[1]-a[1])*t,cs=s+d*t,ky=key(la,lo),[y,x]=ky.split('|').map(Number);let hit=false;
+      for(let dy=-1;dy<=1&&!hit;dy++)for(let dx=-1;dx<=1;dx++){const v=seen.get((y+dy)+'|'+(x+dx));if(v!=null&&v<cs-600){hit=true;break}}
+      if(hit){dup+=d/n;if(pts.length<400)pts.push([la,lo])}if(!seen.has(ky))seen.set(ky,cs)}s+=d}}
+  return{dup,tot:s,pts}}
 function planAudit(R){const S=tour.stops,out=[],q=tour.request||{},maxKm=+q.maxKm||0,multi=S.some(s=>s.day);
   const same=(a,b)=>norm(a.name)===norm(b.name)||(!isSett(a)&&!isSett(b)&&pos(a)&&pos(b)&&hav(pos(a),pos(b))<40);
   // napi szakaszok: az előző nap utolsó pontjától (szállás) a nap utolsó pontjáig
@@ -2732,6 +2739,10 @@ function planAudit(R){const S=tour.stops,out=[],q=tour.request||{},maxKm=+q.maxK
   if(maxKm&&multi&&R){const m=MODES[tour.mode]||MODES.walk,DY=dayStats(R,l=>l.t??l.d/1000/m.v*60);
     for(const x of DY){if(x.d/1000>maxKm*1.1)out.push({lv:'warn',t:`${x.day}. nap: hosszabb a kértnél`,x:`Naponta legfeljebb ${maxKm} km-t kértél, ez a nap a valós helyekkel ${fmtD(x.d)} úton.`,ai:`${x.day}. nap: ${fmtD(x.d)} úton, a kért legfeljebb ${maxKm} km helyett`});
       else if(x.d/1000<maxKm*.7)out.push({lv:'info',t:`${x.day}. nap: jóval rövidebb a kértnél`,x:`Naponta legfeljebb ${maxKm} km-t kértél, ez a nap a valós helyekkel csak ${fmtD(x.d)} úton.`,ai:`${x.day}. nap: csak ${fmtD(x.d)} úton (kérve legfeljebb ${maxKm} km)`})}}
+  // a valós útvonal önmagán megy vissza (pl. letérés, majd ugyanazon az úton visszafordulás)
+  if(R&&!tour.app)try{const bt=backtrack(R);if(bt&&bt.dup>=1000&&bt.dup>bt.tot*.12){const nm=S.filter(s=>{const p=pos(s);return p&&bt.pts.some(q=>hav(p,q)<250)}).map(s=>s.name),near=[...new Set(nm)].slice(0,5).join(', ');
+    out.push({lv:q.returnToStart?'info':'warn',t:'Ugyanazon az úton visszafordul',x:`A valós útvonal kb. ${fmtD(bt.dup)} hosszan ugyanazon az ösvényen megy vissza, amelyen jött${near?` (${near} környékén)`:''}. Egy irányban haladó túránál ez tervezési hiba: kérj javítást.`,
+      ai:`a valós útvonal kb. ${fmtD(bt.dup)} hosszan ugyanazon az ösvényen fordul vissza${near?` (${near} környékén)`:''}; a túra haladjon egy irányban, a megállók a nyomvonal mentén legyenek`})}}catch(e){}
   S.forEach((s,i)=>{if(s.how!=='name'||!s.ai||!s.ver||isSett(s))return;const d=hav(s.ai,s.ver);if(d<1500)return;
     out.push({lv:'info',t:`${s.name}: máshol van, mint ahová az AI tette`,x:`Az OpenStreetMap szerint ${fmtD(d)}-re van az AI koordinátájától. Emiatt a napok felosztása és a sorrend is eltérhet attól, amit az AI elképzelt.`,ai:`„${s.name}” valójában ${fmtD(d)}-re van attól, ahová tetted`})});
   return out}
@@ -2747,7 +2758,8 @@ ${body}
 ${iss.length?`Talált problémák:\n${iss.map(x=>'- '+x).join('\n')}\n`:''}${ex?`Kívánság: ${ex}\n`:''}
 Tervezd újra a túrát ezekből a valós adatokból:
 - A fenti koordináták az OpenStreetMapből valók: ezeket ne változtasd meg, és a fenti neveket használd. A „nem található” megállókat cseréld valódi, létező helyre, vagy hagyd ki őket.
-- A megállók sorrendjét${multi?' és napokra bontását':''} úgy rendezd, hogy ne vezessen oda-vissza, és megfeleljen a kérésnek${q.maxKm?` (naponta legfeljebb ${q.maxKm} km)`:''}${multi?'; minden nap végén legyen valódi szállás vagy ki- és beszállási pont':''}.
+- A megállók sorrendjét${multi?' és napokra bontását':''} úgy rendezd, hogy megfeleljen a kérésnek${q.maxKm?` (naponta legfeljebb ${q.maxKm} km)`:''}${multi?'; minden nap végén legyen valódi szállás vagy ki- és beszállási pont':''}.
+${lineRule(multi?'multi':q.type==='loop'?'loop':'day')}
 - Ha kell, hagyj ki megállót, vagy adj újat. Új helyre is ez a szabály vonatkozik:
 ${OSMRULE}
 - A category mező értéke kötelezően egy legyen ezek közül: ${CATLIST}.
@@ -3340,6 +3352,12 @@ function atab(k){aiTab=k;$$('.aitabs [data-at]').forEach(b=>b.classList.toggle('
 $$('.aitabs [data-at]').forEach(b=>b.onclick=()=>atab(b.dataset.at));
 const openAi=k=>{atab(k||aiTab);openSheet('ai')};
 $$('#mLodge button').forEach(b=>b.onclick=()=>{$$('#mLodge button').forEach(x=>x.classList.toggle('on',x===b))});
+// túravezetői logika: előbb a nyomvonal, aztán a szakaszok, végül a megállók; egy irányban, visszafordulás nélkül
+const lineRule=(kind)=>{const multi=kind==='multi',loop=kind==='loop';return`- Úgy tervezz, mint egy túravezető, ebben a sorrendben: (1) előbb a teljes nyomvonalat válaszd ki (melyik jelzett úton, honnan hová${loop?', körben':''}); (2) ${multi?'osszd fel napi szakaszokra szállástól szállásig':'határozd meg a kezdő- és a végpontot'}; (3) csak ezután válassz megállókat, és csak olyat, ami a nyomvonalon vagy közvetlenül mellette van.
+- A túra egy irányban halad${loop?' körbe, úgy, hogy a visszaút más úton jöjjön, mint az odaút':multi?' A-ból B-be (nem körbe, hacsak a kérés nem kér kört)':''}: minden következő megálló közelebb van ${multi?'a nap végpontjához':'a célhoz'}, mint az előző. Ugyanazon az útszakaszon ne fordulj vissza, és egy hely ne szerepeljen kétszer.
+- Kitérőt (leágazás oda-vissza, pl. egy csúcs vagy forrás a nyomvonal mellett) csak akkor tervezz, ha a kérés kifejezetten kéri, vagy legfeljebb kb. 1 km-es; ilyenkor a megállónál legyen "detour": true, és a leírásban szerepeljen, hogy oda-vissza út.${multi?`
+- A napok egymáshoz kapcsolódnak: a következő nap ott kezdődik, ahol az előző véget ért. Ha a szállás le van a nyomvonalról (pl. felvonóval vagy busszal érhető el), a nap a nyomvonal elhagyásának pontjánál ér véget, a következő nap ugyanott folytatódik; ezt írd a szállás "note" mezőjébe. Ne tervezz olyan napot, amely az előző nap útján megy vissza.`:''}
+- Válasz előtt ellenőrizd: ha a megállókat sorban összekötöd, a vonal nem fordul vissza, nem keresztezi önmagát${multi?', a napok összeérnek':''}, és a táv a valós ösvény mentén mérve belefér a kérésbe.`};
 const reqRule=r=>`- A JSON gyökerébe tedd bele változatlanul a kérés adatait is: "request": ${JSON.stringify(r)}. Ebből ellenőrizzük, hogy a terv idő és táv szerint megfelel-e a kérésnek.
 - A koordináták a megadott helyre mutassanak (ne egy azonos nevű másik helyre, és ne a folyó túlpartjára).
 - Ha egy megálló település, a category legyen „település”.`;
@@ -3350,7 +3368,8 @@ ${h?`Legfeljebb kb. ${h} óra legyen az út és a megállók együtt.`:'A hossza
 ${ex?`További kérés: ${ex}\n`:''}
 Szabályok:
 - Jelzett turistautakon vezessen, ahol lehet; komp is szóba jöhet, ha az rövidebb (a menetrendre figyelmeztess a leírásban).
-- Csak valóban létező helyeket adj meg, logikus, visszalépés nélküli sorrendben. A kiindulópont legyen az első, a cél az utolsó megálló.
+- Csak valóban létező helyeket adj meg. A kiindulópont legyen az első, a cél az utolsó megálló.
+${lineRule('day')}
 - A „name” mező pontosan az legyen, ami az OpenStreetMapen a hely name címkéje (a mai, hivatalos név). Ha a hely közismert vagy régebbi neve ettől eltér (pl. átnevezték, megszűnt a régi név), azt az „altName” mezőbe írd. Ha tudsz keresni a weben, ellenőrizd a helyet az openstreetmap.org-on, és onnan vedd a nevet és a koordinátát; a koordináta 5 tizedesjegyű legyen, és magára a helyre mutasson (ne a településre).
 - A category mező értéke kötelezően egy legyen ezek közül: ${CATLIST}.
 ${reqRule(r)}
@@ -3368,6 +3387,7 @@ Szabályok:
 - Minden nap végén legyen olyan szállás, ami valóban létezik és megfelel a kért szállásmódnak${lodge==='sátor'?' (kemping vagy legálisan használható sátorhely)':''}. Ha a nap végén nincs ilyen, adj meg ki- és beszállási pontot (vasút, busz), és írd le, hová lehet onnan eljutni éjszakára.
 - Napi szakaszonként 2–6 megállót adj (látnivaló, forrás, kilátó, pecsételőhely, étkezés).
 - Csak valóban létező helyeket adj meg.
+${lineRule('multi')}
 - A „name” mező pontosan az legyen, ami az OpenStreetMapen a hely name címkéje (a mai, hivatalos név). Ha a hely közismert vagy régebbi neve ettől eltér (pl. átnevezték, megszűnt a régi név), azt az „altName” mezőbe írd. Ha tudsz keresni a weben, ellenőrizd a helyet az openstreetmap.org-on, és onnan vedd a nevet és a koordinátát; a koordináta 5 tizedesjegyű legyen, és magára a helyre mutasson (ne a településre).
 - A category mező értéke kötelezően egy legyen ezek közül: ${CATLIST}.
 - Pecsételőhelynél (pl. Országos Kéktúra) a category legyen „pecsételőhely”, és ha ismered, add meg a kódját is a "ref" mezőben (pl. "OKTPH_05").
@@ -3376,7 +3396,7 @@ ${reqRule(r)}
 
 ${SCHEMA_MULTI}`}
 function promptLoop(){const m=$('#mode').value,d=$('#durOn').checked?+$('#dur').value:null;
-  return genPrompt().replace('\n- A leírásokat',`\n${reqRule({type:'loop',area:$('#area').value.trim(),start:$('#start').value.trim()||null,returnToStart:$('#ret').value==='back',mode:m,maxMinutes:d})}\n- A leírásokat`)}
+  return genPrompt().replace('\n- A leírásokat',`\n${lineRule('loop')}\n${reqRule({type:'loop',area:$('#area').value.trim(),start:$('#start').value.trim()||null,returnToStart:$('#ret').value==='back',mode:m,maxMinutes:d})}\n- A leírásokat`)}
 function curPrompt(){return aiTab==='day'?promptDay():aiTab==='multi'?promptMulti():promptLoop()}
 // a függőben lévő kérés: 'plan' (új terv) vagy 'fix' (javítás); a pirula ezt várja
 const aiPend=()=>ls('aiPend');
@@ -3658,6 +3678,8 @@ map.on('click',e=>{if(drawOn||drawMode)return;let f=[];try{f=map.queryRenderedFe
   const free=!Shell.cur||Shell.cur==='hub'||Shell.cur==='trail',tf=free&&!$('#go')?.classList.contains('on')?trailHit(e.point):null;
   if(tf){trailTap([e.lngLat.lat,e.lngLat.lng],tf);return}
   if(Shell.cur==='hub'||Shell.cur==='trail')Shell.close()});
+// ha a turistaút lapja helyett másik lap nyílik (pl. egy helyre bökünk), a turistaút kiemelése is megszűnik
+{const _op=Shell.open;Shell.open=function(k,...a){if(this.cur==='trail'&&k!=='trail')trClear();return _op.call(this,k,...a)}}
 const _onClose=Shell.onClose;Shell.onClose=(w,src)=>{_onClose?.(w,src);if(w==='trail')trClear();$('#setBtn').setAttribute('aria-pressed','false');capRender();
   // visszafelé lépés: az adatlapról nyitott részfunkció lecsukása az adatlapra (ugyanarra a fülre) visz vissza, nem zárja be az egészet
   if(SHP&&SHP.child===w){const p=SHP.parent;SHP=null;if(src==='user')setTimeout(()=>Shell.open(p),0)}};
@@ -4105,8 +4127,25 @@ async function trailGeom(b){const{r,m,h,w}=b,keys=pkCellKeys(r.bb,h.cell||.1);if
   // a koppintott darabbal összefüggő rész; ennek két legtávolabbi pontja között a fő vonal (a leágazások is kirajzolódnak)
   const d1=dij(adj,s0);let A=s0;for(const[k,v]of d1.D)if(v>d1.D.get(A))A=k;
   const d2=dij(adj,A);let B=A;for(const[k,v]of d2.D)if(v>d2.D.get(B))B=k;
-  const path=[];for(let u=B;u!=null;u=d2.P.get(u))path.push(N.get(u));
+  let path=[];for(let u=B;u!=null;u=d2.P.get(u))path.push(N.get(u));
   const comp=new Set(d1.D.keys()),lines=[];let parts=0;
+  // körtúra, leágazás: a két legtávolabbi pont közti legrövidebb út csak a kör felét járja be. Ezért a teljes összefüggő részt egyetlen bejárással járjuk végig
+  // (Euler-út: a páratlan fokú csomópontok közül a két legtávolabbi a kezdet és a vég, a többi párt a köztük lévő legrövidebb szakasz megkettőzésével kötjük össze)
+  try{const ek=new Set(),E=[],inc=new Map(),addE=(u,v,d)=>{const k=u<v?u+'|'+v:v+'|'+u;if(ek.has(k)||u===v)return;ek.add(k);const i=E.length;E.push([u,v,d]);for(const x of[u,v]){let L=inc.get(x);if(!L)inc.set(x,L=[]);L.push(i)}};
+    for(const u of comp)for(const[v,d]of adj.get(u)||[])addE(u,v,d);
+    const odd=[...inc.keys()].filter(x=>inc.get(x).length%2);
+    if(E.length&&E.length<60000&&odd.length<=40){let st=A;const extra=[];
+      if(odd.length){const DD=new Map(odd.map(o=>[o,dij(adj,o)]));let bx=-1,pa=odd[0],pb=odd[1];
+        for(let i=0;i<odd.length;i++)for(let j=i+1;j<odd.length;j++){const v=DD.get(odd[i]).D.get(odd[j])??-1;if(v>bx){bx=v;pa=odd[i];pb=odd[j]}}
+        st=pa;const rest=odd.filter(o=>o!==pa&&o!==pb);
+        while(rest.length){const o=rest.shift();let bi=0,bd=Infinity;rest.forEach((q,i)=>{const v=DD.get(o).D.get(q)??Infinity;if(v<bd){bd=v;bi=i}});const q=rest.splice(bi,1)[0];
+          for(let u=q;DD.get(o).P.has(u);u=DD.get(o).P.get(u))extra.push([DD.get(o).P.get(u),u])}}
+      for(const[u,v]of extra){const i=E.length;E.push([u,v,0]);inc.get(u).push(i);inc.get(v).push(i)}
+      const used=new Uint8Array(E.length),ptr=new Map(),stack=[st],seq=[];
+      while(stack.length){const u=stack.at(-1),L=inc.get(u)||[];let k=ptr.get(u)||0;while(k<L.length&&used[L[k]])k++;ptr.set(u,k);
+        if(k<L.length){const i=L[k];used[i]=1;const[a1,b1]=E[i];stack.push(a1===u?b1:a1)}else seq.push(stack.pop())}
+      if(seq.length>1&&used.every(Boolean))path=seq.reverse().map(i=>N.get(i)).filter(Boolean)}}
+  catch(e){logL?.('warn','Turistaút bejárása: '+(e?.message||e))}
   for(const nd of W.values()){if(comp.has(nd[0])||comp.has(nd.at(-1)))lines.push(nd.map(i=>N.get(i)).filter(Boolean).map(q=>[q[1],q[0]]));else parts++}
   return{path,lines,parts}}
 function trStats(P){let d=0,up=0,dn=0,ref=null,lo=1e9,hi=-1e9;const prof=[];
