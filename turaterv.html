@@ -1400,8 +1400,9 @@ function buildStyle(){
         // a csúcsok közül a magasabb kap elsőbbséget, ha nem fér ki mind
         'symbol-sort-key':['match',['get','k'],'train',0,'ferry',0,'hut',1,'camp',1,'peak',['-',2.5,['/',['coalesce',['get','e'],0],2000]],'castle',2,'viewpoint',2,'saddle',3,'bus',4,'water',5,6],
         // csúcs, nyereg: a név alatt a magasság (Kékes / 1014 m)
-        'text-field':['case',['all',['match',['get','k'],['peak','saddle'],true,false],['has','e']],['step',['zoom'],['match',['get','k'],'peak',['concat',['coalesce',['get','n'],''],'\n',['to-string',['get','e']],' m'],''],14,['concat',['coalesce',['get','n'],''],'\n',['to-string',['get','e']],' m']],
-          ['step',['zoom'],['match',['get','k'],['train','ferry','hut','camp','castle','peak'],['coalesce',['get','n'],''],''],14,['coalesce',['get','n'],'']]],'text-font':FM,'text-size':11,'text-offset':[0,1.25],'text-anchor':'top','text-optional':true,'text-max-width':9}),
+        'text-field':['step',['zoom'],
+          ['case',['all',['==',['get','k'],'peak'],['has','e']],['concat',['coalesce',['get','n'],''],'\n',['to-string',['get','e']],' m'],['match',['get','k'],['train','ferry','hut','camp','castle','peak'],['coalesce',['get','n'],''],'']],
+          14,['case',['all',['match',['get','k'],['peak','saddle'],true,false],['has','e']],['concat',['coalesce',['get','n'],''],'\n',['to-string',['get','e']],' m'],['coalesce',['get','n'],'']]],'text-font':FM,'text-size':11,'text-offset':[0,1.25],'text-anchor':'top','text-optional':true,'text-max-width':9}),
       paint:{'text-color':N?'#E6ECEF':'#26323b','text-halo-color':N?'#111923':'#ffffff','text-halo-width':1.6}}]:[]),
     // kategóriás keresés találatai (Kiválasztott hely → Mi van a közelben?)
     {id:'catpoi',type:'symbol',source:'catpoi',layout:{'icon-image':['concat','poi-',['get','k'],['match',['slice',['coalesce',['get','dw'],''],0,1],'n','-no','c','-c','']],'icon-size':1.05,'icon-allow-overlap':true,'symbol-sort-key':['get','r'],
