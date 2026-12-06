@@ -58,9 +58,12 @@ html{min-height:calc(100% + env(safe-area-inset-top))}
 @keyframes shspin{to{transform:rotate(360deg)}}
 
 
-#sheetBg{position:fixed;inset:0;background:rgba(0,0,0,.3);z-index:1400;opacity:0;pointer-events:none;transition:opacity .25s}#sheetBg.on{opacity:1;pointer-events:auto}
-.sheet{position:fixed;left:0;right:0;bottom:var(--tabH);z-index:1500;max-height:calc(90dvh - var(--tabH));overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;background:var(--t-panel);color:var(--t-text);border-top:1px solid var(--t-line);border-radius:20px 20px 0 0;padding:0 16px 18px;transform:translateY(calc(105% + var(--tabH)));transition:transform .28s cubic-bezier(.2,.8,.2,1);box-shadow:0 -8px 30px rgba(0,0,0,.35);visibility:hidden;display:block}
-.sheet.on{transform:none;visibility:visible}
+#sheetBg{position:fixed;inset:0;background:rgba(0,0,0,.3);z-index:1400;opacity:0;pointer-events:none;transition:opacity .4s cubic-bezier(.32,.72,0,1)}#sheetBg.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:var(--tabH);z-index:1500;max-height:calc(90dvh - var(--tabH));overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;background:var(--t-panel);color:var(--t-text);border-top:1px solid var(--t-line);border-radius:20px 20px 0 0;padding:0 16px 18px;transform:translateY(calc(105% + var(--tabH)));box-shadow:0 -8px 30px rgba(0,0,0,.35);visibility:hidden;display:block;
+  /* lapok: gyors indulás, hosszan lassuló, puha érkezés (mint az iOS lapjai); csukáskor is puhán ér le, és csak a mozgás végén tűnik el */
+  transition:transform .36s cubic-bezier(.32,.72,0,1),max-height .42s cubic-bezier(.32,.72,0,1),visibility 0s linear .36s}
+.sheet.on{transform:none;visibility:visible;transition:transform .46s cubic-bezier(.32,.72,0,1),max-height .42s cubic-bezier(.32,.72,0,1),visibility 0s}
+@media (prefers-reduced-motion:reduce){.sheet,.sheet.on{transition-duration:.01s}}
 @media (min-width:640px){.sheet{left:50%;right:auto;width:600px;margin-left:-300px;border:1px solid var(--t-line)}}
 .sheet .grab{width:42px;height:5px;border-radius:3px;background:var(--t-line);margin:8px auto 0}
 .sh-h{position:sticky;top:0;background:var(--t-panel);display:flex;align-items:center;gap:12px;padding:10px 0;z-index:3}
