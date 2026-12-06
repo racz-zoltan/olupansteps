@@ -51,7 +51,9 @@ main{max-width:760px;margin:0 auto;padding:12px 14px 90px}
 /* játéklista: egy görgetés (a lapé); a sorra koppintva a kártya kinyílik a leírással, a gombok a cím sorában */
 .scr{display:block!important;padding:0!important;cursor:default}
 .scrh{display:flex;align-items:center;gap:8px;padding:10px 10px 10px 12px;cursor:pointer}
-.sct{flex:1;min-width:0;display:flex;flex-direction:column}.sct b{font-size:calc(15px*var(--fs,1))}.sct small{color:var(--mut)}
+.sct{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start}
+.rvw{margin-top:5px;font:700 calc(11.5px*var(--fs,1)) Inter,system-ui;padding:3px 9px;border-radius:999px;border:1px solid color-mix(in srgb,var(--t-warn,#F2B84B) 55%,transparent);background:color-mix(in srgb,var(--t-warn,#F2B84B) 16%,transparent);color:var(--t-warn,#F2B84B);cursor:pointer;min-height:24px}
+.rvn{margin:0 0 8px;padding:9px 11px;border-radius:10px;background:color-mix(in srgb,var(--t-warn,#F2B84B) 12%,transparent);border-left:3px solid var(--t-warn,#F2B84B);font-size:calc(14px*var(--fs,1));line-height:1.45}.rvn a{color:inherit;font-weight:700}.sct b{font-size:calc(15px*var(--fs,1))}.sct small{color:var(--mut)}
 .scr .chip{grid-row:auto;grid-column:auto}
 .ib{flex:none;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--ink);display:grid;place-items:center;cursor:pointer;padding:0}
 .ib svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.ib.play{background:var(--t-acc);color:var(--t-accText);border-color:var(--t-acc)}.ib.play svg{fill:currentColor}
@@ -1616,15 +1618,19 @@ function scenStat(sc){if(sc.id===SCEN.id)return S.finished?'done':S.started?(S.p
 const STL={run:'Folyamatban',pau:'Szünetel',done:'Befejezve','':''};
 let scOpen=null,scArm=null,scArmT=0;
 const IB={play:'<path d="M8 5.5v13l10.5-6.5z"/>',pause:'<path d="M9 5v14M15 5v14"/>',stop:'<rect x="6" y="6" width="12" height="12" rx="2"/>',again:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>'};
+let scRv=null;
 function scenUi(){const ib=(k,a,l)=>scArm===k+a?`<button type="button" class="ib armed" data-act="${a}" data-k="${k}">Koppints újra</button>`:`<button type="button" class="ib ${a==='play'?'play':''}" data-act="${a}" data-k="${k}" aria-label="${l}" title="${l}"><svg viewBox="0 0 24 24" aria-hidden="true">${IB[a]}</svg></button>`;
   $('#scenList').innerHTML=Object.entries(SCENS).map(([k,v])=>{const cur=k===CUR,s=scenStat(v),op=scOpen===k,B=[];
     if(cur&&s==='run')B.push(ib(k,'pause','Szünet'),ib(k,'stop','Leállítás: törli az állást'));
     else if(s==='pau')B.push(ib(k,'play','Folytatás'),ib(k,'stop','Leállítás: törli az állást'));
     else if(s==='run')B.push(ib(k,'play','Folytatás'));
     else if(op)B.push(ib(k,s==='done'?'again':'play',s==='done'?'Újrajátszás':'Indítás'));
-    return`<div class="scr ${cur?'on':''} ${op?'op':''}" role="listitem"><div class="scrh" data-tog="${k}"><div class="sct"><b>${esc(v.city||'')}</b><small>${esc(v.title)}</small></div><span class="chip ${s}">${STL[s]}</span>${B.join('')}</div>
-      ${op?`<div class="scb"><p class="mut">${esc(v.intro||'')}</p>${cur&&$('#estTx').textContent?`<p class="mut">${esc($('#estTx').textContent)}</p>`:''}</div>`:''}</div>`}).join('');
-  $('#scenList').querySelectorAll('[data-tog]').forEach(h=>h.onclick=e=>{if(e.target.closest('[data-act]'))return;scOpen=scOpen===h.dataset.tog?null:h.dataset.tog;scenUi()});
+    return`<div class="scr ${cur?'on':''} ${op?'op':''}" role="listitem"><div class="scrh" data-tog="${k}"><div class="sct"><b>${esc(v.city||'')}</b><small>${esc(v.title)}</small>${v.verified?'':'<button type="button" class="rvw" data-rv aria-label="Ellenőrzés alatt: mit jelent?">Ellenőrzés alatt</button>'}</div><span class="chip ${s}">${STL[s]}</span>${B.join('')}</div>
+      ${op?`<div class="scb">${!v.verified&&scRv===k?'<p class="rvn">A játék ellenőrzés alatt. Ha hibát találsz, kérjük, jelezd az <a href="mailto:olupan@proton.me?subject=Nyomoz%C3%A1s%3A%20hibajelz%C3%A9s">olupan@proton.me</a> címre.</p>':''}<p class="mut">${esc(v.intro||'')}</p>${cur&&$('#estTx').textContent?`<p class="mut">${esc($('#estTx').textContent)}</p>`:''}</div>`:''}</div>`}).join('');
+  $('#scenList').querySelectorAll('[data-tog]').forEach(h=>h.onclick=e=>{if(e.target.closest('[data-act]'))return;const k=h.dataset.tog;
+    // az „Ellenőrzés alatt” pirula: kinyitja a kártyát a magyarázattal (újabb koppintásra eltűnik a magyarázat)
+    if(e.target.closest('[data-rv]')){scRv=scRv===k&&scOpen===k?null:k;scOpen=k;scenUi();return}
+    scOpen=scOpen===k?null:k;scenUi()});
   $('#scenList').querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>scenAct(b.dataset.k,b.dataset.act));
   ['startBtn','contBtn','stopBtn','againBtn','restartBtn'].forEach(id=>$('#'+id).hidden=true);
   const s=scenStat(SCEN);$('#selTtl').textContent=(SCEN.city?SCEN.city+': ':'')+SCEN.title;$('#selSt').className='chip '+s;$('#selSt').textContent=STL[s];$('#listBtn').hidden=true}
