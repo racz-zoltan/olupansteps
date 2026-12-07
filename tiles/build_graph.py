@@ -168,12 +168,20 @@ class Routes(osmium.SimpleHandler):
         self.rels = {}       # reláció id -> [név, jel, szín, betűjel, szaggatott, from, to]
         self.relx = {}       # reláció id -> [network, ref] (a táblázat végére: a régebbi app is olvassa)
         self.way_rels = defaultdict(list)
+        self.rw = {}         # reláció id -> közvetlen út-tagok
+        self.rc = {}         # reláció id -> reláció-tagok (szakaszok: a hosszú utak gyakran szuper-relációk, Etappe 1, 2, …)
+        self.code = {}
 
     def relation(self, r):
         t = r.tags
         if t.get('route') not in ('hiking', 'foot'):
             return
         code = NET.get(t.get('network', ''), 4)
+        self.code[r.id] = code
+        self.rw[r.id] = [m.ref for m in r.members if m.type == 'w']
+        ch = [m.ref for m in r.members if m.type == 'r']
+        if ch:
+            self.rc[r.id] = ch
         for m in r.members:
             if m.type == 'w':
                 old = self.mark.get(m.ref)
@@ -190,6 +198,29 @@ class Routes(osmium.SimpleHandler):
             for m in r.members:
                 if m.type == 'w':
                     self.way_rels[m.ref].append(r.id)
+
+    def finalize(self):
+        """Szuper-relációk: a szakasz-relációk útjai a szuper-relációhoz is tartoznak (így a teljes út kereshető és tervezhető)."""
+        n = 0
+        for rid, ch in self.rc.items():
+            seen, stack, ways = {rid}, list(ch), set()
+            while stack:
+                c = stack.pop()
+                if c in seen:
+                    continue
+                seen.add(c)
+                ways.update(self.rw.get(c, ()))
+                stack.extend(self.rc.get(c, ()))
+            code = self.code.get(rid, 4)
+            for w in ways:
+                old = self.mark.get(w)
+                if old is None or code < old:
+                    self.mark[w] = code
+                if rid in self.rels and rid not in self.way_rels[w]:
+                    self.way_rels[w].append(rid)
+            if rid in self.rels and ways:
+                n += 1
+        return n
 
 
 class Ways(osmium.SimpleHandler):
@@ -342,6 +373,7 @@ def main():
     t0 = time.time()
     R = Routes()
     R.apply_file(rt_pbf)
+    print(f'{cc}: {R.finalize()} szakaszokból álló (szuper-)reláció', flush=True)
     W = Ways()
     W.apply_file(hw_pbf, locations=True, idx='flex_mem')
     print(f'{cc}: {len(W.ways)} út, {len(R.mark)} jelzett útszakasz, {time.time() - t0:.0f} mp', flush=True)
