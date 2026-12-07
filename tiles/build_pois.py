@@ -41,12 +41,13 @@ def kind(t):
         return 'guesthouse', 15
     if tu == 'hotel':
         return 'hotel', 15
-    if tu == 'viewpoint':
-        return 'viewpoint', 13
+    # a vár, rom, erőd a saját fajtáját kapja akkor is, ha kilátópontnak vagy látnivalónak is jelölték (tourism=viewpoint/attraction)
     if hi == 'castle':
         return 'castle', 13
     if hi in ('ruins', 'fort'):
         return 'ruins', 14
+    if tu == 'viewpoint':
+        return 'viewpoint', 13
     if hi == 'memorial' and ('emlékház' in name):
         return 'memhouse', 14
     if hi == 'monument':
@@ -103,6 +104,17 @@ class H(osmium.SimpleHandler):
             return
         k, z = kz
         nm = t.get('name') or ''
+        if nm and k in ('castle', 'ruins', 'museum', 'viewpoint', 'attraction'):
+            # ugyanaz a hely pontként és területként (épület, multipoligon) is fel lehet véve: név + ~250 m-es rács szerint egyszer
+            key = (k, nm, round(lat * 400), round(lon * 300))
+            if key in self.seen:
+                return
+            self.seen.add(key)
+        if k in ('castle', 'ruins') and t.get('tourism') == 'viewpoint':
+            # a vár egyben kilátópont is (mint a Mapy-n: mindkét jel látszik); a kilátó ikonja a térképen kicsit odébb kerül (o)
+            self.out.write(json.dumps({'type': 'Feature', 'tippecanoe': {'minzoom': 14}, 'properties': {'k': 'viewpoint', 'o': 1},
+                                       'geometry': {'type': 'Point', 'coordinates': [round(lon, 6), round(lat, 6)]}}, ensure_ascii=False) + '\n')
+            self.n += 1
         if k in ('bus', 'tram'):
             # ugyanaz a megálló több elemként (peron, oszlop): név + ~40 m-es rács szerint egyszer
             key = (k, nm, round(lat * 2500), round(lon * 1700))
@@ -152,6 +164,26 @@ class H(osmium.SimpleHandler):
             return
         if pts:
             self.emit(w.tags, sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts))
+
+    def area(self, a):
+        # multipoligon-relációk (pl. a Schallaburg épülete): a zárt vonalakat a way() már kezeli
+        if a.from_way() or not a.tags or not kind(a.tags):
+            return
+        xs = ys = 0.0
+        n = 0
+        try:
+            for ring in a.outer_rings():
+                nds = list(ring)
+                if len(nds) > 1 and nds[0].ref == nds[-1].ref:
+                    nds = nds[:-1]  # a zárópont ne számítson kétszer
+                for nd in nds:
+                    xs += nd.lon
+                    ys += nd.lat
+                    n += 1
+        except osmium.InvalidLocationError:
+            return
+        if n:
+            self.emit(a.tags, xs / n, ys / n)
 
 
 def main():
