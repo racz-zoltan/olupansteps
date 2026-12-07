@@ -55,6 +55,8 @@ def kind(t):
     p = t.get('place')
     if p in PLACE:
         return PLACE[p]
+    if t.get('tower:type') == 'observation':
+        return 'tower'
     n = t.get('natural')
     if n in ('peak', 'saddle', 'spring', 'cave_entrance', 'volcano'):
         return n

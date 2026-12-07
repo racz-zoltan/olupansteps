@@ -33,6 +33,8 @@ def kind(t):
         # sétálóutca és tér (a városi séták gyakori megállói: Széchenyi tér, Baross út); a tér területként vagy a nevéről ismerhető fel
         nm = (t.get('name:hu') or t.get('name') or '').lower()
         return 'place=square' if t.get('area') == 'yes' or re.search(r'(\btér|\btere|platz|námestie|trg|square)$', nm) else 'highway=pedestrian'
+    if t.get('tower:type') == 'observation':
+        return 'tower:type=observation'
     # vár, rom, erőd: a történelmi fajta számít akkor is, ha kilátópontnak vagy látnivalónak is jelölték
     if t.get('historic') in ('castle', 'ruins', 'fort', 'manor') and t.get('tourism') in (None, 'viewpoint', 'attraction'):
         return 'historic=' + t['historic']

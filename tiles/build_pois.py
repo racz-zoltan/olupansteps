@@ -46,6 +46,9 @@ def kind(t):
         return 'castle', 13
     if hi in ('ruins', 'fort'):
         return 'ruins', 14
+    # kilátótorony (gyakran kilátópontnak is jelölve): külön jel, mint a Mapy-n
+    if t.get('tower:type') == 'observation' and (mm == 'tower' or tu == 'viewpoint' or t.get('building') == 'tower'):
+        return 'tower', 12 if t.get('name') else 14
     if tu == 'viewpoint':
         return 'viewpoint', 13
     if hi == 'memorial' and ('emlékház' in name):
@@ -64,6 +67,8 @@ def kind(t):
         return 'peak', 10 if (e or 0) >= 900 else 11 if (e or 0) >= 600 else 12 if (e or 0) >= 350 else 13
     if na == 'saddle':
         return 'saddle', 13 if t.get('name') else 15
+    if na == 'cave_entrance':
+        return 'cave', 14
     if na == 'spring':
         return 'spring', 13 if t.get('name') else 15
     return None

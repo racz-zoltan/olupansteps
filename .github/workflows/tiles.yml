@@ -119,7 +119,7 @@ jobs:
               # pontszerű helyek: megállók, látnivalók, szállások, kempingek, közkutak, források
               osmium tags-filter "$C.osm.pbf" n/highway=bus_stop nw/public_transport=platform n/railway=station,halt,tram_stop \
                 nw/amenity=ferry_terminal,drinking_water w/route=ferry nwr/tourism=museum,attraction,viewpoint,hostel,guest_house,chalet,hotel,alpine_hut,wilderness_hut,camp_site \
-                nwr/historic=castle,ruins,fort,monument,memorial n/natural=spring,peak,saddle,volcano n/man_made=water_well -o "osmcache/p-$C.osm.pbf" --overwrite
+                nwr/historic=castle,ruins,fort,monument,memorial nw/tower:type=observation n/natural=spring,peak,saddle,volcano,cave_entrance n/man_made=water_well -o "osmcache/p-$C.osm.pbf" --overwrite
               # védett természeti területek (nemzeti park, tájvédelmi körzet, természetvédelmi terület, erdőrezervátum) a hivatkozott vonalakkal
               osmium tags-filter "$C.osm.pbf" wr/boundary=protected_area,national_park wr/leisure=nature_reserve -o "osmcache/pr-$C.osm.pbf" --overwrite
               # az offline útvonaltervezéshez: minden út (a járhatóságot a build_graph.py szűri); nem kerül a gyorsítótárba, csak ehhez a futáshoz kell
@@ -136,7 +136,7 @@ jobs:
                 -o "nm-$C.osm.pbf" --overwrite
               rm -f nm0.osm.pbf
               # offline helykereső: települések, csúcsok, kilátók, források, menedékházak, megállók
-              osmium tags-filter "$C.osm.pbf" n/place nw/natural=peak,saddle,spring,cave_entrance,volcano \
+              osmium tags-filter "$C.osm.pbf" n/place nw/natural=peak,saddle,spring,cave_entrance,volcano nw/tower:type=observation \
                 nw/tourism=viewpoint,alpine_hut,wilderness_hut,camp_site,attraction,museum,hotel,guest_house,hostel,motel,apartment,chalet \
                 nw/amenity=shelter,ferry_terminal,restaurant,cafe,fast_food,pub,bar,biergarten,ice_cream,food_court,pharmacy,drinking_water,water_point,toilets,marketplace \
                 nw/shop=supermarket,convenience,bakery,greengrocer,butcher,deli,farm,general,pastry n/man_made=water_tap \
