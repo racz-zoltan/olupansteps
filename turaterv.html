@@ -504,6 +504,36 @@ body.going #dock,body.going #drawDock,body.drawing #dock,body.moving #dock{displ
 .pk-act.armed{background:#155e75;color:#fff}
 .pk-hint{margin:0 0 10px;text-align:center;font:500 12.5px system-ui;color:#475569}
 #recDrop.arm{background:#d92d20;color:#fff;border-color:#d92d20}.recok{font-weight:600;color:var(--t-ok)}
+/* ---- Kényelmi finomítások: kerekítési skála, koncentrikus sarkok, squircle, számok, nyomásra adott visszajelzés, nagyobb koppintási felület ---- */
+:root{--r-ctl:10px;--r-in:12px;--r-ic:10px;--r-seg:11px;--seg-pad:3px;--r-card:18px;--r-sheet:20px;--ease:cubic-bezier(.2,.8,.2,1)}
+.b,select,textarea,input:not([type=checkbox]):not([type=radio]):not([type=range]){border-radius:var(--r-ctl)}
+.seg,.sgrid>div,.wxh div{border-radius:var(--r-in)}
+.hi{border-radius:var(--r-ic)}
+.pk-act{border-radius:var(--r-card)}
+.hseg{border-radius:var(--r-seg);padding:var(--seg-pad)}
+.hseg button,.hind{border-radius:calc(var(--r-seg) - var(--seg-pad))}
+.hind{top:var(--seg-pad);bottom:var(--seg-pad);left:var(--seg-pad);width:calc((100% - 2*var(--seg-pad))/5)}
+.sheet{border-radius:var(--r-sheet) var(--r-sheet) 0 0}
+/* squircle (Chrome/Edge 139+; máshol sima lekerekítés): ugyanakkora sugárnál szögletesebbnek hat, ezért kb. másfélszeres értékek. Pirulára (kerek gombok, csipek) nem tesszük. */
+@supports (corner-shape:squircle){
+  :root{--r-ctl:15px;--r-in:18px;--r-ic:15px;--r-seg:16px;--r-card:27px;--r-sheet:30px}
+  .b,select,textarea,input:not([type=checkbox]):not([type=radio]):not([type=range]),.seg,.sgrid>div,.wxh div,.hi,.pk-act,.hseg,.hseg button,.hind,.sheet{corner-shape:squircle}}
+/* egyforma szélességű számjegyek: a frissülő táv, idő, szint nem rángatózik */
+.sgrid b,.pk-tel b,#goDist,#goRem,#goClimb,.ovt b,.pkhd .hint,.wxh,.maplibregl-ctrl-scale{font-variant-numeric:tabular-nums}
+/* nyomásra adott visszajelzés */
+.b,.chip,.tgo,.pk-act,.hmore{transition:transform .14s var(--ease),background-color .15s var(--ease),border-color .15s var(--ease),color .15s var(--ease),box-shadow .15s var(--ease)}
+.b:active:not(:disabled),.chip:active,.pk-act:active,.hmore:active{transform:scale(.97)}
+.hseg button:active{transform:scale(.95)}.hseg button{transition:color .2s,transform .14s var(--ease)}
+.hlist>li:active,.tipl>li:active{background:color-mix(in srgb,var(--t-text) 6%,transparent)}
+/* kis gombok: láthatatlanul nagyobb koppintási terület (a kinézet nem változik); az élesített gomb ::after-ét a visszaszámláló csík használja */
+:where(.btns.sm .b,.tgo,.hmore){position:relative}
+:where(.btns.sm .b,.tgo):not(.armed)::after{content:"";position:absolute;inset:-6px -3px}
+/* kétkoppintásos törlés: az első koppintás élesít, 3 mp-es visszaszámláló csík fut, a második hajtja végre */
+.b.armed{background:var(--bad,#d92d20);border-color:transparent;color:#fff;position:relative;overflow:hidden}
+.b.armed::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(255,255,255,.75);transform-origin:left;animation:armbar 3s linear forwards}
+@keyframes armbar{to{transform:scaleX(0)}}
+details>summary{transition:color .15s var(--ease)}
+@media (prefers-reduced-motion:reduce){.b,.chip,.tgo,.pk-act,.hmore,.hseg button{transition:none}.b:active,.chip:active,.pk-act:active,.hmore:active,.hseg button:active{transform:none}.b.armed::after{animation:none}}
 </style>
 </head>
 <body>
@@ -1190,9 +1220,20 @@ async function pkRender(){const el=$('#pkList');if(!el)return;await pkLoad();con
       ${run||s.started&&!s.complete?`<div class="pkbar" role="progressbar" aria-valuenow="${s.pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${s.pct}%"></i></div>`:''}
       <div class="btns sm">${main}${s.complete?`<button class="b" data-pk="exp" data-cc="${c.cc}">Mentés fájlba</button>`:''}${s.started?`<button class="b" data-pk="del" data-cc="${c.cc}">Törlés</button>`:''}</div></div>`}).join('');
   let est='';try{const e=await navigator.storage?.estimate?.();if(e)est=`Tárhely: ${fmtMB(e.usage)} foglalt, ${fmtMB(Math.max(0,e.quota-e.usage))} szabad. `}catch(e){}
-  let per='';try{if(await navigator.storage?.persisted?.())per='A tárolás tartós: az iOS nem törli helyhiány miatt.'}catch(e){}
+  let per='',pb='';try{if(navigator.storage?.persisted){if(await navigator.storage.persisted())per='A tárolás tartós: a böngésző helyhiány miatt sem törli a letöltött csomagokat. ';else{per='A tárolás nem tartós: helyhiánykor a böngésző törölheti a letöltött csomagokat. ';pb='<div class="btns sm"><button class="b" type="button" data-persist>Tartós tárolás kérése</button></div>'}}}catch(e){}
   const px=Object.entries(PKX.info).map(([cc,x])=>`${(PK.idx?.countries||[]).find(c=>c.cc===cc)?.name||cc}: ${x.n} lezárt út (${(x.built||'').replace('T',' ').replace('Z',' UTC')})`).join('; ');
-  $('#pkInfo').textContent=est+per+(px?' Napi lezárási adatok: '+px+'.':'')}
+  $('#pkInfo').innerHTML=esc(est+per+(px?' Napi lezárási adatok: '+px+'.':''))+pb}
+// Tartós tárolás: a letöltött csomagokat (több GB) a böngésző helyhiánykor ne törölhesse. Nem csak egyszer kérjük:
+// induláskor (telepített appként minden indításkor, böngészőfülben legfeljebb hetente), telepítéskor, amikor az app önálló ablakban nyílik meg,
+// letöltés és visszatöltés előtt, visszatéréskor (hetente), és kézzel a Beállításokból. A Chrome csendben, használat és telepítettség alapján dönt.
+const isStandalone=()=>{try{return matchMedia('(display-mode: standalone)').matches||!!navigator.standalone}catch(e){return false}};
+async function storePersist(why){try{const S=navigator.storage;if(!S?.persist)return null;if(await S.persisted())return true;
+  const strong=/^(install|standalone|pack|manual)$/.test(why),last=+ls('persistAsk')||0;if(!strong&&Date.now()-last<7*864e5)return false;ls('persistAsk',Date.now());
+  const r=await S.persist();logL?.(r?'ok':'info',`Tartós tárolás kérése (${why}): ${r?'megkaptuk':'a böngésző most nem adta meg'}`);return r}catch(e){return null}}
+setTimeout(()=>storePersist(isStandalone()?'standalone':'start'),4000);
+addEventListener('appinstalled',()=>storePersist('install'));
+try{matchMedia('(display-mode: standalone)').addEventListener('change',e=>{if(e.matches)storePersist('standalone')})}catch(e){}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')storePersist(isStandalone()?'standalone':'visible')});
 // Letöltés és frissítés. Minden fájl új változata a régi mellé töltődik (külön kulccsal), és csak ha kész, akkor cseréljük:
 // a frissítés közben is működik a térkép és a tervezés, és megszakítás után onnan folytatódik, ahol abbamaradt.
 // Az úthálózatnál és a névjegyzéknél csak a megváltozott cellák jönnek le (a cellák ujjlenyomata a fájl fejlécében).
@@ -1225,7 +1266,7 @@ async function pkCellUpdate(url,cur,T,ctl){const tot=T.size;
 async function pkDropChunks(key,n){await pkTx('chunks','readwrite',st=>{for(let i=0;i<(n||0);i++)st.delete(key+'|'+i)},120000)}
 async function pkDelMeta(id){await pkTx('meta','readwrite',st=>{st.delete(id)});PK.meta.delete(id)}
 async function pkDownload(cc){if(window.Gate?.packBlocked())return;const idx=await pkIndex()||PK.idx,c=idx?.countries?.find(x=>x.cc===cc);if(!c)return;
-  try{await navigator.storage?.persist?.()}catch(e){}
+  await storePersist('pack');
   try{const need=PKINDS.filter(k=>c.files[k]&&!(PK.meta.get(cc+'|'+k)?.complete&&PK.meta.get(cc+'|'+k).modified===c.files[k].modified)).reduce((a,k)=>a+c.files[k].size,0),est=await navigator.storage?.estimate?.();
     if(est&&est.quota&&need>0&&est.quota-est.usage<need*1.1+50e6){Shell.toast(`Ehhez kb. ${fmtMB(need*1.1)} szabad hely kell, most ${fmtMB(Math.max(0,est.quota-est.usage))} van. A frissítés a régi változat mellé töltődik le, és csak a végén cseréli le. Törölj egy nem használt országcsomagot, vagy szabadíts fel helyet a telefonon.`,10000);logL('warn',`Kevés a hely: ${fmtMB(need)} kellene`);return}}catch(e){}
   const B=pkBase(),ctl={stop:false};let finR;ctl.fin=new Promise(r=>finR=r);PK.run.set(cc,ctl);pkRender();let wl=null,dl=0;try{wl=await navigator.wakeLock?.request('screen')}catch(e){}
@@ -1269,7 +1310,10 @@ async function pkRepairDB(){if(!confirm('Az offline tár törlődik és újra l�
   if(ok===true){logL('ok','Offline tár helyreállítva (üresen újra létrehozva)');Shell.toast('Az offline tár helyreállt. Most töltsd le újra a szükséges országcsomagot.',7000)}
   else{logL('bad','Offline tár helyreállítása: '+(ok==='blocked'?'foglalt':'hiba'));Shell.toast(ok==='blocked'?'Az offline tár még használatban van. Zárd be teljesen az appot, nyisd meg újra, és próbáld újra.':'A helyreállítás nem sikerült. Ha a telefon tárhelye tele van, előbb szabadíts fel helyet.',8000)}
   await pkLoad();restyle();pkRender()}
-async function pkDelete(cc){const c=PK.idx?.countries?.find(x=>x.cc===cc),nm=c?.name||cc;if(!confirm(`Törlöd ${/^[AEIOUÁÉÍÓÖŐÚÜŰ]/i.test(nm)?'az':'a'} ${nm} offline csomagot a telefonról?`))return;
+// kétkoppintásos megerősítés: az első koppintás élesít (3 mp), a második igaz értéket ad
+function armTap(b,txt='Koppints újra'){if(b.classList.contains('armed')){clearTimeout(b._armT);b.classList.remove('armed');b.textContent=b._armTx;return true}
+  b._armTx=b.textContent;b.classList.add('armed');b.textContent=txt;navigator.vibrate?.(10);b._armT=setTimeout(()=>{b.classList.remove('armed');b.textContent=b._armTx},3000);return false}
+async function pkDelete(cc){const c=PK.idx?.countries?.find(x=>x.cc===cc),nm=c?.name||cc;
   const run=PK.run.get(cc);if(run){run.stop=true;run.dead=true;await Promise.race([run.fin,sleep(8000)])}
   try{for(const m of [...PK.meta.values()].filter(m=>m.cc===cc))await pkDrop(m.id,m);
     // a félbemaradt frissítések gazdátlan darabjai is (kulcsuk az ország kódjával kezdődik)
@@ -1287,7 +1331,7 @@ async function pkExport(cc){const c=PK.idx?.countries?.find(x=>x.cc===cc),ms=[..
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},60000)}
 async function pkImport(file){try{const pre=new Uint8Array(await file.slice(0,8).arrayBuffer());if(new TextDecoder().decode(pre.slice(0,4))!=='TTP1')throw new Error('ez nem Túraterv-csomag (.ttpack)');
     const hl=new DataView(pre.buffer).getUint32(4,true),H=JSON.parse(await file.slice(8,8+hl).text()),base=8+hl;
-    try{await navigator.storage?.persist?.()}catch(e){}
+    await storePersist('pack');
     for(const[kind,f]of Object.entries(H.files)){const id=H.cc+'|'+kind,n=Math.ceil(f.size/PK.C);const old=PK.meta.get(id);if(old)await pkDrop(id,old);
       const m={id,cc:H.cc,kind,size:f.size,modified:f.modified,ver:f.ver||'',key:id+'@imp'+Date.now(),n,done:[],complete:false,bounds:f.bounds,maxzoom:f.maxzoom,imported:true};
       for(let i=0;i<n;i++){const a=base+f.off+i*PK.C;await pkPut(m.key+'|'+i,file.slice(a,Math.min(base+f.off+f.size,a+PK.C)));m.done[i]=1;if(i%8===0){$('#pkInfo').textContent=`Visszatöltés: ${H.name} – ${kind} ${Math.round(i/n*100)}%`}}
@@ -1875,10 +1919,12 @@ function fit(pts,anim){if(!pts.length)return;if(pts.length===1){map.jumpTo({cent
   map.fitBounds([[Math.min(...lo),Math.min(...la)],[Math.max(...lo),Math.max(...la)]],{padding:{top:130,bottom:Math.min(bot,H-220),left:30,right:76},maxZoom:16,bearing:0,pitch:0,duration:anim?600:0})}
 
 /* vezérlők */
-$('#offClear').onclick=()=>offClear();offRenderList();
+$('#offClear').onclick=e=>{if(armTap(e.currentTarget))offClear()};offRenderList();
 setTimeout(()=>{ // az országcsomagok kódja lejjebb van a fájlban: a teljes szkript lefutása után kötjük be
+$('#pkInfo').addEventListener('click',async e=>{const b=e.target.closest('[data-persist]');if(!b)return;b.disabled=true;const r=await storePersist('manual');
+  Shell.toast(r?'A tárolás most már tartós.':r===null?'Ez a böngésző nem támogatja a tartós tárolást.':'A böngésző most nem adta meg. A Chrome általában a telepített appnak és gyakori használat után adja meg; az app később magától újra kéri.',8000);pkRender()});
 $('#pkList').addEventListener('click',e=>{const b=e.target.closest('[data-pk]');if(!b)return;const cc=b.dataset.cc,a=b.dataset.pk;
-  if(a==='get')pkDownload(cc);else if(a==='pause'){const r=PK.run.get(cc);if(r)r.stop=true}else if(a==='del')pkDelete(cc);else if(a==='exp')pkExport(cc);else if(a==='repair')pkRepairDB()});
+  if(a==='get')pkDownload(cc);else if(a==='pause'){const r=PK.run.get(cc);if(r)r.stop=true}else if(a==='del'){if(armTap(b))pkDelete(cc)}else if(a==='exp')pkExport(cc);else if(a==='repair')pkRepairDB()});
 $('#pkImp').onclick=()=>$('#pkFile').click();$('#pkFile').onchange=e=>{const f=e.target.files?.[0];e.target.value='';if(f)pkImport(f)};
 pkIndex().then(pkRender);},0);
 // Saját térképszerver (R2): egy alapcímből jön az alaptérkép, a turistajelzések és a domborzat (ugyanaz a fájlnév, mint a munkafolyamatban)
@@ -2306,7 +2352,7 @@ async function offRenderList(){const el=$('#offList');if(!el)return;try{const d=
 // a régi „környék mentése” (csempék a nagy online térképfájlokból) helyett az országcsomag: az mindent tartalmaz, és nem terheli a szervert
 async function offSave(){if(pkReady('basemap').length){Shell.toast('A letöltött országcsomag net nélkül is működik, külön mentés nem kell.');return true}
   Shell.toast('Az offline használathoz töltsd le az országcsomagot: Beállítások → Országcsomagok.',6000);return false}
-async function offClear(){if(!confirm('Törlöd az összes offline mentett térképet?'))return;try{const d=await offDB();await new Promise(res=>{const tx=d.transaction(['tiles','areas'],'readwrite');tx.objectStore('tiles').clear();tx.objectStore('areas').clear();tx.oncomplete=res;tx.onerror=res});await caches.delete('tt-offline')}catch(e){}offRenderList()}
+async function offClear(){try{const d=await offDB();await new Promise(res=>{const tx=d.transaction(['tiles','areas'],'readwrite');tx.objectStore('tiles').clear();tx.objectStore('areas').clear();tx.oncomplete=res;tx.onerror=res});await caches.delete('tt-offline')}catch(e){}offRenderList()}
 
 async function computeRoute(){
   if(!tour)return;
