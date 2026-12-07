@@ -3503,11 +3503,11 @@ const SCHEMA_MULTI=`{
   ]
 }`;
 let aiTab='loop';
-function atab(k){aiTab=k;$$('.aitabs [data-at]').forEach(b=>b.classList.toggle('on',b.dataset.at===k));$$('.apane').forEach(p=>p.hidden=p.dataset.ap!==k);$('#aiFoot').hidden=k==='paste';try{sessionStorage.setItem('atab',k)}catch(e){}}
+function atab(k){aiTab=k;if(k==='day'||k==='multi')aiFormInit();$$('.aitabs [data-at]').forEach(b=>b.classList.toggle('on',b.dataset.at===k));$$('.apane').forEach(p=>p.hidden=p.dataset.ap!==k);$('#aiFoot').hidden=k==='paste';try{sessionStorage.setItem('atab',k)}catch(e){}}
 $$('.aitabs [data-at]').forEach(b=>b.onclick=()=>atab(b.dataset.at));
-const openAi=k=>{atab(k||aiTab);aiFormInit();openSheet('ai')};
+const openAi=k=>{atab(k||aiTab);openSheet('ai')};
 // az űrlapok: ország a letöltött csomagokból; a többnapos túra jellege; kiemelt útvonalak a csomag relációiból (országos, nemzetközi utak)
-function aiFormInit(){const ccs=[...new Set(pkReady('graph').map(m=>m.cc))],sv=ls('aiCC');
+async function aiFormInit(){try{await PK.loadP}catch(e){}const ccs=[...new Set([...PK.meta.values()].filter(m=>m.complete&&m.cc&&m.kind!=='pending').map(m=>m.cc))],sv=ls('aiCC');
   $$('.aiCountry').forEach(sel=>{const cur=sel.value||sv||ccs[0]||'';sel.innerHTML=(ccs.length?'':'<option value="">Nincs letöltött országcsomag</option>')+ccs.map(c=>`<option value="${c}"${c===cur?' selected':''}>${esc(ccName(c))}</option>`).join('')});
   mFormSync();featFill()}
 async function featFill(){const cc=$('#mCountry')?.value,sel=$('#mFeat');if(!sel)return;const keep=sel.value;sel.innerHTML='<option value="">Bármelyik jelzett turistaút</option>';if(!cc)return;
