@@ -4417,7 +4417,9 @@ async function trailFind0(p,mk,nm,TOL,byName){await PK.loadP;let old=false;
     for(const k of pkCellKeys([p[0]-dl,p[1]-dn,p[0]+dl,p[1]+dn],h.cell||.1)){const c=await pkCell(m,h,k,true);if(!c)continue;let N=null;
       for(const w of c.w){if(!w[5])continue;const cand=w[5].map(r=>R.get(r)).filter(r=>r&&(!mk||r.mk===mk)&&(!byName||!nm||norm(r.n||'')===norm(nm)||norm(nm).includes(norm(r.n||'#'))));if(!cand.length)continue;
         N=N||new Map(c.n.map(n=>[n[0],n]));const d=lineDist(p,w[3].map(i=>N.get(i)).filter(Boolean).map(n=>[n[1]/1e5,n[2]/1e5]));if(d>TOL)continue;
-        for(const r of cand){const sz=Math.hypot(r.bb[2]-r.bb[0],r.bb[3]-r.bb[1]),sc=d+(nm&&r.n===nm?-60:0)+Math.min(40,sz*200);if(!best||sc<best.sc)best={sc,r,w:w[0],m,h}}}}
+        // ugyanaz az útdarab a szakaszhoz és a szakaszokból álló teljes úthoz (pl. K, OKT 11. és Országos Kéktúra) is tartozhat: a kisebb, a másikat nem tartalmazó reláció nyer
+        const inside=(a,b)=>a!==b&&a.bb[0]<=b.bb[0]&&a.bb[1]<=b.bb[1]&&a.bb[2]>=b.bb[2]&&a.bb[3]>=b.bb[3];
+        for(const r of cand){const sz=Math.hypot(r.bb[2]-r.bb[0],r.bb[3]-r.bb[1]),par=cand.some(x=>inside(r,x)),sc=d+(nm&&r.n===nm?-60:0)+Math.min(300,sz*80)+(par?400:0);if(!best||sc<best.sc)best={sc,r,w:w[0],m,h}}}}
     if(best)return best}
   return old?{old:true}:null}
 // kis bináris kupac a legrövidebb utakhoz
