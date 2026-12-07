@@ -1101,7 +1101,7 @@ async function offPut(entries,store='tiles'){const d=await offDB();return new Pr
    Az R2 offline/ mappájából országonként: alaptérkép (14-es nagyításig), jelzésréteg, gyalogos úthálózat (offline útvonaltervezéshez).
    A fájlok 8 MB-os darabokban kerülnek az IndexedDB-be, így a letöltés megszakítás után folytatható, és a térkép csak a kellő részt olvassa.
    A csomag fájlba menthető (.ttpack) és onnan visszatölthető, újra letöltés nélkül. */
-const PK={C:8*1024*1024,meta:new Map(),pm:new Map(),run:new Map(),reNew:new Map(),idx:null};
+const PK={C:8*1024*1024,meta:new Map(),pm:new Map(),run:new Map(),reNew:new Map(),leanR:new Map(ls('pkLeanR')||[]),idx:null};const pkLeanSave=()=>ls('pkLeanR',[...PK.leanR]);
 let pkDBp=null;
 // az iOS a háttérbe tett app adatbázis-kapcsolatát néha csendben elveszíti: utána minden kérés örökre vár (nem jön a letöltés, nem lehet törölni, a térkép csempéi sem töltődnek)
 // ezért: időkorlát, és ha lejár vagy a kapcsolat hibát jelez, új kapcsolatot nyitunk és egyszer újrapróbáljuk (a műveletek ismételhetők: put/get/delete)
@@ -1142,8 +1142,11 @@ async function pkTile(kind,z,x,y){const n=2**z,lo=(x+.5)/n*360-180,la=Math.atan(
       if(/hiányos/.test((e?.message||e)))Shell.toast?.('Az offline térképcsomag egy része hiányzik. Amíg van net, a térkép a szerverről töltődik; a Beállítások → Országcsomagok részben töltsd le újra.',8000)}}
     // net mellett a szerveren lévő ugyanazon fájlból olvasunk, hogy ne maradjon üres a térkép
     if(PKERR.has(m.id)&&navigator.onLine!==false){try{const P=pkRemote(m),r=P&&await P.getZxy(z,x,y);if(r&&r.data)return r.data}catch(e){}}}
+  // helytakarékos frissítés közben a régi réteg már törölve, az új még töltődik: net mellett a szerveren lévő új fájlból olvasunk
+  if(navigator.onLine!==false)for(const m of PK.leanR.values()){if(m.kind!==kind)continue;const b=m.bounds;if(b&&(lo<b[0]||lo>b[2]||la<b[1]||la>b[3]))continue;
+    try{const P=pkRemote(m),r=P&&await P.getZxy(z,x,y);if(r&&r.data)return r.data}catch(e){}}
   return null}
-async function pkTileJson(kind,url){const m=pkReady(kind)[0];if(!m)return null;try{const p=pkPM(m),h=await p.getHeader(),md=await p.getMetadata().catch(()=>({}));
+async function pkTileJson(kind,url){let m=pkReady(kind)[0],rem=false;if(!m&&navigator.onLine!==false){m=[...PK.leanR.values()].find(x=>x.kind===kind);rem=!!m}if(!m)return null;try{const p=rem?pkRemote(m):pkPM(m),h=await p.getHeader(),md=await p.getMetadata().catch(()=>({}));
   return{tilejson:'3.0.0',tiles:[url+'/{z}/{x}/{y}'],vector_layers:md.vector_layers||[],minzoom:0,maxzoom:h.maxZoom}}catch(e){return null}}
 // offline útvonaltervezés: a letöltött úthálózat (graph-xx.bin) celláiból Overpass-szerű elemlista, amelyet a meglévő tervező (buildGraph/astar) használ
 const PKG=new Map(),PKN=new Map(); // meta.id → fejléc; névjegyzék-cellák
@@ -1216,7 +1219,7 @@ async function pkRender(){const el=$('#pkList');if(!el)return;await pkLoad();con
   el.innerHTML=gateNote+rep+idx.countries.map(c=>{const s=pkState(c),run=PK.run.get(c.cc);
     const st=run?`letöltés: ${s.pct}%`:s.complete?(s.old?'kész · frissítés elérhető':'kész, offline is működik'):s.started?`félbehagyva: ${s.pct}%`:'nincs letöltve';
     const main=run?`<button class="b" data-pk="pause" data-cc="${c.cc}">Szünet</button>`:s.complete&&!s.old?'':`<button class="b p" data-pk="get" data-cc="${c.cc}">${s.started?(s.old?'Frissítés':'Folytatás'):'Letöltés'}</button>`;
-    return`<div class="pkrow"><div class="pkhd"><b>${esc(c.name)}</b> <span class="hint">${fmtMB(c.total)} · ${st}</span></div>
+    return`<div class="pkrow"><div class="pkhd"><b>${esc(c.name)}</b> <span class="hint">${fmtMB(c.total)} · ${st}</span></div>${PK.full===c.cc&&!run?`<p class="hint">Megtelt a tárhely. A Folytatás most helytakarékosan megy: a régi térképréteg előbb törlődik, így nem kell kétszer annyi hely.</p>`:''}
       ${run||s.started&&!s.complete?`<div class="pkbar" role="progressbar" aria-valuenow="${s.pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${s.pct}%"></i></div>`:''}
       <div class="btns sm">${main}${s.complete?`<button class="b" data-pk="exp" data-cc="${c.cc}">Mentés fájlba</button>`:''}${s.started?`<button class="b" data-pk="del" data-cc="${c.cc}">Törlés</button>`:''}</div></div>`}).join('');
   let est='';try{const e=await navigator.storage?.estimate?.();if(e)est=`Tárhely: ${fmtMB(e.usage)} foglalt, ${fmtMB(Math.max(0,e.quota-e.usage))} szabad. `}catch(e){}
@@ -1265,18 +1268,30 @@ async function pkCellUpdate(url,cur,T,ctl){const tot=T.size;
   T.complete=true;T.cellsGot=got;await pkSaveMeta(T);logL('ok',`${T.file}: ${need.length}/${ent.length} megváltozott cella, ${fmtMB(got)} letöltve`);return true}
 async function pkDropChunks(key,n){await pkTx('chunks','readwrite',st=>{for(let i=0;i<(n||0);i++)st.delete(key+'|'+i)},120000)}
 async function pkDelMeta(id){await pkTx('meta','readwrite',st=>{st.delete(id)});PK.meta.delete(id)}
-async function pkDownload(cc){if(window.Gate?.packBlocked())return;const idx=await pkIndex()||PK.idx,c=idx?.countries?.find(x=>x.cc===cc);if(!c)return;
-  await storePersist('pack');
-  try{const need=PKINDS.filter(k=>c.files[k]&&!(PK.meta.get(cc+'|'+k)?.complete&&PK.meta.get(cc+'|'+k).modified===c.files[k].modified)).reduce((a,k)=>a+c.files[k].size,0),est=await navigator.storage?.estimate?.();
-    if(est&&est.quota&&need>0&&est.quota-est.usage<need*1.1+50e6){Shell.toast(`Ehhez kb. ${fmtMB(need*1.1)} szabad hely kell, most ${fmtMB(Math.max(0,est.quota-est.usage))} van. A frissítés a régi változat mellé töltődik le, és csak a végén cseréli le. Törölj egy nem használt országcsomagot, vagy szabadíts fel helyet a telefonon.`,10000);logL('warn',`Kevés a hely: ${fmtMB(need)} kellene`);return}}catch(e){}
+// Helytakarékos frissítés: a nagy térképfájloknál (alaptérkép, turistautak, domborzat) a régi változat előbb törlődik, és csak utána jön az új,
+// így nem kell egyszerre kétszer annyi hely. Közben, ha van net, a térkép az internetről tölti azt a réteget. Akkor kapcsol be, ha egyszer már megtelt
+// a tárhely letöltés közben (iPhone-on a böngésző kvótája nem a valódi szabad helyet mutatja, ezért az előzetes ellenőrzés nem elég), ha a becslés szerint
+// nincs hely a dupla változatnak, vagy ha kézzel kérik.
+const PKBIG=/^(basemap|trails|dem)$/;
+async function pkDownload(cc,o={}){if(window.Gate?.packBlocked())return;const idx=await pkIndex()||PK.idx,c=idx?.countries?.find(x=>x.cc===cc);if(!c)return;
+  await storePersist('pack');let lean=!!(o.lean||ls('pkLean'));
+  try{const ch=PKINDS.filter(k=>c.files[k]&&!(PK.meta.get(cc+'|'+k)?.complete&&PK.meta.get(cc+'|'+k).modified===c.files[k].modified)),need=ch.reduce((a,k)=>a+c.files[k].size,0),
+      dup=ch.filter(k=>PK.meta.get(cc+'|'+k)?.complete).reduce((a,k)=>Math.max(a,c.files[k].size),0),est=await navigator.storage?.estimate?.();
+    if(est&&est.quota&&need>0){const free=est.quota-est.usage;
+      if(free<need*1.1+50e6){Shell.toast(`Ehhez kb. ${fmtMB(need*1.1)} szabad hely kell, most ${fmtMB(Math.max(0,free))} van. Törölj egy nem használt országcsomagot, vagy szabadíts fel helyet a telefonon.`,10000);logL('warn',`Kevés a hely: ${fmtMB(need)} kellene`);return}
+      if(!lean&&dup&&free<need+dup*1.2+100e6){lean=true;logL('info','Kevés a hely a régi és az új változat együttes tárolásához: helytakarékos frissítés')}}}catch(e){}
+  if(lean)logL('info',`${cc}: helytakarékos frissítés (a régi térképrétegek előbb törlődnek)`);
   const B=pkBase(),ctl={stop:false};let finR;ctl.fin=new Promise(r=>finR=r);PK.run.set(cc,ctl);pkRender();let wl=null,dl=0;try{wl=await navigator.wakeLock?.request('screen')}catch(e){}
-  try{for(const kind of PKINDS){const f=c.files[kind];if(!f)continue;const id=cc+'|'+kind,cur=PK.meta.get(id);
+  try{for(const kind of PKINDS){const f=c.files[kind];if(!f)continue;const id=cc+'|'+kind;let cur=PK.meta.get(id);
       if(cur?.complete&&cur.modified===f.modified)continue;
       const tid=id+'|new',url=B+'/'+f.file+(f.file.includes('?')?'&':'?')+'s='+f.size+'-'+encodeURIComponent(f.modified||f.ver||'');let T=PK.meta.get(tid);
       if(T&&T.modified!==f.modified){if(!cur||(cur.key||cur.id)!==T.key)await pkDropChunks(T.key,T.n);await pkDelMeta(tid);T=null}
       if(!T){T={id:tid,cc,kind:'pending',real:kind,size:f.size,modified:f.modified,ver:f.ver||'',file:f.file,key:id+'@'+(f.ver||f.modified)+'~'+Date.now().toString(36),n:Math.ceil(f.size/PK.C),done:[],complete:false};await pkSaveMeta(T)} // egyedi jelölés: a frissítés soha nem írhatja felül vagy törölheti a használt csomag darabjait, akkor sem, ha a verziója azonos
       let ok=T.complete;
       if(!ok&&cur?.complete&&(kind==='graph'||kind==='names')&&!T.done.some(Boolean)&&!PK.noCell.has(id)){try{ok=await pkCellUpdate(url,cur,T,ctl)}catch(e){logL('warn',`${f.file}: a cellánkénti frissítés nem sikerült (${(e?.message||e)}), teljes letöltés`);T.done=[];T.n=Math.ceil(f.size/PK.C);T.size=f.size}}
+      if(!ok&&!ctl.stop&&lean&&cur?.complete&&PKBIG.test(kind)&&(cur.key||cur.id)!==T.key){
+        PK.leanR.set(id,{id:id+'|lean',cc,kind,bounds:cur.bounds,maxzoom:cur.maxzoom});pkLeanSave();
+        await pkDropChunks(cur.key||cur.id,cur.n);await pkDelMeta(id);PK.pm.delete(id);PKG.delete(id);PKP.delete(id);cur=null;logL('info',`${f.file}: a régi változat törölve, az új töltődik (addig a réteg az internetről jön)`)}
       if(!ok&&!ctl.stop){let i=0,last=Date.now();
         const one=async k=>{const a=k*PK.C,z=Math.min(f.size,a+PK.C)-1;const b=await pkRange(url,a,z,ctl,f.size);if(ctl.dead)return;await pkPut(T.key+'|'+k,b);T.done[k]=1;dl+=b.size};
         await Promise.all(Array.from({length:3},async()=>{while(i<T.n&&!ctl.stop){const k=i++;if(T.done[k])continue;await one(k);if(Date.now()-last>1500){last=Date.now();await pkSaveMeta(T);pkRender()}}}));
@@ -1289,13 +1304,18 @@ async function pkDownload(cc){if(window.Gate?.packBlocked())return;const idx=awa
       catch(e){await pkDropChunks(T.key,T.n);await pkDelMeta(tid);PK.pm.delete(id);PKG.delete(id);PKP.delete(id);
         // a cellánkénti frissítés a régi csomag celláit is újrahasznosítja: ha azok közül volt hibás, ugyanez a fájl teljes letöltéssel jön újra
         if(T.cellsGot!=null&&!PK.noCell.has(id)){PK.noCell.add(id);logL('warn',`${f.file}: a cellánkénti frissítés ellenőrzése nem sikerült (${(e?.message||e)}), teljes letöltés következik`);const er=new Error('teljes letöltés');er.retryFull=true;throw er}
+        if(PK.leanR.has(id)){logL('bad',`${f.file}: a frissítés hibás (${(e?.message||e)}); a régi változat a helytakarékos frissítésnél már törlődött, ez a réteg addig az internetről jön`);throw new Error(`a frissített ${kind} fájl hibás. A régi változat már törlődött, ezért ez a réteg most csak net mellett látszik; a Folytatás gombbal újra letöltődik`)}
         logL('bad',`${f.file}: a frissítés hibás (${(e?.message||e)}), a korábbi csomag marad`);throw new Error(`a frissített ${kind} fájl hibás, a korábbi, működő változat maradt meg`)}
-      PK.pm.delete(id);PKG.delete(id);await pkSaveMeta(M);await pkDelMeta(tid);
+      PK.pm.delete(id);PKG.delete(id);await pkSaveMeta(M);await pkDelMeta(tid);if(PK.leanR.delete(id))pkLeanSave();
       if(cur&&(cur.key||cur.id)!==M.key)await pkDropChunks(cur.key||cur.id,cur.n);pkRender()}
-    if(!ctl.stop){PK.reNew.delete(cc);logL('ok',`Országcsomag kész: ${c.name}`);Shell.toast(`${c.name}: a térkép, a keresés és a tervezés kész, net nélkül is működik.`,6000);restyle();pkPatchCheck(true)}}
+    if(!ctl.stop){PK.reNew.delete(cc);if(lean&&!o.lean&&ls('pkLean'))logL('info','A helytakarékos frissítés be marad kapcsolva');logL('ok',`Országcsomag kész: ${c.name}`);Shell.toast(`${c.name}: a térkép, a keresés és a tervezés kész, net nélkül is működik.`,6000);restyle();pkPatchCheck(true)}}
   catch(e){if(e?.retryFull){setTimeout(()=>pkDownload(cc),300);return}
     // letöltés közben a szerveren új változat jelent meg, a régit pedig törölték: friss jegyzékkel az új változatot töltjük (egyszer próbáljuk újra, nem ismételjük végtelenül)
-    if(/HTTP 404|HTTP 416|megváltozott a szerveren/.test(e?.message||'')&&!ctl.dead&&(PK.reNew.get(cc)||0)<1){PK.reNew.set(cc,(PK.reNew.get(cc)||0)+1);logL('warn',`${cc}: a szerveren közben új változat lett, azt töltjük le`);Shell.toast('Közben frissült a térképcsomag a szerveren: az új változat töltődik le.',6000);setTimeout(()=>pkDownload(cc),800);return}const em=pkErr(e);if(/IndexedDB|adatbázis|offline tár|database/i.test((e?.message||'')+em)||em==='a telefon tárhelye megtelt')PK.dbErr=em;logL('bad','Országcsomag letöltése megszakadt: '+em+' ('+(e?.message||e?.name||e)+')');Shell.toast(em==='a telefon tárhelye megtelt'?FULLMSG:'A letöltés megszakadt ('+em+'). A Folytatás gombbal onnan megy tovább, ahol abbamaradt.',em==='a telefon tárhelye megtelt'?12000:7000)}
+    if(/HTTP 404|HTTP 416|megváltozott a szerveren/.test(e?.message||'')&&!ctl.dead&&(PK.reNew.get(cc)||0)<1){PK.reNew.set(cc,(PK.reNew.get(cc)||0)+1);logL('warn',`${cc}: a szerveren közben új változat lett, azt töltjük le`);Shell.toast('Közben frissült a térképcsomag a szerveren: az új változat töltődik le.',6000);setTimeout(()=>pkDownload(cc),800);return}const em=pkErr(e),full=em==='a telefon tárhelye megtelt'||FULLX.test((e?.message||'')+' '+(e?.name||''));
+    // megtelt a tárhely: innentől helytakarékosan frissítünk; a Folytatás onnan megy tovább, ahol abbamaradt (az eddig letöltött részek megmaradnak)
+    if(full){ls('pkLean',1);PK.full=cc}else if(/IndexedDB|adatbázis|offline tár|database/i.test((e?.message||'')+em))PK.dbErr=em;
+    logL('bad','Országcsomag letöltése megszakadt: '+em+' ('+(e?.message||e?.name||e)+')'+(full?' — helytakarékos frissítés bekapcsolva':''));
+    Shell.toast(full?'Megtelt a telefon tárhelye. A Folytatás gombbal helytakarékosan megy tovább: a régi térképréteg előbb törlődik, így nem kell kétszer annyi hely. Ha így sem fér el, szabadíts fel helyet a telefonon.':'A letöltés megszakadt ('+em+'). A Folytatás gombbal onnan megy tovább, ahol abbamaradt.',full?12000:7000)}
   finally{PK.run.delete(cc);finR();try{wl?.release()}catch(e){}if(!ctl.dead)pkRender()}}
 // sérült csomag javítása: csak a hibás fájl kerül ki, és ha van net, az országcsomag letöltése pótolja (a többi, ép fájl nem töltődik újra)
 async function pkRepair(ids){if(navigator.onLine===false){Shell.toast('A csomag egy része hibás. Ha lesz net, a Beállítások → Országcsomagok részben frissítsd; addig a többi rész működik.',7000);return}
@@ -1313,7 +1333,7 @@ async function pkRepairDB(){if(!confirm('Az offline tár törlődik és újra l�
 // kétkoppintásos megerősítés: az első koppintás élesít (3 mp), a második igaz értéket ad
 function armTap(b,txt='Koppints újra'){if(b.classList.contains('armed')){clearTimeout(b._armT);b.classList.remove('armed');b.textContent=b._armTx;return true}
   b._armTx=b.textContent;b.classList.add('armed');b.textContent=txt;navigator.vibrate?.(10);b._armT=setTimeout(()=>{b.classList.remove('armed');b.textContent=b._armTx},3000);return false}
-async function pkDelete(cc){const c=PK.idx?.countries?.find(x=>x.cc===cc),nm=c?.name||cc;
+async function pkDelete(cc){const c=PK.idx?.countries?.find(x=>x.cc===cc),nm=c?.name||cc;{let ch=false;for(const[k,v]of PK.leanR)if(v.cc===cc){PK.leanR.delete(k);ch=true}if(ch)pkLeanSave()}if(PK.full===cc)PK.full=null;
   const run=PK.run.get(cc);if(run){run.stop=true;run.dead=true;await Promise.race([run.fin,sleep(8000)])}
   try{for(const m of [...PK.meta.values()].filter(m=>m.cc===cc))await pkDrop(m.id,m);
     // a félbemaradt frissítések gazdátlan darabjai is (kulcsuk az ország kódjával kezdődik)
@@ -1924,7 +1944,7 @@ setTimeout(()=>{ // az országcsomagok kódja lejjebb van a fájlban: a teljes s
 $('#pkInfo').addEventListener('click',async e=>{const b=e.target.closest('[data-persist]');if(!b)return;b.disabled=true;const r=await storePersist('manual');
   Shell.toast(r?'A tárolás most már tartós.':r===null?'Ez a böngésző nem támogatja a tartós tárolást.':'A böngésző most nem adta meg. A Chrome általában a telepített appnak és gyakori használat után adja meg; az app később magától újra kéri.',8000);pkRender()});
 $('#pkList').addEventListener('click',e=>{const b=e.target.closest('[data-pk]');if(!b)return;const cc=b.dataset.cc,a=b.dataset.pk;
-  if(a==='get')pkDownload(cc);else if(a==='pause'){const r=PK.run.get(cc);if(r)r.stop=true}else if(a==='del'){if(armTap(b))pkDelete(cc)}else if(a==='exp')pkExport(cc);else if(a==='repair')pkRepairDB()});
+  if(a==='get'){if(PK.full===cc)PK.full=null;pkDownload(cc)}else if(a==='pause'){const r=PK.run.get(cc);if(r)r.stop=true}else if(a==='del'){if(armTap(b))pkDelete(cc)}else if(a==='exp')pkExport(cc);else if(a==='repair')pkRepairDB()});
 $('#pkImp').onclick=()=>$('#pkFile').click();$('#pkFile').onchange=e=>{const f=e.target.files?.[0];e.target.value='';if(f)pkImport(f)};
 pkIndex().then(pkRender);},0);
 // Saját térképszerver (R2): egy alapcímből jön az alaptérkép, a turistajelzések és a domborzat (ugyanaz a fájlnév, mint a munkafolyamatban)
