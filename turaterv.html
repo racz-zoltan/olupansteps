@@ -618,8 +618,8 @@ body.going #dock,body.going #drawDock,body.drawing #dock,body.moving #dock{displ
       <div id="mColBox"><label for="mTrail">Jelzés színe</label><select id="mTrail"><option value="">Bármelyik</option><option value="kék">Kék jelzés</option><option value="piros">Piros jelzés</option><option value="zöld">Zöld jelzés</option><option value="sárga">Sárga jelzés</option></select></div>
       <label>Irány (több is lehet, nem kötelező)</label><div class="chips" id="mDir"><label><input type="checkbox" value="észak">Észak</label><label><input type="checkbox" value="dél">Dél</label><label><input type="checkbox" value="kelet">Kelet</label><label><input type="checkbox" value="nyugat">Nyugat</label></div></div>
     <div class="row"><div><label for="mDays">Napok</label><input id="mDays" type="number" inputmode="numeric" min="2" max="14" value="3"></div>
-      <div><label for="mKm">Napi max. km</label><input id="mKm" type="number" inputmode="numeric" min="5" max="60" value="20"></div>
-      <div><label for="mClimb">Napi max. szint (m)</label><input id="mClimb" type="number" inputmode="numeric" min="100" max="3000" step="50" placeholder="nem kötelező"></div></div>
+      <div><label for="mKm">Napi km</label><input id="mKm" type="number" inputmode="numeric" min="5" max="60" value="20"></div>
+      <div><label for="mClimb">Napi szint</label><input id="mClimb" type="number" inputmode="numeric" min="100" max="3000" step="50" placeholder="m, nem kell"></div></div>
     <label>Szállás</label><div class="seg" id="mLodge" role="radiogroup"><button data-l="sátor" role="radio">Saját sátor</button><button data-l="turistaszállás vagy panzió" class="on" role="radio">Szálló, panzió</button><button data-l="szálloda" role="radio">Hotel</button></div>
     <p class="hint">Ha egy nap végén nincs a kért fajta szállás, az app másikat választ, és jelzi.</p>
     <label for="mExtra">Egyéb kérés</label><input id="mExtra" placeholder="pl. a napok végén legyen vasút is">
