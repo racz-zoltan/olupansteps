@@ -1623,7 +1623,8 @@ async function trailSearch(q){const nq=norm(q).trim();if(nq.length<3)return[];aw
   for(const m of pkReady('graph')){let h;try{h=await pkGraphHead(m)}catch(e){continue}if(!h.cells.rels)continue;const R=await relTable(m,h);if(!R)continue;
     for(const r of R.values()){const rn=norm(r.n||'');if(!rn||!rn.includes(nq))continue;const k=rn+'|'+(r.mk||'');if(seen.has(k))continue;seen.add(k);const la=(r.bb[0]+r.bb[2])/2,lo=(r.bb[1]+r.bb[3])/2;
       out.push({nm:r.n,t:'trail',sub:['turistaút',r.lab,r.from&&r.to?`${r.from} – ${r.to}`:''].filter(Boolean).join(' · '),lat:la,lon:lo,bb:null,rel:{n:r.n,ref:r.lab||''},sc:(rn.startsWith(nq)?0:1)+hav([c.lat,c.lng],[la,lo])/5e5})}}
-  return out.sort((a,b)=>a.sc-b.sc).slice(0,5)}
+  // azonos kezdetű nevek (pl. OKT 1., 2., … 27.) természetes sorrendben
+  return out.sort((a,b)=>Math.floor(a.sc)-Math.floor(b.sc)||a.nm.localeCompare(b.nm,'hu',{numeric:true})).slice(0,20)}
 async function openTrailRel(x){W.open('A turistaút betöltése');let b=null;try{b=await relFind(x.rel?.n||x.nm,x.rel?.ref,[x.lat,x.lon])}catch(e){}W.close();
   if(!b?.p){Shell.toast('Ezt a turistautat nem sikerült kiolvasni az úthálózatból.',5000);return}
   map.easeTo({center:[b.p[1],b.p[0]],zoom:Math.max(map.getZoom(),11),duration:500,easing:ESH});trailTap(b.p,{properties:{mk:b.r.mk||'',name:b.r.n,c:b.r.c,lab:b.r.lab}})}
@@ -3942,7 +3943,7 @@ function resRender(q){const ul=$('#hRes');if(!q){ul.hidden=true;return}
 async function hqRun(){const q=hq.value.trim();H.q=q;hubSave();$('#hqX').hidden=!q;
   if(/#s=/.test(q)){const ok=await shareImport(q);if(ok){hq.value='';H.q='';return}}
   if(q.length<2){hqRes=[];resRender('');histRender();searchSugVis();return}
-  $('#hHistW').hidden=true;try{hqRes=await pkSearch(q)}catch(e){hqRes=[]}try{const T=await trailSearch(q);if(T.length)hqRes=hqRes.slice(0,8).concat(T)}catch(e){}if(hq.value.trim()!==q)return;resRender(q);searchSugVis();capRender()}
+  $('#hHistW').hidden=true;try{hqRes=await pkSearch(q)}catch(e){hqRes=[]}try{const T=await trailSearch(q);if(T.length)hqRes=hqRes.slice(0,T.length>5?4:8).concat(T)}catch(e){}if(hq.value.trim()!==q)return;resRender(q);searchSugVis();capRender()}
 hq.addEventListener('input',()=>{clearTimeout(hqT);if(H.place&&hq.value.trim()!==(H.place.name||''))placeClear(true);hqT=setTimeout(hqRun,220)});
 hq.addEventListener('focus',()=>{if(!hq.value.trim())histRender()});
 hq.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();clearTimeout(hqT);hqRun().then(()=>{if(hqRes[0])hitPick(hqRes[0])})}});

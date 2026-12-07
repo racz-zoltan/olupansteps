@@ -181,6 +181,9 @@ class Routes(osmium.SimpleHandler):
                     self.mark[m.ref] = code
         # a csempén is látható (felfestett, értelmezhető jelű) relációk: a koppintott turistaút kiemeléséhez
         rm = rel_mark(dict(t))
+        if not rm and (t.get('name') or t.get('ref')) and t.get('state') not in ('proposed', 'disused', 'abandoned'):
+            # felfestett jel nélküli (vagy nem értelmezhető osmc:symbol-ú) reláció: a kereséshez és a túratervezéshez így is kell (pl. sok osztrák út)
+            rm = {'name': t.get('name') or t.get('ref'), 'mk': '', 'c': '#B4531F', 'lab': t.get('ref') or '', 'd': 0}
         if rm:
             self.rels[r.id] = [rm['name'], rm['mk'], rm['c'], rm['lab'], rm['d'], t.get('from') or '', t.get('to') or '']
             self.relx[r.id] = [t.get('network') or '', t.get('ref') or '']
