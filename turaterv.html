@@ -4337,12 +4337,15 @@ function lineDist(p,P){const kx=Math.cos(p[0]*Math.PI/180)*111320,ky=110540;let 
   for(let i=1;i<P.length;i++){const ax=(P[i-1][1]-p[1])*kx,ay=(P[i-1][0]-p[0])*ky,bx=(P[i][1]-p[1])*kx,by=(P[i][0]-p[0])*ky,dx=bx-ax,dy=by-ay,L=dx*dx+dy*dy;
     let t=L?-(ax*dx+ay*dy)/L:0;t=Math.max(0,Math.min(1,t));best=Math.min(best,Math.hypot(ax+t*dx,ay+t*dy))}return best}
 // melyik relációhoz tartozik a koppintott vonal: a legközelebbi út a gráfban, amelynek a relációja ugyanazzal a jellel fut (a csempe neve tovább szűkít)
-async function trailFind(p,mk,nm){await PK.loadP;let old=false;
+// a koppintás tűrése a nagyítástól függ: kis nagyításnál egy ujjnyi hely több száz méter (az út kiemelt, vastag vonalára koppintva is meg kell találni)
+async function trailFind(p,mk,nm,_noMk){const z=map.getZoom(),mpp=156543*Math.cos(p[0]*Math.PI/180)/2**z,TOL=Math.min(600,Math.max(80,mpp*26));const r=await trailFind0(p,_noMk?null:mk,nm,TOL,_noMk);
+  if(r||_noMk||!mk)return r;return trailFind(p,mk,nm,true)}
+async function trailFind0(p,mk,nm,TOL,byName){await PK.loadP;let old=false;
   for(const m of pkReady('graph')){let h;try{h=await pkGraphHead(m)}catch(e){continue}if(!h.cells.rels){old=true;continue}
-    const R=await relTable(m,h);if(!R)continue;const dl=80/111320,dn=dl/Math.cos(p[0]*Math.PI/180);let best=null;
+    const R=await relTable(m,h);if(!R)continue;const dl=TOL/111320,dn=dl/Math.cos(p[0]*Math.PI/180);let best=null;
     for(const k of pkCellKeys([p[0]-dl,p[1]-dn,p[0]+dl,p[1]+dn],h.cell||.1)){const c=await pkCell(m,h,k,true);if(!c)continue;let N=null;
-      for(const w of c.w){if(!w[5])continue;const cand=w[5].map(r=>R.get(r)).filter(r=>r&&(!mk||r.mk===mk));if(!cand.length)continue;
-        N=N||new Map(c.n.map(n=>[n[0],n]));const d=lineDist(p,w[3].map(i=>N.get(i)).filter(Boolean).map(n=>[n[1]/1e5,n[2]/1e5]));if(d>80)continue;
+      for(const w of c.w){if(!w[5])continue;const cand=w[5].map(r=>R.get(r)).filter(r=>r&&(!mk||r.mk===mk)&&(!byName||!nm||norm(r.n||'')===norm(nm)||norm(nm).includes(norm(r.n||'#'))));if(!cand.length)continue;
+        N=N||new Map(c.n.map(n=>[n[0],n]));const d=lineDist(p,w[3].map(i=>N.get(i)).filter(Boolean).map(n=>[n[1]/1e5,n[2]/1e5]));if(d>TOL)continue;
         for(const r of cand){const sz=Math.hypot(r.bb[2]-r.bb[0],r.bb[3]-r.bb[1]),sc=d+(nm&&r.n===nm?-60:0)+Math.min(40,sz*200);if(!best||sc<best.sc)best={sc,r,w:w[0],m,h}}}}
     if(best)return best}
   return old?{old:true}:null}
