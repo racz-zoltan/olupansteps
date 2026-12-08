@@ -1221,7 +1221,7 @@ async function pkRender(){const el=$('#pkList');if(!el)return;await pkLoad();con
     const main=run?`<button class="b" data-pk="pause" data-cc="${c.cc}">Szünet</button>`:s.complete&&!s.old?'':`<button class="b p" data-pk="get" data-cc="${c.cc}">${s.started?(s.old?'Frissítés':'Folytatás'):'Letöltés'}</button>`;
     return`<div class="pkrow"><div class="pkhd"><b>${esc(c.name)}</b> <span class="hint">${fmtMB(c.total)} · ${st}</span></div>${PK.full===c.cc&&!run?`<p class="hint">Megtelt a tárhely. A Folytatás most helytakarékosan megy: a régi térképréteg előbb törlődik, így nem kell kétszer annyi hely.</p>`:''}
       ${run||s.started&&!s.complete?`<div class="pkbar" role="progressbar" aria-valuenow="${s.pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${s.pct}%"></i></div>`:''}
-      <div class="btns sm">${main}${s.complete?`<button class="b" data-pk="exp" data-cc="${c.cc}">Mentés fájlba</button>`:''}${s.started?`<button class="b" data-pk="del" data-cc="${c.cc}">Törlés</button>`:''}</div></div>`}).join('');
+      <div class="btns sm">${main}${s.complete?`<button class="b" data-pk="chk" data-cc="${c.cc}">Ellenőrzés</button><button class="b" data-pk="exp" data-cc="${c.cc}">Mentés fájlba</button>`:''}${s.started?`<button class="b" data-pk="del" data-cc="${c.cc}">Törlés</button>`:''}</div>${PK.chk?.[c.cc]?`<p class="hint">${esc(PK.chk[c.cc])}</p>`:''}</div>`}).join('');
   let est='';try{const e=await navigator.storage?.estimate?.();if(e)est=`Tárhely: ${fmtMB(e.usage)} foglalt, ${fmtMB(Math.max(0,e.quota-e.usage))} szabad. `}catch(e){}
   let per='',pb='';try{if(navigator.storage?.persisted){if(await navigator.storage.persisted())per='A tárolás tartós: a böngésző helyhiány miatt sem törli a letöltött csomagokat. ';else{per='A tárolás nem tartós: helyhiánykor a böngésző törölheti a letöltött csomagokat. ';pb='<div class="btns sm"><button class="b" type="button" data-persist>Tartós tárolás kérése</button></div>'}}}catch(e){}
   const px=Object.entries(PKX.info).map(([cc,x])=>`${(PK.idx?.countries||[]).find(c=>c.cc===cc)?.name||cc}: ${x.n} lezárt út (${(x.built||'').replace('T',' ').replace('Z',' UTC')})`).join('; ');
@@ -1330,6 +1330,31 @@ async function pkRepairDB(){if(!confirm('Az offline tár törlődik és újra l�
   if(ok===true){logL('ok','Offline tár helyreállítva (üresen újra létrehozva)');Shell.toast('Az offline tár helyreállt. Most töltsd le újra a szükséges országcsomagot.',7000)}
   else{logL('bad','Offline tár helyreállítása: '+(ok==='blocked'?'foglalt':'hiba'));Shell.toast(ok==='blocked'?'Az offline tár még használatban van. Zárd be teljesen az appot, nyisd meg újra, és próbáld újra.':'A helyreállítás nem sikerült. Ha a telefon tárhelye tele van, előbb szabadíts fel helyet.',8000)}
   await pkLoad();restyle();pkRender()}
+// Csomag ellenőrzése: 1) minden 8 MB-os darab megvan-e a telefonon, a várt méretben (egy hiányzó darab helyén egy egybefüggő folt üres a térképen);
+// 2) a térképfájlok fejléce és könyvtára olvasható-e; 3) mintavétel: a csomag településeinél a legnagyobb nagyítású alaptérkép- és domborzatcsempe megvan-e.
+// A hiányzó vagy csonka darabokat, ha a szerveren ugyanez a változat van, egyenként újratölti; ha már újabb van, a Frissítés pótolja.
+async function pkCheck(cc){const idx=PK.idx||await pkIndex(),c=idx?.countries?.find(x=>x.cc===cc),nm=c?.name||cc,B=pkBase(),out=[],bad=[];let miss=0,fixed=0,old=0;
+  PK.chk=PK.chk||{};PK.chk[cc]='Ellenőrzés…';pkRender();logL('info',`${nm}: csomag ellenőrzése`);
+  try{for(const kind of PKINDS){const m=PK.meta.get(cc+'|'+kind);if(!m?.complete)continue;const k=m.key||m.id,f=c?.files?.[kind],same=!!f&&f.file===m.file,ms=[];
+    for(let i=0;i<m.n;i++){const want=i<m.n-1?PK.C:m.size-(m.n-1)*PK.C;let b=null;try{b=await pkGet(k+'|'+i)}catch(e){}if(!b||b.size!==want)ms.push(i)}
+    miss+=ms.length;if(ms.length)logL('warn',`${m.file||kind}: ${ms.length} darab hiányzik vagy csonka (${ms.slice(0,8).join(', ')}${ms.length>8?'…':''})`);
+    if(ms.length&&same&&navigator.onLine!==false){const url=B+'/'+f.file+(f.file.includes('?')?'&':'?')+'s='+f.size+'-'+encodeURIComponent(f.modified||f.ver||''),ctl={stop:false};
+      for(const i of ms){try{const a=i*PK.C,z=Math.min(m.size,a+PK.C)-1,b=await pkRange(url,a,z,ctl,m.size);await pkPut(k+'|'+i,b);fixed++}catch(e){logL('bad',`${m.file}: egy darab (${i}.) nem tölthető újra (${e?.message||e})`);break}}
+      PK.pm.delete(m.id);PKG.delete(m.id);PKERR.delete?.(m.id)}
+    else if(ms.length)old+=ms.length;
+    try{await pkVerify(m)}catch(e){bad.push(`${kind}: ${e?.message||e}`)}}
+  // mintavétel a települések helyén
+  const T=[];for(const L of await pkPlaces())if(L.__cc===cc)for(const x of L)if(x.t==='town'||x.t==='city'||x.t==='village')T.push(x);
+  const step=Math.max(1,Math.floor(T.length/160)),S=T.filter((x,i)=>i%step===0),holes=new Map();
+  const tx=(la,lo,z)=>{const n=2**z,x=Math.floor((lo+180)/360*n),r=la*Math.PI/180,y=Math.floor((1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*n);return[x,y]};
+  for(const kind of['basemap','dem']){const m=PK.meta.get(cc+'|'+kind);if(!m?.complete)continue;let z=null;try{z=Math.min((await pkPM(m).getHeader()).maxZoom,kind==='basemap'?14:12)}catch(e){continue}
+    for(const x of S){const[X,Y]=tx(x.la,x.lo,z);let ok=false;try{const r=await pkPM(m).getZxy(z,X,Y);ok=!!r?.data?.byteLength}catch(e){}if(!ok){const a=holes.get(x.n)||[];a.push(kind==='basemap'?'alaptérkép':'domborzat');holes.set(x.n,a)}}}
+  const H=[...holes].map(([n,k])=>`${n} (${k.join(', ')})`);
+  const msg=(miss?`${miss} hiányzó vagy csonka darab${fixed?`, ebből ${fixed} újratöltve`:''}${old?`; ${old} darabot a Frissítés pótol (a szerveren már újabb változat van)`:''}. `:'Minden darab megvan. ')+
+    (bad.length?`Hibás fájl: ${bad.join('; ')}. `:'')+(S.length?(H.length?`${S.length} településből ${H.length} helyén hiányzik csempe: ${H.slice(0,6).join(', ')}${H.length>6?'…':''}.`:`${S.length} település helyén minden csempe megvan.`):'');
+  PK.chk[cc]=msg;logL(miss>fixed||bad.length||H.length?'warn':'ok',`${nm}: ${msg}`);if(H.length)logL('warn',`Hiányzó csempék: ${H.join(', ')}`);
+  Shell.toast(msg,10000)}catch(e){PK.chk[cc]='Az ellenőrzés megszakadt: '+pkErr(e);logL('bad',PK.chk[cc])}
+  pkRender()}
 // kétkoppintásos megerősítés: az első koppintás élesít (3 mp), a második igaz értéket ad
 function armTap(b,txt='Koppints újra'){if(b.classList.contains('armed')){clearTimeout(b._armT);b.classList.remove('armed');b.textContent=b._armTx;return true}
   b._armTx=b.textContent;b.classList.add('armed');b.textContent=txt;navigator.vibrate?.(10);b._armT=setTimeout(()=>{b.classList.remove('armed');b.textContent=b._armTx},3000);return false}
@@ -1948,7 +1973,7 @@ setTimeout(()=>{ // az országcsomagok kódja lejjebb van a fájlban: a teljes s
 $('#pkInfo').addEventListener('click',async e=>{const b=e.target.closest('[data-persist]');if(!b)return;b.disabled=true;const r=await storePersist('manual');
   Shell.toast(r?'A tárolás most már tartós.':r===null?'Ez a böngésző nem támogatja a tartós tárolást.':'A böngésző most nem adta meg. A Chrome általában a telepített appnak és gyakori használat után adja meg; az app később magától újra kéri.',8000);pkRender()});
 $('#pkList').addEventListener('click',e=>{const b=e.target.closest('[data-pk]');if(!b)return;const cc=b.dataset.cc,a=b.dataset.pk;
-  if(a==='get'){if(PK.full===cc)PK.full=null;pkDownload(cc)}else if(a==='pause'){const r=PK.run.get(cc);if(r)r.stop=true}else if(a==='del'){if(armTap(b))pkDelete(cc)}else if(a==='exp')pkExport(cc);else if(a==='repair')pkRepairDB()});
+  if(a==='get'){if(PK.full===cc)PK.full=null;pkDownload(cc)}else if(a==='pause'){const r=PK.run.get(cc);if(r)r.stop=true}else if(a==='del'){if(armTap(b))pkDelete(cc)}else if(a==='exp')pkExport(cc);else if(a==='chk')pkCheck(cc);else if(a==='repair')pkRepairDB()});
 $('#pkImp').onclick=()=>$('#pkFile').click();$('#pkFile').onchange=e=>{const f=e.target.files?.[0];e.target.value='';if(f)pkImport(f)};
 pkIndex().then(pkRender);},0);
 // Saját térképszerver (R2): egy alapcímből jön az alaptérkép, a turistajelzések és a domborzat (ugyanaz a fájlnév, mint a munkafolyamatban)
