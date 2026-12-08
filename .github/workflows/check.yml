@@ -1,0 +1,60 @@
+name: Csomagok ellenőrzése (R2)
+
+# A már feltöltött országcsomagok térképfájljainak lefedettsége: nagyításonként minden csempe megvan-e az
+# országhatáron belül (alaptérkép és domborzat). Csak olvas, semmit nem ír az R2-re. Hiánynál a naplóban
+# figyelmeztetés jelenik meg, a hiányzó csempék helyével.
+
+on:
+  workflow_dispatch:
+    inputs:
+      countries:
+        description: 'Országkódok szóközzel (pl. „hu at”); üresen mind'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+env:
+  OFFLINE: 'hungary:hu:HUN slovenia:si:SVN austria:at:AUT slovakia:sk:SVK'
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      R2_BUCKET: ${{ secrets.R2_BUCKET }}
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+      AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+      AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+    steps:
+      - uses: actions/checkout@v4
+      - name: Eszközök
+        run: pip install --quiet shapely pmtiles
+      - name: Ellenőrzés
+        run: |
+          set -euo pipefail
+          EP="https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
+          aws s3 cp "s3://${R2_BUCKET}/offline/index.json" index.json --endpoint-url "$EP" --only-show-errors
+          curl -sSfL --retry 4 -o ne_countries.geojson https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_admin_0_countries.geojson
+          mkdir -p regions
+          PAIRS=""; for X in $OFFLINE; do PAIRS="$PAIRS $(echo "$X" | cut -d: -f2):$(echo "$X" | cut -d: -f3)"; done
+          python3 tiles/country_regions.py ne_countries.geojson regions $PAIRS
+          WANT="${{ github.event.inputs.countries }}"
+          for X in $OFFLINE; do
+            CC=$(echo "$X" | cut -d: -f2)
+            if [ -n "$WANT" ] && ! echo " $WANT " | grep -q " $CC "; then continue; fi
+            for KIND in basemap dem; do
+              F=$(python3 -c "import json,sys;i=json.load(open('index.json'));c=[c for c in i.get('countries',[]) if c.get('cc')=='$CC'];print((c[0]['files'].get('$KIND') or {}).get('file','') if c else '')")
+              if [ -z "$F" ]; then echo "$CC: nincs $KIND fájl az indexben"; continue; fi
+              echo "::group::$CC $KIND: $F"
+              aws s3 cp "s3://${R2_BUCKET}/$F" pk.pmtiles --endpoint-url "$EP" --only-show-errors
+              ls -lh pk.pmtiles
+              python3 tiles/check_coverage.py pk.pmtiles "regions/$CC.geojson" || echo "::warning::$CC $KIND: az ellenőrzés nem futott le"
+              rm -f pk.pmtiles
+              echo "::endgroup::"
+            done
+          done

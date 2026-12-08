@@ -155,7 +155,7 @@ html[data-theme=dark]{--glass:color-mix(in srgb,var(--t-panel) 90%,transparent);
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
 body{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
 h1,h2,h3{text-wrap:balance}
-.hint,p{text-wrap:pretty}
+/* a text-wrap:pretty a Safari motorjában drága (a lapok tartalmának felépítésekor akadást okozott), ezért nem használjuk */
 :focus-visible{outline:2px solid var(--t-acc);outline-offset:2px}
 .rb,.pill,#tabbar>*{transition:transform .14s cubic-bezier(.2,.8,.2,1),background-color .15s,color .15s}
 .rb:active,.pill:active,#tabbar>*:active{transform:scale(.93)}

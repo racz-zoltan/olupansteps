@@ -109,8 +109,10 @@
     $('#northIc')&&($('#northIc').innerHTML=m==='head'?'<path d="M12 3 19 20 12 16 5 20z" fill="currentColor"/>':'<circle cx="12" cy="12" r="10"/><path d="m12 5 3 9h-6z" fill="currentColor"/>');
     b.setAttribute('aria-label',m==='head'?'Menetirány felül (koppints: észak felül)':'Észak felül')}
   function follow(){if(mode!=='head'||!me||!S.map)return;const n=Date.now();if(n<pauseUntil||n-lastEase<250)return;lastEase=n;
-    const b=gpsHd!=null?gpsHd:hd,H=S.map.getContainer().clientHeight;
-    S.map.easeTo({center:[me[1],me[0]],bearing:b??S.map.getBearing(),offset:[0,Math.round(H*.22)],zoom:Math.max(S.map.getZoom(),16),pitch:0,duration:300})}
+    // navigáció közben az útvonal iránya (az app adja, simítva); különben a GPS iránya mozgás közben, állva az iránytű
+    let b=S.navHd?.()??(gpsHd!=null?gpsHd:hd);const cur=S.map.getBearing(),H=S.map.getContainer().clientHeight;
+    if(b!=null&&Math.abs(((b-cur+540)%360)-180)<6)b=cur; // apró rezgésre ne forogjon
+    S.map.easeTo({center:[me[1],me[0]],bearing:b??cur,offset:[0,Math.round(H*.22)],zoom:Math.max(S.map.getZoom(),16),pitch:0,duration:300})}
   function onOri(e){let h=null;if(e.webkitCompassHeading!=null)h=e.webkitCompassHeading;else if(e.absolute&&e.alpha!=null)h=360-e.alpha;if(h==null)return;
     hd=(h+(screen.orientation?.angle||0)+360)%360;follow()}
   async function startHead(){

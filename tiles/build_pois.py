@@ -33,6 +33,9 @@ def kind(t):
         return ('memhouse' if 'emlékház' in name or 'emlékhely' in name else 'museum'), 14
     if tu == 'alpine_hut' or tu == 'wilderness_hut':
         return 'hut', 12
+    # kulcsosház, turistaház, menedékház (az OSM-ben gyakran vendégháznak vagy épületnek jelölve): túrázói szállás, mint a hütte
+    if (tu in ('chalet', 'guest_house', 'hostel') or t.get('building') in ('hut', 'cabin')) and re.search(r'kulcsosház|turistaház|menedékház|erdei ház|hütte|chata|koča|kulcsos', name):
+        return 'hut', 12
     if tu == 'camp_site':
         return 'camp', 12
     if tu == 'hostel':

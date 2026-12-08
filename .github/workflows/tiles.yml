@@ -178,7 +178,7 @@ jobs:
           osmium merge $PARTS -o routes.osm.pbf --overwrite
           python3 tiles/build_trails.py routes.osm.pbf trails.geojsonseq bike.geojsonseq
           # négy réteg egy fájlban: "trails" (turistajelzések), "bike" (kerékpáros útvonalak), "poi" (pontszerű helyek), "prot" (védett területek)
-          tippecanoe -o "$TRAILS_NAME" -L trails:trails.geojsonseq -L bike:bike.geojsonseq -L poi:poi.geojsonseq $PROTL -Z7 -z14 -r1 --no-tile-size-limit --simplification=4 \
+          tippecanoe -o "$TRAILS_NAME" -L trails:trails.geojsonseq -L bike:bike.geojsonseq -L poi:poi.geojsonseq $PROTL -Z7 -z14 -r1 --no-tile-size-limit --simplification=4 --simplification-at-maximum-zoom=1 \
             --attribution='© OpenStreetMap contributors' --force -P
           ls -lh "$TRAILS_NAME"
 
@@ -209,13 +209,16 @@ jobs:
             # térkép: havonta (vagy kézi indításnál, ha kérik); a jelzésréteg (benne a csúcsok, források, védett területek) minden futáskor
             if [ "$(python3 tiles/offline_index.py check prev_index.json "$CC" basemap "$VER" "$FULL")" = build ]; then
               pmtiles extract "$BASEMAP_NAME" "offline/basemap-$CC-$VER.pmtiles" --region="offline/$CC.geojson" --maxzoom="$OFFLINE_MAXZOOM"
+              # lefedettség: minden nagyításon minden csempe megvan-e az országhatáron belül (hiánynál figyelmeztetés a hiányzó csempék helyével)
+              python3 tiles/check_coverage.py "offline/basemap-$CC-$VER.pmtiles" "offline/$CC.geojson" || echo "::warning::$C: a térkép lefedettsége nem ellenőrizhető"
             else echo "$C: a havi térkép marad"; fi
             if [ "$(python3 tiles/offline_index.py check prev_index.json "$CC" trails "$VER" "$FULL")" = build ]; then
               pmtiles extract "$TRAILS_NAME" "offline/trails-$CC-$VER.pmtiles" --region="offline/$CC.geojson"
             else echo "$C: a havi jelzésréteg marad"; fi
             if [ "$(python3 tiles/offline_index.py check prev_index.json "$CC" dem "$VER" "$FULL")" = build ]; then
-              pmx "$DEM_SRC" "offline/dem-$CC-$VER.pmtiles" --region="offline/$CC.geojson" --maxzoom="$DEM_PACK_ZOOM" \
-                || echo "::warning::$C: a csomag domborzata nem készült el (a következő futás újra próbálja)"
+              if pmx "$DEM_SRC" "offline/dem-$CC-$VER.pmtiles" --region="offline/$CC.geojson" --maxzoom="$DEM_PACK_ZOOM"; then
+                python3 tiles/check_coverage.py "offline/dem-$CC-$VER.pmtiles" "offline/$CC.geojson" || echo "::warning::$C: a domborzat lefedettsége nem ellenőrizhető"
+              else echo "::warning::$C: a csomag domborzata nem készült el (a következő futás újra próbálja)"; fi
             else echo "$C: a domborzat marad (nem változik)"; fi
             if [ -s "hw-$C.osm.pbf" ]; then
               # domborzat az országra: ebből kap magasságot minden csomópont (offline szintprofil, emelkedő a költségben)
