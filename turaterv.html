@@ -4656,12 +4656,11 @@ const pPace=v=>v==null?'–':`${Math.floor(v)}:${String(Math.round((v%1)*60)).pa
 function pRoute(c,P,x,y,w,h,o){if(P.length<2)return;const k=Math.cos(P[0][0]*Math.PI/180);let a=1e9,b=-1e9,l=1e9,r=-1e9;for(const p of P){a=Math.min(a,p[0]);b=Math.max(b,p[0]);l=Math.min(l,p[1]*k);r=Math.max(r,p[1]*k)}
   const s=Math.min(w/Math.max(1e-9,r-l),h/Math.max(1e-9,b-a)),ox=x+(w-(r-l)*s)/2,oy=y+(h-(b-a)*s)/2,X=p=>ox+(p[1]*k-l)*s,Y=p=>oy+(b-p[0])*s;
   const line=()=>{c.beginPath();P.forEach((p,i)=>i?c.lineTo(X(p),Y(p)):c.moveTo(X(p),Y(p)))};c.lineCap='round';c.lineJoin='round';
-  // fény balról-felülről: vetett árnyék jobbra-lefelé, és egy keskeny fényes él a vonal bal-felső oldalán
-  c.save();c.shadowColor='rgba(0,0,0,.42)';c.shadowBlur=o.w*.9;c.shadowOffsetX=o.w*.45;c.shadowOffsetY=o.w*.6;line();c.strokeStyle='#00D285';c.lineWidth=o.w;c.stroke();c.restore();
-  {const r=-(o.r||0),hx=-o.w*.16,hy=-o.w*.2;c.save();c.translate(hx*Math.cos(r)-hy*Math.sin(r),hx*Math.sin(r)+hy*Math.cos(r))}line();c.strokeStyle='rgba(255,255,255,.38)';c.lineWidth=o.w*.32;c.stroke();c.restore()}
-function pProf(c,pr,x,y,w,h){if(pr.length<3)return false;const D=pr.at(-1)[0]||1;let lo=1e9,hi=-1e9;for(const p of pr){lo=Math.min(lo,p[1]);hi=Math.max(hi,p[1])}const span=Math.max(40,hi-lo);
-  const X=p=>x+p[0]/D*w,Y=p=>y+h-(p[1]-lo)/span*h*.9;c.beginPath();c.moveTo(x,y+h);pr.forEach(p=>c.lineTo(X(p),Y(p)));c.lineTo(x+w,y+h);c.closePath();c.fillStyle='rgba(0,210,133,.16)';c.fill();
-  c.beginPath();pr.forEach((p,i)=>i?c.lineTo(X(p),Y(p)):c.moveTo(X(p),Y(p)));c.strokeStyle='#00D285';c.lineWidth=5;c.lineJoin='round';c.stroke();return true}
+  if(o.white){line();c.strokeStyle='#ffffff';c.lineWidth=o.w*.85;c.stroke();return}
+  line();c.strokeStyle='#ffffff';c.lineWidth=o.w*1.4;c.stroke();line();c.strokeStyle='#00D285';c.lineWidth=o.w*.72;c.stroke()}
+function pProf(c,pr,x,y,w,h,mono){if(pr.length<3)return false;const D=pr.at(-1)[0]||1;let lo=1e9,hi=-1e9;for(const p of pr){lo=Math.min(lo,p[1]);hi=Math.max(hi,p[1])}const span=Math.max(40,hi-lo);
+  const X=p=>x+p[0]/D*w,Y=p=>y+h-(p[1]-lo)/span*h*.9;c.beginPath();c.moveTo(x,y+h);pr.forEach(p=>c.lineTo(X(p),Y(p)));c.lineTo(x+w,y+h);c.closePath();c.fillStyle=mono?'rgba(255,255,255,.14)':'rgba(0,210,133,.16)';c.fill();
+  c.beginPath();pr.forEach((p,i)=>i?c.lineTo(X(p),Y(p)):c.moveTo(X(p),Y(p)));c.strokeStyle=mono?'#ffffff':'#00D285';c.lineWidth=5;c.lineJoin='round';c.stroke();return true}
 function pStats(c,D,x,y,w,col,sub,big){const it=[[fmtD(D.d).replace(' km','').replace(' m',''),D.d>=1000?'km':'m','táv'],[pHms(D.mv),'','idő'],[`↑ ${Math.round(D.up)}`,'m','emelkedés'],[pPace(D.pace),D.pace!=null?'/km':'','tempó']];
   it.forEach((v,i)=>{const cx=x+(i%2)*(w/2),cy=y+Math.floor(i/2)*(big*2.15);c.textBaseline='alphabetic';c.fillStyle=col;c.font=`800 ${big}px ${PF}`;c.fillText(v[0],cx,cy+big);const vw=c.measureText(v[0]).width;
     c.font=`600 ${big*.5}px ${PF}`;c.fillText(v[1]?' '+v[1]:'',cx+vw,cy+big);c.fillStyle=sub;c.font=`500 ${big*.42}px ${PF}`;c.fillText(v[2],cx,cy+big*1.62)})}
@@ -4688,11 +4687,13 @@ function pName(c,box,col,sub,dt){const[x,y,w,h]=box,t=(PST.txt||'').trim(),m=PST
   if(dt){c.fillStyle=sub;c.font=`500 34px ${PF}`;c.fillText(dt,tx,y+h/2+52)}c.restore()}
 // a nyomozás matricája (pecsét) a posztban: világos korong, rajta a vonalas pecsét
 function pSeal(c){if(!PST.seal||!PST.sOn||!PST.sImg?.complete)return;pLay(c,'s',()=>{const[x,y,w,h]=pBx('s'),r=w/2;c.save();c.shadowColor='rgba(0,0,0,.28)';c.shadowBlur=18;c.shadowOffsetY=6;c.beginPath();c.arc(x+r,y+r,r,0,7);c.fillStyle='#F4F1E8';c.fill();c.restore();c.drawImage(PST.sImg,x+w*.06,y+h*.06,w*.88,h*.88)})}
+// halvány szintvonalak a zöld háttéren (mindig ugyanaz a minta, hogy a posztok egységesek legyenek)
+function pTopo(c,W,H){c.save();c.strokeStyle='rgba(255,255,255,.07)';c.lineWidth=2;for(let k=0;k<16;k++){c.beginPath();for(let a=0;a<=Math.PI*2+.01;a+=.04){const r=70+k*52+Math.sin(a*3+k)*20+Math.cos(a*5-k*.7)*13,x=W*.66+Math.cos(a)*r*1.3,y=H*.36+Math.sin(a)*r;a?c.lineTo(x,y):c.moveTo(x,y)}c.stroke()}c.restore()}
 function postDraw(){const D=PST.data,cv=document.createElement('canvas'),B=PST.tpl==='B',W=1080,Hh=B?1350:1920;cv.width=W;cv.height=Hh;const c=cv.getContext('2d');
   const dt=D.date.toLocaleDateString('hu-HU',{year:'numeric',month:'long',day:'numeric'});
-  if(B){c.fillStyle='#1C2128';c.fillRect(0,0,W,Hh);pLogo(c,900,58,120);
-    if(PST.nOn)pLay(c,'n',()=>pName(c,pBx('n'),'#F1EDE4','#94A3B8',dt));
-    pLay(c,'r',()=>pRoute(c,D.P,90,235,900,440,{w:14,r:pL().r.r}));pLay(c,'t',()=>{const hp=pProf(c,D.prof,70,700,940,110);pStats(c,D,70,hp?865:780,940,'#F1EDE4','#94A3B8',72);pBrand(c,70,1262,'#F1EDE4','#94A3B8',104)});pSeal(c)}
+  if(B){const BG='#123F30',SUB='rgba(255,255,255,.75)';c.fillStyle=BG;c.fillRect(0,0,W,Hh);pTopo(c,W,Hh);pLogo(c,900,58,120,BG);
+    if(PST.nOn)pLay(c,'n',()=>pName(c,pBx('n'),'#ffffff',SUB,dt));
+    pLay(c,'r',()=>pRoute(c,D.P,90,235,900,440,{w:14,r:pL().r.r,white:true}));pLay(c,'t',()=>{const hp=pProf(c,D.prof,70,700,940,110,true);pStats(c,D,70,hp?865:780,940,'#ffffff',SUB,72);pBrand(c,70,1262,'#ffffff',SUB,104)});pSeal(c)}
   else{if(PST.photo){const im=PST.photo,s=Math.max(W/im.naturalWidth,Hh/im.naturalHeight),iw=im.naturalWidth*s,ih=im.naturalHeight*s;c.drawImage(im,(W-iw)/2,(Hh-ih)/2,iw,ih);
       const g=c.createLinearGradient(0,Hh*.45,0,Hh);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.62)');c.fillStyle=g;c.fillRect(0,0,W,Hh)}
     pLay(c,'r',()=>pRoute(c,D.P,190,860,700,460,{w:14,r:pL().r.r}));
@@ -4719,7 +4720,7 @@ function postOpen(pts,name,t0,t1,info){if(!pts||pts.length<2){Shell.toast('Ehhez
   PST.mark=info?.mark||null;PST.txt=info?.text??name??'';PST.nOn=true;
   let sh=$('#sh-post');if(!sh){sh=document.createElement('section');sh.className='sheet peek full';sh.id='sh-post';document.body.appendChild(sh)}
   sh.innerHTML=`<div class="grab"></div><div class="sh-h"><b class="sht">Poszt készítése</b><button class="rb" data-close aria-label="Lecsukás"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>
-    <div class="seg pstseg" role="radiogroup" aria-label="Sablon"><button type="button" role="radio" data-t="C">Matrica</button><button type="button" role="radio" data-t="B">Sötét</button></div>
+    <div class="seg pstseg" role="radiogroup" aria-label="Sablon"><button type="button" role="radio" data-t="C">Matrica</button><button type="button" role="radio" data-t="B">Zöld</button></div>
     <div class="pstprev"><canvas id="pstImg" role="img" aria-label="A poszt előnézete"></canvas></div><p class="hint pstadj" id="pstAdj">A vonalat, a feliratot és a számokat külön húzhatod; két ujjal nagyíthatsz, a vonalat forgathatod is.</p>
     <div class="pstn" id="pstN"><label for="pstTxt">Felirat</label><div class="pstnr"><input id="pstTxt" maxlength="60" data-keep placeholder="pl. a túra neve"><button class="b" type="button" id="pstNx" aria-label="Felirat törlése">Törlés</button></div></div>
     ${PST.seal?'<div class="pstn"><label>Matrica</label><div class="pstnr"><span class="hint" style="flex:1;margin:0">A nyomozás pecsétje: húzd, nagyítsd, ahová szeretnéd.</span><button class="b" type="button" id="pstSx">Törlés</button></div></div>':''}
