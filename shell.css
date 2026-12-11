@@ -18,17 +18,17 @@ html{min-height:calc(100% + env(safe-area-inset-top))}
 .rb svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .fab{width:44px;height:44px;background:var(--glass);-webkit-backdrop-filter:blur(10px) saturate(1.2);backdrop-filter:blur(10px) saturate(1.2);border:1px solid var(--chipLine);box-shadow:var(--fsh)}
 .fab.on{color:var(--t-acc);border-color:var(--t-acc)}
-.bdg{position:absolute;top:3px;right:3px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--t-bad);color:#fff;font:700 calc(11px*var(--fs,1))/17px system-ui;font-style:normal}
-.dotn{position:absolute;top:-3px;right:6px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--t-bad);color:#fff;font:700 calc(10px*var(--fs,1))/16px system-ui;font-style:normal;text-align:center}
+.bdg{position:absolute;top:3px;right:3px;min-width:17px;height:17px;padding:0 4px;border-radius:8px;background:var(--t-bad);color:#fff;font:700 calc(11px*var(--fs,1))/17px Inter,system-ui;font-style:normal}
+.dotn{position:absolute;top:-3px;right:6px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--t-bad);color:#fff;font:700 calc(11px*var(--fs,1))/16px Inter,system-ui;font-style:normal;text-align:center}
 
 #topbar{top:calc(16px + env(safe-area-inset-top));left:12px;right:68px;display:flex;align-items:center;gap:4px;height:52px;padding:0 4px;border-radius:26px;background:var(--chip);border:1px solid var(--chipLine);box-shadow:var(--fsh)}
 #topbar .mid{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;line-height:1.2;padding:0 4px}
 #topbar .mid b{font-size:calc(15px*var(--fs,1));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#topbar .mid small{font-size:calc(12.5px*var(--fs,1));color:var(--t-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#topbar .mid small b{font-size:calc(12.5px*var(--fs,1));color:var(--t-text)}
-#tst{top:calc(76px + env(safe-area-inset-top));z-index:960;left:50%;transform:translateX(-50%);max-width:min(92vw,520px);padding:9px 14px;border-radius:12px;background:var(--t-panel2);border:1px solid var(--t-line);color:var(--t-text);font:600 calc(14px*var(--fs,1))/1.35 system-ui;box-shadow:var(--fsh);z-index:960}
-#wxChip{top:calc(78px + env(safe-area-inset-top));left:12px;height:44px;padding:0 14px 0 10px;border-radius:22px;border:1px solid var(--chipLine);background:var(--chip);color:var(--t-text);display:flex;align-items:center;gap:6px;font:600 calc(16px*var(--fs,1)) system-ui;box-shadow:var(--fsh);cursor:pointer}
-#wxIc{font-size:21px;line-height:1;display:grid;place-items:center}
+#topbar .mid small{font-size:calc(13px*var(--fs,1));color:var(--t-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#topbar .mid small b{font-size:calc(13px*var(--fs,1));color:var(--t-text)}
+#tst{top:calc(76px + env(safe-area-inset-top));z-index:960;left:50%;transform:translateX(-50%);max-width:min(92vw,520px);padding:8px 14px;border-radius:12px;background:var(--t-panel2);border:1px solid var(--t-line);color:var(--t-text);font:600 calc(14px*var(--fs,1))/1.35 Inter,system-ui;box-shadow:var(--fsh);z-index:960}
+#wxChip{top:calc(78px + env(safe-area-inset-top));left:12px;height:44px;padding:0 14px 0 10px;border-radius:22px;border:1px solid var(--chipLine);background:var(--chip);color:var(--t-text);display:flex;align-items:center;gap:6px;font:600 calc(16px*var(--fs,1)) Inter,system-ui;box-shadow:var(--fsh);cursor:pointer}
+#wxIc{font-size:20px;line-height:1;display:grid;place-items:center}
 .wxh span,.wxd span:nth-child(2){display:grid;place-items:center}
 #rcol{top:calc(84px + env(safe-area-inset-top));right:12px;display:flex;flex-direction:column;gap:12px}
 #northIc{transition:transform .2s}
@@ -36,14 +36,14 @@ html{min-height:calc(100% + env(safe-area-inset-top))}
 
 #pills{left:0;right:0;bottom:calc(var(--tabH) + 2px);display:flex;gap:8px;overflow-x:auto;overflow-y:hidden;padding:2px 12px 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch;touch-action:pan-x;overscroll-behavior-x:contain}
 #pills::-webkit-scrollbar{display:none}
-.pill{flex:none;display:flex;align-items:center;gap:8px;height:40px;padding:0 14px 0 6px;border-radius:20px;border:1px solid var(--chipLine);background:var(--glass);-webkit-backdrop-filter:blur(10px) saturate(1.2);backdrop-filter:blur(10px) saturate(1.2);color:var(--t-text);font:600 calc(15px*var(--fs,1)) system-ui;box-shadow:var(--fsh);cursor:pointer;position:relative;touch-action:pan-x}
+.pill{flex:none;display:flex;align-items:center;gap:8px;height:40px;padding:0 14px 0 6px;border-radius:20px;border:1px solid var(--chipLine);background:var(--glass);-webkit-backdrop-filter:blur(10px) saturate(1.2);backdrop-filter:blur(10px) saturate(1.2);color:var(--t-text);font:600 calc(15px*var(--fs,1)) Inter,system-ui;box-shadow:var(--fsh);cursor:pointer;position:relative;touch-action:pan-x}
 .pill i{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--c,var(--t-acc)) 16%,transparent);color:var(--c,var(--t-acc))}
 .pill i svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .pill.go{background:var(--t-acc);border-color:var(--t-acc);color:var(--t-accText)}.pill.go i{background:rgba(0,0,0,.16);color:inherit}
 .pill.on{border-color:var(--t-acc)}
 
 #tabbar{left:0;right:0;bottom:var(--tabB);height:52px;padding:0 12px;display:flex;justify-content:space-between;gap:8px;background:none;border:0;pointer-events:none;z-index:1450}
-#tabbar>*{flex:none;width:56px;height:52px;border-radius:16px;background:var(--glass);border:1px solid var(--chipLine);box-shadow:var(--fsh);-webkit-backdrop-filter:blur(10px) saturate(1.2);backdrop-filter:blur(10px) saturate(1.2);pointer-events:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--t-muted);font:600 calc(11px*var(--fs,1)) system-ui;text-decoration:none;border:0;background:none;cursor:pointer;padding:0;position:relative}
+#tabbar>*{flex:none;width:56px;height:52px;border-radius:16px;background:var(--glass);border:1px solid var(--chipLine);box-shadow:var(--fsh);-webkit-backdrop-filter:blur(10px) saturate(1.2);backdrop-filter:blur(10px) saturate(1.2);pointer-events:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--t-muted);font:600 calc(11px*var(--fs,1)) Inter,system-ui;text-decoration:none;border:0;background:none;cursor:pointer;padding:0;position:relative}
 #tabbar .tic{width:100%;height:100%;border-radius:16px;display:grid;place-items:center;position:relative}
 #tabbar .tic svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #tabbar .on{color:var(--t-text)}#tabbar .on .tic{background:var(--accSoft);color:var(--t-acc)}
@@ -59,11 +59,12 @@ html{min-height:calc(100% + env(safe-area-inset-top))}
 
 
 #sheetBg{position:fixed;inset:0;background:rgba(0,0,0,.3);z-index:1400;opacity:0;pointer-events:none;transition:opacity .4s cubic-bezier(.32,.72,0,1)}#sheetBg.on{opacity:1;pointer-events:auto}
-.sheet{position:fixed;left:0;right:0;bottom:var(--tabH);z-index:1500;max-height:calc(90dvh - var(--tabH));overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;background:var(--t-panel);color:var(--t-text);border-top:1px solid var(--t-line);border-radius:20px 20px 0 0;padding:0 16px 18px;transform:translateY(calc(105% + var(--tabH)));box-shadow:0 -8px 30px rgba(0,0,0,.35);visibility:hidden;display:block;
+.sheet{position:fixed;left:0;right:0;bottom:var(--tabH);z-index:1500;max-height:calc(90dvh - var(--tabH));overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;background:var(--t-panel);color:var(--t-text);border-top:1px solid var(--t-line);border-radius:20px 20px 0 0;padding:0 16px 16px;transform:translateY(calc(105% + var(--tabH)));box-shadow:0 -8px 30px rgba(0,0,0,.35);visibility:hidden;display:block;
   /* lapok: gyors indulás, hosszan lassuló, puha érkezés (mint az iOS lapjai); csukáskor is puhán ér le, és csak a mozgás végén tűnik el */
-  transition:transform .36s cubic-bezier(.32,.72,0,1),max-height .42s cubic-bezier(.32,.72,0,1),visibility 0s linear .36s}
-.sheet.on{transform:none;visibility:visible;transition:transform .46s cubic-bezier(.32,.72,0,1),max-height .42s cubic-bezier(.32,.72,0,1),visibility 0s}
-@media (prefers-reduced-motion:reduce){.sheet,.sheet.on{transition-duration:.01s}}
+  transition:transform .36s cubic-bezier(.32,.72,0,1),visibility 0s linear .36s}
+.sheet.on{transform:none;visibility:visible;transition:transform .46s cubic-bezier(.32,.72,0,1),visibility 0s}
+/* „Mozgás csökkentése”: a lap nem csúszik, hanem a helyén tűnik elő és el (az áttűnés megmarad, a mozgás elmarad) */
+@media (prefers-reduced-motion:reduce){.sheet{transform:none;opacity:0;transition:opacity .2s ease,visibility 0s linear .2s}.sheet.on{opacity:1;transition:opacity .2s ease,visibility 0s}}
 @media (min-width:640px){.sheet{left:50%;right:auto;width:600px;margin-left:-300px;border:1px solid var(--t-line)}}
 .sheet .grab{width:42px;height:5px;border-radius:3px;background:var(--t-line);margin:8px auto 0}
 .sh-h{position:sticky;top:0;background:var(--t-panel);display:flex;align-items:center;gap:12px;padding:10px 0;z-index:3}
@@ -80,7 +81,7 @@ body.bare .maplibregl-ctrl-bottom-left,body.bare .maplibregl-ctrl-bottom-right{b
 .maplibregl-ctrl-bottom-left{bottom:calc(var(--tabH) + 48px)}.maplibregl-ctrl-bottom-right{bottom:calc(var(--tabH) + 48px);right:70px}
 
 /* időjárás lap */
-.wxnow{display:flex;align-items:center;gap:14px;margin:4px 0 10px}.wxnow .big{font-size:44px;line-height:1}.wxnow b{font-size:30px}
+.wxnow{display:flex;align-items:center;gap:14px;margin:4px 0 10px}.wxnow .big{font-size:44px;line-height:1}.wxnow b{font-size:28px}
 .wxh{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}
 .wxh div{flex:none;min-width:56px;text-align:center;padding:8px 4px;border-radius:12px;background:var(--t-panel2);border:1px solid var(--t-line);font-size:calc(13px*var(--fs,1))}.wxh div b{display:block;font-size:calc(14px*var(--fs,1))}.wxh span{display:block;font-size:calc(20px*var(--fs,1))}
 .wxd{list-style:none;padding:0;margin:10px 0 0}.wxd li{display:grid;grid-template-columns:96px 30px 1fr auto;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--t-line);font-size:calc(15px*var(--fs,1))}
@@ -94,33 +95,37 @@ body.bare .maplibregl-ctrl-bottom-left,body.bare .maplibregl-ctrl-bottom-right{b
   background:color-mix(in srgb,var(--t-bg) 30%,transparent);-webkit-backdrop-filter:blur(7px) saturate(1.1);backdrop-filter:blur(7px) saturate(1.1);color:var(--t-text);opacity:0;transition:opacity .2s}
 .cmpm.on{opacity:1}
 .cmp-x{position:absolute;top:calc(14px + env(safe-area-inset-top));right:14px}
-.cmp-deg{font-size:34px;font-weight:600;letter-spacing:.02em;min-height:42px;font-variant-numeric:tabular-nums}
+.cmp-deg{font-size:32px;font-weight:600;letter-spacing:.02em;min-height:42px;font-variant-numeric:tabular-nums}
 .cmp-dial{width:min(78vw,360px);aspect-ratio:1/1.03}.cmp-dial svg{width:100%;height:100%;color:var(--t-text)}
 #cmpRot{transition:transform .18s linear;transform-origin:0 0}
 .cmp-ll{font-size:22px;letter-spacing:.03em;font-variant-numeric:tabular-nums;margin-top:6px}
-.cmp-row{display:flex;gap:22px;flex-wrap:wrap;justify-content:center;font-size:calc(18px*var(--fs,1))}
-.cmp-row span{display:flex;align-items:center;gap:7px;position:relative}.cmp-row svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8}
+.cmp-row{display:flex;gap:24px;flex-wrap:wrap;justify-content:center;font-size:calc(18px*var(--fs,1))}
+.cmp-row span{display:flex;align-items:center;gap:8px;position:relative}.cmp-row svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8}
 .cmp-row small{position:absolute;top:100%;left:27px;font-size:calc(11px*var(--fs,1));color:var(--t-muted);white-space:nowrap}
-.cmp-me{margin-top:18px;display:flex;align-items:center;gap:10px;padding:13px 24px;border-radius:26px;border:1px solid var(--t-line);background:color-mix(in srgb,var(--t-panel) 70%,transparent);color:var(--t-text);font:600 calc(17px*var(--fs,1)) system-ui;cursor:pointer}
-.cmp-btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}.cmp-btns .cmp-me{padding:13px 18px}
+.cmp-me{margin-top:16px;display:flex;align-items:center;gap:10px;padding:12px 24px;border-radius:26px;border:1px solid var(--t-line);background:color-mix(in srgb,var(--t-panel) 70%,transparent);color:var(--t-text);font:600 calc(18px*var(--fs,1)) Inter,system-ui;cursor:pointer}
+.cmp-btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}.cmp-btns .cmp-me{padding:12px 16px}
 .cmp-me svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2}
 @media (prefers-reduced-motion:reduce){#cmpRot{transition:none}}
 
 .cmp-deg{text-shadow:0 1px 8px color-mix(in srgb,var(--t-bg) 80%,transparent)}
 .cmp-ll,.cmp-row{padding:4px 12px;border-radius:12px;background:color-mix(in srgb,var(--t-bg) 55%,transparent)}
-.cmp-on{font:600 calc(17px*var(--fs,1)) system-ui;padding:10px 20px;border-radius:22px;border:0;background:var(--t-acc);color:var(--t-accText);cursor:pointer}
+.cmp-on{font:600 calc(18px*var(--fs,1)) Inter,system-ui;padding:10px 20px;border-radius:22px;border:0;background:var(--t-acc);color:var(--t-accText);cursor:pointer}
 .cmp-dial svg{filter:drop-shadow(0 6px 18px rgba(0,0,0,.35))}
 #topbar .mid:first-child{padding-left:14px}
 .cmp-msg{display:block;font-size:calc(16px*var(--fs,1));font-weight:500;max-width:300px;text-align:center;line-height:1.35}
 
 /* Akadálymentesség: ha a telefonon be van kapcsolva a „Mozgás csökkentése”, ne legyenek animációk és csúszó átmenetek (a térkép repülését a MapLibre magától kihagyja) */
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+  /* kivétel: a puszta áttűnések megmaradnak (segítik követni, mi jelent meg vagy tűnt el), csak a mozgás marad el */
+  .sheet,#sheetBg,#splash,#waitOv,#toast,.arv video{transition-duration:.2s!important}}
 
 /* koppintásra nyíló lap: nagy, kesztyűvel is eltalálható fogantyú, rajta lefelé/felfelé mutató jel */
-.sheet.peek .grab{position:relative;cursor:pointer;width:46px;height:6px;margin:10px auto 2px}
-.sheet.peek .grab::before{content:'';position:absolute;left:-90px;right:-90px;top:-12px;bottom:-14px}
-.sheet.peek .grab::after{content:'';position:absolute;left:50%;top:9px;width:9px;height:9px;margin-left:-5px;border:solid var(--t-muted);border-width:2px 2px 0 0;transform:rotate(-45deg)}
-.sheet.peek.full .grab::after{transform:rotate(135deg);top:5px}
+/* a fogantyú görgetéskor is a lap tetején marad (a lapon végig látható és koppintható): teljes szélességű sáv, benne középen a csík */
+.sheet.peek .grab{position:sticky;top:0;z-index:4;cursor:pointer;width:auto;height:32px;margin:0 -16px;border-radius:0;background:var(--t-panel)}
+.sheet.peek .grab::before{content:'';position:absolute;left:50%;top:10px;width:46px;height:6px;margin-left:-24px;border-radius:3px;background:var(--t-line)}
+.sheet.peek .grab::after{content:'';position:absolute;left:50%;top:19px;width:9px;height:9px;margin-left:-4px;border:solid var(--t-muted);border-width:2px 2px 0 0;transform:rotate(-45deg)}
+.sheet.peek.full .grab::after{transform:rotate(135deg);top:15px}
+.sheet.peek .grab~.sh-h{top:32px}
 .sheet.peek .sh-h{cursor:pointer}
 .sheet.peek.full{max-height:calc(90dvh - var(--tabH))}
 #zoomPair{height:auto;border-radius:24px;display:flex;flex-direction:column;align-items:center;padding:2px 0}
@@ -137,7 +142,7 @@ button,a,input,select,label,summary,[role=button],.rb,.fab,.pill,#rcol,#zoomPair
    a térképet, az alsó sávot és a teljes képernyős rétegeket. Ha az iOS javítja a hibát, a különbség 0, és semmi sem változik. */
 #sheetBg,.cmpm,#splash,#waitOv{bottom:calc(0px - var(--vpFix))}
 /* időjárás a keresősáv jobb szélén (a shell.js teszi át a sávba) */
-#topbar #wxChip{position:static;flex:none;height:38px;margin-left:auto;padding:0 10px 0 8px;border:0;border-radius:19px;background:color-mix(in srgb,var(--t-text) 7%,transparent);box-shadow:none;font-size:calc(15px*var(--fs,1))}
+#topbar #wxChip{position:static;flex:none;height:38px;margin-left:auto;padding:0 10px 0 8px;border:0;border-radius:20px;background:color-mix(in srgb,var(--t-text) 7%,transparent);box-shadow:none;font-size:calc(15px*var(--fs,1))}
 #topbar #wxChip[hidden]{display:none}
 #zoomPair{background:var(--glass);-webkit-backdrop-filter:blur(10px) saturate(1.2);backdrop-filter:blur(10px) saturate(1.2)}
 body .maplibregl-ctrl-bottom-left{bottom:calc(var(--tabH) + 48px)}body .maplibregl-ctrl-bottom-right{bottom:calc(var(--tabH) + 48px);right:64px}
@@ -153,12 +158,14 @@ html[data-theme=dark]{--glass:color-mix(in srgb,var(--t-panel) 90%,transparent);
 
 /* Kényelmi finomítások (közös a Sétában és a Nyomozásban). Ahol a böngésző nem ismeri, marad a korábbi viselkedés. */
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+/* vezérlők szövege hosszú nyomásra ne jelölődjön ki (a tartalom szövege kijelölhető marad) */
+button,[role=button],[role=tab],.pill,.chip,.rb,.fab,.b,.btn,#tabbar>*,.hseg button,.grab,label.tgrow{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 body{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
 h1,h2,h3{text-wrap:balance}
 /* a text-wrap:pretty a Safari motorjában drága (a lapok tartalmának felépítésekor akadást okozott), ezért nem használjuk */
 :focus-visible{outline:2px solid var(--t-acc);outline-offset:2px}
 .rb,.pill,#tabbar>*{transition:transform .14s cubic-bezier(.2,.8,.2,1),background-color .15s,color .15s}
-.rb:active,.pill:active,#tabbar>*:active{transform:scale(.93)}
+.rb:active,.pill:active,#tabbar>*:active{transform:scale(.96)}
 #tst{transition-timing-function:cubic-bezier(.16,1,.3,1)}
 @supports (corner-shape:squircle){#tabbar>*,#tabbar .tic{border-radius:22px;corner-shape:squircle}#tst{border-radius:16px;corner-shape:squircle}}
 @media (prefers-reduced-motion:reduce){.rb,.pill,#tabbar>*{transition:none}.rb:active,.pill:active,#tabbar>*:active{transform:none}}

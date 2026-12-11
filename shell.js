@@ -20,8 +20,26 @@
     psy(){return false},
     big(){return!!window.AppTheme?.isBig?.()},
     cvd(){return!!window.AppTheme?.isCvd?.()},
-    init(o){S.map=o.map;S.onMe=o.onMe;Object.assign(S.onOpen,o.onOpen||{});wire();if(S.map){mapParts();S.mapFit()}}};
+    init(o){S.map=o.map;S.onMe=o.onMe;Object.assign(S.onOpen,o.onOpen||{});wire();watchSheets();if(S.map){mapParts();S.mapFit()}}};
 
+  // ===== lapok: magasságváltás eltolással (csak transform), a lap alja közben kitöltve =====
+  const SE='cubic-bezier(.32,.72,0,1)',RMq=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // a lap pillanatnyi függőleges eltolása (px), akár futó átmenet közben is
+  function curY(sh){const t=getComputedStyle(sh).transform;if(!t||t==='none')return 0;const m=t.match(/matrix(3d)?\(([^)]+)\)/);if(!m)return 0;const v=m[2].split(',').map(Number);return m[1]?v[13]:v[5]}
+  // ha a lap feljebb kerül a helyénél (felfelé húzás, nyíló magasság), alatta a lap színével töltjük ki a rést (árnyékmásolatokkal, oldalt levágva)
+  function skirt(sh,gap){if(gap<=1){sh.style.boxShadow='';sh.style.clipPath='';return}const h=Math.max(40,sh.offsetHeight),n=Math.min(12,Math.ceil(gap/h)),col=getComputedStyle(sh).backgroundColor,L=['0 -8px 30px rgba(0,0,0,.35)'];
+    for(let k=1;k<=n;k++)L.push(`0 ${k*h}px 0 0 ${col}`);sh.style.boxShadow=L.join(',');sh.style.clipPath='inset(-40px 0 -200vh 0)'}
+  // elengedés vagy magasságváltás után: a lap a mostani helyéről csúszik a végállásba (a sebesség a görbe elejét adja)
+  function settle(sh,v){const y=curY(sh);if(Math.abs(y)<1||RMq()){sh.style.transform='';skirt(sh,0);return}
+    const dur=Math.round(Math.max(220,Math.min(420,Math.abs(y)/Math.max(.6,Math.abs(v||0))*2.2)));
+    if(y<0)skirt(sh,-y);sh.style.transition='none';sh.style.transform=`translateY(${y}px)`;void sh.offsetHeight;
+    sh.style.transition=`transform ${dur}ms ${SE}`;sh.style.transform='';clearTimeout(sh._st);sh._st=setTimeout(()=>{if(sh._drag)return;sh.style.transition=S.kb?'none':'';skirt(sh,0)},dur+40)}
+  // magasság-figyelő: ha egy nyitott lap magassága megváltozik (félmagas ↔ teljes, a kereső alacsony/harmad állása, új tartalom),
+  // a lap nem ugrik: az előző tetejéről csúszik az újra. Csak transform animálódik, az elrendezés egyszer számolódik.
+  const RO=typeof ResizeObserver==='function'?new ResizeObserver(es=>{for(const e of es){const sh=e.target,h=e.borderBoxSize?.[0]?.blockSize??sh.offsetHeight,prev=sh._h;sh._h=h;
+    if(prev==null||!sh.classList.contains('on')||sh._drag||S.kb||performance.now()-(sh._openAt||0)<520||RMq())continue;const dh=h-prev;if(Math.abs(dh)<2)continue;
+    const y=curY(sh)+dh;sh.style.transition='none';sh.style.transform=`translateY(${y}px)`;if(y<0)skirt(sh,-y);settle(sh,0)}}):null;
+  function watchSheets(){$$('.sheet').forEach(sh=>{RO?.observe(sh);new MutationObserver(()=>{const on=sh.classList.contains('on');if(on&&!sh._wasOn)sh._openAt=performance.now();sh._wasOn=on}).observe(sh,{attributes:true,attributeFilter:['class']})})}
   function wire(){
     $$('[data-sh]').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.sh;if(!k){S.close();return}S.toggle(k)}));
     $$('[data-close]').forEach(b=>b.onclick=()=>S.close('user'));
@@ -40,11 +58,31 @@
       const tog=()=>{if(sh.classList.contains('mini'))return;sh.classList.toggle('full');if(!sh.classList.contains('full'))sh.scrollTop=0;S.grabLbl(sh)};
       g.addEventListener('click',tog);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tog()}});
       sh.querySelector('.sh-h')?.addEventListener('click',e=>{if(e.target.closest('button,a,input,select,[data-close]'))return;tog()})});
-    // lefelé húzással is bezárható, ha a lap tetején vagyunk
-    // csak a fogantyúról vagy a fejlécről húzva: a tartalom görgetése nem rángatja és nem csukja be a lapot
-    $$('.sheet').forEach(sh=>{let y0=null;sh.addEventListener('touchstart',e=>{y0=e.target.closest('.grab,.sh-h')&&!e.target.closest('button,a,input,select,.noswipe')?e.touches[0].clientY:null},{passive:true});
-      sh.addEventListener('touchmove',e=>{if(y0==null)return;const dy=e.touches[0].clientY-y0;if(dy>0)sh.style.transform=`translateY(${dy}px)`},{passive:true});
-      sh.addEventListener('touchend',e=>{if(y0==null)return;const dy=e.changedTouches[0].clientY-y0;sh.style.transform='';y0=null;if(dy>110)S.close('user')})});
+    // Lapok húzása a fogantyúról vagy a fejlécről (a tartalom görgetése nem mozgatja a lapot).
+    // Húzás közben a lap 1:1 követi az ujjat (átmenet nélkül); elengedéskor a megtett út VAGY a sebesség dönt:
+    // lefelé: a teljes magasságú lap félmagasságra csukódik, a félmagas vagy sima lap bezárul; felfelé: a félmagas lap teljes magasságra nyílik.
+    // A végállásba a lap onnan indul, ahol az ujj elengedte (a magasságváltást a lenti magasság-figyelő eltolással animálja).
+    $$('.sheet').forEach(sh=>{let d=null;
+      const vy=q=>{for(let i=q.length-1;i>0;i--)if(q.at(-1).t-q[i-1].t>=60)return(q.at(-1).y-q[i-1].y)/(q.at(-1).t-q[i-1].t);return q.length>1?(q.at(-1).y-q[0].y)/Math.max(1,q.at(-1).t-q[0].t):0};
+      sh.addEventListener('touchstart',e=>{if(d||e.touches.length>1)return;if(!e.target.closest('.grab,.sh-h')||e.target.closest('button,a,input,select,.noswipe'))return;
+        const y=e.touches[0].clientY;d={y0:y,pts:[{y,t:e.timeStamp}],h:sh.offsetHeight,on:false,base:curY(sh)}},{passive:true});
+      sh.addEventListener('touchmove',e=>{if(!d)return;if(e.touches.length>1)return;const y=e.touches[0].clientY;let dy=y-d.y0;
+        if(!d.on){if(Math.abs(dy)<6)return;d.on=true;sh._drag=true;sh.style.transition='none';skirt(sh,0)}
+        d.pts.push({y,t:e.timeStamp});if(d.pts.length>8)d.pts.shift();
+        // felfelé: a félmagas lap nyúlik (a lap alatti rész kitöltve), egyébként ellenállással, egyre kevésbé mozdul
+        const canUp=sh.classList.contains('peek')&&!sh.classList.contains('full')&&!sh.classList.contains('mini');
+        if(dy<0)dy=canUp?Math.max(dy,-innerHeight*.6):-(Math.sqrt(-dy)*4);
+        const t=d.base+dy;sh.style.transform=`translateY(${t}px)`;if(t<0)skirt(sh,-t);
+        const bg=$('#sheetBg');if(bg?.classList.contains('on'))bg.style.opacity=String(Math.max(0,1-Math.max(0,t)/Math.max(1,d.h)))},{passive:true});
+      const end=e=>{if(!d)return;const st=d;d=null;sh._drag=false;const bg=$('#sheetBg');if(bg)bg.style.opacity='';if(!st.on)return;
+        const dy=(e.changedTouches?.[0]?.clientY??st.pts.at(-1).y)-st.y0,v=vy(st.pts),fast=Math.abs(v)>.4,peek=sh.classList.contains('peek'),full=sh.classList.contains('full');
+        const down=dy>0&&(dy>Math.min(140,st.h*.35)||(fast&&v>0&&dy>12)),up=dy<0&&(dy<-60||(fast&&v<0&&dy<-12));
+        sh.style.transition='';
+        if(down&&peek&&full){sh.classList.remove('full');sh.scrollTop=0;S.grabLbl?.(sh);settle(sh,v);return}
+        if(down){sh.style.transform='';skirt(sh,0);S.close('user');return}
+        if(up&&peek&&!full&&!sh.classList.contains('mini')){sh.classList.add('full');S.grabLbl?.(sh);settle(sh,v);return}
+        settle(sh,v)};
+      sh.addEventListener('touchend',end);sh.addEventListener('touchcancel',end)});
     // módváltás a fülsávon: töltésjelző a megnyomott ikonon, amíg a másik mód betölt
     $$('#tabbar a[href],#modeSw').forEach(a=>a.addEventListener('click',()=>a.classList.add('busy')));
     addEventListener('pageshow',()=>$$('#tabbar .busy,#modeSw.busy').forEach(a=>a.classList.remove('busy')));

@@ -7,7 +7,9 @@ használat: build_places.py poi.osm.pbf places-<cc>.json.gz
    pl. egy szupermarket épülete, a középpontjukkal kerülnek be)
 Kimenet (gzip-pelt JSON): {"v":1,"p":[[név (magyarul, ha van), lat*1e5, lon*1e5, fajta, település, nyitvatartás, ihatóság, helyi név, cím,
                                         telefon, weboldal, e-mail, jelzők, magasság, ellenőrzés, leírás], …]}
-  jelzők: „f1” fizetős, „f0” ingyenes; „wy” akadálymentes, „wl” részben, „wn” kerekesszékkel nem járható (pl. „f0wy”)
+  jelzők: „f1” fizetős, „f0” ingyenes; „wy” akadálymentes, „wl” részben, „wn” kerekesszékkel nem járható (pl. „f0wy”);
+          „xs” van szaunája, „xt” gőzfürdője, „xg” edzőterme (OSM sauna, steam_bath / hammam, fitness_centre / gym címke a helyen),
+          „xb” fürdője (amenity=public_bath egy másik fajtájú helyen, pl. szállodán), „xp” medencéje (swimming_pool=*)
   magasság: az OSM ele címkéje egész méterben; ellenőrzés: check_date / survey:date, ÉÉÉÉ-HH; leírás: legfeljebb 700 karakter (az app 200 után „Tovább” gombbal nyitja)
   (az adatlaphoz: ami net nélkül is hasznos a terepen)
 (a cím az OSM addr:* címkéiből: utca házszám, és ha eltér a legközelebbi településtől, a cím szerinti település; a végükről az üres mezők elmaradnak)
@@ -47,8 +49,19 @@ def kind(t):
     if t.get('leisure') == 'sauna':
         return 'steam' if t.get('sauna') == 'steam' else 'sauna'
     if a == 'public_bath':
-        return 'steam' if t.get('bath:type') in ('steam', 'hammam') else 'bath'
-    if t.get('leisure') == 'fitness_centre' or (t.get('leisure') == 'sports_centre' and 'fitness' in (t.get('sport') or '')):
+        bt = t.get('bath:type')
+        if bt in ('steam', 'hammam'):
+            return 'steam'
+        return 'thermal' if bt in ('thermal', 'hot_spring', 'onsen') else 'bath'
+    # fürdés: élményfürdő, uszoda (a magán- és ki nem nyitott medencék nélkül), szabad strand
+    le, sp = t.get('leisure'), t.get('sport') or ''
+    if le == 'water_park':
+        return 'waterpark'
+    if (le == 'swimming_pool' and t.get('access') not in ('private', 'no')) or (le == 'sports_centre' and 'swimming' in sp):
+        return 'pool'
+    if le == 'bathing_place':
+        return 'bathing'
+    if le == 'fitness_centre' or (le == 'sports_centre' and 'fitness' in sp):
         return 'gym'
     if t.get('railway') == 'tram_stop' or (t.get('public_transport') == 'platform' and t.get('tram') == 'yes'):
         return 'tram'
@@ -82,7 +95,7 @@ def kind(t):
 
 
 MEMO_SKIP = {'plaque', 'stolperstein', 'blue_plaque', 'stele', 'cross', 'war_memorial', 'grave'}
-OHK = {'eat', 'shop', 'pharmacy', 'toilets', 'hotel', 'guesthouse', 'hostel', 'sauna', 'steam', 'bath', 'gym'}
+OHK = {'eat', 'shop', 'pharmacy', 'toilets', 'hotel', 'guesthouse', 'hostel', 'sauna', 'steam', 'bath', 'thermal', 'pool', 'waterpark', 'gym'}
 WATER = {'lake', 'reservoir', 'pond', 'lagoon', 'oxbow', 'basin'}
 
 
@@ -135,6 +148,22 @@ def extras(t, k):
     wc = t.get('wheelchair')
     if wc in ('yes', 'limited', 'no'):
         fl += 'w' + wc[0]
+    # a helyhez tartozó szauna, gőzfürdő, edzőterem (pl. szálloda wellnessrészlege, ha az OSM-ben a szállodán rögzítették):
+    # „xs” szauna, „xt” gőzfürdő, „xg” edzőterem — a „Mi van a közelben?” szűrői ezeket is megtalálják
+    sa = (t.get('sauna') or '').lower()
+    if sa and sa != 'no':
+        fl += 'xt' if 'steam' in sa else 'xs'
+        if 'steam' in sa and ';' in sa:
+            fl += 'xs'
+    if 'xt' not in fl and (t.get('steam_bath') in ('yes',) or t.get('hammam') in ('yes',) or t.get('bath:type') in ('steam', 'hammam')):
+        fl += 'xt'
+    if t.get('fitness_centre') == 'yes' or t.get('gym') == 'yes' or (t.get('leisure') == 'sports_centre' and 'fitness' in (t.get('sport') or '') and 'swimming' in (t.get('sport') or '')):
+        fl += 'xg'
+    # „xb” fürdője van (pl. szálloda amenity=public_bath címkével), „xp” medencéje (swimming_pool=yes / indoor / outdoor)
+    if k != 'bath' and k != 'thermal' and t.get('amenity') == 'public_bath' and t.get('bath:type') not in ('steam', 'hammam'):
+        fl += 'xb'
+    if (t.get('swimming_pool') or 'no') not in ('no', 'private') and k != 'pool':
+        fl += 'xp'
     ele = ''
     m = re.match(r'^\s*(-?\d+(?:[.,]\d+)?)\s*(m)?\s*$', t.get('ele') or '')
     if m:

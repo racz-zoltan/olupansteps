@@ -142,7 +142,7 @@ jobs:
                 nw/amenity=shelter,ferry_terminal,restaurant,cafe,fast_food,pub,bar,biergarten,ice_cream,food_court,pharmacy,drinking_water,water_point,toilets,marketplace \
                 nw/shop=supermarket,convenience,bakery,greengrocer,butcher,deli,farm,general,pastry n/man_made=water_tap \
                 nw/historic=castle,ruins,fort,monument,memorial n/railway=station,halt,tram_stop n/highway=bus_stop n/public_transport=platform \
-                nw/leisure=sauna,fitness_centre,sports_centre nw/amenity=public_bath \
+                nw/leisure=sauna,fitness_centre,sports_centre,swimming_pool,water_park,bathing_place nw/amenity=public_bath nw/sauna nw/steam_bath nw/hammam nw/fitness_centre nw/gym nw/swimming_pool \
                 -o "poi0-$C.osm.pbf" --overwrite
               # nevesített tavak (relációk is): előbb a víz, aztán ebből csak a névvel rendelkezők (a hivatkozott vonalakkal, pontokkal)
               osmium tags-filter "$C.osm.pbf" wr/natural=water -o "w0-$C.osm.pbf" --overwrite

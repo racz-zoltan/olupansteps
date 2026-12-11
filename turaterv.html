@@ -12,6 +12,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Séta">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="anim.css">
 <link rel="stylesheet" href="shell.css">
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml"><link rel="icon" href="icons/icon-192.png" sizes="192x192">
@@ -19,9 +20,9 @@
 <link rel="stylesheet" href="lib/maplibre-gl.css">
 <style>
 /* Közös színvilág (Világesemények): sötét = „Helyzetterem”, világos = „Hírszoba”. Rendszer szerint, kézzel felülírható. */
-:root{color-scheme:dark;--t-bg:#111923;--t-panel:#1B2733;--t-panel2:#223140;--t-line:#2E3D4B;--t-text:#F1F4F2;--t-muted:#AAB6BE;--t-acc:#43C6B5;--t-accText:#0B1A1D;--t-ok:#83C98A;--t-bad:#FF8175;--t-warn:#F2B84B;--t-shadow:0 8px 30px rgba(0,0,0,.45);--t-route:#3DF0FF}
-:root[data-theme="light"]{color-scheme:light;--t-bg:#F5F2EA;--t-panel:#FFFFFF;--t-panel2:#FAF8F3;--t-line:#E3DDD0;--t-text:#202B35;--t-muted:#5A666E;--t-acc:#087F8C;--t-accText:#FFFFFF;--t-ok:#4C7A55;--t-bad:#B94D45;--t-warn:#9E5C0E;--t-route:#1440C8;--t-shadow:0 6px 24px rgba(32,43,53,.16)}
-@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){color-scheme:light;--t-bg:#F5F2EA;--t-panel:#FFFFFF;--t-panel2:#FAF8F3;--t-line:#E3DDD0;--t-text:#202B35;--t-muted:#5A666E;--t-acc:#087F8C;--t-accText:#FFFFFF;--t-ok:#4C7A55;--t-bad:#B94D45;--t-warn:#9E5C0E;--t-route:#1440C8;--t-shadow:0 6px 24px rgba(32,43,53,.16)}}
+:root{color-scheme:dark;--t-bg:#111923;--t-panel:#1B2733;--t-panel2:#223140;--t-line:#2E3D4B;--t-text:#F1F4F2;--t-muted:#AAB6BE;--t-acc:#43C6B5;--t-accText:#0B1A1D;--t-ok:#83C98A;--t-bad:#FF8175;--t-danger:#C8372D;--t-warn:#F2B84B;--t-shadow:0 8px 30px rgba(0,0,0,.45);--t-route:#3DF0FF}
+:root[data-theme="light"]{color-scheme:light;--t-bg:#F5F2EA;--t-panel:#FFFFFF;--t-panel2:#FAF8F3;--t-line:#E3DDD0;--t-text:#202B35;--t-muted:#5A666E;--t-acc:#087F8C;--t-accText:#FFFFFF;--t-ok:#4C7A55;--t-bad:#B94D45;--t-danger:#C8372D;--t-warn:#9E5C0E;--t-route:#1440C8;--t-shadow:0 6px 24px rgba(32,43,53,.16)}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){color-scheme:light;--t-bg:#F5F2EA;--t-panel:#FFFFFF;--t-panel2:#FAF8F3;--t-line:#E3DDD0;--t-text:#202B35;--t-muted:#5A666E;--t-acc:#087F8C;--t-accText:#FFFFFF;--t-ok:#4C7A55;--t-bad:#B94D45;--t-danger:#C8372D;--t-warn:#9E5C0E;--t-route:#1440C8;--t-shadow:0 6px 24px rgba(32,43,53,.16)}}
 :root{--bg:var(--t-bg);--ink:var(--t-text);--mut:var(--t-muted);--line:var(--t-line);--acc:var(--t-acc);--accText:var(--t-accText);--route:var(--t-route);--ok:var(--t-ok);--warn:var(--t-warn);--bad:var(--t-bad);--card:var(--t-panel2)}
 body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
 *{box-sizing:border-box;min-width:0}
@@ -33,63 +34,63 @@ html,body{max-width:100%;overflow-x:hidden}
 input,select,textarea{font-size:calc(16px*var(--fs,1))!important}
 .hint,.err,.okm,#verMsg,#mapMsg,#sum,.desc,.meta,p,li{overflow-wrap:anywhere}
 
-body{margin:0;background:var(--bg);color:var(--ink);font:calc(16px*var(--fs,1))/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+body{margin:0;background:var(--bg);color:var(--ink);font:calc(16px*var(--fs,1))/1.5 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
 header{padding:14px 16px 0;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
 h1{font-size:22px;margin:0}
 header small{color:var(--mut)}
-nav{display:flex;gap:4px;padding:5px 10px;border-bottom:1px solid var(--line);position:sticky;top:var(--mbH,0px);background:var(--bg);z-index:1000}
-nav button{flex:1;min-height:32px;padding:0 4px;border:0;border-radius:8px;background:transparent;color:var(--mut);font:600 calc(14px*var(--fs,1)) system-ui}
+nav{display:flex;gap:4px;padding:4px 10px;border-bottom:1px solid var(--line);position:sticky;top:var(--mbH,0px);background:var(--bg);z-index:1000}
+nav button{flex:1;min-height:32px;padding:0 4px;border:0;border-radius:8px;background:transparent;color:var(--mut);font:600 calc(14px*var(--fs,1)) Inter,system-ui}
 nav button.on{background:var(--ink);color:var(--bg)}
 label{display:block;font-weight:600;font-size:calc(14px*var(--fs,1));margin:12px 0 4px}
-input,select,textarea{width:100%;font:calc(16px*var(--fs,1)) system-ui;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+input,select,textarea{width:100%;font:calc(16px*var(--fs,1)) Inter,system-ui;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
 textarea{min-height:180px;font:calc(13px*var(--fs,1))/1.45 ui-monospace,Menlo,monospace}
 .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chips label{margin:0;font-weight:500;border:1px solid var(--line);border-radius:999px;padding:6px 12px;display:flex;gap:6px;align-items:center;cursor:pointer}
 .chips input{width:auto}
 .btns{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
-.b{min-height:42px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 calc(15px*var(--fs,1)) system-ui;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+.b{min-height:42px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 calc(15px*var(--fs,1)) Inter,system-ui;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
 .b.p{background:var(--acc);border-color:var(--acc);color:var(--accText)}
 .err{background:color-mix(in srgb,var(--bad) 12%,transparent);border-left:4px solid var(--bad);padding:10px 12px;border-radius:6px;font-size:calc(14px*var(--fs,1))}
 .okm{background:color-mix(in srgb,var(--ok) 12%,transparent);border-left:4px solid var(--ok);padding:10px 12px;border-radius:6px;font-size:calc(14px*var(--fs,1))}
 
 #sum{display:flex;flex-wrap:wrap;gap:4px 16px;margin:8px 0;font-size:calc(14px*var(--fs,1));color:var(--mut)}
 .rtabs{display:flex;gap:4px;border-bottom:1px solid var(--t-line);margin:4px 0 10px}
-.rtabs button{flex:1;background:none;border:0;border-bottom:3px solid transparent;padding:10px 4px 8px;font:600 calc(15px*var(--fs,1)) system-ui;color:var(--t-muted);cursor:pointer}
+.rtabs button{flex:1;background:none;border:0;border-bottom:3px solid transparent;padding:10px 4px 8px;font:600 calc(15px*var(--fs,1)) Inter,system-ui;color:var(--t-muted);cursor:pointer}
 .rtabs button.on{color:var(--t-acc);border-bottom-color:var(--t-acc)}
-.pic{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:9px;color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent);vertical-align:middle;flex:none}
-.b .pic,.ntrow .pic{width:24px;height:24px;border-radius:7px;background:none}
+.pic{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:8px;color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent);vertical-align:middle;flex:none}
+.b .pic,.ntrow .pic{width:24px;height:24px;border-radius:8px;background:none}
 html[data-theme=dark] .pic{color:color-mix(in srgb,var(--c) 50%,#fff);background:color-mix(in srgb,var(--c) 30%,transparent)}
 @media (prefers-color-scheme:dark){html:not([data-theme=light]) .pic{color:color-mix(in srgb,var(--c) 50%,#fff);background:color-mix(in srgb,var(--c) 30%,transparent)}}
 /* az útvonallap magassága ne ugráljon a fülek között (Áttekintés, Szintprofil, Terep, Leírás) */
 #sh-route.peek:not(.full):not(.mini){height:min(54dvh,calc(90dvh - var(--tabH)))}#sh-route.peek.full{height:calc(90dvh - var(--tabH))}
-.tbar{display:flex;height:22px;border-radius:11px;overflow:hidden;margin:6px 0 10px;background:var(--t-line)}
+.tbar{display:flex;height:22px;border-radius:12px;overflow:hidden;margin:6px 0 10px;background:var(--t-line)}
 .tbar i{display:block;height:100%}
 .tleg{display:grid;grid-template-columns:14px 1fr auto auto;gap:6px 10px;align-items:center;font-size:calc(14px*var(--fs,1));margin-bottom:14px}
 .tleg b{width:14px;height:14px;border-radius:4px;display:block}
-.tleg span:nth-child(4n+3){font-weight:700;text-align:right}.tleg span:nth-child(4n){color:var(--t-muted);text-align:right}
+.tleg span:nth-child(4n+3){font-weight:600;text-align:right}.tleg span:nth-child(4n){color:var(--t-muted);text-align:right}
 #terr h4{margin:14px 0 2px;font-size:calc(15px*var(--fs,1))}
 .ov{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;width:100%;padding:4px 0 10px;border-bottom:1px solid var(--t-line)}
-.ovd b,#sum .ovd b{font-size:40px;line-height:1;color:var(--t-text);font-weight:700;letter-spacing:-.02em}.ovd{font-size:calc(20px*var(--fs,1));color:var(--t-text)}
-.ovd small,.ovt small{display:block;font-size:calc(13.5px*var(--fs,1));color:var(--t-muted);margin-top:6px}
-.ovud,#sum .ovud{display:grid;gap:6px;font-size:calc(18px*var(--fs,1));font-weight:700;color:var(--t-text);text-align:right}.ovud svg{width:18px;height:18px;vertical-align:-3px;margin-right:6px;stroke:var(--t-muted);fill:none;stroke-width:2}
-.ovt{width:100%;padding:10px 0 4px}#sum .ovt b{font-size:26px;color:var(--t-text)}
+.ovd b,#sum .ovd b{font-size:40px;line-height:1;color:var(--t-text);font-weight:600;letter-spacing:-.02em}.ovd{font-size:calc(20px*var(--fs,1));color:var(--t-text)}
+.ovd small,.ovt small{display:block;font-size:calc(14px*var(--fs,1));color:var(--t-muted);margin-top:6px}
+.ovud,#sum .ovud{display:grid;gap:6px;font-size:calc(18px*var(--fs,1));font-weight:600;color:var(--t-text);text-align:right}.ovud svg{width:18px;height:18px;vertical-align:-3px;margin-right:6px;stroke:var(--t-muted);fill:none;stroke-width:2}
+.ovt{width:100%;padding:10px 0 4px}#sum .ovt b{font-size:28px;color:var(--t-text)}
 .rpane .fig{height:232px}
 .wxf{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0}.wxf label{font-weight:600}.wxf input{flex:1;min-width:170px}
 #wx h4{margin:16px 0 4px}.wxr{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 8px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
 .wxc{flex:none;scroll-snap-align:start;display:grid;justify-items:center;gap:2px;min-width:66px;padding:8px 6px;border-radius:var(--r-in,12px);border:1px solid var(--t-line,rgba(127,127,127,.2));background:transparent;color:inherit;font:inherit;font-variant-numeric:tabular-nums}
 .wxc b{font-size:1.05em}.wxc small{opacity:.75}.wxc .wxp{font-size:.78em;color:#2f7fc1;min-height:1.1em}.wxc .wxw{font-size:.78em;opacity:.8}.wxc .wxu{font-size:.74em;font-weight:600;min-height:1.1em;padding:0 4px;border-radius:4px}.wxc .wxu.u1{color:#8a6a00}.wxc .wxu.u2{color:#fff;background:#D97706}.wxc .wxu.u3{color:#fff;background:#B91C1C}.wxc.bad{border-color:#C2410C}
-.wxw-l{margin:6px 0;padding-left:18px}.wxw-l li{margin:4px 0}.wxw-l li.bad{color:#C2410C;font-weight:600}.wxw-l li.info{opacity:.85}.wxsrc a{color:inherit}
+.wxw-l{margin:6px 0;padding-left:16px}.wxw-l li{margin:4px 0}.wxw-l li.bad{color:#C2410C;font-weight:600}.wxw-l li.info{opacity:.85}.wxsrc a{color:inherit}
 #sum b{color:var(--ink);font-size:calc(18px*var(--fs,1))}
 ol#stops{list-style:none;padding:0;margin:0}
 #stops li{display:grid;grid-template-columns:32px 1fr auto;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
-.num{width:28px;height:28px;border-radius:50%;background:var(--acc);color:var(--accText);font:700 calc(14px*var(--fs,1)) system-ui;display:grid;place-items:center}
+.num{width:28px;height:28px;border-radius:50%;background:var(--acc);color:var(--accText);font:700 calc(14px*var(--fs,1)) Inter,system-ui;display:grid;place-items:center}
 .st{font-size:calc(13px*var(--fs,1));font-weight:600}
 .st.ok{color:var(--ok)}.st.warn{color:var(--warn)}.st.bad{color:var(--bad)}.st.unk{color:var(--mut)}
 .desc{font-size:calc(14px*var(--fs,1));color:var(--mut);margin-top:2px}
 .mv{display:flex;flex-direction:column;gap:4px}
 .mv button{width:40px;height:34px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font-size:calc(16px*var(--fs,1))}
-dialog#swap{width:min(560px,94vw);border:0;border-radius:14px;padding:18px;background:var(--bg);color:var(--ink);box-shadow:0 10px 40px #0005}
+dialog#swap{width:min(560px,94vw);border:0;border-radius:14px;padding:16px;background:var(--bg);color:var(--ink);box-shadow:0 10px 40px #0005}
 dialog#swap::backdrop{background:#0008}
 #mvX{position:fixed;left:50%;top:50%;width:48px;height:48px;margin:-24px 0 0 -24px;z-index:950;pointer-events:none}#mvX svg{width:48px;height:48px;fill:none;stroke:#D7263D;stroke-width:3;filter:drop-shadow(0 0 2px #fff)}
 #mvBar{left:12px;right:12px;bottom:calc(var(--tabH) + 8px);z-index:1800;display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-radius:16px;background:var(--t-panel);color:var(--t-text);border:1px solid var(--t-line);box-shadow:var(--fsh);font-weight:600}#mvBar .btns{display:flex;gap:8px;justify-content:flex-end}#mvBar[hidden]{display:none}
@@ -104,23 +105,23 @@ body.moving #pills,body.moving #tabbar,body.moving #rcol,body.moving #locBtn{dis
 #go.on{display:block}
 #go .gmain{display:flex;gap:10px;align-items:center}
 #go .garw{flex:0 0 44px;height:44px;border-radius:12px;background:var(--t-acc);display:grid;place-items:center}
-#go .garw svg{width:28px;height:28px;fill:#fff;transition:transform .3s}
-#go.off .garw{background:#c62828}#go.off .big{color:#e53935}
-#go .big{font-size:calc(20px*var(--fs,1));font-weight:800;line-height:1.15}
+#go .garw svg{width:28px;height:28px;fill:#fff;transition:transform .3s cubic-bezier(.23,1,.32,1)}
+#go.off .garw{background:var(--t-danger)}#go.off .big{color:var(--t-bad)}
+#go .big{font-size:calc(20px*var(--fs,1));font-weight:700;line-height:1.15}
 #go .gsub{font-size:calc(13px*var(--fs,1));color:var(--t-muted);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#go .gstat{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 10px;margin:5px 0 7px;color:var(--t-text);font-weight:600;white-space:normal}
+#go .gstat{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 10px;margin:4px 0 8px;color:var(--t-text);font-weight:600;white-space:normal}
 #go .gbtns{display:flex;gap:8px}
 #cbar{position:fixed;left:8px;right:8px;top:calc(env(safe-area-inset-top) + 58px);z-index:1200;height:56px;border-radius:14px;background:color-mix(in srgb,var(--t-panel) 82%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 2px 10px rgba(0,0,0,.15);overflow:hidden;pointer-events:none}
-#cbar .cbt{position:absolute;bottom:3px;transform:translateX(-50%);font:600 9px system-ui;font-style:normal;color:var(--t-muted)}#cbar .cbt.m{color:var(--t-text);font-size:10px}
+#cbar .cbt{position:absolute;bottom:3px;transform:translateX(-50%);font:600 11px Inter,system-ui;font-style:normal;color:var(--t-muted)}#cbar .cbt.m{color:var(--t-text);font-size:11px}
 #cbar .cbc{position:absolute;left:50%;top:0;width:2px;height:7px;margin-left:-1px;background:#C2410C;border-radius:1px}
 #cbar .cbi{position:absolute;top:5px;transform:translateX(-50%);display:grid;justify-items:center;line-height:1.05;text-align:center;white-space:nowrap}
-#cbar .cbi b{font:600 10px system-ui}#cbar .cbi small{font:500 9px system-ui;color:var(--t-muted)}#cbar .cbi .pic{width:14px;height:14px}
-#go .gbtns button{flex:1;min-height:44px;min-width:44px;border:1px solid var(--t-line);border-radius:14px;background:var(--t-bg);color:var(--t-text);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:600 calc(12px*var(--fs,1)) system-ui;padding:4px 2px}
+#cbar .cbi b{font:600 11px Inter,system-ui}#cbar .cbi small{font:500 11px Inter,system-ui;color:var(--t-muted)}#cbar .cbi .pic{width:14px;height:14px}
+#go .gbtns button{flex:1;min-height:44px;min-width:44px;border:1px solid var(--t-line);border-radius:14px;background:var(--t-bg);color:var(--t-text);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:600 calc(12px*var(--fs,1)) Inter,system-ui;padding:4px 2px}
 #go .gbtns span{display:none}#go .gbtns svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-#go .gbtns .gend{color:#c62828}#go .gbtns .gend.arm{background:#c62828;color:#fff;border-color:#c62828}
+#go .gbtns .gend{color:var(--t-bad)}#go .gbtns .gend.arm{background:var(--t-danger);color:#fff;border-color:var(--t-danger)}
 #go.pause .garw{background:var(--t-muted)}
 #goArr{position:fixed;inset:0;z-index:2600;background:rgba(0,0,0,.45);display:grid;place-items:center;padding:20px}#goArr[hidden]{display:none}
-#goArr .ga{background:var(--t-panel);color:var(--t-text);border-radius:22px;padding:24px 22px;max-width:340px;width:100%;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+#goArr .ga{background:var(--t-panel);color:var(--t-text);border-radius:22px;padding:24px 24px;max-width:340px;width:100%;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.4)}
 #goArr .ga svg{width:64px;height:64px;fill:none;stroke:var(--t-acc);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#goArr h2{margin:6px 0 4px;font-size:28px}#goArr .gs{font-weight:700}#goArr .btns{display:flex;gap:8px;justify-content:center;margin-top:14px}
 #tPocket{position:fixed;inset:0 0 calc(0px - var(--vpFix)) 0;z-index:2700;background:#000;color:#333;display:none;align-items:center;justify-content:center;text-align:center;font-size:15px;line-height:1.6;user-select:none;-webkit-user-select:none}
 #tPocket.on{display:flex}
@@ -138,16 +139,16 @@ body.going #wxChip{top:calc(env(safe-area-inset-top) + 12px)}
 .ctl input[type=checkbox]{width:auto}
 .ctl .full{grid-column:1/-1}
 .ctl code{font-size:calc(12px*var(--fs,1));overflow-wrap:anywhere}
-.maplibregl-popup-content{font:calc(14px*var(--fs,1))/1.45 system-ui;color:var(--t-text);background:var(--t-panel);border:1px solid var(--t-line);box-shadow:var(--t-shadow);max-width:280px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:12px 14px;border-radius:12px}
+.maplibregl-popup-content{font:calc(14px*var(--fs,1))/1.45 Inter,system-ui;color:var(--t-text);background:var(--t-panel);border:1px solid var(--t-line);box-shadow:var(--t-shadow);max-width:280px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:12px 14px;border-radius:12px}
 .pc h3{margin:0 0 2px;font-size:calc(16px*var(--fs,1));line-height:1.25}
 .pc .meta{font-size:calc(12px*var(--fs,1));color:var(--t-muted);margin-bottom:6px}
 /* a kártya a téma színeit követi (sötétben sötét), a csúcsa és a bezárógomb is */
 .maplibregl-popup-anchor-bottom .maplibregl-popup-tip{border-top-color:var(--t-panel)}.maplibregl-popup-anchor-top .maplibregl-popup-tip{border-bottom-color:var(--t-panel)}.maplibregl-popup-anchor-left .maplibregl-popup-tip{border-right-color:var(--t-panel)}.maplibregl-popup-anchor-right .maplibregl-popup-tip{border-left-color:var(--t-panel)}
 .maplibregl-popup-close-button{color:var(--t-muted);font-size:22px;width:44px;height:44px;line-height:44px}
 /* a kártyán az „Idáig” jelzések egymás alatt: jel + név + táv egy sorban, a hosszú útvonalnév alatta, halványan, nem fut rá a távra */
-.pc .marks{flex-direction:column;align-items:stretch;gap:5px;color:var(--t-text)}.pc .marks .arr{display:none}
-.pc .marks .mk{display:block;white-space:normal;line-height:1.35}.pc .marks .mk .mb{vertical-align:-3px;margin-right:5px}
-.pc .marks .mk small{display:block;margin:1px 0 0 21px;font-size:calc(11px*var(--fs,1));line-height:1.3;color:var(--t-muted);overflow-wrap:anywhere}
+.pc .marks{flex-direction:column;align-items:stretch;gap:4px;color:var(--t-text)}.pc .marks .arr{display:none}
+.pc .marks .mk{display:block;white-space:normal;line-height:1.35}.pc .marks .mk .mb{vertical-align:-3px;margin-right:4px}
+.pc .marks .mk small{display:block;margin:1px 0 0 20px;font-size:calc(11px*var(--fs,1));line-height:1.3;color:var(--t-muted);overflow-wrap:anywhere}
 .pc p{margin:4px 0}
 .pc .st{margin-top:4px}
 .pc .nav{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
@@ -155,59 +156,59 @@ body.going #wxChip{top:calc(env(safe-area-inset-top) + 12px)}
 .pc .nav a.go{background:#C2410C;border-color:#C2410C;color:#fff}
 .marks{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin-top:4px;font-size:calc(13px*var(--fs,1));color:var(--ink)}
 #stops li.legrow .marks{grid-column:2/-1;margin:-4px 0 6px}
-.marks .mk{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}.marks small{color:var(--mut)}
+.marks .mk{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}.marks small{color:var(--mut)}
 .marks .arr{color:var(--mut)}
-.mb{width:16px;height:16px;flex:none;display:inline-block}.mb-none{border-radius:50%;background:#8a97a6;width:10px;height:10px;margin:0 3px}
+.mb{width:16px;height:16px;flex:none;display:inline-block}.mb-none{border-radius:50%;background:#8a97a6;width:10px;height:10px;margin:0 4px}
 
 .alts{display:flex;flex-direction:column;gap:6px;margin:0 0 12px}
-.altbtn{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:calc(14px*var(--fs,1))/1.35 system-ui;cursor:pointer}
-.altbtn b{font-size:calc(15px*var(--fs,1))}.altbtn small{color:var(--mut);font-size:calc(12.5px*var(--fs,1))}
+.altbtn{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:calc(14px*var(--fs,1))/1.35 Inter,system-ui;cursor:pointer}
+.altbtn b{font-size:calc(15px*var(--fs,1))}.altbtn small{color:var(--mut);font-size:calc(13px*var(--fs,1))}
 .altbtn.on{border:2px solid var(--route);box-shadow:inset 4px 0 0 var(--route)}
 .fixbox{margin:0 0 12px;padding:12px 14px;border-radius:12px;border:2px solid var(--warn);background:color-mix(in srgb,var(--warn) 10%,var(--bg))}
 .fixbox .fxh{display:block;font-size:calc(16px*var(--fs,1));margin-bottom:4px}.fixbox p{margin:4px 0 8px;font-size:calc(14px*var(--fs,1))}
-.fixbox .fxgive{padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--bad,#e5484d) 12%,transparent)}.fixbox .fxgive .fxx{display:block;margin-top:8px}.aul{list-style:none;padding:0;margin:6px 0}.aul li{padding:8px 0;border-bottom:1px solid var(--line);font-size:calc(14px*var(--fs,1))}.aul li b{display:block;font-size:calc(15px*var(--fs,1))}.aul .fxx{margin-top:6px}
+.fixbox .fxgive{padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--t-bad) 12%,transparent)}.fixbox .fxgive .fxx{display:block;margin-top:8px}.aul{list-style:none;padding:0;margin:6px 0}.aul li{padding:8px 0;border-bottom:1px solid var(--line);font-size:calc(14px*var(--fs,1))}.aul li b{display:block;font-size:calc(15px*var(--fs,1))}.aul .fxx{margin-top:6px}
 .fxl{list-style:none;padding:0;margin:6px 0}.fxl li{display:grid;grid-template-columns:1fr auto;gap:4px 8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
-.fxl .fxn{font-weight:600;grid-column:1/-1}.fxl select{min-height:40px;padding:6px}.fxx{min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 12px;font:600 calc(14px*var(--fs,1)) system-ui}
+.fxl .fxn{font-weight:600;grid-column:1/-1}.fxl select{min-height:40px;padding:6px}.fxx{min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 12px;font:600 calc(14px*var(--fs,1)) Inter,system-ui}
 .fxwait{background:var(--card);border-radius:8px;padding:8px 10px}
 .logbox{margin:6px 0 12px;font-size:calc(13px*var(--fs,1))}.logbox summary{cursor:pointer;color:var(--mut);font-weight:600;padding:6px 0}
 #logList{margin:4px 0;padding-left:0;list-style:none;max-height:340px;overflow:auto;font:calc(12px*var(--fs,1))/1.45 ui-monospace,Menlo,monospace;border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:var(--card)}
 #logList li{padding:2px 0;border-bottom:1px dashed var(--line);overflow-wrap:anywhere}#logList .lt{color:var(--mut)}
-#logList .lg-start{font-weight:700;color:var(--ink);border-top:2px solid var(--line);margin-top:4px}#logList .lg-ok{color:var(--ok)}#logList .lg-bad{color:var(--bad)}#logList .lg-step{color:var(--ink)}
+#logList .lg-start{font-weight:600;color:var(--ink);border-top:2px solid var(--line);margin-top:4px}#logList .lg-ok{color:var(--ok)}#logList .lg-bad{color:var(--bad)}#logList .lg-step{color:var(--ink)}
 .offbox{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card)}
 #libList{list-style:none;padding:0;margin:0}
 #libList li{padding:12px 0;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
 #libList .nmr{display:flex;align-items:flex-start;gap:10px}#libList .nmr .nm{flex:1;min-width:0}#libList .nmr .x{flex:none;width:40px;height:40px;min-height:40px;padding:0;border-radius:12px;display:grid;place-items:center;border:1px solid var(--t-line);background:transparent;color:var(--t-muted);font-size:20px;box-shadow:none}
 #libList .act{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none}#libList .act::-webkit-scrollbar{display:none}#libList .act>*{flex:1 1 auto;min-width:0;padding-left:10px!important;padding-right:10px!important;white-space:nowrap}#libList .act>.hint{flex:none}
-#libList .nm{font-weight:700;font-size:calc(16px*var(--fs,1));line-height:1.3}
+#libList .nm{font-weight:600;font-size:calc(16px*var(--fs,1));line-height:1.3}
 #libList .facts{font-size:calc(13px*var(--fs,1));color:var(--mut);display:flex;flex-wrap:wrap;gap:2px 12px}
 #libList .facts b{color:var(--ink);font-weight:600}
 #libList .act{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
-#libList .act button{min-height:36px;padding:0 12px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 calc(14px*var(--fs,1)) system-ui}
+#libList .act button{min-height:36px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 calc(14px*var(--fs,1)) Inter,system-ui}
 #libList .act .open{background:var(--acc);border-color:var(--acc);color:#fff}
 #libList .ren{display:flex;gap:6px}
 #libList .act [data-del]{margin-left:auto}
 .ci{width:16px;height:16px;vertical-align:-3px;margin-right:4px;stroke:var(--acc);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .hint{font-size:calc(13px*var(--fs,1));color:var(--mut)}
-.leg{grid-column:1/-1;font-size:calc(13px*var(--fs,1));color:var(--route);padding-left:42px;margin-bottom:-4px}
+.leg{grid-column:1/-1;font-size:calc(13px*var(--fs,1));color:var(--route);padding-left:40px;margin-bottom:-4px}
 .mv .x{color:var(--bad)}
 .b:disabled{opacity:.5}
 .fig{position:relative;height:184px;margin-top:10px;touch-action:none}
 .fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.fig text{font:calc(12px*var(--fs,1)) system-ui;fill:var(--mut)}
+.fig text{font:calc(12px*var(--fs,1)) Inter,system-ui;fill:var(--mut)}
 .tgl{display:flex;align-items:center;gap:8px;font-weight:600;margin-top:14px}.tgl input{width:auto}
 .btns.sm{margin:6px 0}.btns.sm .b{min-height:38px;font-size:calc(14px*var(--fs,1))}
 .ttlrow{display:flex;align-items:center;gap:10px;margin:0 0 8px}
 #ttl{flex:1;font-size:calc(18px*var(--fs,1));line-height:1.25;margin:0}
-.sv{flex:none;display:inline-flex;align-items:center;gap:5px;min-height:36px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:600 calc(13px*var(--fs,1)) system-ui;cursor:pointer}
+.sv{flex:none;display:inline-flex;align-items:center;gap:4px;min-height:36px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:600 calc(13px*var(--fs,1)) Inter,system-ui;cursor:pointer}
 .sv svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:2;stroke-linejoin:round}
 .sv.done{border-color:var(--ok);color:var(--ok)}.sv.done svg{fill:currentColor}
 .bar{display:flex;gap:6px;margin:10px 0 2px}
-.bar .go{flex:1 1 auto;justify-content:center;gap:8px;min-height:54px;font:800 calc(17px*var(--fs,1)) system-ui;letter-spacing:.06em;text-transform:uppercase}
+.bar .go{flex:1 1 auto;justify-content:center;gap:8px;min-height:54px;font:600 calc(18px*var(--fs,1)) Inter,system-ui}
 .bar .go svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linejoin:round}
-.ib{flex:0 0 66px;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:4px 2px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:600 calc(10.5px*var(--fs,1)) system-ui;cursor:pointer}
+.ib{flex:0 0 66px;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:4px 2px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:600 calc(11px*var(--fs,1)) Inter,system-ui;cursor:pointer}
 .ib svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .ib[aria-expanded="true"]{border-color:var(--acc);box-shadow:inset 0 -3px 0 var(--acc)}
-.bdg{position:absolute;top:3px;right:5px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--bad);color:#fff;font:700 calc(11px*var(--fs,1))/17px system-ui;font-style:normal}
+.bdg{position:absolute;top:3px;right:5px;min-width:17px;height:17px;padding:0 4px;border-radius:8px;background:var(--bad);color:#fff;font:700 calc(11px*var(--fs,1))/17px Inter,system-ui;font-style:normal}
 #verMsg:empty{display:none}#verMsg{margin:6px 0 0}
 .pn{display:none;margin-top:6px;padding-top:8px;border-top:1px solid var(--line)}.pn.on{display:block}
 .pn h3{font-size:calc(16px*var(--fs,1));margin:2px 0 8px}
@@ -221,8 +222,8 @@ body.going #wxChip{top:calc(env(safe-area-inset-top) + 12px)}
 #qForm{flex:1;margin:0}#q{width:100%;border:0;background:transparent;color:var(--t-text);padding:8px 4px;font-weight:500;outline:0;-webkit-appearance:none}
 #q::placeholder{color:var(--t-muted)}
 #qRes{top:calc(74px + env(safe-area-inset-top));left:12px;right:68px;list-style:none;margin:0;padding:6px;border-radius:14px;background:var(--t-panel);border:1px solid var(--t-line);box-shadow:var(--fsh);max-height:50vh;overflow:auto;z-index:950}
-#qRes li{padding:10px 12px;border-radius:10px;cursor:pointer;font-size:calc(15px*var(--fs,1))}#qRes li small{display:block;color:var(--t-muted);font-size:calc(12.5px*var(--fs,1))}#qRes li:active{background:var(--t-panel2)}
-.sheet #ttl{font-size:calc(17px*var(--fs,1));margin:0 0 8px}
+#qRes li{padding:10px 12px;border-radius:10px;cursor:pointer;font-size:calc(15px*var(--fs,1))}#qRes li small{display:block;color:var(--t-muted);font-size:calc(13px*var(--fs,1))}#qRes li:active{background:var(--t-panel2)}
+.sheet #ttl{font-size:calc(18px*var(--fs,1));margin:0 0 8px}
 .acts{display:flex;gap:8px;margin:0 0 10px}.acts .b{gap:6px}.acts .b svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linejoin:round}
 .sheet .ctl{background:var(--t-panel2)}
 #warnEmpty{margin:4px 0 8px}
@@ -232,16 +233,16 @@ body.going #wxChip{top:calc(env(safe-area-inset-top) + 12px)}
 #pills.empty{display:none}
 /* betöltött túránál három fix gomb: Útvonal – Indulás (legszélesebb) – Törlés; téglalaposabb forma, nem görgethető */
 #pills.tri{display:grid;grid-template-columns:1fr 1.45fr 1fr;gap:8px;overflow:visible;padding:2px 12px 4px}
-#pills.tri .pill{width:100%;min-width:0;justify-content:center;height:46px;padding:0 10px;border-radius:12px;gap:7px}
+#pills.tri .pill{width:100%;min-width:0;justify-content:center;height:46px;padding:0 10px;border-radius:12px;gap:8px}
 #pills.tri .pill[hidden]{display:none}#pills.tri .ai{grid-column:1/-1}
 #pills.tri .pill i{width:auto;height:auto;background:none!important;border-radius:0}
 .pill.rt{--c:var(--t-warn);background:color-mix(in srgb,var(--t-warn) 20%,var(--glass));border-color:color-mix(in srgb,var(--t-warn) 34%,transparent)}
 .pill.del{--c:var(--t-bad);background:color-mix(in srgb,var(--t-bad) 11%,var(--glass));border-color:color-mix(in srgb,var(--t-bad) 26%,transparent);color:var(--t-bad)}
 @media (max-width:430px){#sh-route .sh-h .shi{display:none}}
-.pill.ai{border:2px solid var(--t-warn);box-shadow:0 0 0 3px color-mix(in srgb,var(--t-warn) 28%,transparent);font-weight:700}
+.pill.ai{border:2px solid var(--t-warn);box-shadow:0 0 0 3px color-mix(in srgb,var(--t-warn) 28%,transparent);font-weight:600}
 .aimenu{position:fixed;z-index:1700;display:flex;gap:6px;flex-wrap:wrap;max-width:calc(100vw - 16px);padding:8px;border-radius:16px;background:var(--t-panel);border:1px solid var(--t-line);box-shadow:0 8px 24px rgba(0,0,0,.25)}
 .aimenu .b{min-height:40px}
-.aitabs button{font-size:calc(13.5px*var(--fs,1));padding:10px 2px 8px}
+.aitabs button{font-size:calc(14px*var(--fs,1));padding:10px 2px 8px}
 .aifoot{position:static;background:var(--t-panel);padding:12px 0 4px;border-top:1px solid var(--t-line);margin-top:14px}.aifoot .b{width:100%}
 .aifoot details{margin-top:8px}.aifoot summary{color:var(--t-muted);font-size:calc(13px*var(--fs,1));cursor:pointer}.aifoot textarea{min-height:120px}
 .rhb{margin-left:auto;display:flex;gap:0;align-items:center;flex:none}
@@ -250,7 +251,7 @@ body.going #wxChip{top:calc(env(safe-area-inset-top) + 12px)}
 .rhb .rh svg,.rhb .sv svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .rhb .rh:active,.rhb .sv:active{background:var(--chipLine)}.rhb .sv.done{color:var(--ok)}.rhb .sv.done svg{fill:currentColor;stroke:currentColor}
 .rhb .sv span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-#rcBusy{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 74px);transform:translateX(-50%);z-index:1800;display:flex;align-items:center;gap:7px;height:30px;padding:0 12px 0 9px;border-radius:15px;background:var(--glass);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--chipLine);color:var(--t-text);font:600 calc(12.5px*var(--fs,1)) system-ui;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.15)}
+#rcBusy{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 74px);transform:translateX(-50%);z-index:1800;display:flex;align-items:center;gap:8px;height:30px;padding:0 12px 0 8px;border-radius:16px;background:var(--glass);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--chipLine);color:var(--t-text);font:600 calc(13px*var(--fs,1)) Inter,system-ui;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.15)}
 #rcBusy[hidden]{display:none}#rcBusy svg{width:15px;height:15px;stroke:var(--t-acc);fill:none;stroke-width:2.6;stroke-linecap:round;animation:rcs .9s linear infinite}
 @keyframes rcs{to{transform:rotate(360deg)}}
 #sh-stops.on{height:calc(100dvh - env(safe-area-inset-top) - 10px);max-height:none}
@@ -259,35 +260,35 @@ body.going #wxChip{top:calc(env(safe-area-inset-top) + 12px)}
 #stEd li.drag{z-index:3;box-shadow:0 8px 22px rgba(0,0,0,.28);border-radius:10px}
 #stEd .hd{touch-action:none;cursor:grab;width:36px;height:36px;display:grid;place-items:center;color:var(--t-muted);flex:none}
 #stEd .hd svg,#stEd .x svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round}
-#stEd .no{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:700 calc(11.5px*var(--fs,1)) system-ui;background:var(--t-acc);color:var(--t-accText);flex:none}
+#stEd .no{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:600 calc(12px*var(--fs,1)) Inter,system-ui;background:var(--t-acc);color:var(--t-accText);flex:none}
 #stEd li.au .no{background:var(--t-panel2);color:var(--t-text);border:1px dashed var(--t-acc)}
 #stEd .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
 #stEd .nm small{display:block;color:var(--t-muted);font-weight:400;font-size:calc(12px*var(--fs,1));overflow:hidden;text-overflow:ellipsis}
 #stEd .x{width:36px;height:36px;border:0;border-radius:50%;background:transparent;color:var(--t-muted);display:grid;place-items:center;cursor:pointer;flex:none}
-#roSurf{margin:6px 0 2px}.rosub{font-weight:700;margin:8px 0 0}
-.sh-h .sv.sm{min-height:32px;padding:0 9px;margin-left:auto;margin-right:6px;font-size:calc(12.5px*var(--fs,1))}
-.pickb{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:6px 0 10px}.pickb .pill{position:static;min-width:0;padding:0 8px 0 6px;gap:6px;font-size:calc(13.5px*var(--fs,1))}.pickb .pill[hidden]{display:none}
+#roSurf{margin:6px 0 2px}.rosub{font-weight:600;margin:8px 0 0}
+.sh-h .sv.sm{min-height:32px;padding:0 8px;margin-left:auto;margin-right:6px;font-size:calc(13px*var(--fs,1))}
+.pickb{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:6px 0 10px}.pickb .pill{position:static;min-width:0;padding:0 8px 0 6px;gap:6px;font-size:calc(14px*var(--fs,1))}.pickb .pill[hidden]{display:none}
 .pickb .pill>i{flex:none;width:26px;height:26px}.pickb .pill{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex}
-.ntour{display:grid;gap:10px;margin-top:4px}.ntrow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid var(--t-line)}.ntrow .b{flex:none}
-.sheet.mini{max-height:calc(env(safe-area-inset-bottom) + 112px)!important;overflow:hidden}.sheet.mini .sh-h{cursor:pointer}
+.ntour{display:grid;gap:10px;margin-top:4px}.ntrow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--t-line)}.ntrow .b{flex:none}
+.sheet.mini{max-height:calc(env(safe-area-inset-bottom) + 126px)!important;overflow:hidden}.sheet.mini .sh-h{cursor:pointer}
 .tipl li{grid-template-columns:30px 1fr auto!important}.tipl li .tgo{grid-column:3;grid-row:1/3;align-self:center;min-height:34px;padding:0 10px;font-size:calc(13px*var(--fs,1))}
-.dayhd{display:flex!important;align-items:baseline;gap:10px;padding:14px 0 6px!important;grid-template-columns:none!important}.dayhd span{background:var(--t-warn);color:#fff;font-weight:800;padding:3px 12px;border-radius:12px;font-size:calc(14px*var(--fs,1))}:root[data-theme="dark"] .dayhd span{color:#1B1405}.dayhd small{color:var(--t-muted);font-size:calc(13px*var(--fs,1))}
+.dayhd{display:flex!important;align-items:baseline;gap:10px;padding:14px 0 6px!important;grid-template-columns:none!important}.dayhd span{background:var(--t-warn);color:#fff;font-weight:600;padding:4px 12px;border-radius:12px;font-size:calc(14px*var(--fs,1))}:root[data-theme="dark"] .dayhd span{color:#1B1405}.dayhd small{color:var(--t-muted);font-size:calc(13px*var(--fs,1))}
 .tipl li .tacts{grid-column:3;grid-row:1/3;align-self:center;display:flex;gap:6px;align-items:center}.tipl li .tgm{min-height:34px;width:38px;padding:0;justify-content:center}
-.dw{font-weight:700}.dw.on{color:var(--t-ok)}.dw.off{color:var(--t-bad)}.dw.warn{color:#E07B00}.dw.unk{color:var(--t-muted);font-weight:600}
+.dw{font-weight:600}.dw.on{color:var(--t-ok)}.dw.off{color:var(--t-bad)}.dw.warn{color:#E07B00}.dw.unk{color:var(--t-muted);font-weight:600}
 .oh{font-weight:600}.oh.on{color:var(--t-ok)}.oh.off{color:var(--t-bad)}.cpop{display:flex;flex-direction:column;gap:4px;font-size:14px}.cpop .btns{margin-top:6px;display:flex;gap:6px;flex-wrap:wrap}
-.tipl{list-style:none;margin:0;padding:0}.tipl li{display:grid;grid-template-columns:30px 1fr;grid-template-rows:auto auto;column-gap:8px;padding:9px 4px;border-bottom:1px solid var(--t-line);cursor:pointer}
+.tipl{list-style:none;margin:0;padding:0}.tipl li{display:grid;grid-template-columns:30px 1fr;grid-template-rows:auto auto;column-gap:8px;padding:8px 4px;border-bottom:1px solid var(--t-line);cursor:pointer}
 .tipl li{grid-template-rows:auto auto auto}.tipl li b,.tipl li small{grid-column:2}.tipl li .tad{color:var(--t-text);opacity:.8}.tipl li .tacts,.tipl li .tgo{grid-row:1/-1!important}
 .tipl li span{grid-row:1/-1;font-size:calc(20px*var(--fs,1));align-self:center}.tipl li small{color:var(--t-muted)}
 #abA,#abB{width:100%;box-sizing:border-box}
-.abf{position:relative;margin:0 0 6px}.abf label{display:block;font-weight:700;font-size:calc(14px*var(--fs,1));margin:4px 0 4px}
+.abf{position:relative;margin:0 0 6px}.abf label{display:block;font-weight:600;font-size:calc(14px*var(--fs,1));margin:4px 0 4px}
 .abrow{display:flex;gap:8px}.abrow input{flex:1}.abrow .b{flex:none;width:48px;padding:0;display:grid;place-items:center}.abrow .b svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2.2}
 .abres{list-style:none;margin:4px 0 0;padding:4px;border:1px solid var(--t-line);border-radius:12px;background:var(--t-panel2);max-height:220px;overflow:auto}
-.abres li{padding:9px 10px;border-radius:9px;cursor:pointer;font-size:calc(15px*var(--fs,1))}.abres li small{display:block;color:var(--t-muted);font-size:calc(12.5px*var(--fs,1))}.abres li:active,.abres li.k{background:var(--accSoft)}
+.abres li{padding:8px 10px;border-radius:8px;cursor:pointer;font-size:calc(15px*var(--fs,1))}.abres li small{display:block;color:var(--t-muted);font-size:calc(13px*var(--fs,1))}.abres li:active,.abres li.k{background:var(--accSoft)}
 .abswap{display:flex;justify-content:flex-end;margin:-2px 0 2px}.abswap .b{font-size:calc(13px*var(--fs,1));padding:6px 12px}
-.seg{display:flex;border:1px solid var(--t-line);border-radius:12px;overflow:hidden}.seg button{flex:1;min-height:42px;border:0;background:var(--t-panel2);color:var(--t-text);font:600 calc(15px*var(--fs,1)) system-ui;cursor:pointer}.seg button+button{border-left:1px solid var(--t-line)}.seg button.on{background:var(--t-acc);color:var(--t-accText)}
+.seg{display:flex;border:1px solid var(--t-line);border-radius:12px;overflow:hidden}.seg button{flex:1;min-height:42px;border:0;background:var(--t-panel2);color:var(--t-text);font:600 calc(15px*var(--fs,1)) Inter,system-ui;cursor:pointer}.seg button+button{border-left:1px solid var(--t-line)}.seg button.on{background:var(--t-acc);color:var(--t-accText)}
 #abMode{margin:10px 0 12px}#abGo{width:100%}
-#qRes li .qgo{float:right;margin:-2px 0 0 8px;font:600 calc(13px*var(--fs,1)) system-ui;padding:6px 10px;border-radius:14px;border:1px solid var(--t-line);background:var(--t-panel2);color:var(--t-acc)}
-#qRes .qnote{font-size:calc(12.5px*var(--fs,1));color:var(--t-muted);cursor:default}
+#qRes li .qgo{float:right;margin:-2px 0 0 8px;font:600 calc(13px*var(--fs,1)) Inter,system-ui;padding:6px 10px;border-radius:14px;border:1px solid var(--t-line);background:var(--t-panel2);color:var(--t-acc)}
+#qRes .qnote{font-size:calc(13px*var(--fs,1));color:var(--t-muted);cursor:default}
 #drawTab.on{color:var(--t-text)}#drawTab.on .tic{background:color-mix(in srgb,var(--t-warn) 20%,transparent);color:var(--t-warn)}
 /* ===== v129 főképernyő: keret nélküli, áttetszőbb gombok; bal felül forrás és lépték; alul kereső kapszula és beállítások ===== */
 :root{--glass2:color-mix(in srgb,var(--t-panel) 58%,transparent);--tabH:0px;--dockB:calc(env(safe-area-inset-bottom) + 14px)}
@@ -297,57 +298,57 @@ html[data-theme=dark]{--glass2:color-mix(in srgb,var(--t-panel) 68%,transparent)
 .fab.busy svg{opacity:.3}
 #rcol{top:calc(44dvh - 120px);right:14px;gap:12px}
 #zoomPair .rb+.rb{border-top:1px solid color-mix(in srgb,var(--t-text) 10%,transparent)!important}
-#attr{top:calc(env(safe-area-inset-top) + 8px);left:12px;right:84px;pointer-events:none;color:var(--t-text);font:500 calc(10.5px*var(--fs,1))/1.35 system-ui;z-index:900}
+#attr{top:calc(env(safe-area-inset-top) + 8px);left:12px;right:84px;pointer-events:none;color:var(--t-text);font:500 calc(11px*var(--fs,1))/1.35 Inter,system-ui;z-index:900}
 #attr span{display:block;opacity:.88;font-weight:600;text-shadow:0 0 2px var(--t-bg),0 0 4px var(--t-bg),0 0 8px var(--t-bg)}
-#scl .maplibregl-ctrl-scale{margin:6px 0 0;border:2px solid var(--t-text);border-top:0;background:color-mix(in srgb,var(--t-bg) 45%,transparent);color:var(--t-text);opacity:.88;font:600 10px/1.4 system-ui;padding:0 5px;box-shadow:none;text-shadow:0 0 3px var(--t-bg)}
+#scl .maplibregl-ctrl-scale{margin:6px 0 0;border:2px solid var(--t-text);border-top:0;background:color-mix(in srgb,var(--t-bg) 45%,transparent);color:var(--t-text);opacity:.88;font:600 11px/1.4 Inter,system-ui;padding:0 4px;box-shadow:none;text-shadow:0 0 3px var(--t-bg)}
 .maplibregl-ctrl-attrib,.maplibregl-ctrl-top-left .maplibregl-ctrl-scale{display:none!important}#scl .maplibregl-ctrl-scale{display:block!important}
 #tst{top:calc(env(safe-area-inset-top) + 52px)}
 #dock{left:14px;right:22px;bottom:var(--dockB);display:flex;gap:10px;align-items:center;z-index:1450}
-.cap{flex:1;min-width:0;height:54px;display:flex;align-items:center;gap:4px;padding:0 5px 0 3px;border-radius:27px;background:var(--glass2);-webkit-backdrop-filter:blur(16px) saturate(1.3);backdrop-filter:blur(16px) saturate(1.3);box-shadow:0 2px 12px rgba(0,0,0,.18)}
-.capm{flex:1;min-width:0;height:50px;display:flex;align-items:center;gap:11px;border:0;background:none;color:var(--t-text);padding:0 4px 0 12px;text-align:left;cursor:pointer;border-radius:25px}
+.cap{flex:1;min-width:0;height:54px;display:flex;align-items:center;gap:4px;padding:0 4px 0 4px;border-radius:28px;background:var(--glass2);-webkit-backdrop-filter:blur(16px) saturate(1.3);backdrop-filter:blur(16px) saturate(1.3);box-shadow:0 2px 12px rgba(0,0,0,.18)}
+.capm{flex:1;min-width:0;height:50px;display:flex;align-items:center;gap:12px;border:0;background:none;color:var(--t-text);padding:0 4px 0 12px;text-align:left;cursor:pointer;border-radius:24px}
 .capi{flex:none;color:var(--t-muted);display:grid;place-items:center;width:22px}
 .capi svg{display:block}
 .cap:not([data-st=base]) .capi{color:var(--t-acc)}
-.recdot{width:12px;height:12px;border-radius:50%;background:#E5484D;animation:recp 1.2s ease-in-out infinite}
+.recdot{width:12px;height:12px;border-radius:50%;background:var(--t-danger);animation:recp 1.2s ease-in-out infinite}
 .capt{display:flex;flex-direction:column;min-width:0;line-height:1.22}
-.capt b{font:600 calc(15px*var(--fs,1)) system-ui;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.capt b{font:600 calc(15px*var(--fs,1)) Inter,system-ui;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cap[data-st=base] .capt b{font-weight:500;color:var(--t-muted)}
-.capt small{font:500 calc(12.5px*var(--fs,1)) system-ui;color:var(--t-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.capb{flex:none;height:44px;min-width:44px;border:0;border-radius:22px;display:grid;place-items:center;cursor:pointer;color:var(--t-text);background:color-mix(in srgb,var(--t-text) 7%,transparent);font:700 12px system-ui;transition:background .15s,color .15s}
+.capt small{font:500 calc(13px*var(--fs,1)) Inter,system-ui;color:var(--t-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.capb{flex:none;height:44px;min-width:44px;border:0;border-radius:22px;display:grid;place-items:center;cursor:pointer;color:var(--t-text);background:color-mix(in srgb,var(--t-text) 7%,transparent);font:600 12px Inter,system-ui;transition:background .15s,color .15s}
 .capb[hidden]{display:none}
 .capb svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
-.capb.rec{display:flex;align-items:center;gap:6px;padding:0 13px;letter-spacing:.05em}
-.capb.rec i{width:10px;height:10px;border-radius:50%;background:#E5484D}
+.capb.rec{display:flex;align-items:center;gap:6px;padding:0 12px;letter-spacing:.05em}
+.capb.rec i{width:10px;height:10px;border-radius:50%;background:var(--t-danger)}
 @keyframes recp{50%{opacity:.25}}
 .capb.go{width:58px;background:var(--t-acc);color:#06222a}
 .capb.go svg{fill:currentColor;stroke:none;width:22px;height:22px}
 .capb.x .arm{display:none}
-.capb.x[data-armed=true]{background:#d92d20;color:#fff}
-.cap:has(.capb.x[data-armed=true]) .capt b{color:#d92d20}
-.dset{flex:none;width:54px;height:54px;border-radius:27px;border:0;display:grid;place-items:center;background:var(--glass2);-webkit-backdrop-filter:blur(16px) saturate(1.3);backdrop-filter:blur(16px) saturate(1.3);box-shadow:0 2px 12px rgba(0,0,0,.18);color:var(--t-text);cursor:pointer}
+.capb.x[data-armed=true]{background:var(--t-danger);color:#fff}
+.cap:has(.capb.x[data-armed=true]) .capt b{color:var(--t-bad)}
+.dset{flex:none;width:54px;height:54px;border-radius:28px;border:0;display:grid;place-items:center;background:var(--glass2);-webkit-backdrop-filter:blur(16px) saturate(1.3);backdrop-filter:blur(16px) saturate(1.3);box-shadow:0 2px 12px rgba(0,0,0,.18);color:var(--t-text);cursor:pointer}
 .dset svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .dset[aria-pressed=true]{color:var(--t-acc)}
 body.going #dock,body.going #drawDock,body.drawing #dock,body.moving #dock{display:none!important}
-#drawDock{left:14px;right:14px;bottom:var(--dockB);height:58px;display:flex;align-items:center;gap:4px;padding:0 7px;border-radius:29px;background:var(--glass2);-webkit-backdrop-filter:blur(16px) saturate(1.3);backdrop-filter:blur(16px) saturate(1.3);box-shadow:0 2px 12px rgba(0,0,0,.2);z-index:1460}
+#drawDock{left:14px;right:14px;bottom:var(--dockB);height:58px;display:flex;align-items:center;gap:4px;padding:0 8px;border-radius:29px;background:var(--glass2);-webkit-backdrop-filter:blur(16px) saturate(1.3);backdrop-filter:blur(16px) saturate(1.3);box-shadow:0 2px 12px rgba(0,0,0,.2);z-index:1460}
 #drawDock[hidden]{display:none}
-.dd{flex:none;height:44px;min-width:44px;border:0;border-radius:22px;background:none;color:var(--t-text);display:grid;place-items:center;cursor:pointer;font:700 15px system-ui}
+.dd{flex:none;height:44px;min-width:44px;border:0;border-radius:22px;background:none;color:var(--t-text);display:grid;place-items:center;cursor:pointer;font:600 15px Inter,system-ui}
 .dd svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
 .dd.pen{width:52px;background:color-mix(in srgb,var(--t-text) 7%,transparent)}
 .dd.pen[aria-pressed=true]{background:color-mix(in srgb,var(--t-warn) 26%,transparent);color:var(--t-warn)}
-.dd.ok{background:var(--t-acc);color:#06222a;padding:0 18px}
+.dd.ok{background:var(--t-acc);color:#06222a;padding:0 16px}
 .dd:disabled{opacity:.35;cursor:default}
-.ddn{flex:1;min-width:0;text-align:center;color:var(--t-muted);font:600 calc(13px*var(--fs,1)) system-ui;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ddn{flex:1;min-width:0;text-align:center;color:var(--t-muted);font:600 calc(13px*var(--fs,1)) Inter,system-ui;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* ötmódú panel */
 #sh-hub{padding-top:0}
-#sh-hub .hubh{gap:2px;padding:12px 0 10px}#sh-hub .grab::before{bottom:-4px!important;top:-14px!important}#sh-hub .hclose{width:40px}
+#sh-hub .hubh{gap:2px;padding:12px 0 10px}#sh-hub .hclose{width:40px}
 #rcol #locBtn{position:relative;right:auto;bottom:auto;width:44px;height:44px}
-.hseg{position:relative;flex:1;display:grid;grid-template-columns:repeat(5,1fr);padding:3px;border-radius:11px;background:color-mix(in srgb,var(--t-text) 8%,transparent)}
-.hseg button{position:relative;z-index:1;border:0;background:none;color:var(--t-muted);font:600 calc(12px*var(--fs,1))/1 system-ui;letter-spacing:-.01em;height:38px;border-radius:8px;cursor:pointer;padding:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color .2s}
+.hseg{position:relative;flex:1;display:grid;grid-template-columns:repeat(5,1fr);padding:4px;border-radius:12px;background:color-mix(in srgb,var(--t-text) 8%,transparent)}
+.hseg button{position:relative;z-index:1;border:0;background:none;color:var(--t-muted);font:600 calc(12px*var(--fs,1))/1 Inter,system-ui;height:38px;border-radius:8px;cursor:pointer;padding:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color .2s}
 .hseg button.on{color:var(--t-text)}
 .hind{position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px)/5);border-radius:8px;background:var(--t-panel);box-shadow:0 1px 4px rgba(0,0,0,.2);transition:transform .28s cubic-bezier(.3,.7,.2,1)}
 .hclose svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .hpane[hidden]{display:none}
-.hq{display:flex;align-items:center;gap:8px;height:48px;border-radius:10px;background:var(--bg);border:1px solid var(--line);padding:0 2px 0 13px}
+.hq{display:flex;align-items:center;gap:8px;height:48px;border-radius:10px;background:var(--bg);border:1px solid var(--line);padding:0 2px 0 12px}
 .hq:focus-within{border-color:var(--t-acc)}
 .hq>svg{flex:none;width:19px;height:19px;stroke:var(--t-muted);fill:none;stroke-width:2.2;stroke-linecap:round}
 .hq input{flex:1;min-width:0;border:0!important;background:none!important;height:46px;font-size:16px!important;padding:0!important;box-shadow:none!important;outline:none;color:var(--t-text)}
@@ -356,22 +357,27 @@ body.going #dock,body.going #drawDock,body.drawing #dock,body.moving #dock{displ
 .hlist{list-style:none;margin:6px 0 0;padding:0}
 .hlist li{position:relative;overflow:hidden;border-bottom:1px solid color-mix(in srgb,var(--t-line) 70%,transparent);cursor:pointer}
 .hlist li.qnote{padding:12px 4px;color:var(--t-muted);cursor:default}
-.hrow{display:flex;align-items:center;gap:12px;min-height:52px;padding:6px 2px;background:var(--t-panel);position:relative;z-index:1;transition:transform .18s;touch-action:pan-y}
+.hrow{display:flex;align-items:center;gap:12px;min-height:52px;padding:6px 2px;background:var(--t-panel);position:relative;z-index:1;touch-action:pan-y}
 .hlist li.sw .hrow{will-change:transform}
-.hdel{position:absolute;inset:0;display:flex;align-items:center;justify-content:flex-end;padding-right:18px;background:#d92d20;color:#fff;font:700 14px system-ui}
+.hdel{position:absolute;inset:0;display:flex;align-items:center;justify-content:flex-end;padding-right:16px;background:var(--t-danger);color:#fff;font:600 14px Inter,system-ui}
 .hi{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,var(--c,var(--t-muted)) 15%,transparent);color:var(--c,var(--t-muted))}
 .hi svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .hi.hh{--c:var(--t-muted)}
 .ht{min-width:0;flex:1;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.3}
-.ht b{font-weight:600}.ht small{color:var(--t-muted);font-size:calc(13.5px*var(--fs,1))}
-.hmore{display:flex;align-items:center;gap:6px;border:0;background:none;color:var(--t-muted);font:600 calc(13px*var(--fs,1)) system-ui;min-height:44px;margin:0 auto;padding:0 10px;cursor:pointer}
+.ht b{font-weight:600}.ht small{color:var(--t-muted);font-size:calc(14px*var(--fs,1))}
+.hmore{display:flex;align-items:center;gap:6px;border:0;background:none;color:var(--t-muted);font:600 calc(13px*var(--fs,1)) Inter,system-ui;min-height:44px;margin:0 auto;padding:0 10px;cursor:pointer}
 .hmore svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;transition:transform .2s}
 .hmore[aria-expanded=true] svg{transform:rotate(180deg)}
-.hsec{margin-top:18px}
-.hsec h4{margin:0 0 8px;font:700 calc(14px*var(--fs,1)) system-ui;color:var(--t-text)}
+.hsec{margin-top:16px}
+.hsec h4{margin:0 0 8px;font:600 calc(14px*var(--fs,1)) Inter,system-ui;color:var(--t-text)}
 .hsec h4 small{font-weight:500;color:var(--t-muted)}
 .catrow{display:flex;flex-wrap:wrap;gap:6px}
-.chip{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:0 13px 0 9px;border-radius:19px;border:0;background:color-mix(in srgb,var(--t-text) 7%,transparent);color:var(--t-text);font:600 calc(13.5px*var(--fs,1)) system-ui;cursor:pointer}
+/* „Mi van a közelben?” szűrői: egy sorban, oldalra görgethetők (a lap széléig kifutnak, a végük elhalványul, jelezve, hogy van még) */
+#sgCat.catrow{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;margin:0 -16px 8px;padding:2px 16px 4px;scroll-padding:0 16px;scroll-snap-type:x proximity;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;
+  -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 16px,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(90deg,transparent 0,#000 16px,#000 calc(100% - 24px),transparent)}
+#sgCat.catrow::-webkit-scrollbar{display:none}
+#sgCat .chip{flex:none;scroll-snap-align:start;white-space:nowrap}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:0 12px 0 8px;border-radius:20px;border:0;background:color-mix(in srgb,var(--t-text) 7%,transparent);color:var(--t-text);font:600 calc(14px*var(--fs,1)) Inter,system-ui;cursor:pointer}
 .chip .pic{background:none!important;width:auto;height:auto}
 .chip svg{width:16px;height:16px}
 .chip.on{background:color-mix(in srgb,var(--t-acc) 20%,transparent);box-shadow:inset 0 0 0 1.5px var(--t-acc)}
@@ -380,37 +386,37 @@ body.going #dock,body.going #drawDock,body.drawing #dock,body.moving #dock{displ
 .pkx{margin:-2px 0 10px}.pkx:empty{display:none}.pkxm{color:var(--t-muted);font-size:calc(14px*var(--fs,1));margin:2px 0 6px}
 .pkxmore{border:0;background:none;color:var(--t-acc);font:600 inherit;padding:0 2px;cursor:pointer}.pkxd{margin:4px 0 8px;font-size:calc(14px*var(--fs,1));line-height:1.45}
 .pkxl{display:flex;flex-direction:column;border-top:1px solid var(--t-line);margin-top:6px}
-.pkxl>*{display:flex;align-items:center;gap:12px;padding:11px 2px;border:0;border-bottom:1px solid var(--t-line);background:none;color:inherit;text-decoration:none;font:inherit;font-size:calc(15px*var(--fs,1));text-align:left;width:100%;min-height:44px}
-.pkxl a,.pkxl button{color:var(--t-acc);cursor:pointer}.pkxl span{flex:1;min-width:0;overflow-wrap:anywhere}.pkxl small{color:var(--t-muted);font-size:calc(12.5px*var(--fs,1))}
+.pkxl>*{display:flex;align-items:center;gap:12px;padding:12px 2px;border:0;border-bottom:1px solid var(--t-line);background:none;color:inherit;text-decoration:none;font:inherit;font-size:calc(15px*var(--fs,1));text-align:left;width:100%;min-height:44px}
+.pkxl a,.pkxl button{color:var(--t-acc);cursor:pointer}.pkxl span{flex:1;min-width:0;overflow-wrap:anywhere}.pkxl small{color:var(--t-muted);font-size:calc(13px*var(--fs,1))}
 .pkxl svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-#sh-trail .sh-h{align-items:center;gap:10px}.trt{display:flex;flex-direction:column;flex:1;min-width:0}.trt small{color:var(--t-muted);font:500 calc(13px*var(--fs,1)) system-ui}
-.trmk{flex:none;min-width:30px;height:30px;padding:0 6px;border-radius:8px;display:grid;place-items:center;background:#fff;color:var(--c);border:3px solid var(--c);font:800 14px system-ui}.trmk:empty{display:none}
-.sflk{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.tralt{display:grid;gap:6px;margin:2px 0 12px}.tralt .hint{margin:0 0 2px}.tralr{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:8px 12px;border-radius:var(--r-in,12px);border:1px solid var(--t-line,rgba(255,255,255,.12));background:transparent;color:inherit;font:inherit}.tralr.on{border-color:var(--t-acc);background:color-mix(in srgb,var(--t-acc) 10%,transparent)}.tralr .trmk{flex:none}.tralr .tran{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}.tralr .trok{color:var(--t-acc);font-weight:700}
+#sh-trail .sh-h{align-items:center;gap:10px}.trt{display:flex;flex-direction:column;flex:1;min-width:0}.trt small{color:var(--t-muted);font:500 calc(13px*var(--fs,1)) Inter,system-ui}
+.trmk{flex:none;min-width:30px;height:30px;padding:0 6px;border-radius:8px;display:grid;place-items:center;background:#fff;color:var(--c);border:3px solid var(--c);font:700 14px Inter,system-ui}.trmk:empty{display:none}
+.sflk{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.tralt{display:grid;gap:6px;margin:2px 0 12px}.tralt .hint{margin:0 0 2px}.tralr{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:8px 12px;border-radius:var(--r-in,12px);border:1px solid var(--t-line,rgba(255,255,255,.12));background:transparent;color:inherit;font:inherit}.tralr.on{border-color:var(--t-acc);background:color-mix(in srgb,var(--t-acc) 10%,transparent)}.tralr .trmk{flex:none}.tralr .tran{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}.tralr .trok{color:var(--t-acc);font-weight:600}
 .pstn{margin:6px 0 4px}.pstn label{display:block;margin:0 0 4px}.pstnr{display:flex;gap:8px}.pstnr input{flex:1;min-width:0}.pstnr .b{flex:none}
 #pstImg.shot{animation:pstShot .5s cubic-bezier(.2,.8,.2,1)}
 @keyframes pstShot{0%{transform:scale(1);opacity:1}28%{transform:scale(.94);opacity:.45}100%{transform:scale(1);opacity:1}}
 .pstbtns .b.ok{background:var(--t-acc);color:#06281c;border-color:transparent}
-.trst{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:4px 0 6px}.trst b{display:block;font:700 calc(17px*var(--fs,1)) system-ui;white-space:nowrap}.trst small{color:var(--t-muted);font-size:calc(12px*var(--fs,1))}
+.trst{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:4px 0 6px}.trst b{display:block;font:600 calc(18px*var(--fs,1)) Inter,system-ui;white-space:nowrap}.trst small{color:var(--t-muted);font-size:calc(12px*var(--fs,1))}
 .trprof{width:100%;height:120px;display:block;touch-action:none;margin:6px 0 2px}.trread{min-height:18px;margin:0 0 8px}.trhl{margin:0 0 4px}
 .hplh{display:flex;flex-direction:column;gap:2px;margin:10px 0 10px}
-.hplh b{font:700 calc(19px*var(--fs,1))/1.2 system-ui}
+.hplh b{font:600 calc(20px*var(--fs,1))/1.2 Inter,system-ui}
 .hplh small{color:var(--t-muted);font-size:calc(13px*var(--fs,1))}
 .hplace .pickb{display:flex;gap:8px;flex-wrap:wrap}
 /* helylap: műveletek ikonnal fölül, felirattal alul, vízszintesen görgethetően */
 .ntcar{position:fixed;left:0;right:0;bottom:0;z-index:1600;padding:10px 0 calc(12px + env(safe-area-inset-bottom));background:var(--t-panel);border-radius:20px 20px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.18)}
 @media (min-width:640px){.ntcar{left:50%;width:600px;margin-left:-300px}}
-.ntcar .ntch{display:flex;align-items:center;gap:8px;padding:0 12px 8px 16px}.ntcar .ntch b{flex:1;font:700 calc(15px*var(--fs,1)) system-ui}.ntcar .ntch small{color:var(--t-muted);font-weight:600}
+.ntcar .ntch{display:flex;align-items:center;gap:8px;padding:0 12px 8px 16px}.ntcar .ntch b{flex:1;font:600 calc(15px*var(--fs,1)) Inter,system-ui}.ntcar .ntch small{color:var(--t-muted);font-weight:600}
 .ntcar .ntcs{padding:2px 16px 4px;scroll-padding:16px}.ntcar .hint{margin:4px 16px}.ntsp{width:16px;height:16px;border-radius:50%;border:2px solid var(--t-line);border-top-color:var(--t-acc);animation:ntspin .8s linear infinite}@keyframes ntspin{to{transform:rotate(1turn)}}
 body.ntopen #dock{visibility:hidden}
 #pickB.pickb{display:flex;flex-wrap:nowrap;gap:8px;overflow-x:auto;margin:6px 0 10px;padding:2px 1px 4px;scroll-snap-type:x proximity;scrollbar-width:none;-webkit-overflow-scrolling:touch}#pickB::-webkit-scrollbar{display:none}
-#pickB .pill{position:static;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:5px;width:78px;height:auto;min-height:74px;padding:9px 4px 8px;border:0!important;border-radius:16px;background:color-mix(in srgb,var(--c,var(--t-acc)) 11%,transparent)!important;box-shadow:none!important;white-space:normal;text-align:center;font:600 calc(12px*var(--fs,1))/1.15 system-ui;scroll-snap-align:start}
+#pickB .pill{position:static;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;width:78px;height:auto;min-height:74px;padding:8px 4px 8px;border:0!important;border-radius:16px;background:color-mix(in srgb,var(--c,var(--t-acc)) 11%,transparent)!important;box-shadow:none!important;white-space:normal;text-align:center;font:600 calc(12px*var(--fs,1))/1.15 Inter,system-ui;scroll-snap-align:start}
 #pickB .pill[hidden]{display:none}#pickB .pill>i{width:32px;height:32px;background:color-mix(in srgb,var(--c,var(--t-acc)) 18%,transparent)}
 #pickB .pill.on{background:color-mix(in srgb,var(--c,var(--t-acc)) 24%,transparent)!important;box-shadow:inset 0 0 0 1.5px var(--c,var(--t-acc))!important}
 .pksub{color:var(--t-muted);font-size:calc(13px*var(--fs,1))}.pkxy{background:none;border:0;padding:4px 0;margin:-4px 0;color:inherit;font:inherit;text-decoration:underline dotted;text-underline-offset:3px;font-variant-numeric:tabular-nums;cursor:copy}
-#sh-hub.peek:not(.full){transition:max-height .34s cubic-bezier(.32,.72,0,1)}#sh-hub.peek.third:not(.full){max-height:min(38dvh,calc(90dvh - var(--tabH)))}#sh-hub.peek.low:not(.full){max-height:min(30dvh,calc(90dvh - var(--tabH)))}
+#sh-hub.peek.third:not(.full){max-height:min(38dvh,calc(90dvh - var(--tabH)))}#sh-hub.peek.low:not(.full){max-height:min(30dvh,calc(90dvh - var(--tabH)))}
 .ntcs{display:flex;gap:10px;overflow-x:auto;padding:2px 1px 8px;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch}.ntcs::-webkit-scrollbar{display:none}
 .ntc{flex:0 0 min(78%,280px);scroll-snap-align:start;display:grid;gap:6px;align-content:start;padding:12px;border-radius:16px;border:1px solid var(--t-line);background:var(--t-panel);cursor:pointer}
-.ntc b{font:600 calc(14px*var(--fs,1))/1.3 system-ui}.ntc small{color:var(--t-muted);font-variant-numeric:tabular-nums}.ntc .b{justify-self:start;margin-top:2px}.ntc.on{border-color:#E4572E;box-shadow:inset 0 0 0 1px #E4572E}
+.ntc b{font:600 calc(14px*var(--fs,1))/1.3 Inter,system-ui}.ntc small{color:var(--t-muted);font-variant-numeric:tabular-nums}.ntc .b{justify-self:start;margin-top:2px}.ntc.on{border-color:#E4572E;box-shadow:inset 0 0 0 1px #E4572E}
 .hplace .pill{border:0!important;background:color-mix(in srgb,var(--c,var(--t-acc)) 14%,transparent)!important;box-shadow:none!important}
 .abv{list-style:none;padding:0;margin:6px 0 0}
 .abv li{display:flex;align-items:flex-start;gap:4px;margin:6px 0;background:var(--t-panel);border-radius:12px}
@@ -422,55 +428,57 @@ body.ntopen #dock{visibility:hidden}
 #rcBusy{bottom:calc(var(--dockB) + 66px)!important}
 #warnBtn{position:relative}#warnBtn .dotn{position:absolute;top:3px;right:3px}
 .setnav{display:flex;flex-direction:column;margin:0 0 8px}
-.setrow{display:flex;align-items:center;gap:12px;min-height:54px;padding:0 4px;border:0;border-bottom:1px solid var(--t-line);background:none;color:var(--t-text);text-decoration:none;font:600 calc(16px*var(--fs,1)) system-ui;cursor:pointer;width:100%;text-align:left}
+.setrow{display:flex;align-items:center;gap:12px;min-height:54px;padding:0 4px;border:0;border-bottom:1px solid var(--t-line);background:none;color:var(--t-text);text-decoration:none;font:600 calc(16px*var(--fs,1)) Inter,system-ui;cursor:pointer;width:100%;text-align:left}
 .setrow .si{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,var(--t-acc) 15%,transparent);color:var(--t-acc)}
 .setrow svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .setrow b{flex:1}.setrow .chev{color:var(--t-muted)}
-.setrow.xlink{background:#00D285;color:#04271B;border:0;border-radius:14px;padding:0 12px;margin-bottom:6px}.setrow.xlink .si{background:rgba(4,39,27,.14);color:#04271B}.setrow.xlink .chev{color:#04271B}
+.setrow.xlink{background:var(--t-panel2);color:var(--t-text);border:1px solid var(--t-line);border-radius:12px;padding:0 12px;margin-bottom:6px}.setrow.xlink .si{background:color-mix(in srgb,var(--t-text) 8%,transparent);color:var(--t-text)}.setrow.xlink .chev{color:var(--t-muted)}
 .recst{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:4px 0 14px;text-align:center}
 .recst div{padding:10px 4px;border-radius:12px;background:color-mix(in srgb,var(--t-text) 6%,transparent);display:flex;flex-direction:column;gap:2px}
-.recst b{font:700 calc(18px*var(--fs,1)) system-ui}.recst small{color:var(--t-muted)}
+.recst b{font:600 calc(18px*var(--fs,1)) Inter,system-ui}.recst small{color:var(--t-muted)}
 #sh-rec .sh-h .rb svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round}
 
 /* ===== v130 navigációs cockpit (3 sor) és zsebmód ===== */
 #go{padding:12px 14px calc(10px + env(safe-area-inset-bottom));border:0!important;background:var(--glass2,var(--t-panel))!important;-webkit-backdrop-filter:blur(18px) saturate(1.3);backdrop-filter:blur(18px) saturate(1.3)}
 #go .g1{display:flex;gap:12px;align-items:center}
-#go .garw{flex:0 0 52px;height:52px;border-radius:15px}
+#go .garw{flex:0 0 52px;height:52px;border-radius:16px}
 #go .garw svg{width:32px;height:32px}
 #go .gtx{flex:1;min-width:0}
-#go .gst span{display:inline-block;font:700 calc(11.5px*var(--fs,1)) system-ui;letter-spacing:.03em;text-transform:uppercase;color:var(--t-ok,#2e7d32);background:color-mix(in srgb,var(--t-ok,#2e7d32) 14%,transparent);padding:2px 8px;border-radius:8px}
-#go.off .gst span{color:#fff;background:#d92d20}
-#go .big{font-size:calc(19px*var(--fs,1));margin-top:3px}
-#go .grec{flex:none;height:44px;min-width:58px;border:0;border-radius:22px;display:flex;align-items:center;justify-content:center;gap:6px;background:color-mix(in srgb,var(--t-text) 8%,transparent);color:var(--t-text);font:700 12px system-ui;letter-spacing:.04em;cursor:pointer}
-#go .grec i{width:10px;height:10px;border-radius:50%;border:2px solid #E5484D;box-sizing:border-box}
-#go .grec[aria-pressed=true]{background:color-mix(in srgb,#E5484D 18%,transparent);color:#E5484D}
-#go .grec[aria-pressed=true] i{background:#E5484D;animation:recp 1.2s ease-in-out infinite}
-#go .g2{display:flex;flex-direction:column;gap:2px;margin:8px 0 9px;font:600 calc(13.5px*var(--fs,1)) system-ui;color:var(--t-text)}
-#go .g2 #goClimb{color:var(--t-warn);font-weight:700}
+#go .gst span{display:inline-block;font:600 calc(12px*var(--fs,1)) Inter,system-ui;color:var(--t-ok,#2e7d32);background:color-mix(in srgb,var(--t-ok,#2e7d32) 14%,transparent);padding:2px 8px;border-radius:8px}
+#go.off .gst span{color:#fff;background:var(--t-danger)}
+#go .big{font-size:calc(20px*var(--fs,1));margin-top:4px}
+#go .grec{flex:none;height:44px;min-width:58px;border:0;border-radius:22px;display:flex;align-items:center;justify-content:center;gap:6px;background:color-mix(in srgb,var(--t-text) 8%,transparent);color:var(--t-text);font:600 12px Inter,system-ui;letter-spacing:.04em;cursor:pointer}
+#go .grec i{width:10px;height:10px;border-radius:50%;border:2px solid var(--t-danger);box-sizing:border-box}
+#go .grec[aria-pressed=true]{background:color-mix(in srgb,var(--t-danger) 18%,transparent);color:var(--t-bad)}
+#go .grec[aria-pressed=true] i{background:var(--t-danger);animation:recp 1.2s ease-in-out infinite}
+#go .g2{display:flex;flex-direction:column;gap:2px;margin:8px 0 8px;font:600 calc(14px*var(--fs,1)) Inter,system-ui;color:var(--t-text)}
+#go .g2 #goClimb{color:var(--t-warn);font-weight:600}
 #go .gbtns button{border:0!important;background:color-mix(in srgb,var(--t-text) 7%,transparent)!important;border-radius:14px;min-height:54px}
-#go .gbtns span{display:block!important;font:600 calc(10.5px*var(--fs,1)) system-ui;white-space:nowrap}
-#go .gbtns .gend.arm{background:#d92d20!important;color:#fff}
-#tPocket{display:none;flex-direction:column;align-items:stretch;justify-content:space-between;color:#cfd6dc;padding:calc(env(safe-area-inset-top) + 24px) 20px calc(env(safe-area-inset-bottom) + 18px);font-size:16px}
+#go .gbtns span{display:block!important;font:600 calc(11px*var(--fs,1)) Inter,system-ui;white-space:nowrap}
+#go .gbtns .gend.arm{background:var(--t-danger)!important;color:#fff}
+#tPocket{display:none;flex-direction:column;align-items:stretch;justify-content:space-between;color:#cfd6dc;padding:calc(env(safe-area-inset-top) + 24px) 20px calc(env(safe-area-inset-bottom) + 16px);font-size:16px}
 #tPocket.on{display:flex}
 .pk-main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px}
-#pkArrow{width:132px;height:132px;fill:#22D3EE;transition:transform .4s}
-.pk-st{font:700 13px system-ui;letter-spacing:.06em;text-transform:uppercase;color:#4ade80}.pk-st.off{color:#f87171}
-#tPocket.on:has(.pk-st.off) #pkArrow{fill:#f87171}
-.pk-big{font:800 26px/1.2 system-ui;color:#f1f5f9;max-width:20em}
-.pk-sub{font:500 15px/1.35 system-ui;color:#94a3b8;max-width:24em}
-.pk-tel{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%;max-width:420px;margin-top:18px}
-.pk-tel div{display:flex;flex-direction:column;gap:2px}.pk-tel b{font:700 22px system-ui;color:#f1f5f9}.pk-tel small{color:#64748b;font-size:12.5px}
-.pk-climb{margin-top:6px;font:700 15px system-ui;color:#fbbf24}
-.pk-exit{position:relative;overflow:hidden;height:64px;border:0;border-radius:20px;background:#111827;color:#94a3b8;font:600 16px system-ui;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-.pk-exit i{position:absolute;inset:0 auto 0 0;width:calc(var(--p,0)*100%);background:#155e75}
+#pkArrow{width:132px;height:132px;fill:#43C6B5;transition:transform .3s cubic-bezier(.23,1,.32,1)}
+.pk-st{font:600 13px Inter,system-ui;color:#83C98A}.pk-st.off{color:#FF8175}
+#tPocket.on:has(.pk-st.off) #pkArrow{fill:#FF8175}
+.pk-big{font:700 28px/1.2 Inter,system-ui;color:#F1F4F2;max-width:20em}
+.pk-sub{font:500 15px/1.35 Inter,system-ui;color:#AAB6BE;max-width:24em}
+.pk-tel{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%;max-width:420px;margin-top:16px}
+.pk-tel div{display:flex;flex-direction:column;gap:2px}.pk-tel b{font:700 22px Inter,system-ui;color:#F1F4F2}.pk-tel small{color:#7E8B95;font-size:13px}
+.pk-climb{margin-top:6px;font:700 15px Inter,system-ui;color:#F2B84B}
+.pk-exit{position:relative;overflow:hidden;height:64px;border:0;border-radius:20px;background:#1B2733;color:#AAB6BE;font:600 16px Inter,system-ui;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.pk-exit i{position:absolute;inset:0;background:#2B7A70;transform:scaleX(0);transform-origin:left;transition:transform .15s cubic-bezier(.23,1,.32,1)}
+/* tartott nyomás: lineárisan telik (az idő múlását mutatja), elengedéskor gyorsan visszaugrik */
+.pk-exit.hold i{transform:scaleX(1);transition:transform 1s linear}
 .pk-exit span{position:relative}
 
 /* ===== v132: beállítások, finomabb kapcsolók és gombok, smaragd világos mód ===== */
 :root[data-theme="light"]{--t-acc:#00A86B;--t-accText:#04241A;--accSoft:#CCFBEF}
 @media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--t-acc:#00A86B;--t-accText:#04241A;--accSoft:#CCFBEF}}
-.sgh{margin:14px 2px 2px;font:700 calc(13px*var(--fs,1)) system-ui;color:var(--t-muted)}
+.sgh{margin:14px 2px 2px;font:600 calc(13px*var(--fs,1)) Inter,system-ui;color:var(--t-muted)}
 .sgl{border-radius:14px;background:var(--t-panel);overflow:hidden}
-.tgrow{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:50px;padding:0 14px;border:0;border-bottom:1px solid var(--t-line);background:none;color:var(--t-text);font:500 calc(15.5px*var(--fs,1)) system-ui;text-align:left;cursor:pointer}
+.tgrow{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:50px;padding:0 14px;border:0;border-bottom:1px solid var(--t-line);background:none;color:var(--t-text);font:500 calc(16px*var(--fs,1)) Inter,system-ui;text-align:left;cursor:pointer}
 .sgl>.tgrow:last-child{border-bottom:0}
 .tgrow.tg::after{content:"";flex:none;width:44px;height:26px;border-radius:13px;background:color-mix(in srgb,var(--t-text) 20%,transparent) radial-gradient(circle at 13px 13px,#fff 10px,transparent 10.5px) no-repeat;transition:background-color .2s}
 .tgrow.tg[aria-pressed=true]::after{background:var(--t-acc) radial-gradient(circle at 31px 13px,#fff 10px,transparent 10.5px) no-repeat}
@@ -487,26 +495,26 @@ body.ntopen #dock{visibility:hidden}
 .offbox .b,.pkrow .b,.btns.sm .b{min-height:36px;padding:0 12px;border:0;background:color-mix(in srgb,var(--t-text) 8%,transparent);font-size:calc(14px*var(--fs,1));border-radius:10px}
 .offbox .b.p,.pkrow .b.p,.btns.sm .b.p{background:var(--t-acc);color:var(--t-accText)}
 .rtx{margin-top:16px}
-#go{padding-top:30px!important}
-#go .gshr{position:absolute;top:2px;left:50%;transform:translateX(-50%);width:52px;height:30px;border:0;border-radius:15px;background:none;color:var(--t-muted);display:grid;place-items:center;cursor:pointer}
+#go{padding-top:32px!important}
+#go .gshr{position:absolute;top:2px;left:50%;transform:translateX(-50%);width:52px;height:30px;border:0;border-radius:16px;background:none;color:var(--t-muted);display:grid;place-items:center;cursor:pointer}
 #go .gshr svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #go .gshr.busy svg{opacity:.3}
 
 
 /* ===== v135 útvonal-adatlap: cím a mentési állapottal, három fül ===== */
 #sh-route .sh-h{gap:8px}
-.rttl{flex:1;min-width:0;margin:0;padding:7px 14px;border-radius:12px;border:1.5px solid color-mix(in srgb,var(--t-warn) 60%,transparent);font:700 calc(18px*var(--fs,1))/1.25 system-ui;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rttl{flex:1;min-width:0;margin:0;padding:8px 14px;border-radius:12px;border:1.5px solid color-mix(in srgb,var(--t-warn) 60%,transparent);font:600 calc(18px*var(--fs,1))/1.25 Inter,system-ui;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rttl.saved{border-color:transparent;background:var(--accSoft,color-mix(in srgb,var(--t-acc) 16%,transparent))}
 :root[data-theme="light"] .rttl.saved{background:#CCFBEF}
 .sgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:6px;margin:2px 0 8px}
-.sgrid>div{display:flex;flex-direction:column;gap:1px;padding:8px 8px 7px;border-radius:12px;background:color-mix(in srgb,var(--t-text) 6%,transparent)}
-.sgrid b{font:700 calc(18px*var(--fs,1))/1.15 system-ui;color:var(--t-text);white-space:nowrap}.sgrid b small{font-size:.72em;font-weight:600}
+.sgrid>div{display:flex;flex-direction:column;gap:1px;padding:8px 8px 8px;border-radius:12px;background:color-mix(in srgb,var(--t-text) 6%,transparent)}
+.sgrid b{font:600 calc(18px*var(--fs,1))/1.15 Inter,system-ui;color:var(--t-text);white-space:nowrap}.sgrid b small{font-size:.72em;font-weight:600}
 .sgrid span{font-size:calc(12px*var(--fs,1));color:var(--t-muted)}
 #sh-route #prof{margin-top:2px}
 .sumnote{margin:14px 0 2px;padding-top:10px;border-top:1px solid var(--t-line)}
 .tgrow.ic{justify-content:flex-start;text-decoration:none;position:relative}
 .tgrow.ic b{flex:1;font-weight:500}
-.tgrow .ri{flex:none;width:32px;height:32px;border-radius:9px;display:grid;place-items:center;background:var(--accSoft,color-mix(in srgb,var(--t-acc) 15%,transparent));color:var(--t-acc)}
+.tgrow .ri{flex:none;width:32px;height:32px;border-radius:8px;display:grid;place-items:center;background:var(--accSoft,color-mix(in srgb,var(--t-acc) 15%,transparent));color:var(--t-acc)}
 .tgrow .ri svg,.tgrow .chev{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .tgrow .chev{color:var(--t-muted)}
 .tgrow.done .ri svg{fill:currentColor}
@@ -520,20 +528,20 @@ body.ntopen #dock{visibility:hidden}
 #pstImg.trans{background:repeating-conic-gradient(#5b636b 0% 25%,#6e767e 0% 50%) 0 0/18px 18px}
 .pstc{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}.pstc>.b{flex:1 1 0;min-width:0;margin:0!important;display:flex;align-items:center;justify-content:center;box-sizing:border-box;white-space:nowrap}.pstc .hint{flex-basis:100%;margin:2px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pstbtns{display:flex;gap:8px}.pstbtns .b{flex:1;justify-content:center}#pstImg.adj{cursor:grab}.pstadj{text-align:center;margin:-4px 0 8px}
-#splash .wmark{width:min(46vw,190px);height:auto;margin-top:22px;display:block}
-.altlong,.altshort{font-style:normal;font-weight:600;font-size:calc(12.5px*var(--fs,1));padding:2px 8px;border-radius:8px;margin-left:6px;vertical-align:2px}.altlong{color:var(--t-warn);background:color-mix(in srgb,var(--t-warn) 14%,transparent)}.altshort{color:var(--t-muted);background:color-mix(in srgb,var(--t-text) 8%,transparent)}
+#splash .wmark{width:min(46vw,190px);height:auto;margin-top:24px;display:block}
+.altlong,.altshort{font-style:normal;font-weight:600;font-size:calc(13px*var(--fs,1));padding:2px 8px;border-radius:8px;margin-left:6px;vertical-align:2px}.altlong{color:var(--t-warn);background:color-mix(in srgb,var(--t-warn) 14%,transparent)}.altshort{color:var(--t-muted);background:color-mix(in srgb,var(--t-text) 8%,transparent)}
 
 /* zsebmód: felvétel jelzése (nem villog), némítás, megosztás */
 .pk-top{min-height:28px;display:flex;justify-content:center}
-.pk-rec{display:inline-flex;align-items:center;gap:8px;font:700 14px system-ui;color:#fca5a5;letter-spacing:.02em}
-.pk-rec i{width:11px;height:11px;border-radius:50%;background:#ef4444}
+.pk-rec{display:inline-flex;align-items:center;gap:8px;font:600 14px Inter,system-ui;color:#FFB0A6;letter-spacing:.02em}
+.pk-rec i{width:11px;height:11px;border-radius:50%;background:#FF8175}
 .pk-acts{display:flex;gap:12px;margin-bottom:8px}
-.pk-act{flex:1;height:64px;border:0;border-radius:18px;background:#111827;color:#cbd5e1;display:flex;align-items:center;justify-content:center;gap:10px;font:600 16px system-ui;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.pk-act{flex:1;height:64px;border:0;border-radius:18px;background:#1B2733;color:#D5DDE2;display:flex;align-items:center;justify-content:center;gap:10px;font:600 16px Inter,system-ui;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .pk-act svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.pk-act .pk-sx{display:none}.pk-act.off .pk-sx{display:inline}.pk-act.off .pk-sw{display:none}.pk-act.off{color:#f87171}
-.pk-act.armed{background:#155e75;color:#fff}
-.pk-hint{margin:0 0 10px;text-align:center;font:500 12.5px system-ui;color:#475569}
-#recDrop.arm{background:#d92d20;color:#fff;border-color:#d92d20}.recok{font-weight:600;color:var(--t-ok)}
+.pk-act .pk-sx{display:none}.pk-act.off .pk-sx{display:inline}.pk-act.off .pk-sw{display:none}.pk-act.off{color:#FF8175}
+.pk-act.armed{background:#2B7A70;color:#fff}
+.pk-hint{margin:0 0 10px;text-align:center;font:500 13px Inter,system-ui;color:#3A4A59}
+#recDrop.arm{background:var(--t-danger);color:#fff;border-color:var(--t-danger)}.recok{font-weight:600;color:var(--t-ok)}
 /* ---- Kényelmi finomítások: kerekítési skála, koncentrikus sarkok, squircle, számok, nyomásra adott visszajelzés, nagyobb koppintási felület ---- */
 :root{--r-ctl:10px;--r-in:12px;--r-ic:10px;--r-seg:11px;--seg-pad:3px;--r-card:18px;--r-sheet:20px;--ease:cubic-bezier(.2,.8,.2,1)}
 .b,select,textarea,input:not([type=checkbox]):not([type=radio]):not([type=range]){border-radius:var(--r-ctl)}
@@ -559,7 +567,7 @@ body.ntopen #dock{visibility:hidden}
 :where(.btns.sm .b,.tgo,.hmore){position:relative}
 :where(.btns.sm .b,.tgo):not(.armed)::after{content:"";position:absolute;inset:-6px -3px}
 /* kétkoppintásos törlés: az első koppintás élesít, 3 mp-es visszaszámláló csík fut, a második hajtja végre */
-.b.armed{background:var(--bad,#d92d20);border-color:transparent;color:#fff;position:relative;overflow:hidden}
+.b.armed{background:var(--t-danger);border-color:transparent;color:#fff;position:relative;overflow:hidden}
 .b.armed::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(255,255,255,.75);transform-origin:left;animation:armbar 3s linear forwards}
 @keyframes armbar{to{transform:scaleX(0)}}
 details>summary{transition:color .15s var(--ease)}
@@ -607,10 +615,10 @@ details>summary{transition:color .15s var(--ease)}
 </div>
     <div class="pickb" id="pickB" role="toolbar" aria-label="Műveletek ezzel a hellyel">
       <button class="pill" type="button" data-pk="to" style="--c:var(--t-acc)"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 13v8M12 3v3"/><path d="M2.354 10.354a1.207 1.207 0 0 1 0-1.708l2.06-2.06A2 2 0 0 1 5.828 6h12.344a2 2 0 0 1 1.414.586l2.06 2.06a1.207 1.207 0 0 1 0 1.708l-2.06 2.06a2 2 0 0 1-1.414.586H5.828a2 2 0 0 1-1.414-.586z"/></svg></i><span>Útvonal ide</span></button>
-      <button class="pill" type="button" data-pk="tips" style="--c:#B7791F"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5M9 18h6M10 22h4"/></svg></i><span>Tippek a környéken</span></button>
-      <button class="pill" type="button" data-pk="near" style="--c:#0E7490"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.07 4.93A10 10 0 0 0 6.99 3.34M4 6h.01M2.29 9.62a10 10 0 1 0 19.02-1.27M16.24 7.76a6 6 0 1 0-8.01 8.91M12 18h.01M17.99 11.66a6 6 0 0 1-2.22 5.01M10 12a2 2 0 1 0 4 0a2 2 0 1 0-4 0M13.41 10.59l5.66-5.66"/></svg></i><span>Mi van a közelben?</span></button>
-      <button class="pill" type="button" data-pk="tours" style="--c:#2E7D32"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0M16 17h4M4 13h4"/></svg></i><span>Túrák a környéken</span></button>
-      <button class="pill" type="button" data-pk="share" style="--c:#64748B"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 6l-4-4-4 4M12 2v13"/></svg></i><span>Megosztás</span></button>
+      <button class="pill" type="button" data-pk="tips" style="--c:var(--t-text)"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5M9 18h6M10 22h4"/></svg></i><span>Tippek a környéken</span></button>
+      <button class="pill" type="button" data-pk="near" style="--c:var(--t-text)"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.07 4.93A10 10 0 0 0 6.99 3.34M4 6h.01M2.29 9.62a10 10 0 1 0 19.02-1.27M16.24 7.76a6 6 0 1 0-8.01 8.91M12 18h.01M17.99 11.66a6 6 0 0 1-2.22 5.01M10 12a2 2 0 1 0 4 0a2 2 0 1 0-4 0M13.41 10.59l5.66-5.66"/></svg></i><span>Mi van a közelben?</span></button>
+      <button class="pill" type="button" data-pk="tours" style="--c:var(--t-text)"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0M16 17h4M4 13h4"/></svg></i><span>Túrák a környéken</span></button>
+      <button class="pill" type="button" data-pk="share" style="--c:var(--t-text)"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 6l-4-4-4 4M12 2v13"/></svg></i><span>Megosztás</span></button>
       <button class="pill" type="button" data-pk="toursAI" style="--c:#7C3AED"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.94 14.06 4 20M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6zM19 15l.7 1.8 1.8.7-1.8.7L19 20l-.7-1.8-1.8-.7 1.8-.7z"/></svg></i><span>AI javaslat</span></button>
     </div>
     <div id="pickX" class="pkx"></div>
@@ -1218,8 +1226,8 @@ async function pkGraphEls(b){await PK.loadP;const ms=pkReady('graph');if(!ms.len
 const pkCovers=b=>pkReady('graph').length>0;
 // offline helykeresés a letöltött csomagok helyjegyzékéből (települések, csúcsok, kilátók, források, menedékházak, megállók)
 const PKK={eat:'étel-ital',shop:'élelmiszer',water:'ivóvíz',pharmacy:'gyógyszertár',toilets:'mosdó',hotel:'szálloda',guesthouse:'vendégház, panzió',hostel:'turistaszálló',tram:'villamosmegálló',city:'város',town:'város',village:'település',hamlet:'településrész',suburb:'településrész',locality:'helynév',peak:'csúcs',saddle:'nyereg',spring:'forrás',cave_entrance:'barlang',volcano:'csúcs',
-  viewpoint:'kilátópont',tower:'kilátó',alpine_hut:'menedékház',wilderness_hut:'menedékkunyhó',camp_site:'kemping',attraction:'látnivaló',museum:'múzeum',shelter:'esőház',station:'vasútállomás',bus:'buszmegálló',ferry:'kompkikötő',castle:'vár',ruins:'rom',monument:'emlékmű',fort:'erőd',lake:'tó',sauna:'szauna',steam:'gőzfürdő',bath:'fürdő',gym:'edzőterem'};
-const PKW={monument:4,eat:4,shop:4,pharmacy:4,hotel:4,guesthouse:4,hostel:4,tram:5,water:6,toilets:6,city:0,town:0,village:1,suburb:2,peak:2,viewpoint:2,tower:2,alpine_hut:2,station:3,hamlet:3,saddle:3,spring:3,cave_entrance:3,castle:3,ruins:3,wilderness_hut:3,shelter:4,camp_site:4,attraction:4,museum:4,ferry:4,locality:5,bus:5,lake:2,sauna:4,steam:4,bath:4,gym:4};
+  viewpoint:'kilátópont',tower:'kilátó',alpine_hut:'menedékház',wilderness_hut:'menedékkunyhó',camp_site:'kemping',attraction:'látnivaló',museum:'múzeum',shelter:'esőház',station:'vasútállomás',bus:'buszmegálló',ferry:'kompkikötő',castle:'vár',ruins:'rom',monument:'emlékmű',fort:'erőd',lake:'tó',sauna:'szauna',steam:'gőzfürdő',bath:'fürdő',thermal:'termálfürdő',pool:'uszoda',waterpark:'élményfürdő',bathing:'szabad strand',gym:'edzőterem'};
+const PKW={thermal:4,pool:4,waterpark:4,bathing:4,monument:4,eat:4,shop:4,pharmacy:4,hotel:4,guesthouse:4,hostel:4,tram:5,water:6,toilets:6,city:0,town:0,village:1,suburb:2,peak:2,viewpoint:2,tower:2,alpine_hut:2,station:3,hamlet:3,saddle:3,spring:3,cave_entrance:3,castle:3,ruins:3,wilderness_hut:3,shelter:4,camp_site:4,attraction:4,museum:4,ferry:4,locality:5,bus:5,lake:2,sauna:4,steam:4,bath:4,gym:4};
 const PKP=new Map();
 async function pkPlaces(){await PK.loadP;const out=[];for(const m of pkReady('places')){let L=PKP.get(m.id);
     if(!L||L.__mod!==m.modified){try{const j=await pkGunzip((await new PkSource(m).getBytes(0,m.size)).data);L=j.p.map(x=>({n:x[0],k:norm(x[0])+(x[7]?'|'+norm(x[7]):''),la:x[1]/1e5,lo:x[2]/1e5,t:x[3],s:x[4]||'',oh:x[5]||'',dw:x[6]||(x[3]==='water'?'y':x[3]==='spring'?'u':''),alt:x[7]||'',ad:x[8]||'',tel:x[9]||'',web:x[10]||'',mail:x[11]||'',fl:x[12]||'',ele:typeof x[13]==='number'?x[13]:null,cd:x[14]||'',ds:x[15]||''}));L.__mod=m.modified;L.__cc=m.cc||String(m.id||'').split('|')[0];PKP.set(m.id,L)}catch(e){logL?.('warn','Helyjegyzék olvasási hiba: '+(e?.message||e));continue}}
@@ -1679,8 +1687,7 @@ function buildStyle(){
       paint:{'text-color':N?'#F1F4F2':'#13202a','text-halo-color':N?'#111923':'#ffffff','text-halo-width':2.2}}]:[]),
     {id:'tr-lab',...TRSL,type:'symbol',source:'trails',minzoom:14,filter:['!',['has','mk']],layout:Object.assign(vis(opt.tr),{'symbol-placement':'line','symbol-spacing':280,'text-field':['get','lab'],'text-font':FM,'text-size':11}),paint:{'text-color':CVM?(N?'#F1F4F2':'#13202a'):TRC,'text-halo-color':CVM&&N?'#111923':'#ffffff','text-halo-width':2}},
     // a koppintott turistaút kiemelése (világító sáv), és a kiválasztott hely jelölése (sötét kör a hely ikonja alatt)
-    {id:'trsel-glow',type:'line',source:'trsel',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':['get','c'],'line-width':['interpolate',['linear'],['zoom'],10,12,15,22],'line-blur':8,'line-opacity':.55}},
-    {id:'trsel-case',type:'line',source:'trsel',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#ffffff','line-width':['interpolate',['linear'],['zoom'],10,6,15,10]}},
+        {id:'trsel-case',type:'line',source:'trsel',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#ffffff','line-width':['interpolate',['linear'],['zoom'],10,6,15,10]}},
     {id:'trsel-core',type:'line',source:'trsel',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':['get','c'],'line-width':['interpolate',['linear'],['zoom'],10,3.5,15,6]}},
     {id:'pick-halo',type:'circle',source:'pick',filter:['==',['get','h'],1],layout:{visibility:'none'},paint:{'circle-radius':21,'circle-color':'#000000','circle-opacity':N?.35:.22,'circle-stroke-color':'#ffffff','circle-stroke-width':2.5,'circle-stroke-opacity':.9,'circle-blur':.05}},
     {id:'pick-jelly',type:'symbol',source:'pick',filter:['==',['get','h'],1],layout:{'icon-image':'pick-jelly','icon-allow-overlap':true,'icon-ignore-placement':true,'icon-rotation-alignment':'viewport'}},
@@ -1915,9 +1922,9 @@ addEventListener('apptheme',async()=>{loadCarto();try{restyle()}catch(e){}
 const POI={bus:['#1565c0','🚌','Buszmegálló'],tram:['#1565c0','🚋','Villamosmegálló'],train:['#37474f','🚆','Vasútállomás'],ferry:['#0277bd','⛴️','Komp, hajóállomás'],
   museum:['#8d3b2f','🏛️','Múzeum'],memhouse:['#8d3b2f','🏠','Emlékház'],attraction:['#8d3b2f','⭐','Látnivaló'],viewpoint:['#D2452B','🔭','Kilátópont'],tower:['#4F3A7A','🗼','Kilátó'],cave:['#78716C','🕳️','Barlang'],castle:['#8d3b2f','🏰','Vár'],ruins:['#8d3b2f','🏚️','Rom'],monument:['#8d3b2f','🗿','Emlékmű'],
   hostel:['#2e7d32','🛏️','Turistaszálló'],guesthouse:['#2e7d32','🛏️','Vendégház, panzió'],hotel:['#2e7d32','🏨','Szálloda'],hut:['#2e7d32','🛖','Turistaház, menedékház'],camp:['#558b2f','⛺','Kemping'],
-  water:['#0288d1','🚰','Ivóvíz, közkút'],eat:['#e65100','🍽️','Étel, ital'],shop:['#6a1b9a','🛒','Élelmiszer'],pharmacy:['#2e7d32','💊','Gyógyszertár'],toilets:['#455a64','🚻','Mosdó'],peak:['#6d4c41','⛰️','Csúcs'],saddle:['#6d4c41','','Nyereg'],prot:['#2e7d32','','Védett terület'],spring:['#00838f','💧','Forrás'],well:['#00838f','💧','Kút'],church:['#5E548E','⛪','Templom'],synagogue:['#5E548E','🕍','Zsinagóga'],mosque:['#5E548E','🕌','Mecset'],worship:['#5E548E','🛐','Imahely'],school:['#B7791F','🏫','Iskola'],univ:['#B7791F','🎓','Egyetem, főiskola'],sauna:['#C2410C','🔥','Szauna'],steam:['#0E7490','♨️','Gőzfürdő'],gym:['#4F46E5','🏋️','Edzőterem']};
+  water:['#0288d1','🚰','Ivóvíz, közkút'],eat:['#e65100','🍽️','Étel, ital'],shop:['#6a1b9a','🛒','Élelmiszer'],pharmacy:['#2e7d32','💊','Gyógyszertár'],toilets:['#455a64','🚻','Mosdó'],peak:['#6d4c41','⛰️','Csúcs'],saddle:['#6d4c41','','Nyereg'],prot:['#2e7d32','','Védett terület'],spring:['#00838f','💧','Forrás'],well:['#00838f','💧','Kút'],church:['#5E548E','⛪','Templom'],synagogue:['#5E548E','🕍','Zsinagóga'],mosque:['#5E548E','🕌','Mecset'],worship:['#5E548E','🛐','Imahely'],school:['#B7791F','🏫','Iskola'],univ:['#B7791F','🎓','Egyetem, főiskola'],sauna:['#C2410C','🔥','Szauna'],steam:['#0E7490','♨️','Gőzfürdő'],gym:['#4F46E5','🏋️','Edzőterem'],thermal:['#B45309','','Termálfürdő'],bath:['#0369A1','','Fürdő'],pool:['#0284C7','','Uszoda'],waterpark:['#0891B2','','Élményfürdő'],bathing:['#0284C7','','Szabad strand']};
 // Lucide-ikonok (ISC licenc) a helyfajtákhoz: a térképen és a listákban egyaránt ezek jelennek meg (a régi emoji-képek helyett)
-const POIL={"church":"M10 9h4M12 7v5M14 21v-3a2 2 0 0 0-4 0v3M18 9l3.52 2.147a1 1 0 0 1 .48.854V19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6.999a1 1 0 0 1 .48-.854L6 9M6 21V7a1 1 0 0 1 .376-.782l5-3.999a1 1 0 0 1 1.249.001l5 4A1 1 0 0 1 18 7v14","synagogue":"M10 9h4M12 7v5M14 21v-3a2 2 0 0 0-4 0v3M18 9l3.52 2.147a1 1 0 0 1 .48.854V19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6.999a1 1 0 0 1 .48-.854L6 9M6 21V7a1 1 0 0 1 .376-.782l5-3.999a1 1 0 0 1 1.249.001l5 4A1 1 0 0 1 18 7v14","mosque":"M10 9h4M12 7v5M14 21v-3a2 2 0 0 0-4 0v3M18 9l3.52 2.147a1 1 0 0 1 .48.854V19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6.999a1 1 0 0 1 .48-.854L6 9M6 21V7a1 1 0 0 1 .376-.782l5-3.999a1 1 0 0 1 1.249.001l5 4A1 1 0 0 1 18 7v14","worship":"M10 9h4M12 7v5M14 21v-3a2 2 0 0 0-4 0v3M18 9l3.52 2.147a1 1 0 0 1 .48.854V19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6.999a1 1 0 0 1 .48-.854L6 9M6 21V7a1 1 0 0 1 .376-.782l5-3.999a1 1 0 0 1 1.249.001l5 4A1 1 0 0 1 18 7v14","school":"M14 21v-3a2 2 0 0 0-4 0v3M18 4.933V21M4 6l7.106-3.79a2 2 0 0 1 1.788 0L20 6M6 11l-3.52 2.147a1 1 0 0 0-.48.854V19a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5a1 1 0 0 0-.48-.853L18 11M6 4.933V21M10 9a2 2 0 1 0 4 0a2 2 0 1 0 -4 0","univ":"M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0zM22 10v6M6 12.5V16a6 3 0 0 0 12 0v-3.5","bus":"M8 6v6M15 6v6M2 12h19.6M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3M5.0 18.0a2.0 2.0 0 1 0 4.0 0a2.0 2.0 0 1 0 -4.0 0M9 18h5M14.0 18.0a2.0 2.0 0 1 0 4.0 0a2.0 2.0 0 1 0 -4.0 0","tram":"M6.0 3.0h12.0a2.0 2.0 0 0 1 2.0 2.0v12.0a2.0 2.0 0 0 1 -2.0 2.0h-12.0a2.0 2.0 0 0 1 -2.0 -2.0v-12.0a2.0 2.0 0 0 1 2.0 -2.0ZM4 11h16M12 3v8m8 19-2 3m18 22-2-3M8 15h.01M16 15h.01","train":"M8 3.1V7a4 4 0 0 0 8 0V3.1m9 15-1-1m15 15 1-1M9 19c-2.8 0-5-2.2-5-5v-4a8 8 0 0 1 16 0v4c0 2.8-2.2 5-5 5Zm8 19-2 3m16 19 2 3","ferry":"M12 2v2M12 9.189V13M19 12V6a2 2 0 00-2-2H7a2 2 0 00-2 2v6M19.38 19A11.6 11.6 0 0021 13l-8.188-3.639a2 2 0 00-1.624 0L3 13.001a11.6 11.6 0 002.81 7.76M2 20c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1s1.2 1 2.5 1c2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1","museum":"M10 18v-7M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949zM14 18v-7M18 18v-7M3 22h18M6 18v-7","memhouse":"M8.62 13.8A2.25 2.25 0 1 1 12 10.836a2.25 2.25 0 1 1 3.38 2.966l-2.626 2.856a.998.998 0 0 1-1.507 0zM3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z","attraction":"M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z","viewpoint":"M17 3.34A5 5 0 1 1 12 12a5 5 0 1 0-5 8.66M22 12a5 5 0 0 1-10 0 5 5 0 0 0-10 0M7 3.34A5 5 0 1 1 12 12a5 5 0 1 0 5 8.66M2 12a10 10 0 1 0 20 0a10 10 0 1 0-20 0","tower":"M18.2 12.27 20 6H4l1.8 6.27a1 1 0 0 0 .95.73h10.5a1 1 0 0 0 .96-.73ZM8 13v9M16 22v-9M9 6l1 7M15 6l-1 7M12 6V2M13 2h-2","cave":"M3 20h4.5a.5.5 0 0 0 .5-.5v-.282a.52.52 0 0 0-.247-.437 8 8 0 1 1 8.494-.001.52.52 0 0 0-.247.438v.282a.5.5 0 0 0 .5.5H21","castle":"M10 5V3M14 5V3M15 21v-3a3 3 0 0 0-6 0v3M18 3v8M18 5H6M22 11H2M22 9v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9M6 3v8","ruins":"M5.0 3.0h14.0a2.0 2.0 0 0 1 2.0 2.0v14.0a2.0 2.0 0 0 1 -2.0 2.0h-14.0a2.0 2.0 0 0 1 -2.0 -2.0v-14.0a2.0 2.0 0 0 1 2.0 -2.0ZM12 9v6M16 15v6M16 3v6M3 15h18M3 9h18M8 15v6M8 3v6","monument":"M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15M11 12 5.12 2.2m13 12 5.88-9.8M8 7h8M7.0 17.0a5.0 5.0 0 1 0 10.0 0a5.0 5.0 0 1 0 -10.0 0M12 18v-2h-.5","hostel":"M2 20v-8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8M4 10V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4M12 4v6M2 18h20","guesthouse":"M2 20v-8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8M4 10V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4M12 4v6M2 18h20","hotel":"M10 22v-6.57M12 11h.01M12 7h.01M14 15.43V22M15 16a5 5 0 0 0-6 0M16 11h.01M16 7h.01M8 11h.01M8 7h.01M6.0 2.0h12.0a2.0 2.0 0 0 1 2.0 2.0v16.0a2.0 2.0 0 0 1 -2.0 2.0h-12.0a2.0 2.0 0 0 1 -2.0 -2.0v-16.0a2.0 2.0 0 0 1 2.0 -2.0Z","hut":"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z","camp":"M3.5 21 14 3M20.5 21 10 3M15.5 21 12 15l-3.5 6M2 21h20","water":"M5.116 4.104A1 1 0 0 1 6.11 3h11.78a1 1 0 0 1 .994 1.105L17.19 20.21A2 2 0 0 1 15.2 22H8.8a2 2 0 0 1-2-1.79zM6 12a5 5 0 0 1 6 0 5 5 0 0 0 6 0","eat":"M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7","shop":"m2.05 2.05 1.099-.028a1 1 0 0 1 1.008.815l2.69 14.347A1 1 0 0 0 7.83 18H18M4.563 5h16.435a1 1 0 0 1 .981 1.204l-1.026 6.226A2 2 0 0 1 18.962 14H6.25M16.0 20.0a2.0 2.0 0 1 0 4.0 0a2.0 2.0 0 1 0 -4.0 0M6.0 20.0a2.0 2.0 0 1 0 4.0 0a2.0 2.0 0 1 0 -4.0 0","pharmacy":"m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Zm8.5 8.5 7 7","toilets":"M7 12h13a1 1 0 0 1 1 1 5 5 0 0 1-5 5h-.598a.5.5 0 0 0-.424.765l1.544 2.47a.5.5 0 0 1-.424.765H5.402a.5.5 0 0 1-.424-.765L7 18M8 18a5 5 0 0 1-5-5V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8","peak":"m8 3 4 8 5-5 5 15H2L8 3zM4.14 15.08c2.62-1.57 5.24-1.43 7.86.42 2.74 1.94 5.49 2 8.23.19","spring":"M7 16.3c2.2 0 4-1.83 4-4.05 0-1.16-.57-2.26-1.71-3.19S7.29 6.75 7 5.3c-.29 1.45-1.14 2.84-2.29 3.76S3 11.1 3 12.25c0 2.22 1.8 4.05 4 4.05zM12.56 6.6A10.97 10.97 0 0 0 14 3.02c.5 2.5 2 4.9 4 6.5s3 3.5 3 5.5a6.98 6.98 0 0 1-11.91 4.97","well":"M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z","sleep":"M2 20v-8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8M4 10V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4M12 4v6M2 18h20","transit":"M8 6v6M15 6v6M2 12h19.6M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3M5.0 18.0a2.0 2.0 0 1 0 4.0 0a2.0 2.0 0 1 0 -4.0 0M9 18h5M14.0 18.0a2.0 2.0 0 1 0 4.0 0a2.0 2.0 0 1 0 -4.0 0","sight":"M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z","sauna":"M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z","steam":"M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242M16 17H7M17 21H9","gym":"M14.4 14.4 9.6 9.6M18.657 21.485a2 2 0 1 1-2.829-2.828l-1.767 1.768a2 2 0 1 1-2.829-2.829l6.364-6.364a2 2 0 1 1 2.829 2.829l-1.768 1.767a2 2 0 1 1 2.828 2.829zM21.5 21.5l-1.4-1.4M3.9 3.9 2.5 2.5M6.404 12.768a2 2 0 1 1-2.829-2.829l1.768-1.767a2 2 0 1 1-2.828-2.829l2.828-2.828a2 2 0 1 1 2.829 2.828l1.767-1.768a2 2 0 1 1 2.829 2.829z","wc":"M7 12h13a1 1 0 0 1 1 1 5 5 0 0 1-5 5h-.598a.5.5 0 0 0-.424.765l1.544 2.47a.5.5 0 0 1-.424.765H5.402a.5.5 0 0 1-.424-.765L7 18M8 18a5 5 0 0 1-5-5V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8"};
+const POIL={"church":"M10 9h4M12 7v5M14 21v-3a2 2 0 0 0-4 0v3M18 9l3.52 2.147a1 1 0 0 1 .48.854V19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6.999a1 1 0 0 1 .48-.854L6 9M6 21V7a1 1 0 0 1 .376-.782l5-3.999a1 1 0 0 1 1.249.001l5 4A1 1 0 0 1 18 7v14","synagogue":"M10 9h4M12 7v5M14 21v-3a2 2 0 0 0-4 0v3M18 9l3.52 2.147a1 1 0 0 1 .48.854V19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6.999a1 1 0 0 1 .48-.854L6 9M6 21V7a1 1 0 0 1 .376-.782l5-3.999a1 1 0 0 1 1.249.001l5 4A1 1 0 0 1 18 7v14","mosque":"M10 9h4M12 7v5M14 21v-3a2 2 0 0 0-4 0v3M18 9l3.52 2.147a1 1 0 0 1 .48.854V19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6.999a1 1 0 0 1 .48-.854L6 9M6 21V7a1 1 0 0 1 .376-.782l5-3.999a1 1 0 0 1 1.249.001l5 4A1 1 0 0 1 18 7v14","worship":"M10 9h4M12 7v5M14 21v-3a2 2 0 0 0-4 0v3M18 9l3.52 2.147a1 1 0 0 1 .48.854V19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6.999a1 1 0 0 1 .48-.854L6 9M6 21V7a1 1 0 0 1 .376-.782l5-3.999a1 1 0 0 1 1.249.001l5 4A1 1 0 0 1 18 7v14","school":"M14 21v-3a2 2 0 0 0-4 0v3M18 4.933V21M4 6l7.106-3.79a2 2 0 0 1 1.788 0L20 6M6 11l-3.52 2.147a1 1 0 0 0-.48.854V19a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5a1 1 0 0 0-.48-.853L18 11M6 4.933V21M10 9a2 2 0 1 0 4 0a2 2 0 1 0 -4 0","univ":"M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0zM22 10v6M6 12.5V16a6 3 0 0 0 12 0v-3.5","bus":"M8 6v6M15 6v6M2 12h19.6M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3M5.0 18.0a2.0 2.0 0 1 0 4.0 0a2.0 2.0 0 1 0 -4.0 0M9 18h5M14.0 18.0a2.0 2.0 0 1 0 4.0 0a2.0 2.0 0 1 0 -4.0 0","tram":"M6.0 3.0h12.0a2.0 2.0 0 0 1 2.0 2.0v12.0a2.0 2.0 0 0 1 -2.0 2.0h-12.0a2.0 2.0 0 0 1 -2.0 -2.0v-12.0a2.0 2.0 0 0 1 2.0 -2.0ZM4 11h16M12 3v8m8 19-2 3m18 22-2-3M8 15h.01M16 15h.01","train":"M8 3.1V7a4 4 0 0 0 8 0V3.1m9 15-1-1m15 15 1-1M9 19c-2.8 0-5-2.2-5-5v-4a8 8 0 0 1 16 0v4c0 2.8-2.2 5-5 5Zm8 19-2 3m16 19 2 3","ferry":"M12 2v2M12 9.189V13M19 12V6a2 2 0 00-2-2H7a2 2 0 00-2 2v6M19.38 19A11.6 11.6 0 0021 13l-8.188-3.639a2 2 0 00-1.624 0L3 13.001a11.6 11.6 0 002.81 7.76M2 20c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1s1.2 1 2.5 1c2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1","museum":"M10 18v-7M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949zM14 18v-7M18 18v-7M3 22h18M6 18v-7","memhouse":"M8.62 13.8A2.25 2.25 0 1 1 12 10.836a2.25 2.25 0 1 1 3.38 2.966l-2.626 2.856a.998.998 0 0 1-1.507 0zM3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z","attraction":"M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z","viewpoint":"M17 3.34A5 5 0 1 1 12 12a5 5 0 1 0-5 8.66M22 12a5 5 0 0 1-10 0 5 5 0 0 0-10 0M7 3.34A5 5 0 1 1 12 12a5 5 0 1 0 5 8.66M2 12a10 10 0 1 0 20 0a10 10 0 1 0-20 0","tower":"M18.2 12.27 20 6H4l1.8 6.27a1 1 0 0 0 .95.73h10.5a1 1 0 0 0 .96-.73ZM8 13v9M16 22v-9M9 6l1 7M15 6l-1 7M12 6V2M13 2h-2","cave":"M3 20h4.5a.5.5 0 0 0 .5-.5v-.282a.52.52 0 0 0-.247-.437 8 8 0 1 1 8.494-.001.52.52 0 0 0-.247.438v.282a.5.5 0 0 0 .5.5H21","castle":"M10 5V3M14 5V3M15 21v-3a3 3 0 0 0-6 0v3M18 3v8M18 5H6M22 11H2M22 9v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9M6 3v8","ruins":"M5.0 3.0h14.0a2.0 2.0 0 0 1 2.0 2.0v14.0a2.0 2.0 0 0 1 -2.0 2.0h-14.0a2.0 2.0 0 0 1 -2.0 -2.0v-14.0a2.0 2.0 0 0 1 2.0 -2.0ZM12 9v6M16 15v6M16 3v6M3 15h18M3 9h18M8 15v6M8 3v6","monument":"M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15M11 12 5.12 2.2m13 12 5.88-9.8M8 7h8M7.0 17.0a5.0 5.0 0 1 0 10.0 0a5.0 5.0 0 1 0 -10.0 0M12 18v-2h-.5","hostel":"M2 20v-8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8M4 10V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4M12 4v6M2 18h20","guesthouse":"M2 20v-8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8M4 10V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4M12 4v6M2 18h20","hotel":"M10 22v-6.57M12 11h.01M12 7h.01M14 15.43V22M15 16a5 5 0 0 0-6 0M16 11h.01M16 7h.01M8 11h.01M8 7h.01M6.0 2.0h12.0a2.0 2.0 0 0 1 2.0 2.0v16.0a2.0 2.0 0 0 1 -2.0 2.0h-12.0a2.0 2.0 0 0 1 -2.0 -2.0v-16.0a2.0 2.0 0 0 1 2.0 -2.0Z","hut":"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z","camp":"M3.5 21 14 3M20.5 21 10 3M15.5 21 12 15l-3.5 6M2 21h20","water":"M5.116 4.104A1 1 0 0 1 6.11 3h11.78a1 1 0 0 1 .994 1.105L17.19 20.21A2 2 0 0 1 15.2 22H8.8a2 2 0 0 1-2-1.79zM6 12a5 5 0 0 1 6 0 5 5 0 0 0 6 0","eat":"M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7","shop":"m2.05 2.05 1.099-.028a1 1 0 0 1 1.008.815l2.69 14.347A1 1 0 0 0 7.83 18H18M4.563 5h16.435a1 1 0 0 1 .981 1.204l-1.026 6.226A2 2 0 0 1 18.962 14H6.25M16.0 20.0a2.0 2.0 0 1 0 4.0 0a2.0 2.0 0 1 0 -4.0 0M6.0 20.0a2.0 2.0 0 1 0 4.0 0a2.0 2.0 0 1 0 -4.0 0","pharmacy":"m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Zm8.5 8.5 7 7","toilets":"M7 12h13a1 1 0 0 1 1 1 5 5 0 0 1-5 5h-.598a.5.5 0 0 0-.424.765l1.544 2.47a.5.5 0 0 1-.424.765H5.402a.5.5 0 0 1-.424-.765L7 18M8 18a5 5 0 0 1-5-5V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8","peak":"m8 3 4 8 5-5 5 15H2L8 3zM4.14 15.08c2.62-1.57 5.24-1.43 7.86.42 2.74 1.94 5.49 2 8.23.19","spring":"M7 16.3c2.2 0 4-1.83 4-4.05 0-1.16-.57-2.26-1.71-3.19S7.29 6.75 7 5.3c-.29 1.45-1.14 2.84-2.29 3.76S3 11.1 3 12.25c0 2.22 1.8 4.05 4 4.05zM12.56 6.6A10.97 10.97 0 0 0 14 3.02c.5 2.5 2 4.9 4 6.5s3 3.5 3 5.5a6.98 6.98 0 0 1-11.91 4.97","well":"M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z","sleep":"M2 20v-8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8M4 10V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4M12 4v6M2 18h20","transit":"M8 6v6M15 6v6M2 12h19.6M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3M5.0 18.0a2.0 2.0 0 1 0 4.0 0a2.0 2.0 0 1 0 -4.0 0M9 18h5M14.0 18.0a2.0 2.0 0 1 0 4.0 0a2.0 2.0 0 1 0 -4.0 0","sight":"M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z","sauna":"M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z","thermal":"M10 4 8 6M17 19v2M2 12h20M7 19v2M9 5 7.621 3.621A2.121 2.121 0 0 0 4 5v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5","bath":"M10 4 8 6M17 19v2M2 12h20M7 19v2M9 5 7.621 3.621A2.121 2.121 0 0 0 4 5v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5","pool":"M19 5a2 2 0 0 0-2 2v11M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1M7 13h10M7 9h10M9 5a2 2 0 0 0-2 2v11","waterpark":"M19 5a2 2 0 0 0-2 2v11M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1M7 13h10M7 9h10M9 5a2 2 0 0 0-2 2v11","bathing":"M2 12q2.5 2 5 0t5 0 5 0 5 0M2 19q2.5 2 5 0t5 0 5 0 5 0M2 5q2.5 2 5 0t5 0 5 0 5 0","steam":"M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242M16 17H7M17 21H9","gym":"M14.4 14.4 9.6 9.6M18.657 21.485a2 2 0 1 1-2.829-2.828l-1.767 1.768a2 2 0 1 1-2.829-2.829l6.364-6.364a2 2 0 1 1 2.829 2.829l-1.768 1.767a2 2 0 1 1 2.828 2.829zM21.5 21.5l-1.4-1.4M3.9 3.9 2.5 2.5M6.404 12.768a2 2 0 1 1-2.829-2.829l1.768-1.767a2 2 0 1 1-2.828-2.829l2.828-2.828a2 2 0 1 1 2.829 2.828l1.767-1.768a2 2 0 1 1 2.829 2.829z","wc":"M7 12h13a1 1 0 0 1 1 1 5 5 0 0 1-5 5h-.598a.5.5 0 0 0-.424.765l1.544 2.47a.5.5 0 0 1-.424.765H5.402a.5.5 0 0 1-.424-.765L7 18M8 18a5 5 0 0 1-5-5V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8"};
 // név nélküli hely megnevezése: a fajta neve (pl. Kilátópont)
 const poiNm=k=>POI[k]?.[2]||k;
 const poiSvg=(k,sz=20)=>{const d=POIL[k];if(!d)return'';return`<span class="pic" style="--c:${(POI[k]||['#555'])[0]}"><svg viewBox="0 0 24 24" width="${sz}" height="${sz}" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg></span>`};
@@ -1948,8 +1955,8 @@ map.on('styleimagemissing',e=>{const id=e.id;if(!id.startsWith('poi-')||map.hasI
   const d=POIL[pk],IS=1.25;if(d){x.save();x.translate(S/2-12*IS,S/2-.5-12*IS);x.scale(IS,IS);x.strokeStyle=p[0];x.lineWidth=2.15;x.lineCap='round';x.lineJoin='round';x.stroke(new Path2D(d));x.restore()}
   else{x.beginPath();x.arc(S/2,S/2,5,0,Math.PI*2);x.fillStyle=p[0];x.fill()}
   // nem iható víz: piros áthúzás; feltételesen iható: narancs felkiáltójel
-  if(suf==='no'){x.strokeStyle='#D32F2F';x.lineWidth=4.5;x.lineCap='round';x.beginPath();x.moveTo(9,9);x.lineTo(S-9,S-9);x.stroke()}
-  if(suf==='c'){x.beginPath();x.arc(S-9,9,8,0,Math.PI*2);x.fillStyle='#EF8A17';x.fill();x.fillStyle='#fff';x.font='bold 12px system-ui';x.textAlign='center';x.textBaseline='middle';x.fillText('!',S-9,9.5)}
+  if(suf==='no'){x.strokeStyle='#C8372D';x.lineWidth=4.5;x.lineCap='round';x.beginPath();x.moveTo(9,9);x.lineTo(S-9,S-9);x.stroke()}
+  if(suf==='c'){x.beginPath();x.arc(S-9,9,8,0,Math.PI*2);x.fillStyle='#EF8A17';x.fill();x.fillStyle='#fff';x.font='bold 12px Inter,system-ui';x.textAlign='center';x.textBaseline='middle';x.fillText('!',S-9,9.5)}
   map.addImage(id,x.getImageData(0,0,S,S),{pixelRatio:2})});
 map.on('styleimagemissing',e=>{const id=e.id;if(!id.startsWith('mk-')||map.hasImage(id))return;const[col,...rest]=id.slice(3).split('_'),sh=rest.join('_')||'bar',c=(window.Shell?.cvd?.()&&window.CVD?.trail[col])||(TC[col]||['#555555'])[0];
   const S=34,cv=document.createElement('canvas');cv.width=cv.height=S;const x=cv.getContext('2d');
@@ -1979,9 +1986,9 @@ map.on('styleimagemissing',e=>{const id=e.id;if(!id.startsWith('mk-')||map.hasIm
   else if(sh==='chapel'){x.fillRect(m-2,7,4,S-14);x.fillRect(m-8,12,16,4)}
   // betűjel (pl. Mária út: „M”): fehér alapon színes betű, vagy (txtf) színes alapon fehér betű
   else if(/^txtf?_/.test(sh)){const t=sh.replace(/^txtf?_/,''),f=sh.startsWith('txtf_');if(f){x.beginPath();x.roundRect?x.roundRect(2,2,S-4,S-4,4):x.rect(2,2,S-4,S-4);x.fill();x.fillStyle='#fff'}
-    x.font=`bold ${t.length>2?11:t.length>1?14:19}px system-ui`;x.textAlign='center';x.textBaseline='middle';x.fillText(t,m,m+1)}
+    x.font=`bold ${t.length>2?11:t.length>1?14:19}px Inter,system-ui`;x.textAlign='center';x.textBaseline='middle';x.fillText(t,m,m+1)}
   // ismeretlen alak (pl. kép-jelzés: hiker, shell, wheel): ne „?”, hanem a jelzés színének betűje (K, P, S, Z…) a színes körben
-  else{x.beginPath();x.arc(m,m,11,0,Math.PI*2);x.fill();x.fillStyle='#fff';x.font='bold 14px system-ui';x.textAlign='center';x.textBaseline='middle';x.fillText((TC[col]||['',''])[1]||'•',m,m+1)}
+  else{x.beginPath();x.arc(m,m,11,0,Math.PI*2);x.fill();x.fillStyle='#fff';x.font='bold 14px Inter,system-ui';x.textAlign='center';x.textBaseline='middle';x.fillText((TC[col]||['',''])[1]||'•',m,m+1)}
   map.addImage(id,x.getImageData(0,0,S,S),{pixelRatio:2})});
 map.on('style.load',()=>{for(const k in OV){const s=map.getSource(k);if(s&&s.setData)s.setData(OV[k])}addPins()});
 buildPins().then(addPins);
@@ -2143,7 +2150,7 @@ async function loadTrails(bb){
     if(!useWMT){useWMT=true;try{restyle()}catch(_){}}
     $('#mapMsg').textContent='A turistajelzéseket most nem tudtuk letölteni (az Overpass-szerverek túlterheltek), ezért a Waymarked Trails online jelzésrétegét mutatjuk. Ez offline nem marad meg; később a „Jelzések betöltése a látható területre” gombbal újra próbálhatod. Az útvonal, a táv és a szint ettől teljes.'}}
 $('#trBtn').onclick=async()=>{if(map.getZoom()<10){$('#mapMsg').textContent='Nagyíts közelebb (legalább 10-es zoom), túl nagy a terület.';return}
-  const b=map.getBounds();W.open('Turistajelzések','hare');await loadTrails([b.getSouth(),b.getWest(),b.getNorth(),b.getEast()].map(x=>x.toFixed(4)).join(','));W.close(useWMT?'Kész, az online jelzésréteggel.':'Kész! A jelzések a túrával együtt offline is megmaradnak.')};
+  const b=map.getBounds();W.open('Turistajelzések','hare');await loadTrails([b.getSouth(),b.getWest(),b.getNorth(),b.getEast()].map(x=>x.toFixed(4)).join(','));W.close(useWMT?'Kész, az online jelzésréteggel.':'Kész. A jelzések a túrával együtt offline is megmaradnak.')};
 const pos=s=>s.ver||s.ai;
 const hav=(a,b)=>{const R=6371e3,r=x=>x*Math.PI/180,dl=r(b[0]-a[0]),dn=r(b[1]-a[1]);const h=Math.sin(dl/2)**2+Math.cos(r(a[0]))*Math.cos(r(b[0]))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))};
 const fmtT=m=>{m=Math.round(m);if(m<60)return m+' perc';const h=Math.floor(m/60),r=m%60;return r?`${h} óra ${r} perc`:`${h} óra`};
@@ -2561,6 +2568,12 @@ async function computeRoute(){
     for(let i=1;i<sn.length;i++){const r=LV?.[i-1]?.length?astarVia(G,sn[i-1][0],sn[i][0],LV[i-1]):astar(G,sn[i-1][0],sn[i][0],usedPen);if(r&&usedPen)for(const[k]of r.ek||[])usedPen.set(k,2.5);
       if(!r){gaps.push(`${S[i-1].name} → ${S[i].name}`);legs.push({c:[P[i-1],P[i]],d:hav(P[i-1],P[i]),steps:false,trail:0,gap:true,name:`${S[i-1].name} → ${S[i].name}`});continue}
       // a megállóhoz csak közelről (≤40 m) húzunk összekötést; messzebbről „nincs járható út” jelzés, nem útvonal
+      {const near=q=>{let b=null,bd=Infinity;for(const[id,c]of G.N){if(!G.A.get(id)?.length)continue;const d=hav(q,c);if(d<bd){bd=d;b=id}}return[b,bd]},idOf=q=>{let b=null,bd=2;for(const[id,c]of G.N){const d=hav(q,c);if(d<bd){bd=d;b=id}}return b};
+        // a szakasz vége és a megálló közötti hiányt a hálózat útjain pótoljuk, ha van ott út (nem légvonalban)
+        const glue=(atEnd)=>{const q=atEnd?P[i]:P[i-1],e=atEnd?r.c.at(-1):r.c[0],d=hav(q,e);if(d<=40)return;const[t,dt]=near(q),u=idOf(e);if(t==null||u==null||dt>40||t===u)return;
+          const g=atEnd?astar(G,u,t):astar(G,t,u);if(!g||g.d>Math.max(3*d,d+600))return;const gh=g.h||g.c.map(()=>null);
+          if(atEnd){r.c=r.c.concat(g.c.slice(1));if(r.h)r.h=r.h.concat(gh.slice(1))}else{r.c=g.c.concat(r.c.slice(1));if(r.h)r.h=gh.concat(r.h.slice(1))}r.d+=g.d};
+        try{glue(true);glue(false)}catch(e){}}
       {r.miss=[];const d0=hav(P[i-1],r.c[0]),d1=hav(P[i],r.c.at(-1));
         const te=trimEnds(G,r.c,r.h,P[i-1],P[i]);
         if(d0<=40&&!(te.a&&hav(te.a.pt,P[i-1])<12)){r.c.unshift(P[i-1]);r.h?.unshift(r.h[0])}else if(d0>stopTol(i-1))r.miss.push({c:[P[i-1],r.c[0]],d:d0,stop:i-1});
@@ -2681,25 +2694,19 @@ const jellySet=im=>{if(map.hasImage('pick-jelly'))map.updateImage('pick-jelly',i
 const pinSet=im=>{if(map.hasImage('pick-pin'))map.updateImage('pick-pin',im);else map.addImage('pick-pin',im,{pixelRatio:2})};
 map.on('styleimagemissing',e=>{if(e.id==='pick-jelly'&&!map.hasImage('pick-jelly'))map.addImage('pick-jelly',jellyImg(null,1,1),{pixelRatio:2})});
 const RMO=()=>matchMedia('(prefers-reduced-motion: reduce)').matches,sm=u=>u<=0?0:u>=1?1:u*u*(3-2*u);
-function pickPop(poi){cancelAnimationFrame(popRaf);const t0=performance.now(),rm=RMO();
-  if(!poi){
-    // gombostű leérkezése: gyorsulva esik (kissé megnyúlva), a hegyén lapul szét, visszarúg, majd megnyugszik; az árnyék vele együtt nő és szélesedik
-    const D=rm?.01:.78,TF=.28,ST=[0,0];
-    const frame=t=>{let y,sx,sy,sh,shs;
-      if(t<TF){const u=t/TF;y=-130*(1-u*u);sx=.86+.14*u;sy=1/Math.pow(sx,.9);sh=u;shs=.25+.75*u}
-      else{const tt=t-TF,d=.32*Math.exp(-6.5*tt)*Math.sin(19*tt);sx=1+d;sy=1/Math.pow(sx,.9);y=d<0?-14*(-d)*Math.exp(-4*tt):0;sh=1-.35*Math.max(0,-d)/.3;shs=1+d*.9}
-      try{pinSet(pinImg(sx,sy,sh,shs));map.setPaintProperty('pick-pt','icon-translate',[0,y]);map.triggerRepaint()}catch(e){}};
-    frame(rm?D:0);if(rm)return;
-    const step=now=>{if(!map.getStyle())return;const t=Math.min(D,(now-t0)/1000);frame(t);
-      if(t<D)popRaf=requestAnimationFrame(step);else try{pinSet(pinImg());map.setPaintProperty('pick-pt','icon-translate',ST)}catch(e){}};popRaf=requestAnimationFrame(step);return}
-  // POI-kör: szürke kör, amely gyorsan (de a visszaugrásnál lassabban) a végleges méreténél nagyobbra nő, majd rövid, mégis végigrajzolt mozdulattal visszaugrik a helyére
-  const TG=.24,TS=.15,D=TG+TS,S0=.35,SO=1.24,oc=u=>1-(1-u)**3,io=u=>u<.5?4*u*u*u:1-(-2*u+2)**3/2;
-  const scale=t=>t<TG?S0+(SO-S0)*oc(t/TG):SO+(1-SO)*io(Math.min(1,(t-TG)/TS));
-  const draw=t=>{const k=scale(t);jellySet(jellyImg(()=>k,Math.min(1,t/.05),sm((t-TG*.8)/(TS+TG*.2))));map.triggerRepaint()};
+// kiválasztott hely jelölője: naponta sokszor látszik, ezért rövid és csendes (pattogás nélkül).
+// Gombostű: 240 ms alatt kissé felülről, lassulva érkezik és előtűnik; csak a festési tulajdonságok változnak, a kép nem rajzolódik újra.
+// POI-kör: 200 ms alatt kissé kisebbről nő a helyére (a kép csak ennyi ideig, kevés képkockán frissül).
+function pickPop(poi){cancelAnimationFrame(popRaf);const t0=performance.now(),rm=RMO(),eo=u=>1-(1-u)**3;
+  if(!poi){try{pinSet(pinImg())}catch(e){}
+    const D=.24,frame=u=>{try{map.setPaintProperty('pick-pt','icon-translate',[0,-18*(1-eo(u))]);map.setPaintProperty('pick-pt','icon-opacity',Math.min(1,u*2.5));map.triggerRepaint()}catch(e){}};
+    if(rm){frame(1);return}frame(0);
+    const step=now=>{if(!map.getStyle())return;const u=Math.min(1,(now-t0)/1000/D);frame(u);if(u<1)popRaf=requestAnimationFrame(step)};popRaf=requestAnimationFrame(step);return}
+  const D=.2,draw=u=>{const k=.82+.18*eo(u);jellySet(jellyImg(()=>k,Math.min(1,u*3),1));map.triggerRepaint()};
   if(rm){try{jellySet(jellyImg(null,1,1))}catch(e){}return}
   try{draw(0)}catch(e){return}
-  const step=now=>{if(!map.getStyle())return;const t=Math.min(D,(now-t0)/1000);try{draw(t)}catch(e){return}
-    if(t<D)popRaf=requestAnimationFrame(step);else try{jellySet(jellyImg(null,1,1))}catch(e){}};
+  const step=now=>{if(!map.getStyle())return;const u=Math.min(1,(now-t0)/1000/D);try{draw(u)}catch(e){return}
+    if(u<1)popRaf=requestAnimationFrame(step);else try{jellySet(jellyImg(null,1,1))}catch(e){}};
   popRaf=requestAnimationFrame(step)}
 let ivT=0;function inView(p){const n=Date.now();if(n-ivT<350)return;const B=visBand(),q=map.project(ll(p)),W=innerWidth;
   if(q.y>B.top&&q.y<B.bottom&&q.x>24&&q.x<W-70)return;ivT=n;
@@ -3010,8 +3017,8 @@ function altStats(r,m){const d=r.legs.reduce((a,l)=>a+l.d,0),E=r.elev,hasE=r.leg
   const ss=surfShare(r),sfT=ss?[`burkolt ${Math.round(ss.pv*100)}%`,`földút, ösvény ${Math.round(ss.un*100)}%`,ss.gr>=.05?`murva ${Math.round(ss.gr*100)}%`:''].filter(Boolean).join(' · '):'';
   const mk=[sfT,...[...by].sort((a,b)=>b[1]-a[1]).slice(0,3).filter(x=>x[1]/d>=.05).map(([n,v])=>`${n} ${Math.round(v/d*100)}%`)].filter(Boolean).join(' · ');
   return{d,t,up:hasE?r.legs.reduce((a,l)=>a+l.up,0):null,dn:hasE?r.legs.reduce((a,l)=>a+l.down,0):null,g,mk}}
-function routeSummary(){const R=tour?.route;if(!R?.legs?.length)return 'Kész!';const d=R.legs.reduce((a,l)=>a+l.d,0),up=R.legs.reduce((a,l)=>a+(l.up||0),0),t=R.legs.reduce((a,l)=>a+(l.t||0),0);
-  return `Kész! ${fmtD(d)}${up?` · ↑ ${Math.round(up)} m`:''}${t?` · kb. ${fmtT(t)} gyaloglás`:''}`}
+function routeSummary(){const R=tour?.route;if(!R?.legs?.length)return 'Kész';const d=R.legs.reduce((a,l)=>a+l.d,0),up=R.legs.reduce((a,l)=>a+(l.up||0),0),t=R.legs.reduce((a,l)=>a+(l.t||0),0);
+  return `Kész: ${fmtD(d)}${up?` · ↑ ${Math.round(up)} m`:''}${t?` · kb. ${fmtT(t)} gyaloglás`:''}`}
 function friendly(t){let m;
   if((m=/^Ellenőrzés: (\d+)\/(\d+)/.exec(t)))return`Megkeressük a helyeket a térképen (${m[1]}/${m[2]})`;
   if(/próbálom a következőt/.test(t))return'Kicsit lassú most a szerver, egy másikkal próbáljuk…';
@@ -3098,7 +3105,7 @@ async function verifyAll(){
     $('#verMsg').textContent=`Ellenőrzés: ${i+1}/${tour.stops.length} – ${s.name}`;
     try{await verifyOne(s)}catch(e){s.vst='unk';s.err=(e?.message||e)}
     render();await sleep(0)}
-  save();b.disabled=false;busy='';W.close(`Kész! ${tour.stops.filter(s=>s.vst==='ok'||s.vst==='warn').length}/${tour.stops.length} helyet megtaláltunk.`);
+  save();b.disabled=false;busy='';W.close(`Kész: ${tour.stops.filter(s=>s.vst==='ok'||s.vst==='warn').length}/${tour.stops.length} helyet megtaláltunk.`);
   const errN=tour.stops.filter(s=>s.vst==='unk'&&s.err).length;
   const bad=tour.stops.filter(s=>s.vst==='bad').length,w=tour.stops.filter(s=>s.vst==='warn').length;
   $('#verMsg').textContent=`${bad?`${bad} helyet nem találtunk meg: a Figyelem panelen egyben kérhetsz rájuk javítást.`:errN?'':'Minden megállót megtaláltunk.'}${errN?` ${errN} helyet nem sikerült ellenőrizni (${tour.stops.find(s=>s.vst==='unk'&&s.err)?.err}).`:''}`;
@@ -3139,7 +3146,7 @@ function planCheck0(R,move,stay,dist){const out=[],q=tour.request||{},tot=move+s
     if(DY.length>1){}
     else if(dist/1000>maxKm*1.15)out.push({lv:'warn',t:'Hosszabb a megengedettnél',x:`Legfeljebb ${maxKm} km-t kértél, a túra ${fmtD(dist)}.`})}
   if(aiPlan())R.legs.forEach((l,i)=>{const a=pos(S[i]),b=pos(S[i+1]);if(!a||!b)return;const st=hav(a,b);
-    if(st>300&&l.d>st*3.2&&l.d-st>2500)out.push({lv:'high',t:`Nagy kerülő: ${S[i].name} → ${S[i+1].name}`,x:`Légvonalban ${fmtD(st)}, az úton ${fmtD(l.d)}. Gyakran rossz koordináta okozza (pl. a folyó túlpartján, vagy egy azonos nevű másik hely): ellenőrizd a megállót, vagy kérj javítást.`,stop:i+1})});
+    if(st>300&&l.d>st*3.2&&l.d-st>2500)out.push({lv:'high',t:`Nagy kerülő: ${S[i].name} → ${S[i+1].name}`,x:`Légvonalban ${fmtD(st)}, az úton ${fmtD(l.d)}. Gyakran rossz koordináta okozza (pl. a folyó túlpartján, vagy egy azonos nevű másik hely): ellenőrizd a megállót${tour.app?'':', vagy kérj javítást'}.`,stop:i+1})});
   tour._planIssues=out.filter(x=>x.stop!=null);try{tour._audit=aiPlan()?planAudit(R):[]}catch(e){tour._audit=[]}return out}
 /* --- Az AI tervének szerkezeti ellenőrzése a valós (OSM) helyekkel ---
    Az AI a saját (gyakran hibás) koordinátái szerint rakja össze a napokat; a valós helyekkel a sorrend és a napi táv szétcsúszhat.
@@ -3176,7 +3183,7 @@ function planAudit(R){const S=tour.stops,out=[],q=tour.request||{},maxKm=+q.maxK
       else if(x.d/1000<maxKm*.7)out.push({lv:'info',t:`${x.day}. nap: jóval rövidebb a kértnél`,x:`Naponta legfeljebb ${maxKm} km-t kértél, ez a nap a valós helyekkel csak ${fmtD(x.d)} úton.`,ai:`${x.day}. nap: csak ${fmtD(x.d)} úton (kérve legfeljebb ${maxKm} km)`})}}
   // a valós útvonal önmagán megy vissza (pl. letérés, majd ugyanazon az úton visszafordulás)
   if(R&&aiPlan())try{const bt=backtrack(R);if(bt&&bt.dup>=1000&&bt.dup>bt.tot*.12){const nm=S.filter(s=>{const p=pos(s);return p&&bt.pts.some(q=>hav(p,q)<250)}).map(s=>s.name),near=[...new Set(nm)].slice(0,5).join(', ');
-    out.push({lv:q.returnToStart?'info':'warn',t:'Ugyanazon az úton visszafordul',x:`A valós útvonal kb. ${fmtD(bt.dup)} hosszan ugyanazon az ösvényen megy vissza, amelyen jött${near?` (${near} környékén)`:''}. Egy irányban haladó túránál ez tervezési hiba: kérj javítást.`,
+    out.push({lv:q.returnToStart?'info':'warn',t:'Ugyanazon az úton visszafordul',x:`A valós útvonal kb. ${fmtD(bt.dup)} hosszan ugyanazon az ösvényen megy vissza, amelyen jött${near?` (${near} környékén)`:''}. Egy irányban haladó túránál ez tervezési hiba${tour.app?'.':': kérj javítást.'}`,
       ai:`a valós útvonal kb. ${fmtD(bt.dup)} hosszan ugyanazon az ösvényen fordul vissza${near?` (${near} környékén)`:''}; a túra haladjon egy irányban, a megállók a nyomvonal mentén legyenek`})}}catch(e){}
   S.forEach((s,i)=>{if(s.how!=='name'||!s.ai||!s.ver||isSett(s))return;const d=hav(s.ai,s.ver);if(d<1500)return;
     out.push({lv:'info',t:`${s.name}: máshol van, mint ahová az AI tette`,x:`Az OpenStreetMap szerint ${fmtD(d)}-re van az AI koordinátájától. Emiatt a napok felosztása és a sorrend is eltérhet attól, amit az AI elképzelt.`,ai:`„${s.name}” valójában ${fmtD(d)}-re van attól, ahová tetted`})});
@@ -3221,11 +3228,11 @@ function safety(){
   const DY=dayStats(R,legT),big=DY.length>1?DY.reduce((a,b)=>b.move+b.stay>a.move+a.stay?b:a):null,dn=big?` (a leghosszabb, ${big.day}. napon)`:'';
   const dMove=big?big.move:move,dTot=big?big.move+big.stay:tot,dDist=big?big.d:dist,dUp=big?big.up:up;
   {const bd=R.legs.reduce((a,l)=>a+(l.badD||0),0),ud=R.legs.reduce((a,l)=>a+(l.umD||0),0);
-   if(bd>0)add('high','Van szakasz, ahol nincs térképen létező út',`Összesen ${fmtD(bd)} hosszan a tervező nem talált utat (piros szaggatás a térképen). Arra ne indulj el: kérj javítást a megállóra, vagy válassz másik megközelítést.`);
+   if(bd>0)add('high','Van szakasz, ahol nincs térképen létező út',`Összesen ${fmtD(bd)} hosszan a tervező nem talált utat (piros szaggatás a térképen). Arra ne indulj el: ${tour.app?'válassz másik túrát vagy megközelítést':'kérj javítást a megállóra, vagy válassz másik megközelítést'}.`);
    const fd=R.legs.reduce((a,l)=>a+(l.ferryD||0),0);if(fd>0)add('warn','Komppal kel át',`Az útvonal ${fmtD(fd)} hosszan komppal visz át. A kompok menetrend szerint, télen és magas vagy alacsony vízállásnál ritkábban vagy egyáltalán nem járnak: indulás előtt nézd meg a menetrendet, és legyen terved arra az esetre, ha nem jár.`);
    if(ud>150)add('info','Jelzetlen földúton vagy ösvényen is vezet',`${fmtD(ud)} hosszan jelzés nélküli, de térképen létező földúton vagy ösvényen visz (borostyán szaggatás). Ezeken figyelj jobban a tájékozódásra.`)}
   {const miss=R.legs.flatMap(l=>l.miss||[]).filter(m=>!m.beeline&&m.d>stopTol(m.stop)),gaps=R.legs.filter(l=>l.gap),S=tour.stops;
-    for(const m of miss)add('high',`${S[m.stop]?.name||'Egy megálló'}: nincs járható út odáig`,`A legközelebbi térképen szereplő út kb. ${fmtD(m.d)}-re van. Ne vágj át a terepen: kérj javítást, vagy hagyd ki a megállót.`);
+    for(const m of miss)add('high',`${S[m.stop]?.name||'Egy megálló'}: nincs járható út odáig`,`A legközelebbi térképen szereplő út kb. ${fmtD(m.d)}-re van. Ne vágj át a terepen: ${tour.app?'hagyd ki a megállót, vagy válassz másik túrát':'kérj javítást, vagy hagyd ki a megállót'}.`);
     if(gaps.length)add('high','Nincs útvonal két megálló között',`Ezek között nem találtunk térképen szereplő utat: ${gaps.map((l,i)=>l.name||'').filter(Boolean).join(', ')||gaps.length+' szakasz'}. A piros szaggatott vonal nem útvonal, csak jelzés.`)}
   // az AI terve a kéréshez képest: idő és táv (a válasz „request” mezőjéből), és gyanúsan nagy kerülők (pl. rossz koordináta a folyó túlpartján)
   for(const x of planCheck(R,move,stay,dist))add(x.lv,x.t,x.x,x.b);
@@ -3387,7 +3394,7 @@ async function applyFix(raw){const err=m=>{fixMsg=m;const e=$('#fixErr');if(e){e
   tour.fix=null;tour.fixRound=(tour.fixRound||0)+1;setPend(null);tour.route=null;tour.routeAlts=null;lastNet=null;fixMsg='';save();render();
   W.open('Javítások beépítése');
   try{for(let k=0;k<fresh.length;k++){W.step(`Megkeressük az új helyeket a térképen (${k+1}/${fresh.length})`);try{await verifyOne(fresh[k])}catch(e){fresh[k].vst='unk';fresh[k].err=(e?.message||e)}save();render();if(k<fresh.length-1)await sleep(1100)}
-    await computeRoute()}finally{W.close(`Kész! ${done.length} csere${removed.length?`, ${removed.length} törlés`:''}${bad.length?`, ${bad.length} hibás tétel kimaradt`:''}.`)}
+    await computeRoute()}finally{W.close(`Kész: ${done.length} csere${removed.length?`, ${removed.length} törlés`:''}${bad.length?`, ${bad.length} hibás tétel kimaradt`:''}.`)}
   $('#verMsg').textContent=`Javítások: ${done.join('; ')||'–'}${removed.length?'. Törölve: '+removed.join(', '):''}${bad.length?'. Kimaradt: '+bad.join('; '):''}.${tour.stops.some(s=>s.vst==='bad')?' Van még nem található megálló, lásd fent.':''}`}
 function openSwap(i){addFix(i);return;swapIdx=i;$('#swapTtl').textContent=`${i+1}. ${tour.stops[i].name} cseréje`;$('#swapIn').value='';$('#swapErr').innerHTML='';$('#swapMsg').textContent='';$('#swap').showModal()}
 $('#swapCopy').onclick=()=>copy(swapPrompt(),$('#swapMsg'));
@@ -3490,9 +3497,9 @@ document.addEventListener('visibilitychange',()=>{const now=Date.now();
   BGD.hidAt=0});
 // ha a háttérben a folyamatos helyfigyelés elhallgat, időnként egyszeri lekérdezéssel próbálkozunk (amíg az ébrentartó hang fut, a JavaScript fut)
 function goArrive(){const G=GO;if(!G||G.arrived)return;G.arrived=true;navigator.vibrate?.([200,100,200,100,400]);
-  const min=Math.round((Date.now()-(G.t0||Date.now()))/60000);bgNotify('Megérkeztél!',`${tour.title||tour.name||'A túra'} véget ért.`);
+  const min=Math.round((Date.now()-(G.t0||Date.now()))/60000);bgNotify('Megérkeztél',`${tour.title||tour.name||'A túra'} véget ért.`);
   let d=$('#goArr');if(!d){d=document.createElement('div');d.id='goArr';d.setAttribute('role','dialog');d.setAttribute('aria-label','Megérkeztél');document.body.appendChild(d)}
-  d.innerHTML=`<div class="ga"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 22V3"/><path d="M4 4h13l-2 4 2 4H4"/></svg><h2>Megérkeztél!</h2><p>${esc(tour.title||tour.name||'')}</p>
+  d.innerHTML=`<div class="ga"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 22V3"/><path d="M4 4h13l-2 4 2 4H4"/></svg><h2>Megérkeztél</h2><p>${esc(tour.title||tour.name||'')}</p>
     <p class="gs">${fmtD(G.tot||0)}${G.hasH?` · ↑ ${Math.round(G.up?.at(-1)||0)} m`:''}${min?` · ${fmtT(min)}`:''}</p><div class="btns"><button class="b p" id="gaEnd">Túra befejezése</button><button class="b" id="gaStay">Térkép</button></div></div>`;
   d.hidden=false;$('#gaEnd').onclick=()=>{d.hidden=true;goStop()};$('#gaStay').onclick=()=>{d.hidden=true}}
 const SND={off:[[880,.18],[0,.08],[880,.18],[0,.08],[660,.35]],back:[[660,.12],[0,.05],[990,.2]],turn:[[1200,.08],[0,.06],[1200,.08]]};
@@ -3525,7 +3532,8 @@ function goHeading(G,here,p){const now=Date.now(),c=p.coords;if(!G.hp)G.hp=here;
 // a vonal pontja adott távnál (az útvonal iránya az előttünk lévő ~25 m-en)
 function goPtAt(G,L,i0=0){let i=Math.max(0,Math.min(i0,G.c.length-2));while(i<G.c.length-2&&G.L[i+1]<L)i++;const a=G.c[i],b=G.c[i+1]||a,sg=G.L[i+1]-G.L[i],t=sg>0?Math.max(0,Math.min(1,(L-G.L[i])/sg)):0;return[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]}
 const DIRW=d=>['észak','északkelet','kelet','délkelet','dél','délnyugat','nyugat','északnyugat'][Math.round(d/45)%8];
-const goArrow=deg=>{$('#goArrow').style.transform=`rotate(${deg}deg)`};
+// a nyíl mindig a rövidebb úton fordul (359° → 1° két fok, nem egy teljes kör visszafelé)
+let goArrR=null;const goArrow=deg=>{if(!isFinite(deg))return;const r=goArrR==null?deg:goArrR+((((deg-goArrR)%360)+540)%360-180);goArrR=r;$('#goArrow').style.transform=`rotate(${r.toFixed(1)}deg)`};
 let goLast=null;
 function goFix(p){BGD.last=Date.now();if(document.hidden)BGD.n++;if(!document.body.classList.contains('going'))return;const here=[p.coords.latitude,p.coords.longitude],acc=p.coords.accuracy||20;goLast=p;
   drawMe(here[0],here[1],acc,(p.coords.speed>1.2&&p.coords.heading!=null&&!isNaN(p.coords.heading))?p.coords.heading:CMP.hd);
@@ -4243,11 +4251,12 @@ const PCATS=[
   {id:'pharmacy',n:'Gyógyszertár',ic:'pharmacy',pk:['pharmacy'],ov:'nwr[amenity=pharmacy]'},
   {id:'wc',n:'Mosdó',ic:'toilets',pk:['toilets'],ov:'nwr[amenity=toilets][access!~"^(private|no|customers)$"]'},
   {id:'sauna',n:'Szauna',ic:'sauna',pk:['sauna'],ov:'nwr[leisure=sauna]'},
-  {id:'steam',n:'Gőzfürdő',ic:'steam',pk:['steam','bath'],ov:'nwr[amenity=public_bath]'},
+  {id:'steam',n:'Gőzfürdő',ic:'steam',pk:['steam'],ov:'nwr[amenity=public_bath][bath:type~"^(steam|hammam)$"]'},
+  {id:'bath',n:'Fürdő',ic:'bath',pk:['thermal','bath','pool','waterpark','bathing'],ov:'nwr[amenity=public_bath];nwr[leisure~"^(swimming_pool|water_park|bathing_place)$"]'},
   {id:'gym',n:'Edzőterem',ic:'gym',pk:['gym'],ov:'nwr[leisure=fitness_centre]'},
   {id:'sleep',n:'Szállás',ic:'hotel',pk:['hotel','guesthouse','hostel','alpine_hut','wilderness_hut','camp_site'],ov:'nwr[tourism~"^(hotel|guest_house|hostel|motel|chalet|apartment|alpine_hut|wilderness_hut|camp_site)$"]'}];
 // a helyjegyzék és az OSM-címkék fajtái → a térkép ikonjai (POI)
-const CATPOI={station:'train',alpine_hut:'hut',wilderness_hut:'hut',camp_site:'camp',fort:'ruins',bath:'steam'};
+const CATPOI={station:'train',alpine_hut:'hut',wilderness_hut:'hut',camp_site:'camp',fort:'ruins'};
 function catKindOSM(t){const a=t.amenity,tr=t.tourism;
   if(/^(restaurant|cafe|fast_food|pub|bar|biergarten|ice_cream|food_court)$/.test(a))return'eat';if(a==='pharmacy')return'pharmacy';if(a==='toilets')return'toilets';
   if(/^(drinking_water|water_point)$/.test(a)||t.man_made==='water_tap')return'water';if(t.natural==='spring')return'spring';if(t.shop||a==='marketplace')return'shop';
@@ -4255,19 +4264,19 @@ function catKindOSM(t){const a=t.amenity,tr=t.tourism;
   if(tr==='hotel'||tr==='motel')return'hotel';if(tr==='guest_house'||tr==='chalet'||tr==='apartment')return'guesthouse';if(tr==='hostel')return'hostel';if(tr==='alpine_hut'||tr==='wilderness_hut')return'hut';if(tr==='camp_site')return'camp';
   if(tr==='museum')return'museum';if(t.historic==='castle')return'castle';if(/^(ruins|fort)$/.test(t.historic||''))return'ruins';if(tr==='viewpoint')return'viewpoint';if(t.historic)return'ruins';return'attraction'}
 function catMenu(){$('#sgCat').innerHTML=PCATS.map(c=>`<button class="chip" type="button" data-cat="${c.id}" aria-pressed="false">${poiSvg(c.ic,16)||sico(c.ic,16)}${esc(c.n)}</button>`).join('')}
-// a keresés területe: a látható térképrészlet; ha az nagyon nagy (kb. 12 km-nél nagyobb átló), akkor a kiválasztott hely 3 km-es környéke
-function catArea(p){const b=map.getBounds(),sw=[b.getSouth(),b.getWest()],ne=[b.getNorth(),b.getEast()];
-  if(hav(sw,ne)<=12000)return{b:[sw[0],sw[1],ne[0],ne[1]],note:''};const dl=3000/111320,dn=dl/Math.cos(p[0]*Math.PI/180);
-  return{b:[p[0]-dl,p[1]-dn,p[0]+dl,p[1]+dn],note:''}}
-async function catPack(c,b){const out=[];for(const L of await pkPlaces())for(const x of L)if(c.pk.includes(x.t)&&x.la>=b[0]&&x.la<=b[2]&&x.lo>=b[1]&&x.lo<=b[3])out.push({k:CATPOI[x.t]||x.t,n:x.n,p:[x.la,x.lo],s:x.s,ad:x.ad,oh:x.oh,dw:x.dw});return out}
+// a keresés területe: a kiválasztott hely legalább 10 km-es körzete (a nagyítástól függetlenül); ha a látható térképrészlet ennél nagyobb, akkor az (legfeljebb 30 km-es körzetig)
+function catArea(p){const b=map.getBounds(),c=[(b.getSouth()+b.getNorth())/2,(b.getWest()+b.getEast())/2],half=hav([b.getSouth(),b.getWest()],[b.getNorth(),b.getEast()])/2;
+  const R=Math.min(30000,Math.max(10000,hav(p,c)+half)),dl=R/111320,dn=dl/Math.cos(p[0]*Math.PI/180);return{b:[p[0]-dl,p[1]-dn,p[0]+dl,p[1]+dn],R,note:''}}
+const CATX={sauna:['xs'],steam:['xt'],gym:['xg'],bath:['xb','xp']};
+async function catPack(c,b){const out=[],xf=CATX[c.id];for(const L of await pkPlaces())for(const x of L)if((c.pk.includes(x.t)||xf&&xf.some(f=>x.fl.includes(f)))&&x.la>=b[0]&&x.la<=b[2]&&x.lo>=b[1]&&x.lo<=b[3])out.push({k:CATPOI[x.t]||x.t,n:x.n,p:[x.la,x.lo],s:x.s,ad:x.ad,oh:x.oh,dw:x.dw});return out}
 let catSel=null;
 async function catRun(id,o={}){const c=PCATS.find(x=>x.id===id),p=pickP||sugP();if(!c||!p)return;catSel=id;H.cat=id;hubSave();capRender();catLayers();hubSize();const el=$('#catRes');
-  document.querySelectorAll('[data-cat]').forEach(b=>{const on=b.dataset.cat===id;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on))});el.innerHTML='<p class="hint">Keresés…</p>';
+  document.querySelectorAll('[data-cat]').forEach(b=>{const on=b.dataset.cat===id;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on))});$(`#sgCat [data-cat="${id}"]`)?.scrollIntoView({inline:'nearest',block:'nearest',behavior:RMO()?'auto':'smooth'});el.innerHTML='<p class="hint">Keresés…</p>';
   const A=catArea(p);let L=[],src='',err=null;
   if(pkReady('places').length){L=await catPack(c,A.b);src='letöltött országcsomag'}
   if(catSel!==id)return;
   const seen=new Set();L=L.filter(x=>{const k=(x.n||x.k)+'|'+Math.round(x.p[0]*3e3)+'|'+Math.round(x.p[1]*3e3);if(seen.has(k))return false;seen.add(k);return true});
-  const DWR={y:0,c:1,u:2,n:3};for(const x of L){x.d=hav(p,x.p);if(!x.n)x.n=POI[x.k]?.[2]||c.n}L.sort((a,b)=>c.id==='water'?((DWR[(a.dw||'u')[0]]??2)-(DWR[(b.dw||'u')[0]]??2))||a.d-b.d:a.d-b.d);catL=L;
+  const DWR={y:0,c:1,u:2,n:3};for(const x of L){x.d=hav(p,x.p);}L=L.filter(x=>x.d<=A.R);for(const x of L){if(!x.n)x.n=POI[x.k]?.[2]||c.n}L.sort((a,b)=>c.id==='water'?((DWR[(a.dw||'u')[0]]??2)-(DWR[(b.dw||'u')[0]]??2))||a.d-b.d:a.d-b.d);catL=L;
   setOV('catpoi',{type:'FeatureCollection',features:L.slice(0,400).map((x,i)=>({type:'Feature',properties:{k:x.k,n:x.n,r:i,dw:x.dw||''},geometry:{type:'Point',coordinates:[x.p[1],x.p[0]]}}))});
   if(!L.length){el.innerHTML=`<p class="hint">${src?'A környéken nincs ilyen hely.':'Ehhez töltsd le az országcsomagot (Beállítások → Országcsomagok).'}</p>`;return}
   // a találatok azonnal a térképen: a legközelebbiek beférnek a látható részbe (a panel fölé)
@@ -4340,7 +4349,7 @@ const SICO={city:'M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18ZM6 12H4a2 2 0 0 0-2 2
 const sico=(k,sz=20)=>SICO[k]?`<svg viewBox="0 0 24 24" width="${sz}" height="${sz}" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${SICO[k]}"/></svg>`:'';
 // a helyjegyzék fajtái → ikon és szín
 const KIC={city:'city',town:'city',village:'village',hamlet:'village',suburb:'village',locality:'pin',peak:'peak',volcano:'peak',saddle:'peak',spring:'spring',cave_entrance:'cave',viewpoint:'viewpoint',tower:'tower',alpine_hut:'hut',wilderness_hut:'hut',shelter:'hut',camp_site:'camp',
-  attraction:'attraction',museum:'museum',station:'train',bus:'bus',tram:'tram',ferry:'ferry',castle:'castle',fort:'castle',ruins:'ruins',lake:'lake',eat:'eat',shop:'shop',pharmacy:'pharmacy',toilets:'toilets',hotel:'hotel',guesthouse:'guesthouse',hostel:'hostel',water:'water',sauna:'sauna',steam:'steam',bath:'steam',gym:'gym'};
+  attraction:'attraction',museum:'museum',station:'train',bus:'bus',tram:'tram',ferry:'ferry',castle:'castle',fort:'castle',ruins:'ruins',lake:'lake',eat:'eat',shop:'shop',pharmacy:'pharmacy',toilets:'toilets',hotel:'hotel',guesthouse:'guesthouse',hostel:'hostel',water:'water',sauna:'sauna',steam:'steam',bath:'bath',thermal:'thermal',pool:'pool',waterpark:'waterpark',bathing:'bathing',gym:'gym'};
 const KCOL={city:'#64748B',village:'#64748B',pin:'#64748B',lake:'#0284C7',cave:'#78716C',sauna:'#C2410C',steam:'#0E7490',gym:'#4F46E5',hist:'#64748B'};
 function kIcon(t,sz=19){const k=t==='trail'?'route':KIC[t]||t||'pin',d=POIL[k]||SICO[k]||SICO.pin,c=(POI[k]||[])[0]||KCOL[k]||'#64748B';
   return`<span class="hi" style="--c:${c}"><svg viewBox="0 0 24 24" width="${sz}" height="${sz}" aria-hidden="true"><path d="${d}"/></svg></span>`}
@@ -4387,12 +4396,20 @@ function histRender(){const L=histGet(),w=$('#hHistW');if(!L.length||hq.value.tr
   const n=histOpen?L.length:Math.min(4,L.length);$('#hHist').innerHTML=L.slice(0,n).map((x,i)=>rowHTML(x,i,{hist:true})).join('');
   const mb=$('#hHistMore');mb.hidden=L.length<=4;mb.setAttribute('aria-expanded',String(histOpen));mb.lastChild.textContent=histOpen?'Kevesebb':'További előzmények';w.hidden=false}
 $('#hHistMore').onclick=()=>{histOpen=!histOpen;histRender()};
-// balra húzással törölhető előzmény
-{let li=null,x0=0,y0=0,dx=0,lock=0;const ul=$('#hHist');
-  ul.addEventListener('pointerdown',e=>{li=e.target.closest('li');if(!li)return;x0=e.clientX;y0=e.clientY;dx=0;lock=0});
-  ul.addEventListener('pointermove',e=>{if(!li)return;const mx=e.clientX-x0,my=e.clientY-y0;if(!lock){if(Math.abs(mx)>8&&Math.abs(mx)>Math.abs(my))lock=1;else if(Math.abs(my)>8){li=null;return}}
-    if(lock===1){dx=Math.min(0,mx);li.firstChild.style.transform=`translateX(${dx}px)`;li.classList.toggle('del',dx<-90)}});
-  const up=()=>{if(!li)return;const el=li;li=null;if(lock!==1)return;el.dataset.sw='1';if(dx<-90){el.firstChild.style.transform='translateX(-110%)';const i=+el.dataset.i;setTimeout(()=>{const L=histGet();L.splice(i,1);histSet(L);histRender()},180)}else el.firstChild.style.transform='';setTimeout(()=>delete el.dataset.sw,50)};
+// balra húzással törölhető előzmény: húzás közben a sor 1:1 követi az ujjat; elengedéskor a megtett út vagy egy gyors pöccintés dönt,
+// a törölt sor kicsúszik, és a helye összecsukódik (a többi sor nem ugrik)
+{let li=null,pid=null,x0=0,y0=0,dx=0,lock=0,pts=[];const ul=$('#hHist'),EO='cubic-bezier(.23,1,.32,1)';
+  ul.addEventListener('pointerdown',e=>{if(li||!e.isPrimary)return;li=e.target.closest('li');if(!li)return;pid=e.pointerId;x0=e.clientX;y0=e.clientY;dx=0;lock=0;pts=[{x:e.clientX,t:e.timeStamp}]});
+  ul.addEventListener('pointermove',e=>{if(!li||e.pointerId!==pid)return;const mx=e.clientX-x0,my=e.clientY-y0;
+    if(!lock){if(Math.abs(mx)>8&&Math.abs(mx)>Math.abs(my)){lock=1;try{ul.setPointerCapture(pid)}catch(_){}li.firstChild.style.transition='none'}else if(Math.abs(my)>8){li=null;return}}
+    if(lock===1){pts.push({x:e.clientX,t:e.timeStamp});if(pts.length>6)pts.shift();dx=mx<0?mx:Math.sqrt(mx)*3;li.firstChild.style.transform=`translateX(${dx}px)`;li.classList.toggle('del',dx<-90)}});
+  const up=e=>{if(!li||(e&&e.pointerId!==pid))return;const el=li,row=el.firstChild;li=null;if(lock!==1)return;el.dataset.sw='1';
+    const q=pts.length>1?pts:null,v=q?(q.at(-1).x-q[0].x)/Math.max(1,q.at(-1).t-q[0].t):0;
+    if(dx<-90||(v<-.3&&dx<-24)){row.style.transition=`transform 180ms ${EO}`;row.style.transform='translateX(-105%)';const i=+el.dataset.i;
+      setTimeout(()=>{const h=el.offsetHeight;el.style.height=h+'px';el.style.overflow='hidden';void el.offsetHeight;el.style.transition=`height 180ms ${EO}`;el.style.height='0px';
+        setTimeout(()=>{const L=histGet();L.splice(i,1);histSet(L);histRender()},190)},170)}
+    else{row.style.transition=`transform 200ms ${EO}`;row.style.transform='';el.classList.remove('del')}
+    setTimeout(()=>delete el.dataset.sw,50)};
   ul.addEventListener('pointerup',up);ul.addEventListener('pointercancel',up)}
 $('#hHist').addEventListener('click',e=>{const li=e.target.closest('li');if(!li||li.dataset.sw)return;const x=histGet()[+li.dataset.i];if(x)hitPick(x)});
 function hitPick(x){if(x.t==='trail'){hq.value=x.nm;H.q=x.nm;hq.blur();$('#hRes').hidden=true;$('#hHistW').hidden=true;openTrailRel(x);return}histAdd(x);hq.value=x.nm;H.q=x.nm;$('#hqX').hidden=false;hq.blur();$('#hRes').hidden=true;$('#hHistW').hidden=true;flyToHit(x);
@@ -4632,10 +4649,9 @@ function pocketSync(){if(!document.body.classList.contains('pocket'))return;if(d
   $('#pkBig').textContent=$('#goDist').textContent;$('#pkSub').textContent=$('#goNext').textContent;$('#pkArrow').style.transform=$('#goArrow').style.transform;
   const T=GO?.tele;$('#pkKm').textContent=T?fmtD(T.remD):'–';$('#pkMin').textContent=T?(T.t<60?Math.round(T.t)+' perc':`${Math.floor(T.t/60)}:${String(Math.round(T.t%60)).padStart(2,'0')} ó`):'–';$('#pkUp').textContent=T?.remUp!=null?`↑ ${Math.round(T.remUp)} m`:'–';
   $('#pkClimb').hidden=!GO?.climb;$('#pkClimb').textContent=GO?.climb||'';$('#pkRec').hidden=!REC.on}
-{const b=$('#pkExit');let t0=0,raf=0;const set=v=>b.style.setProperty('--p',v);
-  const run=()=>{const v=Math.min(1,(performance.now()-t0)/1000);set(v);if(v>=1){t0=0;set(0);navigator.vibrate?.(30);pocketOn(false);return}raf=requestAnimationFrame(run)};
-  b.addEventListener('pointerdown',e=>{e.preventDefault();t0=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(run)});
-  ['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,()=>{t0=0;cancelAnimationFrame(raf);set(0)}));
+{const b=$('#pkExit');let tm=0;
+  b.addEventListener('pointerdown',e=>{e.preventDefault();clearTimeout(tm);b.classList.add('hold');tm=setTimeout(()=>{b.classList.remove('hold');navigator.vibrate?.(30);pocketOn(false);},1000)});
+  ['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,()=>{clearTimeout(tm);b.classList.remove('hold')}));
   b.addEventListener('contextmenu',e=>e.preventDefault())}
 // zsebmód gombjai: véletlen érintés ellen kétszeri koppintás vagy hosszú nyomás kell
 function pkArm(el,fn){let lp=0,fired=false,armT=0;const lbl=el.querySelector('span'),orig=()=>el.dataset.lbl||lbl.textContent;

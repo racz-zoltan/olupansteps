@@ -154,7 +154,7 @@ window.Seal={n:0,svg(key,o={}){const got=o.got!==false,gold=!!o.gold,col=!got?'#
 #modeBar .steps.live{border-color:var(--t-ok)}
 #stepDlg{border:1px solid var(--t-line);border-radius:14px;background:var(--t-panel);color:var(--t-text);padding:18px;width:min(420px,92vw);font:calc(15px*var(--fs,1))/1.5 Inter,system-ui,sans-serif}
 #stepDlg::backdrop{background:rgba(0,0,0,.55)}
-#stepDlg button,#stepDlg input{min-height:42px;border-radius:10px;border:1px solid var(--t-line);background:var(--t-panel2);color:var(--t-text);font:600 calc(16px*var(--fs,1)) system-ui;padding:0 12px}
+#stepDlg button,#stepDlg input{min-height:42px;border-radius:10px;border:1px solid var(--t-line);background:var(--t-panel2);color:var(--t-text);font:600 calc(16px*var(--fs,1)) Inter,system-ui;padding:0 12px}
 #stepDlg .mt{color:var(--t-muted)}
 #stepDlg input.editIn,.editIn{border:2px dashed var(--t-acc)!important;background:var(--t-bg,var(--t-panel2))!important;text-align:center;font-size:calc(18px*var(--fs,1))!important}
 #stepDlg input.editIn:focus,.editIn:focus{border-style:solid!important;outline:none}
@@ -226,13 +226,13 @@ window.Seal={n:0,svg(key,o={}){const got=o.got!==false,gold=!!o.gold,col=!got?'#
   function css(){if(document.getElementById('gateCss'))return;const s=document.createElement('style');s.id='gateCss';s.textContent=`
 #gate{position:fixed;inset:0;z-index:9000;background:rgba(10,14,20,.72);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:20px;padding-bottom:calc(20px + env(safe-area-inset-bottom))}
 #gate .gc{width:100%;max-width:460px;max-height:100%;overflow:auto;background:#1B2733;color:#F1EDE4;border:1px solid rgba(241,237,228,.14);border-radius:24px;padding:24px 22px;box-shadow:0 20px 60px rgba(0,0,0,.5);font:16px/1.45 Inter,system-ui,sans-serif}
-#gate h2{margin:6px 0 8px;font:800 24px/1.2 Outfit,Inter,system-ui}#gate p{margin:0 0 12px;color:#C9D1D6}
+#gate h2{margin:6px 0 8px;font:600 24px/1.2 Outfit,Inter,system-ui}#gate p{margin:0 0 12px;color:#C9D1D6}
 #gate ol{margin:6px 0 14px;padding-left:22px}#gate li{margin:6px 0}
 #gate .gi{width:64px;height:64px;border-radius:15px;display:block}
 #gate .qr{width:190px;height:190px;background:#fff;border-radius:14px;padding:8px;margin:10px auto 14px}#gate .qr svg{width:100%;height:100%;display:block}
 #gate .gb{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}#gate button{min-height:48px;padding:0 18px;border-radius:14px;border:1px solid rgba(241,237,228,.18);background:#223140;color:#F1EDE4;font:600 16px Inter,system-ui;cursor:pointer}
 #gate button.p{background:#00D285;border-color:#00D285;color:#04271B}#gate .lnk{background:none;border:0;color:#AAB6BE;text-decoration:underline;padding:0 4px;min-height:40px}
-#gate small{display:block;color:#AAB6BE;font-size:13.5px}`;document.head.appendChild(s)}
+#gate small{display:block;color:#AAB6BE;font-size:14px}`;document.head.appendChild(s)}
   async function qr(el){try{if(!window.qrcode)await new Promise((ok,no)=>{const s=document.createElement('script');s.src='lib/qrcode.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)});
     const q=qrcode(0,'M');q.addData('https://seta.olupan.com/','Byte');q.make();el.innerHTML=q.createSvgTag({cellSize:4,margin:2,scalable:true})}catch(e){el.textContent='seta.olupan.com'}}
   function hide(){document.getElementById('gate')?.remove()}
