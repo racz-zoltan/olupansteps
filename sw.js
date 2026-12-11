@@ -1,8 +1,8 @@
 // Túraterv + Nyomozós séta – közös service worker
 // Az app héját (HTML, ikonok, MapLibre) gyorsítótárazza, így gyenge térerőnél is indul.
 // A térképcsempék és betűk is cache-be kerülnek, amikor egyszer letöltődtek.
-const V = 'turaterv-nyomozas-v237';
-const SHELL = ['./', './index.html', './turaterv.html', './nyomozas.html', './common.js', './shell.js', './shell.css', './anim.css', './fonts/rovas.woff2', './fonts.css', './fonts/special-elite-latin-400-normal.woff2', './fonts/special-elite-latin-ext-400-normal.woff2', './fonts/inter-latin-400-normal.woff2', './fonts/inter-latin-600-normal.woff2', './fonts/inter-latin-700-normal.woff2', './fonts/inter-latin-ext-400-normal.woff2', './fonts/inter-latin-ext-600-normal.woff2', './fonts/inter-latin-ext-700-normal.woff2', './adatkezeles.html', './jogi-nyilatkozat.html', './manifest.webmanifest',
+const V = 'turaterv-nyomozas-v239';
+const SHELL = ['./', './index.html', './turaterv.html', './nyomozas.html', './common.js', './shell.js', './shell.css', './anim.css', './fonts/rovas.woff2', './fonts.css','./vendor/argon2.umd.min.js', './fonts/special-elite-latin-400-normal.woff2', './fonts/special-elite-latin-ext-400-normal.woff2', './fonts/inter-latin-400-normal.woff2', './fonts/inter-latin-600-normal.woff2', './fonts/inter-latin-700-normal.woff2', './fonts/inter-latin-ext-400-normal.woff2', './fonts/inter-latin-ext-600-normal.woff2', './fonts/inter-latin-ext-700-normal.woff2', './adatkezeles.html', './jogi-nyilatkozat.html', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/badge-96.png', './icons/favicon.svg', './icons/apple-touch-icon.png',
   // a térképkönyvtárak, betűk és ikonok az app saját fájljai (nem külső CDN-ről)
   './lib/maplibre-gl.js', './lib/maplibre-gl.css', './lib/pmtiles.js', './lib/basemaps.js', './lib/contour.js', './lib/qrcode.js',
