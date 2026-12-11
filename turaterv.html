@@ -2349,7 +2349,7 @@ function trimEnds(G,c,h,pA,pB){const K=q=>(+q[0]).toFixed(5)+','+(+q[1]).toFixed
     if(c0===U||c0===V){if(atStart){c.unshift(e.pt);h?.unshift(h[0])}else{c.push(e.pt);h?.push(h.at(-1))}return e}return null};
   out.a=fix(pA&&snapEdge(G,pA),true);out.b=fix(pB&&snapEdge(G,pB),false);return out}
 // több köztes útponton át (a kör alakját tartja): az astar-eredmények összefűzve, ugyanabban a formában
-function astarVia(G,s,t,vias,pen){const ids=[s];for(const v of vias){const[id]=snap(G,v);if(id!=null&&id!==ids.at(-1))ids.push(id)}if(ids.at(-1)!==t)ids.push(t);
+function astarVia(G,s,t,vias,pen){const ids=[s];for(const v of vias){const[id,dd]=snap(G,v);if(id!=null&&dd<=60&&id!==ids.at(-1))ids.push(id)} // messzi útpontot (nincs a betöltött úthálózatban) kihagyunk, nem a legközelebbi útra kanyarodunkif(ids.at(-1)!==t)ids.push(t);
   const R=[];for(let i=1;i<ids.length;i++){if(ids[i]===ids[i-1])continue;const r=astar(G,ids[i-1],ids[i],pen);if(!r)return null;R.push(r)}if(!R.length)return astar(G,s,t,pen);
   const o={c:[],d:0,h:[],steps:false,trail:0,marks:[],ek:[],sf:{},ss:[],hs:[],shade:0,sfEst:0,dp:[]};let tr=0,hasH=true;
   for(const r of R){o.c=o.c.length?o.c.concat(r.c.slice(1)):r.c.slice();if(r.h&&hasH)o.h=o.h.length?o.h.concat(r.h.slice(1)):r.h.slice();else hasH=false;o.d+=r.d;tr+=(r.trail||0)*r.d;o.steps||=r.steps;if(r.ferry)o.ferry=true;if(r.mil)o.mil=true;
@@ -2515,7 +2515,7 @@ async function computeRoute(){
   const S=tour.stops.filter(pos),P=S.map(pos);if(P.length<2)return;
   if(S.length!==tour.stops.length){$('#verMsg').textContent='Néhány megállónak nincs pozíciója. Előbb futtasd az OSM-ellenőrzést, vagy töröld őket.';return}
   const b=$('#replanBtn');b.disabled=true;busy='Útvonal számítása…';render();W.open('Útvonaltervezés');let failed=false;logRun(`Útvonaltervezés indul: ${P.length} megálló, mód: ${MODES[tour.mode]?.n||tour.mode}, a letöltött úthálózatból`);
-  const pad=tour.mode==='hike'?.015:.006,la=P.map(p=>p[0]),lo=P.map(p=>p[1]); // túra módban szélesebb sáv: a jelzett út kanyarodhat a megállókon kívül is
+  const pad=tour.mode==='hike'?.015:.006,XP=[...P,...(tour.vias||[]),...(tour.legVias||[]).flat()],la=XP.map(p=>p[0]),lo=XP.map(p=>p[1]); // a köztes útpontok is a keretbe tartoznak (a kör messze kanyarodhat a megállóktól); túra módban szélesebb sáv: a jelzett út kanyarodhat a megállókon kívül is
   const bA=[Math.min(...la)-pad,Math.min(...lo)-pad,Math.max(...la)+pad,Math.max(...lo)+pad],bb=bA.map(x=>x.toFixed(5)).join(',');
   // Saját tervező a letöltött országcsomag úthálózatán (neten és net nélkül ugyanígy): nincs külső útvonaltervező, nincs Overpass
   const viaPack=true,offNet=navigator.onLine===false;
