@@ -121,11 +121,9 @@ body.bare .maplibregl-ctrl-bottom-left,body.bare .maplibregl-ctrl-bottom-right{b
 
 /* koppintásra nyíló lap: nagy, kesztyűvel is eltalálható fogantyú, rajta lefelé/felfelé mutató jel */
 /* a fogantyú görgetéskor is a lap tetején marad (a lapon végig látható és koppintható): teljes szélességű sáv, benne középen a csík */
-.sheet.peek .grab{position:sticky;top:0;z-index:4;cursor:pointer;width:auto;height:32px;margin:0 -16px;border-radius:0;background:var(--t-panel)}
+.sheet.peek .grab{position:sticky;top:0;z-index:4;cursor:pointer;width:auto;height:24px;margin:0 -16px;border-radius:0;background:var(--t-panel)}
 .sheet.peek .grab::before{content:'';position:absolute;left:50%;top:10px;width:46px;height:6px;margin-left:-24px;border-radius:3px;background:var(--t-line)}
-.sheet.peek .grab::after{content:'';position:absolute;left:50%;top:19px;width:9px;height:9px;margin-left:-4px;border:solid var(--t-muted);border-width:2px 2px 0 0;transform:rotate(-45deg)}
-.sheet.peek.full .grab::after{transform:rotate(135deg);top:15px}
-.sheet.peek .grab~.sh-h{top:32px}
+.sheet.peek .grab~.sh-h{top:24px}
 .sheet.peek .sh-h{cursor:pointer}
 .sheet.peek.full{max-height:calc(90dvh - var(--tabH))}
 #zoomPair{height:auto;border-radius:24px;display:flex;flex-direction:column;align-items:center;padding:2px 0}

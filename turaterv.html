@@ -270,7 +270,7 @@ body.going #wxChip{top:calc(env(safe-area-inset-top) + 12px)}
 .pickb{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:6px 0 10px}.pickb .pill{position:static;min-width:0;padding:0 8px 0 6px;gap:6px;font-size:calc(14px*var(--fs,1))}.pickb .pill[hidden]{display:none}
 .pickb .pill>i{flex:none;width:26px;height:26px}.pickb .pill{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex}
 .ntour{display:grid;gap:10px;margin-top:4px}.ntrow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--t-line)}.ntrow .b{flex:none}
-.sheet.mini{max-height:calc(env(safe-area-inset-bottom) + 126px)!important;overflow:hidden}.sheet.mini .sh-h{cursor:pointer}
+.sheet.mini{max-height:calc(env(safe-area-inset-bottom) + 118px)!important;overflow:hidden}.sheet.mini .sh-h{cursor:pointer}
 .tipl li{grid-template-columns:30px 1fr auto!important}.tipl li .tgo{grid-column:3;grid-row:1/3;align-self:center;min-height:34px;padding:0 10px;font-size:calc(13px*var(--fs,1))}
 .dayhd{display:flex!important;align-items:baseline;gap:10px;padding:14px 0 6px!important;grid-template-columns:none!important}.dayhd span{background:var(--t-warn);color:#fff;font-weight:600;padding:4px 12px;border-radius:12px;font-size:calc(14px*var(--fs,1))}:root[data-theme="dark"] .dayhd span{color:#1B1405}.dayhd small{color:var(--t-muted);font-size:calc(13px*var(--fs,1))}
 .tipl li .tacts{grid-column:3;grid-row:1/3;align-self:center;display:flex;gap:6px;align-items:center}.tipl li .tgm{min-height:34px;width:38px;padding:0;justify-content:center}
@@ -432,6 +432,11 @@ body.ntopen #dock{visibility:hidden}
 .setrow .si{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,var(--t-acc) 15%,transparent);color:var(--t-acc)}
 .setrow svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .setrow b{flex:1}.setrow .chev{color:var(--t-muted)}
+/* ha nincs letett jelölő (nincs „Útvonal ide”), a „Tippek a környéken” az első művelet: az útvonal kékjével kiemelve */
+#pickB [data-pk="to"][hidden]~[data-pk="tips"]{--c:var(--t-route)!important}
+/* a beállítások menüsorai egyformán keretezettek: az ikonok, feliratok és nyilak egymás alá kerülnek */
+.setnav .setrow{background:var(--t-panel2);color:var(--t-text);border:1px solid var(--t-line);border-radius:12px;padding:0 12px;margin-bottom:6px}
+.setnav .setrow .si{background:color-mix(in srgb,var(--t-text) 8%,transparent);color:var(--t-text)}
 .setrow.xlink{background:var(--t-panel2);color:var(--t-text);border:1px solid var(--t-line);border-radius:12px;padding:0 12px;margin-bottom:6px}.setrow.xlink .si{background:color-mix(in srgb,var(--t-text) 8%,transparent);color:var(--t-text)}.setrow.xlink .chev{color:var(--t-muted)}
 .recst{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:4px 0 14px;text-align:center}
 .recst div{padding:10px 4px;border-radius:12px;background:color-mix(in srgb,var(--t-text) 6%,transparent);display:flex;flex-direction:column;gap:2px}
@@ -619,7 +624,6 @@ details>summary{transition:color .15s var(--ease)}
       <button class="pill" type="button" data-pk="near" style="--c:var(--t-text)"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.07 4.93A10 10 0 0 0 6.99 3.34M4 6h.01M2.29 9.62a10 10 0 1 0 19.02-1.27M16.24 7.76a6 6 0 1 0-8.01 8.91M12 18h.01M17.99 11.66a6 6 0 0 1-2.22 5.01M10 12a2 2 0 1 0 4 0a2 2 0 1 0-4 0M13.41 10.59l5.66-5.66"/></svg></i><span>Mi van a közelben?</span></button>
       <button class="pill" type="button" data-pk="tours" style="--c:var(--t-text)"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0M16 17h4M4 13h4"/></svg></i><span>Túrák a környéken</span></button>
       <button class="pill" type="button" data-pk="share" style="--c:var(--t-text)"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 6l-4-4-4 4M12 2v13"/></svg></i><span>Megosztás</span></button>
-      <button class="pill" type="button" data-pk="toursAI" style="--c:#7C3AED"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.94 14.06 4 20M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6zM19 15l.7 1.8 1.8.7-1.8.7L19 20l-.7-1.8-1.8-.7 1.8-.7z"/></svg></i><span>AI javaslat</span></button>
     </div>
     <div id="pickX" class="pkx"></div>
     <div id="hSug">
@@ -4219,16 +4223,6 @@ $('#pickB').onclick=async e=>{const b=e.target.closest('[data-pk]');if(!b)return
   if(k==='tours'){secShow(null);Shell.close();nearTours([p[0],p[1]],H.place?.name||placeCtx?.name||(meLast?'Saját helyzet':'Kiindulás'));return}
   if(k==='tips'||k==='near'){secShow(SEC===k?null:k);return}
   if(k==='to'){abSet('B',{name:nm,p:[p[0],p[1]]});hubOpen('route');abSugRun()}
-  else if(k==='toursAI'){const txt=`Javasolj 3 rövid (1–3 órás) gyalogos körtúrát innen: ${nm} (${p[0].toFixed(5)}, ${p[1].toFixed(5)}), jelzett turistautakon, és a legjobbat add meg részletesen.
-Szabályok:
-- Ugyanide érjen vissza (körtúra). Csak valóban létező helyeket adj meg.
-- A „name” mező pontosan az legyen, ami az OpenStreetMapen a hely name címkéje (a mai, hivatalos név). Ha a hely közismert vagy régebbi neve ettől eltér (pl. átnevezték, megszűnt a régi név), azt az „altName” mezőbe írd. Ha tudsz keresni a weben, ellenőrizd a helyet az openstreetmap.org-on, és onnan vedd a nevet és a koordinátát; a koordináta 5 tizedesjegyű legyen, és magára a helyre mutasson (ne a településre).
-- A category mező értéke kötelezően egy legyen ezek közül: ${CATLIST}.
-- A JSON gyökerébe tedd bele: "start": "${p[0].toFixed(5)}, ${p[1].toFixed(5)}", "returnToStart": true.
-${reqRule({type:'loop',start:nm,returnToStart:true,maxMinutes:180})}
-- A leírásokat magyarul írd. A válaszod KIZÁRÓLAG egy JSON objektum legyen (a legjobb túra), magyarázat nélkül, ebben a sémában:
-
-${SCHEMA}`;aiCopyFlow(txt,'plan')}
   else if(k==='off'){Shell.toast('Az offline használathoz az országcsomag kell: Beállítások → Országcsomagok. Ha le van töltve, ez a környék is benne van.',6000)}
   else if(k==='share'){if(tour?.route)return shareTour();const url=`https://www.openstreetmap.org/?mlat=${p[0].toFixed(5)}&mlon=${p[1].toFixed(5)}#map=16/${p[0].toFixed(5)}/${p[1].toFixed(5)}`;
     try{if(navigator.share){await navigator.share({title:nm,text:nm,url});return}}catch(e){if(e.name==='AbortError')return}try{await navigator.clipboard.writeText(url);Shell.toast('A hely linkje kimásolva')}catch(e){}}
@@ -4385,7 +4379,7 @@ map.on('click',e=>{if(drawOn||drawMode)return;let f=[];try{f=map.queryRenderedFe
 const _onClose=Shell.onClose;Shell.onClose=(w,src)=>{_onClose?.(w,src);if(w==='trail')trClear();$('#setBtn').setAttribute('aria-pressed','false');capRender();
   // visszafelé lépés: az adatlapról nyitott részfunkció lecsukása az adatlapra (ugyanarra a fülre) visz vissza, nem zárja be az egészet
   if(SHP&&SHP.child===w){const p=SHP.parent;SHP=null;if(src==='user')setTimeout(()=>Shell.open(p),0)}};
-let SHP=null;{const _o=Shell.open.bind(Shell);Shell.open=k=>{if(Shell.cur==='route'&&k&&k!=='route'&&['stops','ropt','warn','layers'].includes(k))SHP={child:k,parent:'route'};else if(k!==SHP?.child)SHP=null;return _o(k)}}
+let SHP=null;{const _o=Shell.open.bind(Shell);Shell.open=k=>{if(Shell.cur==='route'&&k&&k!=='route'&&['stops','ropt','warn','layers'].includes(k))SHP={child:k,parent:'route'};else if(Shell.cur==='set'&&k==='layers')SHP={child:k,parent:'set'};else if(k!==SHP?.child)SHP=null;return _o(k)}}
 $('#setBtn').onclick=()=>{const on=Shell.cur!=='set';on?Shell.open('set'):Shell.close();$('#setBtn').setAttribute('aria-pressed',String(on))};
 
 /* --- kereső: előzmények, találatok magyarul, típusikonnal --- */
