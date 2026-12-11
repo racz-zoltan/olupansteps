@@ -110,7 +110,7 @@ jobs:
           ovp(){ local q="[out:xml][timeout:900][maxsize:2000000000];area[\"ISO3166-1\"=\"$1\"][admin_level=2]->.a;$2;(._;>;);out;"
             curl -sSf --retry 3 --retry-delay 90 --retry-all-errors --connect-timeout 30 --data-urlencode "data=$q" https://overpass-api.de/api/interpreter -o "$3"; }
           RQ='rel(area.a)[route~"^(hiking|foot|bicycle|mtb)$"]'
-          PQ='(node(area.a)[highway=bus_stop];nw(area.a)[public_transport=platform][bus=yes];node(area.a)[railway~"^(station|halt|tram_stop)$"];nw(area.a)[amenity~"^(ferry_terminal|drinking_water)$"];way(area.a)[route=ferry];nw(area.a)[tourism~"^(museum|attraction|viewpoint|hostel|guest_house|chalet|hotel|alpine_hut|wilderness_hut|camp_site)$"];nw(area.a)[historic~"^(castle|ruins|fort|monument|memorial)$"];node(area.a)[natural~"^(spring|peak|saddle|volcano)$"];node(area.a)[man_made=water_well])'
+          PQ='(node(area.a)[highway=bus_stop];nw(area.a)[public_transport=platform][bus=yes];node(area.a)[railway~"^(station|halt|tram_stop)$"];nw(area.a)[amenity~"^(ferry_terminal|drinking_water)$"];way(area.a)[route=ferry];nw(area.a)[tourism~"^(museum|attraction|viewpoint|hostel|guest_house|chalet|hotel|motel|apartment|alpine_hut|wilderness_hut|camp_site)$"];nwr(area.a)[amenity~"^(place_of_worship|school|university|college|restaurant|pub|biergarten|cafe)$"];nw(area.a)[historic~"^(castle|ruins|fort|monument|memorial)$"];node(area.a)[natural~"^(spring|peak|saddle|volcano)$"];node(area.a)[man_made=water_well])'
 
           for C in $COUNTRIES; do
             # a Geofabrik letöltőszervere időnként elutasítja a felhős gépeket: türelmes újrapróbálkozás, országok között szünettel
@@ -118,7 +118,8 @@ jobs:
               osmium tags-filter "$C.osm.pbf" r/route=hiking,foot,bicycle,mtb -o "osmcache/r-$C.osm.pbf" --overwrite
               # pontszerű helyek: megállók, látnivalók, szállások, kempingek, közkutak, források
               osmium tags-filter "$C.osm.pbf" n/highway=bus_stop nw/public_transport=platform n/railway=station,halt,tram_stop \
-                nw/amenity=ferry_terminal,drinking_water w/route=ferry nwr/tourism=museum,attraction,viewpoint,hostel,guest_house,chalet,hotel,alpine_hut,wilderness_hut,camp_site \
+                nw/amenity=ferry_terminal,drinking_water w/route=ferry nwr/tourism=museum,attraction,viewpoint,hostel,guest_house,chalet,hotel,motel,apartment,alpine_hut,wilderness_hut,camp_site \
+                nwr/amenity=place_of_worship,school,university,college,restaurant,pub,biergarten,cafe \
                 nwr/historic=castle,ruins,fort,monument,memorial nw/tower:type=observation n/natural=spring,peak,saddle,volcano,cave_entrance n/man_made=water_well -o "osmcache/p-$C.osm.pbf" --overwrite
               # védett természeti területek (nemzeti park, tájvédelmi körzet, természetvédelmi terület, erdőrezervátum) a hivatkozott vonalakkal
               osmium tags-filter "$C.osm.pbf" wr/boundary=protected_area,national_park wr/leisure=nature_reserve -o "osmcache/pr-$C.osm.pbf" --overwrite

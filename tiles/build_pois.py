@@ -3,11 +3,16 @@
 
 Bemenet: osmium tags-filterrel előszűrt .osm.pbf; kimenet: GeoJSON-sorok (tippecanoe -L poi:...).
 Tulajdonságok:  k  fajta (peak, saddle, bus, tram, train, ferry, museum, memhouse, attraction, viewpoint, castle, ruins, monument,
-                       hostel, guesthouse, hut, camp, hotel, water, spring, well)
+                       hostel, guesthouse, hut, camp, hotel, water, spring, well, cave, tower,
+                       church, synagogue, mosque, worship, school, univ, eat)
                 n  név (ha van)
                 e  magasság méterben (csúcs, nyereg; az OSM ele címkéjéből)
-A 'tippecanoe.minzoom' szabja meg, hányas nagyítástól jelenik meg.
+                z  ha a hely csak 14-esnél nagyobb nagyításon jelenjen meg (sűrű fajták: szállodák, éttermek, iskolák stb.)
+A 'tippecanoe.minzoom' szabja meg, hányas nagyítástól kerül a csempébe. A csempék legnagyobb nagyítása 14, ezért ennél
+nagyobb minzoom nem lehet (különben a hely egyetlen csempébe sem kerülne be): a 14 fölötti értéket a 'z' tulajdonság viszi
+tovább, és az app szűr rá.
 """
+MAXZ = 14
 import json
 import re
 import sys
@@ -42,8 +47,10 @@ def kind(t):
         return 'hostel', 14
     if tu in ('guest_house', 'chalet'):
         return 'guesthouse', 15
-    if tu == 'hotel':
+    if tu in ('hotel', 'motel'):
         return 'hotel', 15
+    if tu == 'apartment':
+        return 'guesthouse', 16
     # a vár, rom, erőd a saját fajtáját kapja akkor is, ha kilátópontnak vagy látnivalónak is jelölték (tourism=viewpoint/attraction)
     if hi == 'castle':
         return 'castle', 13
@@ -70,6 +77,16 @@ def kind(t):
         return 'peak', 10 if (e or 0) >= 900 else 11 if (e or 0) >= 600 else 12 if (e or 0) >= 350 else 13
     if na == 'saddle':
         return 'saddle', 13 if t.get('name') else 15
+    # templom, zsinagóga, mecset; iskola, egyetem; étterem, kávézó, kocsma
+    if am == 'place_of_worship':
+        rl = t.get('religion')
+        return ('church' if rl == 'christian' else 'synagogue' if rl == 'jewish' else 'mosque' if rl == 'muslim' else 'worship'), 15
+    if am in ('university', 'college'):
+        return 'univ', 15
+    if am == 'school':
+        return 'school', 16
+    if am in ('restaurant', 'pub', 'biergarten', 'cafe') and t.get('name'):
+        return 'eat', 16
     if na == 'cave_entrance':
         return 'cave', 14
     if na == 'spring':
@@ -112,7 +129,7 @@ class H(osmium.SimpleHandler):
             return
         k, z = kz
         nm = t.get('name') or ''
-        if nm and k in ('castle', 'ruins', 'museum', 'viewpoint', 'attraction'):
+        if nm and k not in ('bus', 'tram', 'ferry', 'peak', 'saddle', 'spring', 'water'):
             # ugyanaz a hely pontként és területként (épület, multipoligon) is fel lehet véve: név + ~250 m-es rács szerint egyszer
             key = (k, nm, round(lat * 400), round(lon * 300))
             if key in self.seen:
@@ -130,6 +147,9 @@ class H(osmium.SimpleHandler):
                 return
             self.seen.add(key)
         props = {'k': k}
+        if z > MAXZ:
+            props['z'] = z
+            z = MAXZ
         if nm:
             props['n'] = nm
         if k in ('peak', 'saddle'):
