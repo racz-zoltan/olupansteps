@@ -13,6 +13,10 @@ concurrency:
   group: offline-shade
   cancel-in-progress: false
 
+# a munkafolyamat csak olvassa a tárolót; az R2-be a Secretsben lévő kulccsal ír
+permissions:
+  contents: read
+
 jobs:
   shade:
     runs-on: ubuntu-24.04

@@ -7,3 +7,8 @@ Harmadik féltől származó, az apphoz csomagolt fájlok (változatlanul, az np
 - assets/sprites/v4: a protomaps/basemaps-assets ikonjai – a tangrams/icons alapján, MIT licenc (https://github.com/tangrams/icons/blob/master/LICENSE.md)
 
 qrcode.js – QR Code Generator for JavaScript, Copyright (c) 2009 Kazuhiko Arase, MIT licenc (http://www.opensource.org/licenses/mit-license.php). Csak asztali gépen, a telefonra mutató QR-kódhoz használjuk.
+
+hash-wasm 4.13.0 (vendor/argon2.umd.min.js, csak az Argon2id-rész) – MIT licenc, Copyright (c) Dani Biro, https://github.com/Daninet/hash-wasm. Csak a nyomozós séta fejlesztői módjának jelszó-ellenőrzéséhez.
+Lucide ikonok (a kódba ágyazott útvonalak) – ISC licenc, Copyright (c) Lucide Contributors, https://lucide.dev/license
+Inter betűtípus (fonts/inter-*) – SIL Open Font License 1.1, lásd fonts/Inter-LICENSE.txt
+Special Elite betűtípus (fonts/special-elite-*) – Apache License 2.0, lásd fonts/SpecialElite-LICENSE.txt

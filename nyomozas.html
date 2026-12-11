@@ -96,8 +96,7 @@ input.ans{flex:1 1 160px;min-height:46px;font:calc(18px*var(--fs,1)) Inter,syste
 .paper{background:var(--paper);color:var(--paperInk);font:calc(16px*var(--fs,1))/1.55 'Special Elite',monospace;border-radius:6px;padding:14px;box-shadow:0 2px 0 #0004;white-space:pre-wrap}
 .cipher{letter-spacing:.12em;word-break:break-word}
 .cipher.mirror{transform:scaleX(-1);letter-spacing:.06em}
-@font-face{font-family:'Rovas';src:url(fonts/rovas.woff2) format('woff2');font-display:swap}
-.rovas{font-family:'Rovas','Noto Sans Old Hungarian',serif}
+.rovas{font-family:'Noto Sans Old Hungarian',serif}
 .cipher.rovas{font-size:28px;line-height:1.6;letter-spacing:.08em;text-align:right;white-space:normal}
 .rtab{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px;margin-top:10px;white-space:normal}
 .rtab span{display:flex;align-items:center;gap:6px;border:1px solid #0002;border-radius:6px;padding:4px 6px;font:calc(14px*var(--fs,1)) Inter,system-ui}
@@ -398,6 +397,9 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;text
 {
 /* ================= PÁLYA (kézzel írt, helyszínen ellenőrizendő) =================
    A válaszok nyilvánosan dokumentált tényekre épülnek. Indulás előtt egyszer érdemes végigjárni. */
+/* ===== A nyomozós séták történetei, szövegei, feladatai és képei (SCENS) =====
+   Ez a rész NEM tartozik az AGPL alá: © 2026 Rácz Zoltán (Olupan), minden jog fenntartva.
+   Felhasználásukhoz előzetes írásbeli engedély kell. Lásd: LICENC.md */
 const SCENS={
 czigler:{
   id:'czigler-v1',sticker:'📐',city:'Budapest',title:'Czigler elveszett terve',

@@ -14,6 +14,10 @@ on:
         type: boolean
         default: false
 
+# a munkafolyamat csak olvassa a tárolót; az R2-be a Secretsben lévő kulccsal ír
+permissions:
+  contents: read
+
 jobs:
   report:
     runs-on: ubuntu-24.04

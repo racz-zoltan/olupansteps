@@ -3,16 +3,35 @@
 Olupan Séta – túratervező és nyomozós séta
 Copyright (C) 2026 Rácz Zoltán (Olupan)
 
-Az app saját forráskódja (HTML, CSS, JavaScript, a munkafolyamatok és a Python-szkriptek) a
-**GNU Affero General Public License 3.0 vagy későbbi** (AGPL-3.0-or-later) licenc alatt áll: lásd a LICENSE fájlt.
-Ez azt jelenti, hogy aki módosított változatot ad tovább vagy szolgáltatásként (weboldalként) futtat,
-annak a módosított forráskódot is közzé kell tennie ugyanezen licenc alatt.
+## Forráskód: AGPL-3.0-or-later
 
-A nyomozós séták történetei, szövegei és feladatai, valamint az Olupan Séta név és logó nem tartoznak az AGPL alá:
-minden jog fenntartva, felhasználásukhoz előzetes írásbeli engedély kell.
+A tároló teljes saját forráskódja a **GNU Affero General Public License 3.0 vagy későbbi**
+(AGPL-3.0-or-later) licenc alatt áll, lásd a `LICENSE` fájlt. Ide tartozik:
 
-Külső összetevők (saját licencük szerint, lásd lib/OLVASS-licencek.txt):
+- a webapp: `index.html`, `turaterv.html`, `nyomozas.html` (a lent felsorolt kivételekkel), `common.js`,
+  `shell.js`, `shell.css`, `anim.css`, `fonts.css`, `sw.js`, `manifest.webmanifest`;
+- a munkafolyamatok (`.github/workflows/`), a térképcsempe-szkriptek (`tiles/`) és a hangfájl-gyártó (`tts/`).
+
+Aki módosított változatot ad tovább, vagy szolgáltatásként (weboldalként) futtatja, annak a módosított
+forráskódot is közzé kell tennie ugyanezen licenc alatt.
+
+## Nem tartozik az AGPL alá – minden jog fenntartva
+
+- a nyomozós séták történetei, szereplői, szövegei, feladatai, feladványai és rajzai
+  (a `nyomozas.html` `SCENS` része, a megjelölt kezdettől a végéig);
+- a hívások hangfájljai (`audio/`), mert a történetek szövegéből készülnek;
+- az Olupan Séta és az Olupan név, valamint a logók és az alkalmazásikonok (`icons/`).
+
+Ezek felhasználásához, másolásához, átdolgozásához és közzétételéhez előzetes írásbeli engedély kell.
+A forráskód nyilvánossága nem ad engedélyt ezekre.
+
+## Külső összetevők
+
+Saját licencük szerint, a részletek a `lib/OLVASS-licencek.txt` fájlban:
+
 - MapLibre GL JS, PMTiles, Protomaps basemaps, maplibre-contour – BSD-3-Clause
+- hash-wasm (Argon2id, `vendor/argon2.umd.min.js`) – MIT
+- qrcode.js – MIT
 - Lucide ikonok – ISC
-- Noto Sans betűtípus – SIL Open Font License 1.1
+- Inter és Noto Sans betűtípus – SIL Open Font License 1.1; Special Elite – Apache License 2.0
 - Térképadat: © OpenStreetMap közreműködők, ODbL 1.0

@@ -1,0 +1,17 @@
+Túraterv + Nyomozós séta – közös PWA
+
+Fájlok:
+  index.html          – az utoljára használt módba nyit
+  turaterv.html       – túratervező
+  nyomozas.html       – nyomozós séták
+  common.js           – módválasztó sáv, lépésszámláló, service worker regisztráció
+  sw.js               – offline gyorsítótár, értesítésre koppintás
+  manifest.webmanifest, icons/
+
+Közzététel: a tároló a Vercelen fut (https://seta.olupan.com); a main ágra feltöltött változás magától kikerül.
+Helyi próbához HTTP-n kell kiszolgálni (file://-ról a service worker nem fut), pl.: python3 -m http.server 8000
+
+Közös adatok (mind ezen az eszközön, localStorage / IndexedDB):
+  lepes_nap, lepes_kulcs, lepes_cfg – lépések naponta, túránként/pályánként, lépéshossz
+  tt_opt – térképbeállítás; ha itt saját PMTiles URL van, a Nyomozás is azt használja
+Frissítésnél az sw.js elején a V verziót emeld meg.
