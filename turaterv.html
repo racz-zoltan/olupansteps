@@ -78,8 +78,8 @@ html[data-theme=dark] .pic{color:color-mix(in srgb,var(--c) 50%,#fff);background
 .wxf{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0}.wxf label{font-weight:600}.wxf input{flex:1;min-width:170px}
 #wx h4{margin:16px 0 4px}.wxr{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 8px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
 .wxc{flex:none;scroll-snap-align:start;display:grid;justify-items:center;gap:2px;min-width:66px;padding:8px 6px;border-radius:var(--r-in,12px);border:1px solid var(--t-line,rgba(127,127,127,.2));background:transparent;color:inherit;font:inherit;font-variant-numeric:tabular-nums}
-.wxc b{font-size:1.05em}.wxc small{opacity:.75}.wxc .wxp{font-size:.78em;color:#2f7fc1;min-height:1.1em}.wxc .wxw{font-size:.78em;opacity:.8}.wxc.bad{border-color:#C2410C}
-.wxw-l{margin:6px 0;padding-left:18px}.wxw-l li{margin:4px 0}.wxw-l li.bad{color:#C2410C;font-weight:600}.wxsrc a{color:inherit}
+.wxc b{font-size:1.05em}.wxc small{opacity:.75}.wxc .wxp{font-size:.78em;color:#2f7fc1;min-height:1.1em}.wxc .wxw{font-size:.78em;opacity:.8}.wxc .wxu{font-size:.74em;font-weight:600;min-height:1.1em;padding:0 4px;border-radius:4px}.wxc .wxu.u1{color:#8a6a00}.wxc .wxu.u2{color:#fff;background:#D97706}.wxc .wxu.u3{color:#fff;background:#B91C1C}.wxc.bad{border-color:#C2410C}
+.wxw-l{margin:6px 0;padding-left:18px}.wxw-l li{margin:4px 0}.wxw-l li.bad{color:#C2410C;font-weight:600}.wxw-l li.info{opacity:.85}.wxsrc a{color:inherit}
 #sum b{color:var(--ink);font-size:calc(18px*var(--fs,1))}
 ol#stops{list-style:none;padding:0;margin:0}
 #stops li{display:grid;grid-template-columns:32px 1fr auto;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
@@ -385,7 +385,7 @@ body.going #dock,body.going #drawDock,body.drawing #dock,body.moving #dock{displ
 .pkxl svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #sh-trail .sh-h{align-items:center;gap:10px}.trt{display:flex;flex-direction:column;flex:1;min-width:0}.trt small{color:var(--t-muted);font:500 calc(13px*var(--fs,1)) system-ui}
 .trmk{flex:none;min-width:30px;height:30px;padding:0 6px;border-radius:8px;display:grid;place-items:center;background:#fff;color:var(--c);border:3px solid var(--c);font:800 14px system-ui}.trmk:empty{display:none}
-.tralt{display:grid;gap:6px;margin:2px 0 12px}.tralt .hint{margin:0 0 2px}.tralr{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:8px 12px;border-radius:var(--r-in,12px);border:1px solid var(--t-line,rgba(255,255,255,.12));background:transparent;color:inherit;font:inherit}.tralr.on{border-color:var(--t-acc);background:color-mix(in srgb,var(--t-acc) 10%,transparent)}.tralr .trmk{flex:none}.tralr .tran{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}.tralr .trok{color:var(--t-acc);font-weight:700}
+.sflk{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.tralt{display:grid;gap:6px;margin:2px 0 12px}.tralt .hint{margin:0 0 2px}.tralr{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:8px 12px;border-radius:var(--r-in,12px);border:1px solid var(--t-line,rgba(255,255,255,.12));background:transparent;color:inherit;font:inherit}.tralr.on{border-color:var(--t-acc);background:color-mix(in srgb,var(--t-acc) 10%,transparent)}.tralr .trmk{flex:none}.tralr .tran{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}.tralr .trok{color:var(--t-acc);font-weight:700}
 .pstn{margin:6px 0 4px}.pstn label{display:block;margin:0 0 4px}.pstnr{display:flex;gap:8px}.pstnr input{flex:1;min-width:0}.pstnr .b{flex:none}
 #pstImg.shot{animation:pstShot .5s cubic-bezier(.2,.8,.2,1)}
 @keyframes pstShot{0%{transform:scale(1);opacity:1}28%{transform:scale(.94);opacity:.45}100%{transform:scale(1);opacity:1}}
@@ -2747,13 +2747,13 @@ async function wxFetch(){const b=$('#wxBtn'),msg=$('#wxMsg'),at=new Date($('#wxA
   let P=wxTimeline(30);const tot=P.at(-1)?.m||0;if(tot>600){const iv=Math.ceil(tot/20/60)*60;P=wxTimeline(iv)}
   const day=d=>d.toISOString().slice(0,10),t0=at,t1=new Date(+at+(tot+60)*6e4);
   const q=new URLSearchParams({latitude:P.map(x=>x.p[0].toFixed(4)).join(','),longitude:P.map(x=>x.p[1].toFixed(4)).join(','),
-    hourly:'temperature_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_gusts_10m',timezone:'GMT',wind_speed_unit:'kmh',start_date:day(t0),end_date:day(t1)});
+    hourly:'temperature_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_gusts_10m,uv_index',timezone:'GMT',wind_speed_unit:'kmh',start_date:day(t0),end_date:day(t1)});
   if(P.every(x=>x.e!=null))q.set('elevation',P.map(x=>x.e).join(','));
   b.disabled=true;b.textContent='Lekérés…';
   try{const r=await fetch('https://api.open-meteo.com/v1/forecast?'+q,{cache:'no-store'});const j=await r.json();if(!r.ok)throw new Error(j?.reason||r.status);
     const A=Array.isArray(j)?j:[j];
     const pts=P.map((x,i)=>{const H=A[i]?.hourly;if(!H)return null;const eta=new Date(+at+x.m*6e4),key=new Date(Math.round(eta/36e5)*36e5).toISOString().slice(0,13)+':00',k=H.time.indexOf(key);if(k<0)return null;
-      return{p:x.p.map(v=>+v.toFixed(5)),d:Math.round(x.d),m:Math.round(x.m),e:x.e,end:!!x.end,c:H.weather_code[k],T:H.temperature_2m[k],f:H.apparent_temperature[k],pp:H.precipitation_probability?.[k]??null,pr:H.precipitation[k],ws:H.wind_speed_10m[k],wg:H.wind_gusts_10m[k]}}).filter(Boolean);
+      return{p:x.p.map(v=>+v.toFixed(5)),d:Math.round(x.d),m:Math.round(x.m),e:x.e,end:!!x.end,c:H.weather_code[k],T:H.temperature_2m[k],f:H.apparent_temperature[k],pp:H.precipitation_probability?.[k]??null,pr:H.precipitation[k],ws:H.wind_speed_10m[k],wg:H.wind_gusts_10m[k],uv:H.uv_index?.[k]??null}}).filter(Boolean);
     if(!pts.length)throw new Error('üres válasz');
     tour.wx={at:at.toISOString(),sig:wxSig(),got:new Date().toISOString(),pts};save();wxDraw();rtab('sum');
     requestAnimationFrame(()=>$('#wx')?.scrollIntoView({block:'nearest',behavior:RMO()?'auto':'smooth'}));Shell.toast('Az előrejelzés az Áttekintésben, a szintprofil alatt.',3000)}
@@ -2762,18 +2762,22 @@ async function wxFetch(){const b=$('#wxBtn'),msg=$('#wxMsg'),at=new Date($('#wxA
 function wxDraw(){const el=$('#wx');if(!el)return;const W=tour?.wx;if(!W?.pts?.length||W.sig!==wxSig()){el.innerHTML='';return}
   const at=new Date(W.at),P=W.pts,tm=x=>new Date(+at+x.m*6e4),rd=v=>Math.round(v),dl=at.toLocaleDateString('hu-HU',{month:'short',day:'numeric',weekday:'long'});
   const ic=k=>`<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${WXI[k]}"/></svg>`;
-  const cells=P.map((x,i)=>`<button class="wxc${x.c>=95||x.wg>=60?' bad':''}" type="button" data-wx="${i}" aria-label="${hm(tm(x))}, ${fmtD(x.d)}: ${WXN[x.c]||''}, ${rd(x.T)} fok"><small>${hm(tm(x))}</small>${ic(wxK(x.c))}<b>${rd(x.T)}°</b>${x.pp!=null&&x.pp>=10?`<span class="wxp">${x.pp}%${x.pr>=.1?` · ${String(Math.round(x.pr*10)/10).replace('.',',')} mm`:''}</span>`:'<span class="wxp"> </span>'}<span class="wxw">${rd(x.wg)} km/h</span><small class="wxd">${i===P.length-1&&x.end?'cél':fmtD(x.d)}</small></button>`).join('');
+  const cells=P.map((x,i)=>`<button class="wxc${x.c>=95||x.wg>=60?' bad':''}" type="button" data-wx="${i}" aria-label="${hm(tm(x))}, ${fmtD(x.d)}: ${WXN[x.c]||''}, ${rd(x.T)} fok"><small>${hm(tm(x))}</small>${ic(wxK(x.c))}<b>${rd(x.T)}°</b>${x.pp!=null&&x.pp>=10?`<span class="wxp">${x.pp}%${x.pr>=.1?` · ${String(Math.round(x.pr*10)/10).replace('.',',')} mm`:''}</span>`:'<span class="wxp"> </span>'}<span class="wxw">${rd(x.wg)} km/h</span>${x.uv!=null&&x.uv>=3?`<span class="wxu u${x.uv>=8?3:x.uv>=6?2:1}">UV ${rd(x.uv)}</span>`:'<span class="wxu"> </span>'}<small class="wxd">${i===P.length-1&&x.end?'cél':fmtD(x.d)}</small></button>`).join('');
   // figyelmeztetések az előrejelzésből
   const w=[],mx=(f,g)=>P.reduce((a,x)=>g(x)&&f(x)>f(a)?x:a,P[0]);
   const st=P.find(x=>x.c>=95);if(st)w.push(['bad',`Zivatar várható kb. ${hm(tm(st))}-kor (${fmtD(st.d)}-nél). Zivatarban ne legyél gerincen, csúcson, kilátóban, és ne állj magányos fa alá.`]);
   const hiG=P.filter(x=>x.e!=null&&x.e>=1500&&x.wg>=40);if(hiG.length){const x=hiG.reduce((a,b)=>b.wg>a.wg?b:a);w.push(['warn',`Erős szél a magasban: ${x.e} m-en kb. ${rd(x.wg)} km/h-s széllökések (${hm(tm(x))}). Gerincen, nyílt csúcson ez megingathat, a hőérzet is sokkal hidegebb.`])}
   else{const x=mx(x=>x.wg,()=>true);if(x.wg>=60)w.push(['warn',`Viharos széllökések: kb. ${rd(x.wg)} km/h (${hm(tm(x))}). Erdőben ágak törhetnek le.`])}
-  const rn=P.filter(x=>(x.pp??0)>=60||x.pr>=1);if(rn.length)w.push(['warn',`Eső valószínű ${hm(tm(rn[0]))}-tól${rn.length>1?` (${rn.length} időpontban a ${P.length}-ből)`:''}. Esőkabát kell; a meredek, agyagos ösvény csúszós lehet.`]);
+  const rn=P.filter(x=>(x.pp??0)>=60||x.pr>=1);if(rn.length)w.push(['warn',`Eső valószínű ${hm(tm(rn[0]))}-tól${rn.length>1?` (${P.length} becsült időpontból ${rn.length} esős)`:''}. Esőkabát kell; a meredek, agyagos ösvény csúszós lehet.`]);
   const ice=P.find(x=>x.T<=1&&(x.pr>=.1||[56,57,66,67].includes(x.c)));if(ice)w.push(['warn',`Fagypont körül csapadék (${hm(tm(ice))}): jeges, csúszós lehet az út.`]);
   const cold=mx(x=>-x.f,()=>true);if(cold.f<=-10)w.push(['warn',`Nagyon hideg: a hőérzet kb. ${rd(cold.f)} °C (${hm(tm(cold))}).`]);
   const hot=mx(x=>x.T,()=>true);if(hot.T>=30)w.push(['warn',`Hőség: kb. ${rd(hot.T)} °C (${hm(tm(hot))}). Vigyél több vizet, a déli órákban pihenj árnyékban.`]);
+  // UV-index (WHO-skála): 3–5 közepes, 6–7 magas, 8–10 nagyon magas, 11-től extrém
+  {const u=P.filter(x=>x.uv!=null);const mx=u.length?u.reduce((a,b)=>b.uv>a.uv?b:a):null;
+    if(mx&&mx.uv>=6){const hi=u.filter(x=>x.uv>=6);w.push([mx.uv>=8?'bad':'warn',`${mx.uv>=11?'Extrém':mx.uv>=8?'Nagyon erős':'Erős'} UV-sugárzás: az UV-index legfeljebb ${rd(mx.uv)} (${hm(tm(hi[0]))}–${hm(tm(hi.at(-1)))} között legalább 6). Napszemüveg, széles karimájú kalap, legalább 30-as fényvédő kell, a déli órákban pihenj árnyékban; nyílt terepen, gerincen és magasan erősebb.`])}
+    else if(mx&&mx.uv>=3)w.push(['info',`Közepes UV-sugárzás (legfeljebb ${rd(mx.uv)}): nyílt terepen használj fényvédőt és napszemüveget.`])}
   const E=P.at(-1),ss=sunset(E.p[0],E.p[1],tm(E));if(ss&&tm(E)>ss)w.push(['warn',`Sötétedés után érsz be: a nap kb. ${hm(ss)}-kor megy le, te kb. ${hm(tm(E))}-kor érsz célba. Indulj korábban, vagy vigyél fejlámpát.`]);
-  el.innerHTML=`<h4>Időjárás az útvonalon</h4><p class="hint" style="margin:0 0 6px">Indulás ${dl} ${hm(at)}, a tempód szerint becsült időpontokkal. Cellánként: hőmérséklet, csapadék, széllökés.</p><div class="wxr">${cells}</div>
+  el.innerHTML=`<h4>Időjárás az útvonalon</h4><p class="hint" style="margin:0 0 6px">Indulás ${dl} ${hm(at)}, a tempód szerint becsült időpontokkal. Cellánként: hőmérséklet, csapadék, széllökés, UV-index (3-tól).</p><div class="wxr">${cells}</div>
     ${w.length?`<ul class="wxw-l">${w.map(([lv,t])=>`<li class="${lv}">${esc(t)}</li>`).join('')}</ul>`:'<p class="hint">Az előrejelzés szerint nincs a túrát veszélyeztető időjárás.</p>'}
     <p class="hint wxsrc">Előrejelzés: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0), lekérve ${new Date(W.got).toLocaleString('hu-HU',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})}. Indulás előtt kérd le újra.</p>`;
   el.querySelectorAll('[data-wx]').forEach(b=>b.onclick=()=>{const x=P[+b.dataset.wx];setOV('hover',FC([{type:'Feature',properties:{},geometry:{type:'Point',coordinates:ll(x.p)}}]));ivT=0;inView(x.p)})}
@@ -3195,6 +3199,10 @@ function auditAct(a){if(!a||!tour)return;const S=tour.stops;
   else if(a.a==='drop'){if(S[a.i]?.name!==a.n)return;S.splice(a.i,1);Shell.toast(`${a.n} másodszor kihagyva.`)}
   tour._audit=[];tour.route=null;tour.routeAlts=null;lastNet=null;save();render();computeRoute()}
 let BATT=null;try{navigator.getBattery?.().then(b=>{BATT=b;const r=()=>{try{if(tour?.route)safety()}catch(e){}};b.addEventListener('levelchange',r);b.addEventListener('chargingchange',r)}).catch(()=>{})}catch(e){}
+// az útvonal által érintett országok (a letöltött csomagok határvonala, vagy annak híján befoglaló téglalapja szerint)
+function ccAt(q){const p=[q[1],q[0]];return(PK.idx?.countries||[]).find(x=>x.shape?x.shape.some(r=>pkInPoly(p,r)):x.bbox&&p[0]>=x.bbox[0]&&p[0]<=x.bbox[2]&&p[1]>=x.bbox[1]&&p[1]<=x.bbox[3])?.cc||null}
+function routeCCs(R){const S=new Set();for(const l of R?.legs||[]){const c=l.c||[],k=Math.max(1,Math.floor(c.length/12));for(let i=0;i<c.length;i+=k){const cc=ccAt(c[i]);if(cc)S.add(cc)}const e=c.at(-1);if(e){const cc=ccAt(e);if(cc)S.add(cc)}}
+  if(!S.size&&tour?.stops?.[0]){const q=pos(tour.stops[0]);if(q){const la=q[0],lo=q[1];if(la>45.7&&la<48.6&&lo>16.1&&lo<22.9)S.add('hu')}}return S}
 function safety(){
   safetyW=0;const L=$('#safetyList'),note=$('#safetyNote');if(!tour||tour.mode==='car'){L.innerHTML='';note.hidden=true;return}
   const R=tour.route,E=R?.elev,out=[],add=(lv,t,x,b)=>out.push({lv,t,x,b});
@@ -3235,8 +3243,14 @@ function safety(){
   {const hr=dTot/60,on=Math.round(hr*15),off=Math.round(hr*4),lv=BATT&&!BATT.charging?Math.round(BATT.level*100):null;
    if(hr>=1)add(lv!=null&&lv<on+20?'warn':'info','Akkumulátor',`A túra kb. ${fmtT(dTot)}${dn}. Durva becslés: végig bekapcsolt képernyős navigációval kb. ${Math.min(100,on)}%, lezárt telefonnal (csak rögzítés) kb. ${off}% töltést használ.${lv!=null?` A telefon most ${lv}%-on van${lv<on+20?': töltsd fel, vagy navigálj lezárt képernyővel (hang- és rezgésjelzéssel)':''}.`:''}${on>=60?' Vigyél powerbankot.':''}`)}
   if(trail>=.3||tour.mode==='hike')add('info','Mielőtt elindulsz','Töltsd fel a telefont, és vigyél powerbankot. Az útvonal és a turistajelzések offline is megmaradnak az appban. Mondd el valakinek, merre mész és mikorra érsz vissza.');
+  // aktuális lezárások, figyelmeztetések (vadászat, fakitermelés, darazsak stb.): az MTSZ gyűjtőoldala
+  {const C=routeCCs(R),mon2=new Date().getMonth()+1;
+   if(C.has('hu'))add('info','Lezárások, figyelmeztetések','Indulás előtt nézd meg, van-e az útvonalon érvényes lezárás vagy figyelmeztetés (vadászat, fakitermelés, darazsak, útvonal-változás). A Magyar Természetjáró Szövetség gyűjti őket, a vadászati és fakitermelési korlátozások térképen is láthatók.',[['MTSZ-figyelmeztetések','https://www.mtsz.org/turistautak-figyelmeztetesek'],['Korlátozások térképe','https://gis.turistaterkepek.hu/korlatozasok/']]);
+   if(C.has('si'))add('info','Lezárt hegyi utak (Szlovénia)','A Szlovén Hegymászó Szövetség (PZS) listát vezet a lezárt hegyi utakról (planinske poti), például vihar, kőomlás vagy fakitermelés miatt. Indulás előtt nézd meg.',[['PZS: lezárt utak','https://stanje-poti.pzs.si/']]);
+   if(C.has('sk'))add(mon2>=11||mon2<=6?'warn':'info','Lezárások (Szlovákia)',`A Tátrai Nemzeti Parkban (TANAP) november 1. és június 15. között szezonális lezárás van: a menedékházak fölötti magashegyi utak, hágók és csúcsok nem járhatók.${mon2>=11||mon2<=6?' Most ez az időszak van.':''} A lezárt szakaszok listája és az aktuális útviszonyok a TANAP, illetve a Hegyimentő Szolgálat (HZS) oldalán vannak.`,[['TANAP','https://www.tanap.sk/'],['HZS: hegyi viszonyok','https://www.hzs.sk/']]);
+   if(C.has('at'))add('info','Útlezárások (Ausztria)','Ausztriában nincs országos gyűjtőoldal: az erdészeti munkák, viharkár vagy vadászat miatti lezárásokat a helyi turisztikai iroda (Tourismusverband), az Österreichische Bundesforste vagy a tartomány teszi közzé, a helyszínen pedig szabványos „Sperrgebiet” tábla jelzi. Tirolban a Bergwelt Tirol gyűjti őket.',[['Bergwelt Tirol: lezárások','https://www.bergwelt-miteinander.at/sommer/absperrungen.html']])}
   const rank={high:0,warn:1,info:2};out.sort((a,b)=>rank[a.lv]-rank[b.lv]);
-  $('#safetyList').innerHTML=out.map(o=>`<li class="${o.lv}"><b>${esc(o.t)}</b>${esc(o.x)}${o.b==='replan'?'<br><button class="b sm" data-wact="replan" style="margin-top:6px">Újratervezés most</button>':''}</li>`).join('');
+  $('#safetyList').innerHTML=out.map(o=>`<li class="${o.lv}"><b>${esc(o.t)}</b>${esc(o.x)}${o.b==='replan'?'<br><button class="b sm" data-wact="replan" style="margin-top:6px">Újratervezés most</button>':Array.isArray(o.b)?`<span class="sflk">${o.b.map(([t,u])=>`<a class="b sm" href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join('')}</span>`:''}</li>`).join('');
   safetyW=out.filter(o=>o.lv!=='info').length;note.hidden=false;try{renderFix()}catch(e){}}
 let safetyW=0;
 document.addEventListener('click',e=>{const b=e.target.closest('[data-wact="replan"]');if(!b)return;Shell.close?.();computeRoute()});
@@ -4009,7 +4023,14 @@ async function nearTours(p,nm){const key=p.map(v=>v.toFixed(4)).join(',');if(NT?
   const join=R=>{let c=[],d=0,up=0,tr=0;for(const r of R){c=c.concat(c.length?r.c.slice(1):r.c);d+=r.d;tr+=(r.trail||0)*r.d;if(r.h)up+=hyst(r.h)[0]}
     const seen=new Map();let dup=0;for(const r of R)for(const[k,dd]of r.ek||[]){if(seen.has(k))dup+=dd;else seen.set(k,dd)}return{c,d,up,trail:d?tr/d:0,dup:d?dup/d:1,E:new Set(seen.keys())}};
   // célpontok: kilátó, csúcs, vár, turistaház, forrás, látnivaló 8 km-en belül, ahová értelmes (nem komppal átkelő, nem nagyon kerülő) út vezet
-  const RT=[];for(const t of tourTargets(p,8000,NX)){const[id,dd]=snap(G,t.p);if(id==null||dd>250)continue;const r=sptPath(G,S,id);if(!ok(r)||r.d<300||r.d>2.6*t.d+1000||r.d>12000)continue;t.id=id;t.go=r;RT.push(t)}
+  // vízvételi helyek: közkút soha nem lehet a túra neve (a legközelebbi nevesített helyről kap nevet), és csak 2,5 km-es túrától számít;
+  // forrás csak akkor cél, ha iható vagy nem ismert az ihatósága (a „nem iható” és a „csak forralva” kimarad)
+  let DW=[];try{const bb=[p[0]-dl,p[1]-dn,p[0]+dl,p[1]+dn];for(const L of await pkPlaces())for(const x of L)if((x.t==='spring'||x.t==='water')&&x.dw&&x.la>=bb[0]&&x.la<=bb[2]&&x.lo>=bb[1]&&x.lo<=bb[3])DW.push([x.la,x.lo,x.dw])}catch(e){}
+  const dwOf=t=>t.dw||DW.find(q=>hav([q[0],q[1]],t.p)<60)?.[2]||'';
+  const TT=[];for(const t of tourTargets(p,8000,NX)){if(t.k==='spring'&&/^[nc]/.test(dwOf(t)))continue;
+    if(t.k==='water'){let nm='';try{nm=((await pkNamesNear(t.p,600))||[]).filter(x=>x.n&&!/drinking_water|water_point|spring/.test(x.k||'')).sort((a,b)=>a.d-b.d)[0]?.n||''}catch(e){}
+      t.k='trail';t.water=true;t.n=nm||`jelzett út, ${dir(brg(p,t.p))} ${fmtD(t.d)}`}TT.push(t)}
+  const RT=[];for(const t of TT){const[id,dd]=snap(G,t.p);if(id==null||dd>250)continue;const r=sptPath(G,S,id);if(!ok(r)||r.d<300||r.d>2.6*t.d+1000||r.d>12000)continue;t.id=id;t.go=r;RT.push(t)}
   // települések, településrészek, turistaházas helyek (pl. Nagymaros, Törökmező) 1,5–9 km-en belül
   try{const PL=((await pkNamesNear(p,9000))||[]).filter(x=>x.n&&/^place=(village|town|hamlet|locality|isolated_dwelling|suburb|neighbourhood)$/.test(x.k)&&x.d>=1500);const seenP=new Set(RT.map(t=>norm(t.n)));
     for(const x of PL){const nn=norm(x.n);if(seenP.has(nn))continue;seenP.add(nn);const[id,dd]=snap(G,x.p);if(id==null||dd>400)continue;const r=sptPath(G,S,id);if(!ok(r)||r.d>2.4*x.d+1000||r.d>14000)continue;RT.push({k:/town|village/.test(x.k)?'village':'place',n:x.n,p:x.p,d:x.d,id,go:r})}}catch(e){}
@@ -4021,7 +4042,7 @@ async function nearTours(p,nm){const key=p.map(v=>v.toFixed(4)).join(',');if(NT?
       W.push({k:'trail',n:nm||`jelzett út, ${dir(brg(p,o.q))} ${fmtD(o.dd)}`,p:o.q,d:o.dd,id:o.id,go:r,wp:true})}
     NT.W=W}
   const anyTrail=RT.some(t=>t.go.trail>=.3),C=[],push=()=>{NT.out=C.slice().sort((a,b)=>(b.kind==='loop')-(a.kind==='loop')||a.d-b.d);ntShow()};
-  const add=x=>{if(x.d<500||x.d>24000)return false;if(anyTrail&&x.d>2500&&x.trail<.15)return false;
+  const add=x=>{if(x.d<500||x.d>24000)return false;if(x.d<2500&&x.T.some(t=>t.water))return false;if(anyTrail&&x.d>2500&&x.trail<.15)return false;
     for(const y of C){let sh=0;for(const k of x.E)if(y.E.has(k))sh++;if(sh/Math.min(x.E.size,y.E.size)>.75)return false}C.push(x);return true};
   // egy célpont: kör, ha a visszaút érdemben más úton megy; különben oda-vissza
   let nOut=0;for(const t of RT){if(Date.now()-t0>14000||C.length>=30)break;const back=astar(G,t.id,s0,pen(t.go));
@@ -4131,7 +4152,7 @@ async function pickAt(p,o={}){pickP=p;if(o.name)p.name=o.name;placeCtx={p:[p[0],
 // pontszerű helyek a környéken a jelzésréteg „poi” rétegéből (amit a térkép már letöltött)
 function poisNear(p,r){if(!TRVT)return[];let F=[];try{F=map.querySourceFeatures('trails',{sourceLayer:'poi'})}catch(e){}
   const seen=new Set(),out=[];for(const f of F){const c=f.geometry.coordinates,q=[c[1],c[0]],d=hav(p,q),k=f.properties.k,n=f.properties.n||poiNm(k),key=k+n+Math.round(q[0]*2e3)+Math.round(q[1]*2e3);
-    if(d<=r&&!seen.has(key)){seen.add(key);out.push({k,n,d,p:q})}}return out.sort((a,b)=>a.d-b.d)}
+    if(d<=r&&!seen.has(key)){seen.add(key);out.push({k,n,d,p:q,dw:f.properties.dw||''})}}return out.sort((a,b)=>a.d-b.d)}
 function basePois(p,r){let F=[];
   try{const st=map.getStyle().sources;for(const id in st){if(st[id].type!=='vector'||id==='trails')continue;for(const sl of['pois','poi','poi_label','mountain_peak','physical_point'])try{F=F.concat(map.querySourceFeatures(id,{sourceLayer:sl}))}catch(e){}}}catch(e){}
   try{F=F.concat(map.queryRenderedFeatures().filter(f=>f.layer?.type==='symbol'))}catch(e){}
