@@ -184,7 +184,7 @@
     document.addEventListener('focusin',e=>{const el=e.target;if(!/^(INPUT|TEXTAREA)$/.test(el?.tagName)||/^(checkbox|radio|range|button|file)$/.test(el.type))return;const sh=el.closest('.sheet');if(!sh)return;
       const was=kbSh===sh;kbSh=sh;S.kb=true;if(!was)kbLast=-1;sh.style.transition='none';if(sh.classList.contains('peek')&&!sh.classList.contains('full')){sh.classList.add('full');S.grabLbl?.(sh)}
       setTimeout(()=>{lift();show(sh,el)},380)});
-    document.addEventListener('focusout',e=>{if(!kbSh)return;setTimeout(()=>{if(document.activeElement&&kbSh.contains(document.activeElement)&&/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName))return;const k=kbSh;k.style.bottom='';k.style.maxHeight='';k.style.paddingBottom='';kbSh=null;S.kb=false;kbLast=-1;setTimeout(()=>{k.style.transition=''},60)},160)});
+    document.addEventListener('focusout',e=>{if(!kbSh)return;setTimeout(()=>{if(!kbSh)return;if(document.activeElement&&kbSh.contains(document.activeElement)&&/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName))return;const k=kbSh;k.style.bottom='';k.style.maxHeight='';k.style.paddingBottom='';kbSh=null;S.kb=false;kbLast=-1;setTimeout(()=>{k.style.transition=''},60)},160)});
     vv?.addEventListener('resize',lift)}
   let vpPeak=innerHeight;
   const vpFull=()=>{const p=innerHeight>innerWidth;return p?Math.max(screen.width,screen.height):Math.min(screen.width,screen.height)};
