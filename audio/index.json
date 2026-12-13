@@ -76,11 +76,11 @@
   "chars": 742,
   "voice": "edge:hu-HU-NoemiNeural"
  },
- "0a6a7364b9343065": {
+ "1e9d17da2d966aa5": {
   "scen": "fehervar",
   "where": "zichy",
   "from": "Vera (levéltár)",
-  "chars": 517,
+  "chars": 521,
   "voice": "edge:hu-HU-NoemiNeural"
  },
  "741c323d2991d19a": {
@@ -104,18 +104,18 @@
   "chars": 553,
   "voice": "edge:hu-HU-NoemiNeural"
  },
- "86d77834f1e14e88": {
+ "b8a4f0b8ab403c23": {
   "scen": "fehervar",
   "where": "final",
   "from": "Vera (levéltár)",
-  "chars": 940,
+  "chars": 936,
   "voice": "edge:hu-HU-NoemiNeural"
  },
- "18b1549118a02759": {
+ "014ffc290fb83a30": {
   "scen": "pecs",
   "where": "szinhaz",
   "from": "Vera (levéltár)",
-  "chars": 504,
+  "chars": 517,
   "voice": "edge:hu-HU-NoemiNeural"
  },
  "a15bd5cb1a3fedf6": {
@@ -132,18 +132,18 @@
   "chars": 457,
   "voice": "edge:hu-HU-NoemiNeural"
  },
- "441c7c31f0128b37": {
+ "16205c18a8bd4257": {
   "scen": "pecs",
   "where": "final",
   "from": "Vera (levéltár)",
-  "chars": 780,
+  "chars": 791,
   "voice": "edge:hu-HU-NoemiNeural"
  },
- "c88ce97034ba7784": {
+ "352961e6a46a5297": {
   "scen": "debrecen",
   "where": "szinhaz",
   "from": "Vera (levéltár)",
-  "chars": 472,
+  "chars": 476,
   "voice": "edge:hu-HU-NoemiNeural"
  },
  "2d11a5e400bc9c5d": {
@@ -216,11 +216,11 @@
   "chars": 530,
   "voice": "edge:hu-HU-NoemiNeural"
  },
- "4a4117676d188da8": {
+ "df7a4b12a6a2a619": {
   "scen": "gyor",
   "where": "final",
   "from": "Vera (levéltár)",
-  "chars": 722,
+  "chars": 714,
   "voice": "edge:hu-HU-NoemiNeural"
  },
  "808a713d33adf2eb": {
@@ -265,11 +265,11 @@
   "chars": 532,
   "voice": "edge:hu-HU-NoemiNeural"
  },
- "80ae86322fcc07ef": {
+ "27ff883e671065a9": {
   "scen": "miskolc",
   "where": "final",
   "from": "Vera (levéltár)",
-  "chars": 837,
+  "chars": 846,
   "voice": "edge:hu-HU-NoemiNeural"
  },
  "0d21e63eae29ffed": {
@@ -307,11 +307,11 @@
   "chars": 459,
   "voice": "edge:hu-HU-NoemiNeural"
  },
- "2176929ac56e100b": {
+ "f7fe10a7cad753dc": {
   "scen": "eger",
   "where": "final",
   "from": "Vera (levéltár)",
-  "chars": 774,
+  "chars": 791,
   "voice": "edge:hu-HU-NoemiNeural"
  }
 }
