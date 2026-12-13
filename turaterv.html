@@ -3826,7 +3826,7 @@ async function renderLib(){
   if(libRename)$('#renIn')?.focus()}
 $('#libQ').oninput=renderLib;
 $('#libList').onclick=async e=>{const ds=e.target.dataset,t=id=>libCache.find(x=>x.id===id);
-  if(ds.post){const x=t(ds.post);if(x)postOpen(x.recTrack,x.name||x.title,x.recTrack[0]?.[3],x.recTrack.at(-1)?.[3],{mark:x.trailMark||null,text:x.trailPlan?.trail||x.name||x.title});return}
+  if(ds.post){const x=t(ds.post);if(x)postOpen(x.recTrack,x.name||x.title,x.recTrack[0]?.[3],x.recTrack.at(-1)?.[3],{mark:x.trailMark||null,text:x.trailPlan?.trail||x.name||x.title,seal:recSeal(x)});return}
   if(ds.open){tour=JSON.parse(JSON.stringify(t(ds.open)));lastNet=null;save();render();openSheet('route');$('#verMsg').textContent=''}
   else if(ds.del){libConfirm=ds.del;libRename=null;renderLib()}
   else if(ds.no){libConfirm=null;renderLib()}
@@ -4577,7 +4577,7 @@ function recSheet(done){let sh=$('#sh-rec');if(!sh){sh=document.createElement('s
   $('#recNm').addEventListener('change',()=>{T.name=T.title=nm();LIB.put(T).then(()=>msg('✓ Elmentve: '+T.name)).catch(()=>{})});
   $('#recGpx').onclick=()=>{const g=`<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Seta" xmlns="http://www.topografix.com/GPX/1/1">\n<metadata><name>${esc(nm())}</name></metadata>\n<trk><name>${esc(nm())}</name><trkseg>${pts.map(p=>`<trkpt lat="${p[0]}" lon="${p[1]}">${p[2]!=null?`<ele>${p[2]}</ele>`:''}<time>${new Date(p[3]).toISOString()}</time></trkpt>`).join('')}</trkseg></trk>\n</gpx>`;
     gpxOut(g,nm())};
-  $('#recPost').onclick=()=>postOpen(pts,nm(),T.recT0,T.recT1,{mark:T.trailMark||tour?.trailMark||null,text:T.trailPlan?.trail||tour?.trailPlan?.trail||nm()});
+  $('#recPost').onclick=()=>postOpen(pts,nm(),T.recT0,T.recT1,{mark:T.trailMark||tour?.trailMark||null,text:T.trailPlan?.trail||tour?.trailPlan?.trail||nm(),seal:recSeal(T)});
   // törlés csak kétlépcsősen
   let armT=0;$('#recDrop').onclick=async()=>{const b=$('#recDrop');if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='Biztosan törlöd?';clearTimeout(armT);armT=setTimeout(()=>{b.classList.remove('arm');b.textContent='Törlés'},3500);return}
     try{await LIB.del(T.id)}catch(e){}recClear();Shell.close()};
@@ -4633,7 +4633,7 @@ async function shareImport(text){const m=String(text).match(/#s=([A-Za-z0-9_%\-.
 function shareClear(){SHR=null;setOV('sender',FC());capRender()}
 // a Nyomozásból: #post=<mentés azonosító> → a felvett útból azonnal posztot készítünk
 if(/#post=/.test(location.hash)){const Q=new URLSearchParams(location.hash.slice(1)),id=Q.get('post')||'',sk=Q.get('seal');history.replaceState(null,'',location.pathname+location.search);
-  setTimeout(async()=>{try{const x=(await LIB.all()).find(o=>o.id===id);if(x&&x.recTrack?.length>1)postOpen(x.recTrack,x.name||x.title,x.recTrack[0]?.[3],x.recTrack.at(-1)?.[3],{mark:x.trailMark||null,text:x.trailPlan?.trail||x.name||x.title,seal:sk?{key:sk,gold:Q.get('gold')==='1',city:Q.get('city')||'',year:Q.get('year')||''}:null});else Shell.toast('Ezt a felvételt nem találjuk a Mentések között.')}catch(e){}},1200)}
+  setTimeout(async()=>{try{const x=(await LIB.all()).find(o=>o.id===id);if(x&&x.recTrack?.length>1)postOpen(x.recTrack,x.name||x.title,x.recTrack[0]?.[3],x.recTrack.at(-1)?.[3],{mark:x.trailMark||null,text:x.trailPlan?.trail||x.name||x.title,seal:sk?{key:sk,gold:Q.get('gold')==='1',city:Q.get('city')||'',year:Q.get('year')||''}:recSeal(x)});else Shell.toast('Ezt a felvételt nem találjuk a Mentések között.')}catch(e){}},1200)}
 if(/#open=/.test(location.hash)){const id=decodeURIComponent(location.hash.split('#open=')[1]||'');history.replaceState(null,'',location.pathname+location.search);
   setTimeout(async()=>{try{const x=(await LIB.all()).find(o=>o.id===id);if(!x){Shell.toast('Ezt a túrát nem találjuk a Mentések között.');return}tour=JSON.parse(JSON.stringify(x));lastNet=null;save();render();openSheet('route');fitRoute?.()}catch(e){}},1200)}
 if(/#s=/.test(location.hash)){const h=location.hash;history.replaceState(null,'',location.pathname+location.search);mapReady(()=>shareImport(h))}
@@ -4691,7 +4691,11 @@ if(0)try{navigator.permissions?.query({name:'geolocation'}).then(st=>{if(st.stat
 $('#goShr').onclick=()=>shareNow();
 
 /* --- túraposzt rögzített útból (B: sötét, csak a vonal · C: matrica, fotóra vagy átlátszó háttérrel) — a telefonon készül, szerver nélkül --- */
-const PST={tpl:'C',photo:null,data:null,url:'',L:null,act:null,txt:'',mark:null,nOn:true,seal:null,sOn:false,sImg:null};
+// egy nyomozós mentés pecsétje (a mentés game mezőjéből): kulcs, város, arany keret (segítség nélkül), év
+function recSeal(x){const g=x?.game;if(!g)return null;const k=String(g).replace(/-v\d+$/,'');if(!window.SEALIC?.[k])return null;let m=null;try{m=(JSON.parse(localStorage.getItem('nyomozas_matricak')||'{}')||{})[g]}catch(e){}
+  return{key:k,gold:m?.hints===0,city:window.SCITY?.[k]||'',year:String(m?.d||x.savedAt||'').slice(0,4)}}
+const PFH=1440,PFY0=(1920-1440)/2; // a „Matrica” sablonon a poszt 3:4-es (1080×1440) kerete
+const PST={fy:PFY0,tpl:'C',photo:null,data:null,url:'',L:null,act:null,txt:'',mark:null,nOn:true,seal:null,sOn:false,sImg:null};
 const LOGO_PIN=new Path2D('M256,472 C214,412 106,322 106,212 A150,150 0 1 1 406,212 C406,322 298,412 256,472Z'),LOGO_SOLE=new Path2D('M0,-78 C30,-78 42,-50 40,-20 C38,6 23,20 23,38 L-21,38 C-21,20 -38,6 -38,-20 C-40,-50 -30,-78 0,-78Z M-21,50 L23,50 C25,68 18,86 1,86 C-16,86 -23,68 -21,50Z');
 const PF='-apple-system,system-ui,"Segoe UI",Inter,Roboto,sans-serif';
 function pLogo(c,x,y,s,bg){c.save();c.translate(x,y);c.scale(s/512,s/512);c.translate(0,-11);c.fillStyle='#F1EDE4';c.fill(LOGO_PIN);c.beginPath();c.arc(256,212,110,0,7);c.fillStyle=bg||'#1C2128';c.fill();
@@ -4721,11 +4725,11 @@ function pStats(c,D,x,y,w,col,sub,big){const it=[[fmtD(D.d).replace(' km','').re
 const WM_L=new Path2D("M285 11Q196 11 130.5 -16.0Q65 -43 11 -101L124 -215Q161 -176 203.0 -155.5Q245 -135 298 -135Q343 -135 367.5 -150.5Q392 -166 392 -193Q392 -218 374.0 -234.5Q356 -251 326.5 -263.5Q297 -276 261.5 -287.5Q226 -299 190.5 -315.5Q155 -332 125.5 -356.0Q96 -380 78.0 -416.0Q60 -452 60 -505Q60 -573 92.5 -621.0Q125 -669 183.0 -695.0Q241 -721 318 -721Q395 -721 460.0 -695.0Q525 -669 567 -623L453 -510Q421 -542 388.0 -558.0Q355 -574 316 -574Q279 -574 258.0 -561.0Q237 -548 237 -524Q237 -500 255.0 -485.0Q273 -470 302.5 -458.5Q332 -447 367.5 -435.0Q403 -423 438.0 -407.0Q473 -391 502.5 -366.0Q532 -341 550.0 -303.0Q568 -265 568 -211Q568 -105 493.5 -47.0Q419 11 285 11Z M874.0 11Q792.0 11 729.0 -21.5Q666.0 -54 630.0 -112.0Q594.0 -170 594.0 -245Q594.0 -319 629.0 -376.5Q664.0 -434 724.5 -467.5Q785.0 -501 861.0 -501Q935.0 -501 992.5 -469.5Q1050.0 -438 1082.5 -382.5Q1115.0 -327 1115.0 -256Q1115.0 -241 1113.5 -225.5Q1112.0 -210 1107.0 -190L676.0 -188V-300L1038.0 -303L960.0 -254Q959.0 -295 948.0 -321.5Q937.0 -348 916.0 -362.0Q895.0 -376 863.0 -376Q830.0 -376 806.0 -360.0Q782.0 -344 769.0 -315.0Q756.0 -286 756.0 -245Q756.0 -203 770.0 -173.5Q784.0 -144 810.0 -129.0Q836.0 -114 874.0 -114Q910.0 -114 937.5 -126.0Q965.0 -138 987.0 -163L1078.0 -72Q1042.0 -31 990.5 -10.0Q939.0 11 874.0 11Z M1228.0 0V-691H1402.0V0ZM1120.0 -344V-489H1510.0V-344Z M1755.0 10Q1687.0 10 1634.0 -23.0Q1581.0 -56 1551.0 -113.5Q1521.0 -171 1521.0 -244Q1521.0 -318 1551.0 -376.0Q1581.0 -434 1634.0 -466.5Q1687.0 -499 1755.0 -499Q1801.0 -499 1839.0 -482.5Q1877.0 -466 1901.5 -436.0Q1926.0 -406 1931.0 -368V-122Q1926.0 -83 1901.5 -53.5Q1877.0 -24 1839.0 -7.0Q1801.0 10 1755.0 10ZM1792.0 -145Q1835.0 -145 1861.5 -173.0Q1888.0 -201 1888.0 -245Q1888.0 -274 1876.0 -296.0Q1864.0 -318 1842.5 -331.0Q1821.0 -344 1793.0 -344Q1765.0 -344 1743.5 -331.0Q1722.0 -318 1709.5 -295.5Q1697.0 -273 1697.0 -245Q1697.0 -216 1709.0 -193.5Q1721.0 -171 1743.0 -158.0Q1765.0 -145 1792.0 -145ZM1881.0 0V-131L1906.0 -251L1881.0 -369V-489H2052.0V0Z"),WM_P=new Path2D("M256,472 C214,412 106,322 106,212 A150,150 0 1 1 406,212 C406,322 298,412 256,472Z M256,146 A66,66 0 1 0 256.01,146Z"),WM_T=[725.8, -832.5, 0.5244],WM_W=2083.0;
 function pBrand(c,x,y,col,sub,size){const s=size/1000;c.save();c.translate(x,y);c.scale(s,s);c.fillStyle=col;c.fill(WM_L);c.translate(WM_T[0],WM_T[1]);c.scale(WM_T[2],WM_T[2]);c.fillStyle='#00D285';c.fill(WM_P,'evenodd');c.restore();
   // a szóvédjegy alatt a webcím
-  c.save();c.textBaseline='alphabetic';c.fillStyle=sub;c.font=`600 ${Math.round(size*.3)}px ${PF}`;c.fillText('seta.olupan.com',x+size*.02,y+size*.5);c.restore()
+  c.save();c.textBaseline='alphabetic';c.fillStyle=sub;c.font=`400 ${Math.round(size*.26)}px ${PF}`;c.fillText('seta.olupan.com',x+size*.02,y+size*.44);c.restore()
 }
 function pFit(c,t,max){let s=t;while(c.measureText(s).width>max&&s.length>3)s=s.slice(0,-2);return s===t?t:s.trimEnd()+'…'}
 // a poszt két külön mozgatható rétege: r = útvonal (mozgatás, nagyítás, forgatás), t = feliratok és számok (mozgatás, nagyítás)
-const PBOX={C:{r:[190,860,700,460],t:[80,1385,920,530],n:[90,560,900,150],s:[760,250,260,260]},B:{r:[90,235,900,440],t:[60,690,960,640],n:[60,40,820,170],s:[800,1040,210,210]}};
+const PBOX={C:{r:[190,500,700,460],t:[80,985,920,530],n:[90,330,900,150],s:[770,1335,250,250]},B:{r:[90,235,900,440],t:[60,690,960,640],n:[60,40,820,170],s:[800,1040,210,210]}};
 const pL0=()=>({r:{x:0,y:0,s:1,r:0},t:{x:0,y:0,s:1,r:0},n:{x:0,y:0,s:1,r:0},s:{x:0,y:0,s:1,r:0}}),pL=()=>(PST.L||={C:pL0(),B:pL0()})[PST.tpl==='B'?'B':'C'],pBx=k=>PBOX[PST.tpl==='B'?'B':'C'][k];
 function pLay(c,k,fn){const o=pL()[k],b=pBx(k),cx=b[0]+b[2]/2,cy=b[1]+b[3]/2;c.save();c.translate(cx+o.x,cy+o.y);c.rotate(o.r);c.scale(o.s,o.s);c.translate(-cx,-cy);fn();c.restore()}
 // a vászon egy pontja benne van-e a réteg (elforgatott, nagyított) dobozában; d: tűrés a vászon képpontjaiban
@@ -4746,21 +4750,38 @@ function postDraw(){const D=PST.data,cv=document.createElement('canvas'),B=PST.t
   const dt=D.date.toLocaleDateString('hu-HU',{year:'numeric',month:'long',day:'numeric'});
   if(B){const BG='#123F30',SUB='rgba(255,255,255,.75)';c.fillStyle=BG;c.fillRect(0,0,W,Hh);pTopo(c,W,Hh);pLogo(c,900,58,120,BG);
     if(PST.nOn)pLay(c,'n',()=>pName(c,pBx('n'),'#ffffff',SUB,dt));
-    pLay(c,'r',()=>pRoute(c,D.P,90,235,900,440,{w:14,r:pL().r.r,white:true}));pLay(c,'t',()=>{const hp=pProf(c,D.prof,70,700,940,110,true);pStats(c,D,70,hp?865:780,940,'#ffffff',SUB,72);pBrand(c,70,1262,'#ffffff',SUB,104)});pSeal(c)}
+    pLay(c,'r',()=>pRoute(c,D.P,90,235,900,440,{w:14,r:pL().r.r,white:true}));pLay(c,'t',()=>{const hp=pProf(c,D.prof,70,700,940,110,true);pStats(c,D,70,hp?865:780,940,'#ffffff',SUB,72);pBrand(c,70,1262,'#ffffff',SUB,84)});pSeal(c)}
   else{if(PST.photo){const im=PST.photo,s=Math.max(W/im.naturalWidth,Hh/im.naturalHeight),iw=im.naturalWidth*s,ih=im.naturalHeight*s;c.drawImage(im,(W-iw)/2,(Hh-ih)/2,iw,ih);
       const g=c.createLinearGradient(0,Hh*.45,0,Hh);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.62)');c.fillStyle=g;c.fillRect(0,0,W,Hh)}
-    pLay(c,'r',()=>pRoute(c,D.P,190,860,700,460,{w:14,r:pL().r.r}));
+    pLay(c,'r',()=>pRoute(c,D.P,190,500,700,460,{w:14,r:pL().r.r}));
     if(PST.nOn)pLay(c,'n',()=>{c.shadowColor='rgba(0,0,0,.35)';c.shadowBlur=PST.photo?12:6;pName(c,pBx('n'),'#ffffff','rgba(255,255,255,.9)',null)});
-    pLay(c,'t',()=>{c.shadowColor='rgba(0,0,0,.35)';c.shadowBlur=PST.photo?12:0;pStats(c,D,90,1390,900,'#ffffff','rgba(255,255,255,.9)',72);pBrand(c,90,1800,'#ffffff','rgba(255,255,255,.9)',124)});pSeal(c)}
+    pLay(c,'t',()=>{c.shadowColor='rgba(0,0,0,.35)';c.shadowBlur=PST.photo?12:0;pStats(c,D,90,990,900,'#ffffff','rgba(255,255,255,.9)',72);pBrand(c,90,1400,'#ffffff','rgba(255,255,255,.9)',96)});pSeal(c)}
   return cv}
 function postRender(){const cv=postDraw(),pv=$('#pstImg');PST.cv=cv;if(!pv)return;pv.width=cv.width;pv.height=cv.height;const c=pv.getContext('2d');c.clearRect(0,0,pv.width,pv.height);c.drawImage(cv,0,0);
-  if(PST.act){const k=PST.act,o=pL()[k],b=pBx(k),cx=b[0]+b[2]/2,cy=b[1]+b[3]/2;c.save();c.translate(cx+o.x,cy+o.y);c.rotate(o.r);c.scale(o.s,o.s);c.setLineDash([18/o.s,12/o.s]);c.lineWidth=4/o.s;c.strokeStyle='rgba(255,255,255,.85)';c.shadowColor='rgba(0,0,0,.6)';c.shadowBlur=6;c.strokeRect(-b[2]/2,-b[3]/2,b[2],b[3]);c.restore()}
+  if(PST.act&&PST.act!=='f'){const k=PST.act,o=pL()[k],b=pBx(k),cx=b[0]+b[2]/2,cy=b[1]+b[3]/2;c.save();c.translate(cx+o.x,cy+o.y);c.rotate(o.r);c.scale(o.s,o.s);c.setLineDash([18/o.s,12/o.s]);c.lineWidth=4/o.s;c.strokeStyle='rgba(255,255,255,.85)';c.shadowColor='rgba(0,0,0,.6)';c.shadowBlur=6;c.strokeRect(-b[2]/2,-b[3]/2,b[2],b[3]);c.restore()}
+  if(PST.tpl==='C'){const fy=PST.fy,h=PFH,act=PST.act==='f';c.save();c.setLineDash([26,18]);c.lineWidth=act?6:4;c.strokeStyle=act?'rgba(0,210,133,.95)':'rgba(205,210,216,.85)';c.shadowColor='rgba(0,0,0,.45)';c.shadowBlur=4;c.strokeRect(4,fy,cv.width-8,h);
+    c.setLineDash([]);c.shadowBlur=0;c.font=`600 30px ${PF}`;c.textBaseline='top';const lb='Poszt (3:4) · húzd fel-le',lw=c.measureText(lb).width,lx=cv.width-lw-44,ly=fy>70?fy-60:fy+14;PST.flb=[lx,ly,lw+28,46];c.fillStyle='rgba(20,24,30,.62)';c.fillRect(lx,ly,lw+28,46);c.fillStyle='rgba(225,229,234,.95)';c.fillText(lb,lx+14,ly+8);c.restore()}
   pv.classList.toggle('trans',PST.tpl==='C'&&!PST.photo);pv.classList.toggle('adj',true)}
 const postType=()=>PST.tpl==='C'&&PST.photo?'image/jpeg':'image/png';
+function postCrop(){const src=PST.cv||postDraw(),cv=document.createElement('canvas');cv.width=1080;cv.height=PFH;const c=cv.getContext('2d');
+  if(!PST.photo){c.fillStyle='#123F30';c.fillRect(0,0,1080,PFH);pTopo(c,1080,PFH)}c.drawImage(src,0,PST.fy,1080,PFH,0,0,1080,PFH);return cv}
 const postBlob=()=>new Promise(r=>(PST.cv||postDraw()).toBlob(r,postType(),.92));
 // sikeres megosztás / mentés / másolás: szolíd visszajelzés — rövid rezgés, „exponálás” az előnézeten (kicsit összehúzódik, elhalványul, majd helyreáll), és a gomb felirata egy pillanatra
-function postYay(what,btn){navigator.vibrate?.(15);const pv=$('#pstImg');if(pv&&!matchMedia('(prefers-reduced-motion:reduce)').matches){pv.classList.remove('shot');void pv.offsetWidth;pv.classList.add('shot');setTimeout(()=>pv.classList.remove('shot'),520)}
+function postYay(what,btn){navigator.vibrate?.(15);const pv=$('#pstImg');if(pv&&!matchMedia('(prefers-reduced-motion:reduce)').matches){pv.classList.remove('shot');void pv.offsetWidth;pv.classList.add('shot');setTimeout(()=>pv.classList.remove('shot'),520);setTimeout(()=>confetti(pv),380)}
   if(btn){clearTimeout(btn._yt);if(btn._yl==null)btn._yl=btn.textContent;btn.textContent='✓ '+what;btn.classList.add('ok');btn._yt=setTimeout(()=>{btn.textContent=btn._yl;btn._yl=null;btn.classList.remove('ok')},1800)}}
+// konfetti „ágyúból”: a kép jobb alsó sarkából gyors, sűrű sugárban indul, szétterülve a kép tetejéig repül, ott elveszti a lendületét, majd lassan alá hull és elhalványul
+function confetti(el){const R=el.getBoundingClientRect();if(!R.width)return;const dpr=Math.min(2,devicePixelRatio||1),cv=document.createElement('canvas'),W=innerWidth,H=innerHeight;
+  cv.width=W*dpr;cv.height=H*dpr;cv.style.cssText=`position:fixed;inset:0;width:${W}px;height:${H}px;pointer-events:none;z-index:9999`;document.body.appendChild(cv);const c=cv.getContext('2d');c.scale(dpr,dpr);
+  const COL=['#00D285','#5ED6A8','#E8B04B','#F4C66A','#E2725B','#F1EDE4','#9AD7F0'],h=R.height,x0=R.right-6,y0=R.bottom-6,P=[];
+  for(let i=0;i<150;i++){const a=(100+Math.random()*68)*Math.PI/180,v=h*(2.5+Math.random()*1.9),d=Math.random()*90;
+    P.push({x:x0,y:y0,vx:Math.cos(a)*v,vy:-Math.sin(a)*v,del:d,w:6+Math.random()*7,hh:4+Math.random()*5,r:Math.random()*6,vr:(Math.random()-.5)*14,c:COL[i%COL.length],sw:Math.random()*6,round:Math.random()<.25})}
+  const T=3600,g=h*1.1,k=2.4,term=h*.12;let t0=null,last=null;
+  const step=ts=>{if(t0==null){t0=last=ts}const dt=Math.min(.033,(ts-last)/1000),t=ts-t0;last=ts;c.clearRect(0,0,W,H);
+    for(const p of P){if(t<p.del)continue;p.vy+=g*dt;p.vx*=Math.exp(-k*dt);p.vy*=Math.exp(-k*dt);if(p.vy>term)p.vy=term;
+      const fall=p.vy>0;p.x+=(p.vx+(fall?Math.sin((t/1000)*3+p.sw)*h*.05:0))*dt;p.y+=p.vy*dt;p.r+=p.vr*dt*(fall?.5:1);
+      const al=t>T-900?Math.max(0,(T-t)/900):1;c.save();c.globalAlpha=al;c.translate(p.x,p.y);c.rotate(p.r);c.fillStyle=p.c;
+      if(p.round){c.beginPath();c.arc(0,0,p.w*.4,0,7);c.fill()}else{c.scale(1,Math.cos(p.r*1.7));c.fillRect(-p.w/2,-p.hh/2,p.w,p.hh)}c.restore()}
+    if(t<T)requestAnimationFrame(step);else cv.remove()};requestAnimationFrame(step)}
 // fotó a posztba (galériából is): a nagy (pl. 48 MP-es) és HEIC képeket iPhone-on a teljes felbontású megnyitás csendben elbuktatja,
 // ezért kicsinyítve olvassuk be (a poszt 1080×1920-as, ennél nagyobb kép nem kell); a tájolást a kép saját adata szerint vesszük
 async function postPhoto(f){const MAX=2400,fit=(w,h)=>{const k=Math.min(1,MAX/Math.max(w,h));return[Math.round(w*k),Math.round(h*k)]},toCv=(src,w,h)=>{const[cw,ch]=fit(w,h),cv=document.createElement('canvas');cv.width=cw;cv.height=ch;cv.getContext('2d').drawImage(src,0,0,cw,ch);cv.naturalWidth=cw;cv.naturalHeight=ch;return cv};
@@ -4768,7 +4789,7 @@ async function postPhoto(f){const MAX=2400,fit=(w,h)=>{const k=Math.min(1,MAX/Ma
   try{const b=await createImageBitmap(f,{imageOrientation:'from-image'});const cv=toCv(b,b.width,b.height);b.close?.();return cv}catch(e){}
   try{const u=URL.createObjectURL(f),im=new Image();im.decoding='async';await new Promise((ok,no)=>{im.onload=ok;im.onerror=no;im.src=u});const cv=toCv(im,im.naturalWidth,im.naturalHeight);URL.revokeObjectURL(u);return cv}
   catch(e){Shell.toast(`Ezt a képet nem sikerült megnyitni${f.type?` (${f.type})`:''}. Próbálj egy másikat, vagy készíts egy képernyőképet róla.`,7000);logL?.('warn','Poszt-fotó: '+(f.type||'?')+' '+f.size+' bájt nem nyitható meg');return null}}
-function postOpen(pts,name,t0,t1,info){if(!pts||pts.length<2){Shell.toast('Ehhez a túrához nincs rögzített nyomvonal.');return}PST.data=postData(pts,name,t0,t1);PST.photo=null;PST.L=null;PST.act=null;
+function postOpen(pts,name,t0,t1,info){if(!pts||pts.length<2){Shell.toast('Ehhez a túrához nincs rögzített nyomvonal.');return}PST.data=postData(pts,name,t0,t1);PST.photo=null;PST.L=null;PST.act=null;PST.fy=PFY0;
   PST.seal=info?.seal||null;PST.sOn=!!PST.seal;PST.sImg=null;if(PST.seal&&window.Seal){const im=new Image();im.onload=()=>{if(PST.sImg===im)postRender()};im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(Seal.svg(PST.seal.key,{city:PST.seal.city,gold:PST.seal.gold,year:PST.seal.year,size:400}));PST.sImg=im}
   PST.mark=info?.mark||null;PST.txt=info?.text??name??'';PST.nOn=true;
   let sh=$('#sh-post');if(!sh){sh=document.createElement('section');sh.className='sheet peek full';sh.id='sh-post';document.body.appendChild(sh)}
@@ -4779,19 +4800,21 @@ function postOpen(pts,name,t0,t1,info){if(!pts||pts.length<2){Shell.toast('Ehhez
     ${PST.seal?'<div class="pstn"><label>Matrica</label><div class="pstnr"><span class="hint" style="flex:1;margin:0">A nyomozás pecsétje: húzd, nagyítsd, ahová szeretnéd.</span><button class="b" type="button" id="pstSx">Törlés</button></div></div>':''}
     <div class="pstc" id="pstC" hidden><label class="b pstph" for="pstFile" role="button">Fotó</label><input type="file" id="pstFile" accept="image/*" hidden><button class="b" type="button" id="pstNo" hidden>Átlátszó</button>
       <p class="hint" id="pstH">Átlátszó matrica: bármelyik sztoriképre ráteheted.</p></div>
-    <div class="btns pstbtns"><button class="b" type="button" id="pstCopy">Másolás matricának</button><button class="b p" type="button" id="pstShare">Megosztás</button></div>`;
+    <div class="btns pstbtns"><button class="b" type="button" id="pstCopy">Másolás matricának</button><button class="b" type="button" id="pstPost">Poszt</button><button class="b p" type="button" id="pstShare">Megosztás</button></div>`;
   sh.querySelector('[data-close]').onclick=()=>Shell.close('user');
   const seg=()=>{sh.querySelectorAll('[data-t]').forEach(b=>{const on=b.dataset.t===PST.tpl;b.classList.toggle('on',on);b.setAttribute('aria-checked',String(on))});$('#pstC').hidden=PST.tpl!=='C';
-    $('#pstNo').hidden=!PST.photo;$('#pstAdj').hidden=false;$('#pstCopy').hidden=PST.tpl!=='C'||!!PST.photo||!window.ClipboardItem;$('#pstH').textContent=PST.photo?'A fotó nem hagyja el a telefont.':'Átlátszó matrica: bármelyik sztoriképre ráteheted.';$('#pstC').querySelector('.pstph').textContent=PST.photo?'Másik fotó':'Fotó';postRender()};
+    $('#pstNo').hidden=!PST.photo;$('#pstAdj').hidden=false;$('#pstCopy').hidden=PST.tpl!=='C'||!!PST.photo||!window.ClipboardItem;$('#pstPost').hidden=PST.tpl!=='C';$('#pstShare').textContent=PST.tpl==='C'?'Sztori':'Megosztás';$('#pstH').textContent=PST.photo?'A fotó nem hagyja el a telefont.':'Átlátszó matrica: bármelyik sztoriképre ráteheted.';$('#pstC').querySelector('.pstph').textContent=PST.photo?'Másik fotó':'Fotó';postRender()};
   sh.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{PST.tpl=b.dataset.t;seg()});
   {const ti=$('#pstTxt'),nx=$('#pstNx');ti.value=PST.txt;const st=()=>{nx.textContent=PST.nOn?'Törlés':'Visszaállítás';ti.disabled=!PST.nOn};st();
     ti.oninput=()=>{PST.txt=ti.value;postRender()};nx.onclick=()=>{PST.nOn=!PST.nOn;if(PST.nOn&&!PST.txt.trim()){PST.txt=PST.data.name||'';ti.value=PST.txt}st();postRender()}}
   $('#pstSx')&&($('#pstSx').onclick=()=>{PST.sOn=!PST.sOn;$('#pstSx').textContent=PST.sOn?'Törlés':'Visszaállítás';postRender()});
   $('#pstFile').onchange=async e=>{const f=e.target.files?.[0];e.target.value='';if(!f)return;const ph=await postPhoto(f);if(ph){PST.photo=ph;seg()}};
   $('#pstNo').onclick=()=>{PST.photo=null;$('#pstFile').value='';seg()};
-  $('#pstShare').onclick=async()=>{const blob=await postBlob(),png=blob.type==='image/png',fn=`seta-${PST.data.name.replace(/[^\p{L}\d]+/gu,'-').toLowerCase()}.${png?'png':'jpg'}`,file=new File([blob],fn,{type:blob.type});
-    try{if(navigator.canShare?.({files:[file]})){await navigator.share({files:[file]});postYay('Megosztva',$('#pstShare'));return}}catch(e){if(e.name==='AbortError')return}
-    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);postYay('Elmentve',$('#pstShare'))};
+  const shareOut=async(cv,btn,tag)=>{const png=!(PST.tpl==='C'&&PST.photo)&&tag!=='poszt'?true:false,ty=png?'image/png':'image/jpeg',blob=await new Promise(r=>cv.toBlob(r,ty,.92)),fn=`seta-${PST.data.name.replace(/[^\p{L}\d]+/gu,'-').toLowerCase()}${tag?'-'+tag:''}.${png?'png':'jpg'}`,file=new File([blob],fn,{type:blob.type});
+    try{if(navigator.canShare?.({files:[file]})){await navigator.share({files:[file]});postYay('Megosztva',btn);return}}catch(e){if(e.name==='AbortError')return}
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);postYay('Elmentve',btn)};
+  $('#pstShare').onclick=()=>shareOut(PST.cv||postDraw(),$('#pstShare'),PST.tpl==='C'?'sztori':'');
+  $('#pstPost').onclick=()=>shareOut(postCrop(),$('#pstPost'),'poszt');
   // vágólapra (átlátszó PNG): az Instagram-sztoriba beillesztve mozgatható, nagyítható matrica lesz
   $('#pstCopy').onclick=async()=>{try{const pr=new Promise(r=>(PST.cv||postDraw()).toBlob(r,'image/png'));await navigator.clipboard.write([new ClipboardItem({'image/png':pr})]);postYay('Kimásolva',$('#pstCopy'));Shell.toast('Az Instagram-sztoriban tartsd nyomva a képernyőt, és válaszd a Beillesztést.',4500)}
     catch(e){Shell.toast('A másolás itt nem sikerült; használd a Megosztást, és mentsd a képet.')}};
@@ -4803,12 +4826,14 @@ function postOpen(pts,name,t0,t1,info){if(!pts||pts.length<2){Shell.toast('Ehhez
     const LY=()=>['r','t',...(PST.nOn?['n']:[]),...(PST.seal&&PST.sOn?['s']:[])];
     const pick=p=>{const h=LY().map(q=>[q,pHit(q,p.x,p.y,40)]).filter(v=>v[1]!=null).sort((a,b)=>(b[0]==='s')-(a[0]==='s')||a[1]-b[1]);if(h.length)return h[0][0];
       const dd=q=>{const o=pL()[q],b=pBx(q);return Math.hypot(p.x-(b[0]+b[2]/2+o.x),p.y-(b[1]+b[3]/2+o.y))};return LY().sort((a,b)=>dd(a)-dd(b))[0]};
-    pv.addEventListener('pointerdown',e=>{pv.setPointerCapture(e.pointerId);if(!pt.size)PST.act=pick(cvp(e));pt.set(e.pointerId,{x:e.clientX,y:e.clientY});snap();draw();e.preventDefault()});
-    pv.addEventListener('pointermove',e=>{if(!pt.has(e.pointerId)||!st)return;pt.set(e.pointerId,{x:e.clientX,y:e.clientY});const a=[...pt.values()],cx=a.reduce((s,p)=>s+p.x,0)/a.length,cy=a.reduce((s,p)=>s+p.y,0)/a.length,L=pL()[PST.act];
+    const onFrame=p=>{if(PST.tpl!=='C')return false;const b=PST.flb;if(b&&p.x>=b[0]-20&&p.x<=b[0]+b[2]+20&&p.y>=b[1]-20&&p.y<=b[1]+b[3]+20)return true;return Math.abs(p.y-PST.fy)<36||Math.abs(p.y-PST.fy-PFH)<36};
+    pv.addEventListener('pointerdown',e=>{if(!pt.size){const q=cvp(e);if(onFrame(q)){pv.setPointerCapture(e.pointerId);PST.act='f';pt.set(e.pointerId,{x:e.clientX,y:e.clientY});st={fy:PST.fy,cy:e.clientY};draw();e.preventDefault();return}}
+      if(PST.act==='f')return;pv.setPointerCapture(e.pointerId);if(!pt.size)PST.act=pick(cvp(e));pt.set(e.pointerId,{x:e.clientX,y:e.clientY});snap();draw();e.preventDefault()});
+    pv.addEventListener('pointermove',e=>{if(!pt.has(e.pointerId)||!st)return;if(PST.act==='f'){PST.fy=Math.max(0,Math.min(1920-PFH,st.fy+(e.clientY-st.cy)*k()));draw();return}pt.set(e.pointerId,{x:e.clientX,y:e.clientY});const a=[...pt.values()],cx=a.reduce((s,p)=>s+p.x,0)/a.length,cy=a.reduce((s,p)=>s+p.y,0)/a.length,L=pL()[PST.act];
       L.x=st.o.x+(cx-st.cx)*k();L.y=st.o.y+(cy-st.cy)*k();
       if(a.length>1&&st.d){L.s=Math.max(.35,Math.min(2.4,st.o.s*Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)/st.d));
         if(PST.act==='r'||PST.act==='s'){let r=st.o.r+Math.atan2(a[1].y-a[0].y,a[1].x-a[0].x)-st.an;const q=Math.PI/2,n=Math.round(r/q)*q;if(Math.abs(r-n)<.05)r=n;L.r=r}}draw()});
-    const up=e=>{pt.delete(e.pointerId);if(pt.size)snap();else{st=null;PST.act=null;draw()}};pv.addEventListener('pointerup',up);pv.addEventListener('pointercancel',up);
+    const up=e=>{pt.delete(e.pointerId);if(pt.size&&PST.act!=='f')snap();else if(!pt.size){st=null;PST.act=null;draw()}};pv.addEventListener('pointerup',up);pv.addEventListener('pointercancel',up);
     pv.addEventListener('dblclick',e=>{const q=pick(cvp(e));pL()[q]={x:0,y:0,s:1,r:0};PST.act=null;draw()})}
   Shell.open('post');sh.classList.add('full');seg()}
 
