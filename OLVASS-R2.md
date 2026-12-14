@@ -6,6 +6,8 @@ A zip tartalmát másold a GitHub-repód gyökerébe (ugyanoda, ahol az app is v
     .github/workflows/tiles.yml   ← a munkafolyamat (hetente fut, kézzel is indítható)
     .github/workflows/dem.yml     ← domborzat (kézzel indítható)
     tiles/build_trails.py         ← OSM turistautak → jelzésréteg
+    tiles/build_horse.py          ← OSM lovas adatok → lovas réteg (a jelzésréteg „horse” rétege)
+    tiles/count_horse.py          ← lovas adatok számlálása (a futás összefoglalójába)
     tiles/region.geojson          ← a részletes térkép területe (sokszög)
 
 VS Code-ban: másold be, majd Commit + Push. (Vagy a GitHub weboldalán: Add file → Upload files,

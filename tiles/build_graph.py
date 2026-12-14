@@ -16,7 +16,11 @@ Fájlformátum (kicsi és véletlen eléréssel olvasható):
           tulajdonságok (bitmező): 0–2. bit sac_scale (0 nincs, 1 hiking … 6 difficult_alpine_hiking),
             3–5. bit tracktype (0 nincs, 1–5 grade1–5), 6–8. bit burkolat (0 ismeretlen, 1 szilárd, 2 tömörített/murva,
             3 földes/füves, 4 nehéz: sár, homok, kő, törmelék), 9–10. bit trail_visibility (0 jó/ismeretlen, 1 bad, 2 horrible, 3 no),
-            11. bit: katonai területen halad át (lő- és gyakorlótér: lőgyakorlat idején életveszélyes)
+            11. bit: katonai területen halad át (lő- és gyakorlótér: lőgyakorlat idején életveszélyes),
+            12–13. bit erdőárnyék (0–3), 14–15. bit lóval (0 nincs adat, 1 szabad: yes/permissive/destination…,
+            2 kijelölt lovas út: designated/official, 3 tilos vagy nem ajánlott: no, private, unsuitable, discouraged, dismount…),
+            16–17. bit horse_scale (0 nincs, 1 common/demanding, 2 difficult, 3 critical/dangerous/impossible),
+            18. bit: jelzett lovas útvonal (route=horse) része
           az út rekordjának 6. eleme (ha van): azoknak a jelzett útvonal-relációknak az OSM-azonosítói, amelyeken az út szerepel
   „rels” álcella (ugyanúgy gzip-pelt JSON, ujjlenyomattal, így a cellánkénti frissítés ezt is kezeli):
           {"r":[[reláció id, név, jel (mk, mint a csempén), szín, betűjel, szaggatott 0/1, from, to, [minLat, minLon, maxLat, maxLon]*1e5],…]}
@@ -48,6 +52,12 @@ SURF = {**{k: 1 for k in ('paved', 'asphalt', 'concrete', 'concrete:plates', 'co
         **{k: 3 for k in ('unpaved', 'ground', 'dirt', 'earth', 'grass', 'soil', 'woodchips')},
         **{k: 4 for k in ('mud', 'sand', 'rock', 'stone', 'scree', 'shingle')}}
 VIS = {'bad': 1, 'horrible': 2, 'no': 3}
+# horse=* értékei három csoportban (az elírt, ismeretlen értékek: 0 = nincs adat)
+HORSE = {**{k: 1 for k in ('yes', 'permissive', 'destination', 'customers', 'permit')},
+         **{k: 2 for k in ('designated', 'official')},
+         **{k: 3 for k in ('no', 'private', 'unsuitable', 'discouraged', 'dismount', 'critical', 'forestry', 'agricultural', 'delivery')}}
+HSCALE = {'common': 1, 'demanding': 1, 'difficult': 2, 'critical': 3, 'dangerous': 3, 'impossible': 3}
+HORSE_RT_BIT = 1 << 18
 
 
 RDP_M = 2.0           # a kanyarpontok megtartásának tűrése (m): ennél jobban eltérő köztes pont megmarad
@@ -81,7 +91,8 @@ def attrs(t):
     tt = t.get('tracktype', '')
     tt = int(tt[5]) if tt.startswith('grade') and tt[5:6] in '12345' and len(tt) == 6 else 0
     return (SAC.get(t.get('sac_scale', ''), 0) | tt << 3 | SURF.get(t.get('surface', ''), 0) << 6
-            | VIS.get(t.get('trail_visibility', ''), 0) << 9)
+            | VIS.get(t.get('trail_visibility', ''), 0) << 9
+            | HORSE.get((t.get('horse') or '').strip().lower(), 0) << 14 | HSCALE.get(t.get('horse_scale', ''), 0) << 16)
 
 
 def sample_dem(path, pts, zoom):
@@ -171,9 +182,14 @@ class Routes(osmium.SimpleHandler):
         self.rw = {}         # reláció id -> közvetlen út-tagok
         self.rc = {}         # reláció id -> reláció-tagok (szakaszok: a hosszú utak gyakran szuper-relációk, Etappe 1, 2, …)
         self.code = {}
+        self.horse = set()   # route=horse relációk útjai
 
     def relation(self, r):
         t = r.tags
+        if t.get('route') == 'horse' and t.get('state') not in ('proposed', 'disused', 'abandoned'):
+            # jelzett lovas útvonal: csak a tagjait jelöljük (az app a lovas módban előnyben részesíti őket)
+            self.horse.update(m.ref for m in r.members if m.type == 'w')
+            return
         if t.get('route') not in ('hiking', 'foot'):
             return
         code = NET.get(t.get('network', ''), 4)
@@ -474,7 +490,7 @@ def main():
         nodes_total += len(kept)
         mk = R.mark.get(wid, 0)
         keys = {(math.floor(p[2] / CELL), math.floor(p[1] / CELL)) for p in kept}
-        rec = [wid, hw, mk, [p[0] for p in kept], at]
+        rec = [wid, hw, mk, [p[0] for p in kept], at | (HORSE_RT_BIT if wid in R.horse else 0)]
         rs = [r for r in R.way_rels.get(wid, ()) if r in R.rels]
         if rs:
             rec.append(rs)

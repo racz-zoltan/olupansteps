@@ -108,18 +108,18 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p osmcache
-          PARTS=""; PPARTS=""; PRPARTS=""; STALE=""
+          PARTS=""; PPARTS=""; PRPARTS=""; HZPARTS=""; STALE=""
           declare -A ISO=([hungary]=HU [slovenia]=SI [austria]=AT [slovakia]=SK [croatia]=HR [romania]=RO [serbia]=RS [montenegro]=ME [bosnia-herzegovina]=BA)
           # tartalék forrás: ugyanezek az adatok az Overpass API-ból (országonként két lekérdezés, hetente egyszer)
           ovp(){ local q="[out:xml][timeout:900][maxsize:2000000000];area[\"ISO3166-1\"=\"$1\"][admin_level=2]->.a;$2;(._;>;);out;"
             curl -sSf --retry 3 --retry-delay 90 --retry-all-errors --connect-timeout 30 --data-urlencode "data=$q" https://overpass-api.de/api/interpreter -o "$3"; }
-          RQ='rel(area.a)[route~"^(hiking|foot|bicycle|mtb)$"]'
+          RQ='rel(area.a)[route~"^(hiking|foot|bicycle|mtb|horse)$"]'
           PQ='(node(area.a)[highway=bus_stop];nw(area.a)[public_transport=platform][bus=yes];node(area.a)[railway~"^(station|halt|tram_stop)$"];nw(area.a)[amenity~"^(ferry_terminal|drinking_water)$"];way(area.a)[route=ferry];nw(area.a)[tourism~"^(museum|attraction|viewpoint|hostel|guest_house|chalet|hotel|motel|apartment|alpine_hut|wilderness_hut|camp_site)$"];nwr(area.a)[amenity~"^(place_of_worship|school|university|college|restaurant|pub|biergarten|cafe)$"];nw(area.a)[historic~"^(castle|ruins|fort|monument|memorial)$"];node(area.a)[natural~"^(spring|peak|saddle|volcano)$"];node(area.a)[man_made=water_well])'
 
           for C in $COUNTRIES; do
             # a Geofabrik letöltőszervere időnként elutasítja a felhős gépeket: türelmes újrapróbálkozás, országok között szünettel
             if curl -sSfL --retry 6 --retry-delay 45 --retry-all-errors --connect-timeout 30 -o "$C.osm.pbf" "https://download.geofabrik.de/europe/$C-latest.osm.pbf"; then
-              osmium tags-filter "$C.osm.pbf" r/route=hiking,foot,bicycle,mtb -o "osmcache/r-$C.osm.pbf" --overwrite
+              osmium tags-filter "$C.osm.pbf" r/route=hiking,foot,bicycle,mtb,horse -o "osmcache/r-$C.osm.pbf" --overwrite
               # pontszerű helyek: megállók, látnivalók, szállások, kempingek, közkutak, források
               osmium tags-filter "$C.osm.pbf" n/highway=bus_stop nw/public_transport=platform n/railway=station,halt,tram_stop \
                 nw/amenity=ferry_terminal,drinking_water w/route=ferry nwr/tourism=museum,attraction,viewpoint,hostel,guest_house,chalet,hotel,motel,apartment,alpine_hut,wilderness_hut,camp_site \
@@ -133,13 +133,12 @@ jobs:
               osmium fileinfo -g header.option.osmosis_replication_sequence_number "$C.osm.pbf" > "seq-$C.txt" 2>/dev/null || echo "::warning::$C: nincs replikációs sorszám"
               # katonai területek (lő- és gyakorlóterek): az ezeken átmenő utak jelölést kapnak
               osmium tags-filter "$C.osm.pbf" nwr/landuse=military nwr/military -o "mil-$C.osm.pbf" --overwrite
-              # lovas felmérés (a lovas réteg előtt): csak számol, a táblázat a futás összefoglalójába kerül, a térképet nem érinti
+              # lovas réteg (vonalak, pontok) és felmérés: a kivonat a gyorsítótárba is kerül, hogy elérhetetlen Geofabriknál is legyen lovas réteg
               osmium tags-filter "$C.osm.pbf" w/highway=bridleway nwr/horse nwr/horse_scale r/route=horse \
                 nw/amenity=hitching_post,watering_place,animal_boarding,feeding_place nwr/leisure=horse_riding nwr/building=riding_hall \
-                nwr/sport=equestrian -o "horse-$C.osm.pbf" --overwrite \
-                && python3 tiles/count_horse.py "horse-$C.osm.pbf" "$C" "horse-$C.json" | tee -a "$GITHUB_STEP_SUMMARY" \
+                nwr/sport=equestrian -o "osmcache/hz-$C.osm.pbf" --overwrite \
+                && python3 tiles/count_horse.py "osmcache/hz-$C.osm.pbf" "$C" "horse-$C.json" | tee -a "$GITHUB_STEP_SUMMARY" \
                 || echo "::warning::$C: a lovas felmérés nem futott le"
-              rm -f "horse-$C.osm.pbf"
               # az erdőárnyék külön munkafolyamatban készül (shade.yml), itt csak a kész táblázatot olvassuk be
               # névjegyzék (az AI-túrák állomásainak ellenőrzéséhez): nevesített helyek a lenti kulcsokkal, a hivatkozott pontokkal
               osmium tags-filter "$C.osm.pbf" nwr/name nwr/checkpoint -o nm0.osm.pbf --overwrite
@@ -173,6 +172,7 @@ jobs:
             fi
             PARTS="$PARTS osmcache/r-$C.osm.pbf"; PPARTS="$PPARTS osmcache/p-$C.osm.pbf"
             [ -s "osmcache/pr-$C.osm.pbf" ] && PRPARTS="$PRPARTS osmcache/pr-$C.osm.pbf"
+            [ -s "osmcache/hz-$C.osm.pbf" ] && HZPARTS="$HZPARTS osmcache/hz-$C.osm.pbf"
             sleep 20
           done
           [ -n "$STALE" ] && echo "Régebbi adatból:$STALE" || true
@@ -186,11 +186,18 @@ jobs:
               cat protpt.geojsonseq >> poi.geojsonseq; [ -s prot.geojsonseq ] && PROTL="-L prot:prot.geojsonseq"
             else echo "::warning::a védett területek rétege nem készült el"; fi
           fi
+          # lovas réteg („horse”): lovas útvonalak, lovaglóutak, tiltások, itatók, lovardák
+          HORSEL=""
+          if [ -n "$HZPARTS" ]; then
+            osmium merge $HZPARTS -o horse.osm.pbf --overwrite
+            if python3 tiles/build_horse.py horse.osm.pbf horse.geojsonseq && [ -s horse.geojsonseq ]; then HORSEL="-L horse:horse.geojsonseq"
+            else echo "::warning::a lovas réteg nem készült el"; fi
+          fi
           # a határon átnyúló útvonalak több kivonatban is szerepelnek: a merge az azonos objektumokat egyszer tartja meg
           osmium merge $PARTS -o routes.osm.pbf --overwrite
           python3 tiles/build_trails.py routes.osm.pbf trails.geojsonseq bike.geojsonseq
-          # négy réteg egy fájlban: "trails" (turistajelzések), "bike" (kerékpáros útvonalak), "poi" (pontszerű helyek), "prot" (védett területek)
-          tippecanoe -o "$TRAILS_NAME" -L trails:trails.geojsonseq -L bike:bike.geojsonseq -L poi:poi.geojsonseq $PROTL -Z7 -z14 -r1 --no-tile-size-limit --simplification=4 --simplification-at-maximum-zoom=1 \
+          # öt réteg egy fájlban: "trails" (turistajelzések), "bike" (kerékpáros útvonalak), "poi" (pontszerű helyek), "prot" (védett területek), "horse" (lovas)
+          tippecanoe -o "$TRAILS_NAME" -L trails:trails.geojsonseq -L bike:bike.geojsonseq -L poi:poi.geojsonseq $PROTL $HORSEL -Z7 -z14 -r1 --no-tile-size-limit --simplification=4 --simplification-at-maximum-zoom=1 \
             --attribution='© OpenStreetMap contributors' --force -P
           ls -lh "$TRAILS_NAME"
 
