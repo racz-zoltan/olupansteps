@@ -133,6 +133,13 @@ jobs:
               osmium fileinfo -g header.option.osmosis_replication_sequence_number "$C.osm.pbf" > "seq-$C.txt" 2>/dev/null || echo "::warning::$C: nincs replikációs sorszám"
               # katonai területek (lő- és gyakorlóterek): az ezeken átmenő utak jelölést kapnak
               osmium tags-filter "$C.osm.pbf" nwr/landuse=military nwr/military -o "mil-$C.osm.pbf" --overwrite
+              # lovas felmérés (a lovas réteg előtt): csak számol, a táblázat a futás összefoglalójába kerül, a térképet nem érinti
+              osmium tags-filter "$C.osm.pbf" w/highway=bridleway nwr/horse nwr/horse_scale r/route=horse \
+                nw/amenity=hitching_post,watering_place,animal_boarding,feeding_place nwr/leisure=horse_riding nwr/building=riding_hall \
+                nwr/sport=equestrian -o "horse-$C.osm.pbf" --overwrite \
+                && python3 tiles/count_horse.py "horse-$C.osm.pbf" "$C" "horse-$C.json" | tee -a "$GITHUB_STEP_SUMMARY" \
+                || echo "::warning::$C: a lovas felmérés nem futott le"
+              rm -f "horse-$C.osm.pbf"
               # az erdőárnyék külön munkafolyamatban készül (shade.yml), itt csak a kész táblázatot olvassuk be
               # névjegyzék (az AI-túrák állomásainak ellenőrzéséhez): nevesített helyek a lenti kulcsokkal, a hivatkozott pontokkal
               osmium tags-filter "$C.osm.pbf" nwr/name nwr/checkpoint -o nm0.osm.pbf --overwrite
