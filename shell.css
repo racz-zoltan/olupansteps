@@ -124,6 +124,8 @@ body.bare .maplibregl-ctrl-bottom-left,body.bare .maplibregl-ctrl-bottom-right{b
 .sheet.peek .grab{position:sticky;top:0;z-index:4;cursor:pointer;width:auto;height:24px;margin:0 -16px;border-radius:0;background:var(--t-panel)}
 .sheet.peek .grab::before{content:'';position:absolute;left:50%;top:10px;width:46px;height:6px;margin-left:-24px;border-radius:3px;background:var(--t-line)}
 .sheet.peek .grab~.sh-h{top:24px}
+/* a ragadós fejléc és fogantyú a lap teljes szélességét takarja (az oldalsó margóban és a görgetősáv mellett se tűnjön át a tartalom) */
+.sheet .sh-h,.sheet.peek .grab{box-shadow:18px 0 0 var(--t-panel),-18px 0 0 var(--t-panel)}
 .sheet.peek .sh-h{cursor:pointer}
 .sheet.peek.full{max-height:calc(90dvh - var(--tabH))}
 #zoomPair{height:auto;border-radius:24px;display:flex;flex-direction:column;align-items:center;padding:2px 0}

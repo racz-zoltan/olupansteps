@@ -101,7 +101,7 @@ input.ans{flex:1 1 160px;min-height:46px;font:calc(18px*var(--fs,1)) Inter,syste
 .glc i{width:18px;height:18px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1px #0003}.glc.on{outline:2px solid var(--acc,#0a6b5a);outline-offset:1px}
 .glTilt input{width:100%;margin:6px 0}
 #rvBox{position:fixed;inset:0;z-index:3000;background:#000a;display:flex;align-items:flex-end;justify-content:center}
-.rvIn{background:var(--panel);color:var(--ink);width:min(520px,100%);max-height:94vh;overflow:auto;border-radius:16px 16px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom))}
+.rvIn{background:var(--panel);color:var(--ink);width:min(520px,100%);max-height:calc(100% - 8px);overflow:auto;border-radius:16px 16px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom))}
 .rvHd{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:calc(17px*var(--fs,1))}
 .rvSvg{width:100%;height:auto;display:block;border-radius:8px;touch-action:none;user-select:none;-webkit-user-select:none}
 .rvCv{width:100%;display:block;border-radius:8px}
@@ -516,7 +516,7 @@ steindl:{
       task:{"type": "number", "ar": {"tol": 30, "tilt": "up", "q": "Steindl levele szerint a két kupola egyforma magas. Fordulj a másik nagy kupola, a Szent István-bazilika felé, és emeld meg a kamerát az ég felé!", "title": "A két kupola", "svg": "<svg viewBox=\"0 0 320 200\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"Inter,system-ui,sans-serif\"><path d=\"M50 180V120h80v60M60 120q30-60 60 0M90 62v-14M90 48l-3 6h6z\"/><text x=\"90\" y=\"196\" font-size=\"10\" text-anchor=\"middle\" font-weight=\"500\" fill=\"currentColor\" stroke=\"none\">Országház</text><path d=\"M190 180V120h80v60M200 120q30-60 60 0M230 62v-14M230 48l-3 6h6z\"/><text x=\"230\" y=\"196\" font-size=\"10\" text-anchor=\"middle\" font-weight=\"500\" fill=\"currentColor\" stroke=\"none\">Szent István-bazilika</text><path d=\"M20 48h280M20 180h280\" stroke=\"#C08A2E\" stroke-dasharray=\"5 4\"/><text x=\"160\" y=\"40\" font-size=\"13\" text-anchor=\"middle\" font-weight=\"700\" fill=\"#C08A2E\" stroke=\"none\">96 m</text><text x=\"160\" y=\"176\" font-size=\"10\" text-anchor=\"middle\" font-weight=\"500\" fill=\"currentColor\" stroke=\"none\">0 m</text></svg>", "cap": "A két kupola teteje ugyanabban a magasságban van.", "bearing": 143}, "q": "Hány méter magas a rekonstrukció szerint a két kupola?", "answers": ["96", "96 m", "96m"], "hints": ["Nézd meg a szaggatott vonal feliratát.", "Ugyanez a szám áll a kupola-vázlaton is.", "96"]},
       reward:[]},
   ],
-  final:{doc:{"src": "Vera levéltári cédulája", "text": "1896-ban ünnepelték a honfoglalás ezredik évfordulóját: a millenniumot."},code:'896',wheel:true,slots:[{label:'Steindl levele',item:'letter'},{label:'Kupola-vázlat',item:'dome'}],
+  final:{code:'896',wheel:true,slots:[{label:'Steindl levele',item:'letter'},{label:'Kupola-vázlat',item:'dome'}],
     q:'A háromjegyű zár a boríték pecsétjén. Steindl levele és a kupola-vázlat együtt elárulja a számot.',
     wrong:'Olvasd el újra Steindl levelét: a kupolák magassága csak az évszám vége.',
     hints:['A 96 egy évszám utolsó két jegye.','1896-ban ünnepelték a honfoglalás ezredik évfordulóját.','896'],
@@ -576,7 +576,7 @@ dunakeszi:{
       note:'A túra végpontja. Nyitvatartást, asztalfoglalást érdemes előre ellenőrizni.',
       arrive:[{type:'sms',from:'Ismeretlen szám',text:'Nálam van a doboz, de nem tudom kinyitni. A Csurgóban, a sarokasztalnál ülök. Hozd a négy számot! – B.'}]},
   ],
-  final:{doc:{"src": "Vera levéltári cédulája", "text": "Szent István király 1038-ban halt meg."},code:'1938',wheel:true,slots:[{label:'Biléta',item:'tag1'},{label:'Szentkép',item:'tag2'},{label:'Kavics',item:'tag3'},{label:'Révjegy',item:'tag4'}],
+  final:{code:'1938',wheel:true,slots:[{label:'Biléta',item:'tag1'},{label:'Szentkép',item:'tag2'},{label:'Kavics',item:'tag3'},{label:'Révjegy',item:'tag4'}],
     q:'A doboz négyjegyű zárja. A biléta, a szentkép, a kavics és a révjegy egy-egy számot ad. Bodnár levele szerint a sorrendjük az az év, amikor az aranykocsi elkészült.',
     wrong:'Olvasd el újra a Járműjavítónál kapott fordított SMS-t: abban benne van, mikor készült a kocsi.',
     hints:['Szent István 1038-ban halt meg.','1038 + 900','1938'],
@@ -690,7 +690,7 @@ pecs:{
       note:'A ferences templom működő templom: csendben, az utcáról játssz.',
       arrive:[{type:'sms',from:'Vera (levéltár)',enc:'sheet',sheet:'lap3',text:'A Ferencesek utcájában vagy, a ferences templom mellett? Itt a harmadik, utolsó lap. Ezen a színek a szögtől függnek, ahogy az eozin is: döntsd a telefont, és rakd össze Ilona szavát!'}],
       onDecode:[{type:'sms',from:'Vera (levéltár)',text:'Megvan a harmadik szó is! Itt látod Memi pasa fürdőjének feltárt romjait. Ilona azt írja, hogy esténként erre járt, és sajnálta, hogy a régi épületből csak a falak alja maradt. Nézzük meg, mi állt itt!'}],
-      task:{"type": "choice", "ar": {"tilt": "level", "bearing": 243, "tol": 30, "q": "Állj a megadott helyre, és tartsd magad elé a telefont: megmutatom, mi állt itt 1880-ig.", "title": "A romok helyén 1880-ig", "svg": "<svg viewBox=\"0 0 320 230\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"Inter,system-ui,sans-serif\"><path d=\"M14 204 H306\" opacity=\".5\"/><path d=\"M50 204 V130 H270 V204\"/><path d=\"M76 130 A34 34 0 0 1 144 130\"/><path d=\"M148 130 A48 48 0 0 1 244 130\"/><path d=\"M236 130 A16 16 0 0 1 268 130\"/><path d=\"M196 82 V74\" stroke=\"#C9A04E\"/><circle cx=\"180\" cy=\"104\" r=\"2\" fill=\"currentColor\" stroke=\"none\" opacity=\".6\"/><circle cx=\"196\" cy=\"96\" r=\"2\" fill=\"currentColor\" stroke=\"none\" opacity=\".6\"/><circle cx=\"212\" cy=\"104\" r=\"2\" fill=\"currentColor\" stroke=\"none\" opacity=\".6\"/><circle cx=\"100\" cy=\"112\" r=\"2\" fill=\"currentColor\" stroke=\"none\" opacity=\".6\"/><circle cx=\"120\" cy=\"112\" r=\"2\" fill=\"currentColor\" stroke=\"none\" opacity=\".6\"/><path d=\"M150 204 V170 a10 10 0 0 1 20 0 V204\"/><rect x=\"70\" y=\"152\" width=\"9\" height=\"12\"/><rect x=\"90\" y=\"152\" width=\"9\" height=\"12\"/><rect x=\"224\" y=\"152\" width=\"9\" height=\"12\"/><rect x=\"244\" y=\"152\" width=\"9\" height=\"12\"/><path d=\"M180 64 q6 -8 0 -16 M196 60 q6 -8 0 -16 M212 64 q6 -8 0 -16\" stroke=\"#5B8DB8\" opacity=\".7\"/><text x=\"160\" y=\"226\" font-size=\"10\" text-anchor=\"middle\" font-weight=\"500\" fill=\"currentColor\" stroke=\"none\">A fürdő, ahogy 1880-ig állt (vázlat)</text></svg>", "cap": "Megtaláltad. Nézd meg a tetejét és a gőzt!"}, "q": "Mi állt 1880-ig a romok helyén?", "options": ["ferences kolostor kerengője", "fedett piaci csarnok", "kupolás török fürdő", "városi lőportorony"], "answers": ["2"], "locked": "Előbb nézd meg Ilona harmadik lapját (Üzenetek).", "hints": ["Nézd meg a rajzon a tetőt: kupolák.", "A kupolák mögül gőz száll fel.", "Kupolás török fürdő."], "tudtad": {"title": "Tudtad?", "text": "A fürdőt a török korban Memi pasa építtette. 1880-ban lebontották, a romjai ma a ferences templom mellett, a Ferencesek utcája végén láthatók.", "src": "Pécs, Memi pasa fürdője (Wikipédia)"}},
+      task:{"type": "choice", "ar": {"tilt": "level", "bearing": 243, "tol": 30, "q": "Állj a megadott helyre, és tartsd magad elé a telefont: megmutatom, mi állt itt 1880-ig.", "title": "A romok helyén 1880-ig", "svg": "<svg viewBox=\"0 0 320 230\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"Inter,system-ui,sans-serif\"><path d=\"M14 204 H306\" opacity=\".5\"/><path d=\"M50 204 V130 H270 V204\"/><path d=\"M74 130 A32 32 0 0 1 138 130\"/><path d=\"M144 130 A44 44 0 0 1 232 130\"/><path d=\"M238 130 A14 14 0 0 1 266 130\"/><path d=\"M188 86 V78\" stroke=\"#C9A04E\"/><circle cx=\"172\" cy=\"108\" r=\"2\" fill=\"currentColor\" stroke=\"none\" opacity=\".6\"/><circle cx=\"188\" cy=\"100\" r=\"2\" fill=\"currentColor\" stroke=\"none\" opacity=\".6\"/><circle cx=\"204\" cy=\"108\" r=\"2\" fill=\"currentColor\" stroke=\"none\" opacity=\".6\"/><circle cx=\"96\" cy=\"116\" r=\"2\" fill=\"currentColor\" stroke=\"none\" opacity=\".6\"/><circle cx=\"116\" cy=\"116\" r=\"2\" fill=\"currentColor\" stroke=\"none\" opacity=\".6\"/><path d=\"M150 204 V170 a10 10 0 0 1 20 0 V204\"/><rect x=\"70\" y=\"152\" width=\"9\" height=\"12\"/><rect x=\"90\" y=\"152\" width=\"9\" height=\"12\"/><rect x=\"224\" y=\"152\" width=\"9\" height=\"12\"/><rect x=\"244\" y=\"152\" width=\"9\" height=\"12\"/><path d=\"M172 68 q6 -8 0 -16 M188 64 q6 -8 0 -16 M204 68 q6 -8 0 -16\" stroke=\"#5B8DB8\" opacity=\".7\"/><text x=\"160\" y=\"226\" font-size=\"10\" text-anchor=\"middle\" font-weight=\"500\" fill=\"currentColor\" stroke=\"none\">A fürdő, ahogy 1880-ig állt (vázlat)</text></svg>", "cap": "Megtaláltad. Nézd meg a tetejét és a gőzt!"}, "q": "Mi állt 1880-ig a romok helyén?", "options": ["ferences kolostor kerengője", "fedett piaci csarnok", "kupolás török fürdő", "városi lőportorony"], "answers": ["2"], "locked": "Előbb nézd meg Ilona harmadik lapját (Üzenetek).", "hints": ["Nézd meg a rajzon a tetőt: kupolák.", "A kupolák mögül gőz száll fel.", "Kupolás török fürdő."], "tudtad": {"title": "Tudtad?", "text": "A fürdőt a török korban Memi pasa építtette. 1880-ban lebontották, a romjai ma a ferences templom mellett, a Ferencesek utcája végén láthatók.", "src": "Pécs, Memi pasa fürdője (Wikipédia)"}},
       reward:['tag3']},
     {id:'dom',name:'Dóm tér, a székesegyház előtt',pos:[46.078356,18.223700],r:60,
       note:'A székesegyház működő templom, a mellette lévő ókeresztény sírkamrák temetkezési hely: kérlek, ott csak nézelődj, a feladat a téren is megoldható.',
@@ -698,7 +698,7 @@ pecs:{
       task:{"type": "number", "q": "Hány tornya van a pécsi székesegyháznak?", "answers": ["4", "negy", "négy"], "hints": ["Nézd meg a templomot a tér közepéről, mindkét végét.", "A templom mindkét végén van egy-egy pár.", "4"], "tudtad": {"title": "Tudtad?", "text": "A székesegyház orgonáját Angster József pécsi műhelye készítette, és ez volt a mester századik hangszere.", "src": "Magyar Egyházzene"}},
       reward:['tag4']},
   ],
-  final:{doc:{"src": "Vera levéltári cédulája", "text": "A Zsolnay-gyár három évvel az 1896-os millenniumi kiállítás előtt állított elő először eozint."},code:'1893',wheel:true,slots:[{label:'Mázpróba-lapka',item:'tag1'},{label:'Bronzérem',item:'tag2'},{label:'Rózsafüzér-szem',item:'tag3'},{label:'Orgonasíp-címke',item:'tag4'}],
+  final:{code:'1893',wheel:true,slots:[{label:'Mázpróba-lapka',item:'tag1'},{label:'Bronzérem',item:'tag2'},{label:'Rózsafüzér-szem',item:'tag3'},{label:'Orgonasíp-címke',item:'tag4'}],
     q:'Ilona ládikájának négyjegyű zárja. A lapka, az érem, a rózsafüzér-szem és a címke egy-egy számot ad. Ilona jegyzete szerint a sorrendjük az az év, amikor a Zsolnay-gyár először állított elő eozint.',
     wrong:'Nézd meg újra Ilona jegyzetét az Eszköztárban: a négy szám egy év a 19. század végéről.',
     hints:['Az eozin a 19. század utolsó évtizedében született.','Három évvel a millenniumi kiállítás előtt.','1893'],
@@ -761,7 +761,7 @@ debrecen:{
       task:{"type": "number", "q": "Hány Medgyessy-szobor áll a Déri Múzeum bejárata előtt?", "answers": ["4", "négy"], "hints": ["Számold meg a talapzatokat a bejárat két oldalán.", "Kevesebb mint öt, több mint három.", "4"], "tudtad": {"title": "Tudtad?", "text": "Medgyessy Ferenc négy bronzszobra 1930-ban került a múzeum elé. Velük nyerte el a szobrász 1937-ben a párizsi világkiállítás Grand Prix-jét.", "src": "Sz. Kürti Katalin: Debreceni köztéri szobrok (Hungaricana)"}},
       reward:['tag4']},
   ],
-  final:{doc:{"src": "Vera levéltári cédulája", "text": "Munkácsy Mihály Krisztus-trilógiájának három képe először 1995-ben volt együtt látható, Debrecenben, a Déri Múzeumban."},code:'1995',wheel:true,slots:[{label:'Szobakulcs',item:'tag1'},{label:'Harangkötél',item:'tag2'},{label:'Sapkajelvény',item:'tag3'},{label:'Bronzdarab',item:'tag4'}],
+  final:{code:'1995',wheel:true,slots:[{label:'Szobakulcs',item:'tag1'},{label:'Harangkötél',item:'tag2'},{label:'Sapkajelvény',item:'tag3'},{label:'Bronzdarab',item:'tag4'}],
     q:'Ágota dobozának négyjegyű zárja. A kulcs, a kötél, a jelvény és a bronzdarab egy-egy számot ad. A feljegyzése szerint a sorrendjük az az év, amikor Munkácsy három képe először volt együtt látható a Déri Múzeumban.',
     wrong:'Olvasd el újra Vera hívását a Déri téren és Ágota feljegyzését: az év a 20. század végéről való.',
     hints:['Jóval Ágota után, a 20. század utolsó évtizedében történt.','1990 és 2000 között.','1995'],
@@ -950,7 +950,7 @@ eger:{
       task:{"type": "choice", "ar": {"tilt": "lift", "bearing": 91, "tol": 30, "q": "Állj a megadott helyre, és tartsd a telefont kicsit felfelé: megmutatom, mi állt egykor a torony mellett.", "title": "Ami a minaret mellett állt", "svg": "<svg viewBox=\"0 0 320 230\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"Inter,system-ui,sans-serif\"><path d=\"M14 204 H306\" opacity=\".5\"/><path d=\"M60 204 V60 M74 204 V60\"/><path d=\"M54 100 H80\" stroke-width=\"2\"/><path d=\"M57 100 l3 6 h8 l3 -6\" opacity=\".7\"/><path d=\"M60 60 L67 26 L74 60\"/><path d=\"M67 26 V18\" stroke=\"#C9A04E\"/><path d=\"M60 120 H74\" stroke-width=\".6\" opacity=\".5\"/><path d=\"M60 134 H74\" stroke-width=\".6\" opacity=\".5\"/><path d=\"M60 148 H74\" stroke-width=\".6\" opacity=\".5\"/><path d=\"M60 162 H74\" stroke-width=\".6\" opacity=\".5\"/><path d=\"M60 176 H74\" stroke-width=\".6\" opacity=\".5\"/><path d=\"M60 190 H74\" stroke-width=\".6\" opacity=\".5\"/><path d=\"M110 204 V140 H270 V204\"/><path d=\"M138 140 A52 52 0 0 1 242 140\"/><path d=\"M190 88 V80\" stroke=\"#C9A04E\"/><path d=\"M96 204 V170 H110\"/><path d=\"M96 170 l8 -8 h6\" opacity=\".7\"/><path d=\"M130 204 V178 a9 9 0 0 1 18 0 V204\"/><path d=\"M181 204 V178 a9 9 0 0 1 18 0 V204\"/><path d=\"M232 204 V178 a9 9 0 0 1 18 0 V204\"/><text x=\"160\" y=\"226\" font-size=\"10\" text-anchor=\"middle\" font-weight=\"500\" fill=\"currentColor\" stroke=\"none\">Elképzelt vázlat: ami egykor a minaret mellett állt</text></svg>", "cap": "Elképzelt vázlat. Nézd meg a kupolát és a bejáratokat!"}, "q": "Mi állt egykor a minaret mellett?", "options": ["egy török fürdő", "egy karavánszeráj", "egy fedett bazár", "egy kupolás dzsámi"], "answers": ["3"], "hints": ["A minaret mindig egy imaház tornya.", "Kupolás imaház, a torony mellett.", "Egy kupolás dzsámi."], "tudtad": {"title": "Tudtad?", "text": "A minaret a Kethüda-dzsámi tornya volt. A dzsámit 1841-ben lebontották, a torony megmaradt. A minaret 40 méter magas, az erkélye 26 méteren van. A rajz elképzelt vázlat.", "src": "Eger turisztikai oldala"}},
       reward:['tag4']},
   ],
-  final:{doc:{"src": "Vera levéltári cédulája", "text": "A Líceum 1785-ben készült el. A csillagvizsgáló kilenc évvel korábban, még az építkezés idején kezdett működni."},code:'1776',wheel:true,slots:[{label:'Toronykulcs',item:'tag1'},{label:'Csillagtérkép',item:'tag2'},{label:'Ólomkatona',item:'tag3'},{label:'Félholdas csat',item:'tag4'}],
+  final:{code:'1776',wheel:true,slots:[{label:'Toronykulcs',item:'tag1'},{label:'Csillagtérkép',item:'tag2'},{label:'Ólomkatona',item:'tag3'},{label:'Félholdas csat',item:'tag4'}],
     q:'Johanna dobozának négyjegyű zárja. A kulcs, a térkép, a katona és a csat egy-egy számot ad. Johanna levele szerint a sorrendjük az az év, amikor a Líceum csillagvizsgálója működni kezdett.',
     wrong:'Olvasd el újra Vera hívását a Líceumnál: a csillagvizsgáló jóval az épület befejezése előtt kezdett működni.',
     hints:['A 18. század második felében, az amerikai függetlenségi nyilatkozat évében.','Kilenc évvel a Líceum befejezése előtt.','1776'],
@@ -1521,15 +1521,20 @@ function rvMark(src,msg,seed){const L=rvLetters(msg).map(rvBase);let txt=src;whi
   if(j>=L.length){let e=out.length;for(let i=out.length-1;i>=0;i--)if(out[i][1]){e=i;break}
     while(e<out.length-1&&!/[.!?\n]/.test(out[e][0]))e++;return out.slice(0,e+1)}txt+=src}}
 
-let rvOpen=null;
-function revealClose(){if(rvOpen){rvOpen.stop&&rvOpen.stop();rvOpen=null}document.getElementById('rvBox')?.remove()}
+let rvOpen=null,rvUnfit=null;
+// a felugró billentyűzet ne takarja ki a beviteli sort: a panel a ténylegesen látható területhez igazodik
+function rvFit(box){const vv=window.visualViewport;if(rvUnfit)rvUnfit();if(!vv){rvUnfit=null;return}
+  const f=()=>{box.style.top=vv.offsetTop+'px';box.style.height=vv.height+'px';box.style.bottom='auto'};vv.addEventListener('resize',f);vv.addEventListener('scroll',f);f();
+  rvUnfit=()=>{vv.removeEventListener('resize',f);vv.removeEventListener('scroll',f);rvUnfit=null};
+  box.addEventListener('focusin',e=>{if(e.target.matches('input'))setTimeout(()=>e.target.scrollIntoView({block:'center',behavior:'smooth'}),350)})}
+function revealClose(){if(rvOpen){rvOpen.stop&&rvOpen.stop();rvOpen=null}rvUnfit&&rvUnfit();document.getElementById('rvBox')?.remove()}
 function reveal(m){
   revealClose();const kind=m.enc,mid=m.mid,hk='rv:'+mid;
   const box=document.createElement('div');box.id='rvBox';box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');
   box.innerHTML=`<div class="rvIn"><div class="rvHd"><b>${esc(RV_TITLE[kind])}</b><button class="ib" id="rvX" aria-label="Bezárás">${icoSvg('x',18)}</button></div>
     <p class="mut" id="rvInfo">${esc(RV_INFO[kind])}</p><div id="rvStage"></div><div id="rvOut"></div><div id="rvHints"></div>
     <div class="row" id="rvBtns"></div></div>`;
-  document.body.appendChild(box);
+  document.body.appendChild(box);rvFit(box);
   const stage=box.querySelector('#rvStage'),out=box.querySelector('#rvOut');let won=false;
   const win=()=>{if(won)return;won=true;tone(660,.12);tone(990,.25,.12);
     out.innerHTML=`<div class="paper" style="margin-top:12px">${esc(m.text)}</div>`;
@@ -1698,7 +1703,7 @@ function sheetOpen(id,o={}){
       <g>${base}${noise}</g><g clip-path="url(#shClip)"><rect id="shTint" width="${W}" height="${H}" fill="#fff"/><g id="shLay"></g></g>
       <circle id="shDisk" r="${DR}" fill="transparent" stroke="#6b5536" stroke-width="3" style="cursor:grab"/></svg>
     <p class="mut" id="shLab">Még nincs üveg a kör alatt.</p>${chips}${ans}<div id="shHints"></div><div class="row" id="shHb"></div></div>`;
-  document.body.appendChild(box);
+  document.body.appendChild(box);rvFit(box);
   const svg=box.querySelector('svg'),cc=box.querySelector('#shCc'),dk=box.querySelector('#shDisk'),tint=box.querySelector('#shTint'),lay=box.querySelector('#shLay'),lab=box.querySelector('#shLab');
   let x=W-40,y=H-20,cur=null;
   const place=()=>{cc.setAttribute('cx',x);cc.setAttribute('cy',y);dk.setAttribute('cx',x);dk.setAttribute('cy',y)};
@@ -1713,7 +1718,7 @@ function sheetOpen(id,o={}){
     box.querySelector('#glGyro').onclick=async()=>{try{if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission&&await DeviceOrientationEvent.requestPermission()!=='granted')return}catch(e){}
       ori=e=>{if(e.beta==null)return;const v=Math.max(0,Math.min(GL_ORDER.length-1,(Math.abs(e.beta)-15)/60*(GL_ORDER.length-1)));set(v)};addEventListener('deviceorientation',ori);
       box.querySelector('#glGyro').textContent='Döntsd a telefont előre-hátra'}}
-  const close=()=>{if(ori)removeEventListener('deviceorientation',ori);box.remove()};
+  const close=()=>{if(ori)removeEventListener('deviceorientation',ori);rvUnfit&&rvUnfit();box.remove()};
   box.querySelector('#rvX').onclick=close;rvOpen={stop(){if(ori)removeEventListener('deviceorientation',ori)}};
   if(o.answer){const fb=box.querySelector('#shFb'),send=()=>{const v=box.querySelector('#shAns').value;if(!v.trim())return;
       if(sh.answers.some(a=>norm(a)===norm(v))){tone(660,.12);tone(990,.25,.12);fb.className='fb ok';fb.textContent='Ez Ilona szava!';setTimeout(()=>{close();o.answer(true)},700)}
