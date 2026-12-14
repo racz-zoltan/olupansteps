@@ -651,7 +651,7 @@ pecs:{
   id:'pecs-v1',sticker:'amphora',city:'Pécs',title:'Az eozin hajnala',
   intro:'Pécs belvárosa, a Nemzeti Színháztól a Zsolnay-kúton és a Széchenyi tér dzsámiján át a Ferencesek utcáján és a Dóm térig. Kb. 1,8–2 km, 6 állomás, kb. 1,5 óra. Önálló történet, Vera ötödik esete.',
   fiction:'A történet és a szereplők (Kerekes Ilona festőlány és „K.”) kitaláltak, a helyszínek és az évszámok valósak. A Zsolnay-gyár valóban 1893 óta készít eozinmázat, és a gyártás titkát ma is őrzik; a próbacsempe, Ilona jegyzete, a színes lapjai és a ládika viszont a játék kitalációja. A Gázi Kászim pasa dzsámija és a székesegyház működő templom, a Dóm tér melletti ókeresztény sírkamrák pedig temetkezési hely: a játék ezeken belül nem ad feladatot.',
-  sheets:{"lap1": {"title": "Ilona első színes lapja", "msgs": [{"g": "voros", "l": ["AZ ELSŐ SZÓ:", "MINTAKAMRA", "– I."]}, {"g": "kek", "l": ["AZ ELSŐ SZÓ:", "RAKTÁR", "– I."]}], "answers": ["mintakamra"], "decoys": ["raktar"]}, "lap2": {"title": "Ilona második színes lapja", "msgs": [{"g": "zold", "l": ["A MÁSODIK SZÓ:", "KÁLYHA", "– I."]}, {"g": "sarga", "l": ["A MÁSODIK SZÓ:", "PINCE", "– I."]}, {"g": "turkiz", "l": ["A MÁSODIK SZÓ:", "KEMENCE", "– I."]}], "answers": ["kalyha"], "decoys": ["pince", "kemence"], "hints": ["Három üveg alatt is megjelenik egy-egy szó. Melyik üveg színe eozinszín? Nézd meg Ilona utóiratát a jegyzetében.", "A sárga és a türkiz nem eozinszín, a zöld igen.", "KÁLYHA"]}, "lap3": {"title": "Ilona harmadik színes lapja", "tilt": true, "msgs": [{"g": "arany", "l": ["A HARMADIK SZÓ", "ELEJE: HETE"]}, {"g": "lila", "l": ["A HARMADIK SZÓ", "VÉGE: DIK", "– I."]}, {"g": "turkiz", "l": ["A HARMADIK SZÓ", "ELEJE: ÖT"]}, {"g": "sarga", "l": ["A HARMADIK SZÓ", "VÉGE: ÖDIK", "– I."]}], "answers": ["hetedik"], "decoys": ["otodik", "hetodik", "otdik"], "hints": ["Ezen a lapon félszavak vannak. Csak az eozinszínű üveg alatt megjelenő két felet rakd össze.", "A szó eleje arany, a vége lila üveg alatt látszik.", "HETEDIK"]}},
+  sheets:{"lap1": {"title": "Ilona első színes lapja", "glasses": [{"g": "voros", "l": ["AZ ELSŐ SZÓ:", "MINTAKAMRA", "– I."]}, {"g": "kek", "l": ["AZ ELSŐ SZÓ:", "RAKTÁR", "– I."]}, {"g": "zold"}, {"g": "clear"}], "answers": ["mintakamra"], "decoys": ["raktar"]}, "lap2": {"title": "Ilona második színes lapja", "glasses": [{"g": "sarga", "l": ["A MÁSODIK SZÓ:", "PINCE", "– I."]}, {"g": "lila"}, {"g": "zold", "l": ["A MÁSODIK SZÓ:", "KÁLYHA", "– I."]}, {"g": "turkiz", "l": ["A MÁSODIK SZÓ:", "KEMENCE", "– I."]}, {"g": "clear"}], "answers": ["kalyha"], "decoys": ["pince", "kemence"], "hints": ["Több üveg alatt is megjelenik egy-egy szó. Melyik üveg színe eozinszín? Nézd meg Ilona utóiratát a jegyzetében.", "A sárga és a türkiz nem eozinszín, a zöld igen.", "KÁLYHA"]}, "lap3": {"title": "Ilona harmadik színes lapja", "tilt":true, "glasses": [{"g": "turkiz", "l": ["A HARMADIK SZÓ", "ELEJE: ÖT"]}, {"g": "arany", "l": ["A HARMADIK SZÓ", "ELEJE: HET"]}, {"g": "sarga", "l": ["A HARMADIK SZÓ", "VÉGE: ÖDIK", "– I."]}, {"g": "lila", "l": ["A HARMADIK SZÓ", "VÉGE: EDIK", "– I."]}, {"g": "clear"}], "answers": ["hetedik"], "decoys": ["otodik", "hetodik", "otedik"], "hints": ["Ezen a lapon félszavak vannak. Csak az eozinszínű üveg alatt megjelenő két felet rakd össze.", "A szó eleje arany, a vége lila üveg alatt látszik.", "HETEDIK"]}},
   items:{
     notes:{name:'Kerekes Ilona jegyzete',ic:'scroll',desc:'Kelt: Pécs, 1912. „A gyárban az eozin receptjét senki nem írhatja le. Én sem írtam le, csak egy próbacsempét égettem, és a hátára karcoltam, amit láttam. A csempét elrejtettem, a ládikám zárjához négy számot hagytam a városban. A sorrendjük az az év, amikor a gyár először állított elő eozint.” Utóirat: „Az eozin a fény szögétől függően arany, bronz, zöld, vörös vagy lila árnyalatokban csillog. A színes lapjaimra csak ezekkel a színekkel írok, a többi szín hazudik.”'},
     brush:{name:'Ilona üveglapjai',ic:'circle-dot',desc:'Nyolc kis színes üveglap egy fakeretben: arany, bronz, zöld, vörös, lila, kék, sárga és türkiz. A színes üveg alatt a vele ellentétes színnel írt sorok sötéten kirajzolódnak, a többi elhalványul. Ilona ezekkel olvasta a színes lapjait.'},
@@ -688,7 +688,7 @@ pecs:{
       note:'A ferences templom működő templom: csendben, az utcáról játssz.',
       arrive:[{type:'sms',from:'Vera (levéltár)',enc:'sheet',sheet:'lap3',text:'A Ferencesek utcájában vagy, a ferences templom mellett? Itt a harmadik, utolsó lap. Ezen a színek a szögtől függnek, ahogy az eozin is: döntsd a telefont, és rakd össze Ilona szavát!'}],
       onDecode:[{type:'sms',from:'Vera (levéltár)',text:'Megvan a harmadik szó is! Itt látod Memi pasa fürdőjének feltárt romjait. Ilona azt írja, hogy esténként erre járt, és sajnálta, hogy a régi épületből csak a falak alja maradt. Nézzük meg, mi állt itt!'}],
-      task:{"type": "choice", "ar": {"tilt": "level", "bearing": 243, "tol": 30, "q": "Állj a megadott helyre, és tartsd magad elé a telefont: megmutatom, mi állt itt 1880-ig.", "title": "A romok helyén 1880-ig", "svg": "<svg viewBox=\"0 0 320 230\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"Inter,system-ui,sans-serif\"><path d=\"M14 204 H306\" opacity=\".5\"/><path d=\"M50 204 V130 H270 V204\"/><path d=\"M74 130 A32 32 0 0 1 138 130\"/><path d=\"M144 130 A44 44 0 0 1 232 130\"/><path d=\"M238 130 A14 14 0 0 1 266 130\"/><path d=\"M188 86 V78\" stroke=\"#C9A04E\"/><circle cx=\"172\" cy=\"108\" r=\"2\" fill=\"currentColor\" stroke=\"none\" opacity=\".6\"/><circle cx=\"188\" cy=\"100\" r=\"2\" fill=\"currentColor\" stroke=\"none\" opacity=\".6\"/><circle cx=\"204\" cy=\"108\" r=\"2\" fill=\"currentColor\" stroke=\"none\" opacity=\".6\"/><circle cx=\"96\" cy=\"116\" r=\"2\" fill=\"currentColor\" stroke=\"none\" opacity=\".6\"/><circle cx=\"116\" cy=\"116\" r=\"2\" fill=\"currentColor\" stroke=\"none\" opacity=\".6\"/><path d=\"M150 204 V170 a10 10 0 0 1 20 0 V204\"/><rect x=\"70\" y=\"152\" width=\"9\" height=\"12\"/><rect x=\"90\" y=\"152\" width=\"9\" height=\"12\"/><rect x=\"224\" y=\"152\" width=\"9\" height=\"12\"/><rect x=\"244\" y=\"152\" width=\"9\" height=\"12\"/><path d=\"M172 68 q6 -8 0 -16 M188 64 q6 -8 0 -16 M204 68 q6 -8 0 -16\" stroke=\"#5B8DB8\" opacity=\".7\"/><text x=\"160\" y=\"226\" font-size=\"10\" text-anchor=\"middle\" font-weight=\"500\" fill=\"currentColor\" stroke=\"none\">A fürdő, ahogy 1880-ig állt (vázlat)</text></svg>", "cap": "Megtaláltad. Nézd meg a tetejét és a gőzt!"}, "q": "Mi állt 1880-ig a romok helyén?", "options": ["ferences kolostor kerengője", "fedett piaci csarnok", "kupolás török fürdő", "városi lőportorony"], "answers": ["2"], "locked": "Előbb nézd meg Ilona harmadik lapját (Üzenetek).", "hints": ["Nézd meg a rajzon a tetőt: kupolák.", "A kupolák mögül gőz száll fel.", "Kupolás török fürdő."], "tudtad": {"title": "Tudtad?", "text": "A fürdőt a török korban Memi pasa építtette. 1880-ban lebontották, a romjai ma a ferences templom mellett, a Ferencesek utcája végén láthatók.", "src": "Pécs, Memi pasa fürdője (Wikipédia)"}},
+      task:{"type": "choice", "ar": {"tilt": "level", "bearing": 243, "tol": 30, "q": "Állj a megadott helyre, és tartsd magad elé a telefont: megmutatom, mi állt itt 1880-ig.", "title": "A romok helyén 1880-ig", "svg": "<svg viewBox=\"0 0 320 230\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"Inter,system-ui,sans-serif\"><path d=\"M14 204 H306\" opacity=\".5\"/><path d=\"M50 204 V130 H270 V204\"/><path d=\"M74 130 A32 32 0 0 1 138 130\"/><path d=\"M144 130 A44 44 0 0 1 232 130\"/><path d=\"M238 130 A14 14 0 0 1 266 130\"/><path d=\"M188 86 V78\" stroke=\"#C9A04E\"/><circle cx=\"172\" cy=\"108\" r=\"2\" fill=\"currentColor\" stroke=\"none\" opacity=\".6\"/><circle cx=\"188\" cy=\"100\" r=\"2\" fill=\"currentColor\" stroke=\"none\" opacity=\".6\"/><circle cx=\"204\" cy=\"108\" r=\"2\" fill=\"currentColor\" stroke=\"none\" opacity=\".6\"/><circle cx=\"96\" cy=\"116\" r=\"2\" fill=\"currentColor\" stroke=\"none\" opacity=\".6\"/><circle cx=\"116\" cy=\"116\" r=\"2\" fill=\"currentColor\" stroke=\"none\" opacity=\".6\"/><path d=\"M150 204 V170 a10 10 0 0 1 20 0 V204\"/><rect x=\"70\" y=\"152\" width=\"9\" height=\"12\"/><rect x=\"90\" y=\"152\" width=\"9\" height=\"12\"/><rect x=\"224\" y=\"152\" width=\"9\" height=\"12\"/><rect x=\"244\" y=\"152\" width=\"9\" height=\"12\"/><path d=\"M172 68 q6 -8 0 -16 M188 64 q6 -8 0 -16 M204 68 q6 -8 0 -16\" stroke=\"#5B8DB8\" opacity=\".7\"/><text x=\"160\" y=\"226\" font-size=\"10\" text-anchor=\"middle\" font-weight=\"500\" fill=\"currentColor\" stroke=\"none\">Így állt 1880-ig (vázlat)</text></svg>", "cap": "Megtaláltad. Nézd meg a tetejét és a gőzt!"}, "q": "Mi állt 1880-ig a romok helyén?", "options": ["ferences kolostor kerengője", "fedett piaci csarnok", "kupolás török fürdő", "városi lőportorony"], "answers": ["2"], "locked": "Előbb nézd meg Ilona harmadik lapját (Üzenetek).", "hints": ["Nézd meg a rajzon a tetőt: kupolák.", "A kupolák mögül gőz száll fel.", "Kupolás török fürdő."], "tudtad": {"title": "Tudtad?", "text": "A fürdőt a török korban Memi pasa építtette. 1880-ban lebontották, a romjai ma a ferences templom mellett, a Ferencesek utcája végén láthatók.", "src": "Pécs, Memi pasa fürdője (Wikipédia)"}},
       reward:['tag3']},
     {id:'dom',name:'Dóm tér, a székesegyház előtt',pos:[46.078356,18.223700],r:60,
       note:'A székesegyház működő templom, a mellette lévő ókeresztény sírkamrák temetkezési hely: kérlek, ott csak nézelődj, a feladat a téren is megoldható.',
@@ -958,7 +958,7 @@ eger:{
 };
 const CUR=(location.hash.slice(1)&&SCENS[location.hash.slice(1)]?location.hash.slice(1):null)||(()=>{try{return localStorage.getItem('nyomozas_cur')}catch(e){return null}})()||'czigler';
 const SCEN=SCENS[CUR]||SCENS.czigler;
-const TASK_PTS=100,HINT_COST=[20,40,100];
+const TASK_PTS=100,HINT_COST=[20,40,100],SHEET_PEN=HINT_COST[0]/2; // rossz szó a színes lapon: fél segítségnyi pont
 
 /* ================= ESEMÉNYEK ÉS ÁLLAPOT =================
    Minden lépés egy esemény. Az állapotot mindig az eseménysorból számoljuk újra,
@@ -978,7 +978,7 @@ if(/^pecs/.test(SCEN.id)&&EV.length&&!EV.some(e=>e.type==='mig'&&e.v==='lapok'))
   if(!EV.some(e=>e.type==='finish'))EV=[];EV.push({type:'mig',v:'lapok',t:Date.now()});try{localStorage.setItem(KEY,JSON.stringify(EV))}catch(e){}}
 function emit(type,data={}){const e={type,t:Date.now(),...data};EV.push(e);try{localStorage.setItem(KEY,JSON.stringify(EV))}catch(x){}apply(e);return e}
 function state(){
-  const S={paused:null,pausedMs:0,started:null,idx:0,arrived:{},near:{},solved:{},hints:{},items:[],msgs:[],decoded:{},wrong:{},score:0,finished:null,seenMsg:0,seenInv:0,seenTask:0,ar:{}};
+  const S={paused:null,pausedMs:0,started:null,idx:0,arrived:{},near:{},solved:{},hints:{},items:[],msgs:[],decoded:{},wrong:{},pen:{},score:0,finished:null,seenMsg:0,seenInv:0,seenTask:0,ar:{}};
   for(const e of EV){
     if(e.type==='ar')S.ar[e.st]=e.t;
     if(e.type==='start')S.started=e.t;
@@ -992,7 +992,8 @@ function state(){
     if(e.type==='decode')S.decoded[e.mid]=true;
     if(e.type==='hint'){S.hints[e.st]=(S.hints[e.st]||0)+1}
     if(e.type==='wrong')S.wrong[e.st]=(S.wrong[e.st]||0)+1;
-    if(e.type==='solve'){S.solved[e.st]=e.t;const h=(S.hints[e.st]||0)+Object.keys(S.hints).filter(k=>k.startsWith('rv:'+e.st+'-')).reduce((a,k)=>a+S.hints[k],0);S.score+=Math.max(0,TASK_PTS-(h?HINT_COST[Math.min(h,3)-1]:0))}
+    if(e.type==='pen')S.pen[e.st]=(S.pen[e.st]||0)+SHEET_PEN;
+    if(e.type==='solve'){S.solved[e.st]=e.t;const h=(S.hints[e.st]||0)+Object.keys(S.hints).filter(k=>k.startsWith('rv:'+e.st+'-')).reduce((a,k)=>a+S.hints[k],0);S.score+=Math.max(0,TASK_PTS-(h?HINT_COST[Math.min(h,3)-1]:0)-(S.pen[e.st]||0))}
     if(e.type==='next')S.idx=Math.max(0,Math.min(e.idx,SCEN.stations.length)); // az utolsó után: idx = hossz → kódzár
     if(e.type==='finish'){S.finished=e.t;S.bad=!!e.bad;if(!e.bad)S.score+=200}
     if(e.type==='seen')S[e.what]=e.n;
@@ -1446,7 +1447,7 @@ function renderCur(force){
       $('#mapOk')&&($('#mapOk').onclick=()=>{if(!pickPos)return;const d=hav(pickPos,t.target);if(d<=t.r){pickPos=null;setSrc('pick',fc([]));answer(st,'ok')}else{answer(st,'map-'+Math.round(d));const mi=$('#mapInfo');mi&&(mi.textContent=`Nem ott. Kb. ${fmtD(d)}-re vagy a helytől.`)}})}}
   if(box.querySelector('.wheels'))bindWheels(box,st.id);
   $('#wheelBtn')&&($('#wheelBtn').onclick=()=>{const v=wheelVals[st.id].join(''),ok=st.task.answers.includes(v);lockAnim(box,ok);setTimeout(()=>answer(st,v),ok?700:0)});
-  $('#sheetBtn')&&($('#sheetBtn').onclick=()=>sheetOpen(st.task.sheet,{answer:ok=>{if(ok)answer(st,st.task.answers[0]);else emit('wrong',{st:st.id})}}));
+  $('#sheetBtn')&&($('#sheetBtn').onclick=()=>sheetOpen(st.task.sheet,{answer:ok=>{if(ok)answer(st,st.task.answers[0]);else{emit('wrong',{st:st.id});emit('pen',{st:st.id})}}}));
   $('#ordBtn')&&($('#ordBtn').onclick=()=>answer(st,ordState[st.id].join(',')));
   box.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>tab(b.dataset.go));
 }
@@ -1473,7 +1474,7 @@ function renderInbox(){
     VOICE.play(m,lab);lab()});
   // A megfejtéshez az üzenetnél kell kiválasztani a tárgyat: nem számít, mit nézett meg utoljára a játékos az Eszköztárban
   $('#inbox').querySelectorAll('[data-sheet]').forEach(b=>b.onclick=()=>{const m=S.msgs.find(x=>x.mid===b.dataset.sheet);if(!m)return;
-    sheetOpen(m.sheet,S.decoded[m.mid]?{}:{answer:ok=>{if(ok)sheetSolved(m)},hintKey:'rv:'+m.mid})});
+    sheetOpen(m.sheet,S.decoded[m.mid]?{}:{answer:ok=>{if(ok)sheetSolved(m);else emit('pen',{st:m.mid.slice(0,m.mid.lastIndexOf('-'))})},hintKey:'rv:'+m.mid})});
   $('#inbox').querySelectorAll('[data-dec]').forEach(b=>b.onclick=()=>{const m=S.msgs.find(x=>x.mid===b.dataset.dec),pk=document.getElementById('pick-'+m.mid),fbEl=document.getElementById('decFb-'+m.mid);
     if(!pk.hidden){pk.hidden=true;openPick=null;return}
     openPick=m.mid;
@@ -1684,45 +1685,54 @@ const glInk=h=>'#'+glHex(h).map(v=>Math.round((255-v)*.78).toString(16).padStart
 function sheetDone(id){return !!S.sheetOk?.[id]}
 function sheetOpen(id,o={}){
   revealClose();const sh=SCEN.sheets[id],W=320,H=210,R=rvRand(id),fs=16,lh=fs*1.4,DR=100;
-  const nl=Math.max(...sh.msgs.map(m=>m.l.length)),y0=(H-nl*lh)/2+fs*.85;
-  const layer=(m,col,jit)=>m.l.map((l,i)=>`<text x="${W/2+(jit?R()*12-6:0)}" y="${(y0+i*lh+(jit?R()*6-3:0)).toFixed(1)}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="${col}" font-family="Special Elite,monospace">${esc(l)}</text>`).join('');
-  const AB='AÁBCDEÉFGHIJKLMNOÓÖPRSTUVZ',cols=Object.values(GL).map(g=>g.c).concat(Object.values(GL).map(g=>glInk(g.c)));let noise='';
-  for(let i=0;i<120;i++)noise+=`<text x="${(R()*W).toFixed(0)}" y="${(R()*H+6).toFixed(0)}" font-size="${(13+R()*9).toFixed(0)}" fill="${cols[Math.floor(R()*cols.length)]}" opacity=".85" transform="rotate(${(R()*40-20).toFixed(0)} ${(R()*W).toFixed(0)} ${(R()*H).toFixed(0)})" font-family="Special Elite,monospace">${AB[Math.floor(R()*AB.length)]}</text>`;
-  for(let i=0;i<14;i++){let d=`M${(R()*W).toFixed(0)} ${(R()*H).toFixed(0)}`;for(let k=0;k<4;k++)d+=` q${(R()*70-35).toFixed(0)} ${(R()*70-35).toFixed(0)} ${(R()*70-35).toFixed(0)} ${(R()*70-35).toFixed(0)}`;noise+=`<path d="${d}" stroke="${cols[Math.floor(R()*cols.length)]}" stroke-width="1.6" fill="none" opacity=".8"/>`}
-  // a hasznos rétegek a lap közepén, egymásra írva; a betűk eltolva fedik egymást
-  const fake=()=>({l:sh.msgs[0].l.map(t=>[...t].map(c=>c===' '||c===':'||c==='–'||c==='.'?c:AB[Math.floor(R()*AB.length)]).join(''))}); // álrétegek: véletlen betűk ugyanazokon a sorokon
-  const base=[...sh.msgs.map(m=>layer(m,glInk(GL[m.g].c),true)),...[0,1,2,3].map(k=>layer(fake(),cols[Math.floor(R()*cols.length)],true))].join('');
+  const seq=sh.glasses; // a koppintással (vagy döntéssel) bejárt üveglapok sorrendje, a végén az átlátszóval
+  const lines=seq.filter(x=>x.l).map(x=>x.l.length),nl=Math.max(2,...lines),y0=(H-nl*lh)/2+fs*.85;
+  const AB='AÁBCDEÉFGHIJKLMNOÓÖPRSTUVZ',cols=Object.values(GL).map(g=>g.c).concat(Object.values(GL).map(g=>glInk(g.c)));
+  const word=n=>Array.from({length:n},()=>AB[Math.floor(R()*AB.length)]).join('');
+  const gib=()=>Array.from({length:nl},(_,i)=>Array.from({length:2+Math.floor(R()*2)},()=>word(2+Math.floor(R()*6))).join(' ')); // értelmetlen sorok
+  const layer=(l,col,jit)=>l.map((t,i)=>`<text x="${W/2+(jit?R()*12-6:0)}" y="${(y0+i*lh+(jit?R()*6-3:0)).toFixed(1)}" text-anchor="middle" font-size="${fs}" font-weight="${jit?400:700}" fill="${col}" ${jit?'opacity=".85"':''} font-family="Special Elite,monospace">${esc(t)}</text>`).join('');
+  // minden üveghez tartozik egy réteg: megoldás, csali vagy értelmetlen sorok; az átlátszó üveg alatt a kusza lap marad
+  seq.forEach(x=>{if(x.g!=='clear'&&!x.l)x._l=gib()});const lay_=x=>x.l||x._l;
+  // a lap: sok, egymásra írt sor a teljes felületen, több színnel és kissé elforgatva
+  let paper='';
+  for(let i=0;i<16;i++){const y=(10+R()*(H-14)).toFixed(0),sz=(12+R()*7).toFixed(0),rot=(R()*8-4).toFixed(1);
+    paper+=`<text x="${(R()*30-10).toFixed(0)}" y="${y}" font-size="${sz}" fill="${cols[Math.floor(R()*cols.length)]}" opacity=".78" transform="rotate(${rot} 160 ${y})" font-family="${R()<.5?'Special Elite,monospace':'Georgia,serif'}" ${R()<.5?'font-style="italic"':''}>${Array.from({length:6},()=>word(2+Math.floor(R()*7))).join(' ')}</text>`}
+  for(let i=0;i<nl;i++)for(let k=0;k<3;k++){const y=(y0+i*lh+R()*8-4).toFixed(1); // a valódi sorok helyén is több, egymásra írt álsor
+    paper+=`<text x="${W/2+R()*20-10}" y="${y}" text-anchor="middle" font-size="${fs}" fill="${cols[Math.floor(R()*cols.length)]}" opacity=".85" font-family="Special Elite,monospace">${word(3+Math.floor(R()*4))} ${word(3+Math.floor(R()*6))}</text>`}
+  for(let i=0;i<10;i++){let d=`M${(R()*W).toFixed(0)} ${(R()*H).toFixed(0)}`;for(let k=0;k<4;k++)d+=` q${(R()*70-35).toFixed(0)} ${(R()*70-35).toFixed(0)} ${(R()*70-35).toFixed(0)} ${(R()*70-35).toFixed(0)}`;paper+=`<path d="${d}" stroke="${cols[Math.floor(R()*cols.length)]}" stroke-width="1.4" fill="none" opacity=".7"/>`}
+  const base=paper+seq.filter(x=>x.g!=='clear').map(x=>layer(lay_(x),glInk(GL[x.g].c),true)).join('');
   const box=document.createElement('div');box.id='rvBox';box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');
-  const chips=sh.tilt?`<div class="glTilt"><input type="range" id="glRange" min="0" max="${GL_ORDER.length-1}" step="0.01" value="0" aria-label="A lap döntése"><div class="row"><button class="btn" id="glGyro">${icoSvg('phone',16)} Döntés a telefonnal</button></div></div>`
-    :`<div class="glChips">${Object.entries(GL).map(([k,g])=>`<button class="glc" data-g="${k}" aria-label="${g.n} üveg"><i style="background:${g.c}"></i>${g.n}</button>`).join('')}</div>`;
+  const tiltUi=sh.tilt?`<div class="glTilt"><input type="range" id="glRange" min="0" max="${seq.length-1}" step="0.01" value="0" aria-label="A lap döntése"><p class="mut" id="glGyroTx">Döntsd a telefont előre-hátra, vagy húzd a csúszkát.</p><div class="row" id="glGyroRow" hidden><button class="btn" id="glGyro">${icoSvg('phone',16)} Dőlésérzékelő engedélyezése</button></div></div>`:'';
   const ans=o.answer?`<div class="row"><input class="ans" id="shAns" autocomplete="off" placeholder="Ilona szava"><button class="btn p" id="shBtn">Beküldés</button></div><div class="fb" id="shFb"></div>`:'';
   box.innerHTML=`<div class="rvIn"><div class="rvHd"><b>${esc(sh.title)}</b><button class="ib" id="rvX" aria-label="Bezárás">${icoSvg('x',18)}</button></div>
-    <p class="mut">${sh.tilt?'Ezen a lapon a színek a szögtől függnek: húzd a kört a lapra, és döntsd a telefont (vagy húzd a csúszkát).':'Húzd a kört a lapra, és válassz alá üveget. A rossz üveg nem büntet.'}</p>
+    <p class="mut">${sh.tilt?'Ezen a lapon a színek a szögtől függnek: húzd a kört a lapra, és döntsd a telefont.':'Húzd a kört a lapra, és koppints rá: így váltod az üveglapot.'}</p>
     <svg viewBox="0 0 ${W} ${H}" class="rvSvg" id="shSvg" style="background:#fbf7ee"><defs><clipPath id="shClip"><circle id="shCc" r="${DR}"/></clipPath></defs>
-      <g>${base}${noise}</g><g clip-path="url(#shClip)"><rect id="shTint" width="${W}" height="${H}" fill="#fff"/><g id="shLay"></g></g>
+      <g>${base}</g><g clip-path="url(#shClip)"><rect id="shTint" width="${W}" height="${H}" fill="transparent"/><g id="shLay"></g></g>
       <circle id="shDisk" r="${DR}" fill="transparent" stroke="#6b5536" stroke-width="3" style="cursor:grab"/></svg>
-    <p class="mut" id="shLab">Még nincs üveg a kör alatt.</p>${chips}${ans}<div id="shHints"></div><div class="row" id="shHb"></div></div>`;
+    <p class="mut" id="shLab"></p>${tiltUi}${ans}<div id="shHints"></div><div class="row" id="shHb"></div></div>`;
   document.body.appendChild(box);rvFit(box);
   const svg=box.querySelector('svg'),cc=box.querySelector('#shCc'),dk=box.querySelector('#shDisk'),tint=box.querySelector('#shTint'),lay=box.querySelector('#shLay'),lab=box.querySelector('#shLab');
-  let x=W-40,y=H-20,cur=null;
+  let x=W-40,y=H-20,ci=-1;
   const place=()=>{cc.setAttribute('cx',x);cc.setAttribute('cy',y);dk.setAttribute('cx',x);dk.setAttribute('cy',y)};
-  const glass=k=>{if(k===cur)return;cur=k;const g=GL[k];tint.setAttribute('fill',glMix(g.c,[255,255,255],.8));dk.setAttribute('stroke',g.c);
-    const m=sh.msgs.find(m=>m.g===k);lay.innerHTML=m?layer(m,glMix(g.c,[0,0,0],.8),false):'';lab.textContent='A kör alatt: '+g.n+' üveg';
-    box.querySelectorAll('.glc').forEach(b=>b.classList.toggle('on',b.dataset.g===k))};
-  place();lay.innerHTML='';tint.setAttribute('fill','transparent');
-  rvDrag(dk,svg,(a,b)=>{x=Math.max(0,Math.min(W,x+a));y=Math.max(0,Math.min(H,y+b));place()});
-  box.querySelectorAll('.glc').forEach(b=>b.onclick=()=>{glass(b.dataset.g);tone(560,.05)});
+  const glass=i=>{if(i===ci)return;ci=i;const it=seq[i];
+    if(it.g==='clear'){tint.setAttribute('fill','transparent');lay.innerHTML='';dk.setAttribute('stroke','#6b5536');lab.textContent='A kör alatt: átlátszó üveg';return}
+    const g=GL[it.g];tint.setAttribute('fill',glMix(g.c,[255,255,255],.8));dk.setAttribute('stroke',g.c);
+    lay.innerHTML=layer(lay_(it),glMix(g.c,[0,0,0],.8),false);lab.textContent='A kör alatt: '+g.n+' üveg'};
+  place();glass(0);
+  rvDrag(dk,svg,(a,b)=>{x=Math.max(0,Math.min(W,x+a));y=Math.max(0,Math.min(H,y+b));place()},sh.tilt?null:()=>{glass((ci+1)%seq.length);tone(520+ci*90,.05)});
   let ori=null;
-  if(sh.tilt){const rg=box.querySelector('#glRange'),set=v=>{rg.value=v;glass(GL_ORDER[Math.round(+v)])};rg.oninput=()=>set(rg.value);set(0);
-    box.querySelector('#glGyro').onclick=async()=>{try{if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission&&await DeviceOrientationEvent.requestPermission()!=='granted')return}catch(e){}
-      ori=e=>{if(e.beta==null)return;const v=Math.max(0,Math.min(GL_ORDER.length-1,(Math.abs(e.beta)-15)/60*(GL_ORDER.length-1)));set(v)};addEventListener('deviceorientation',ori);
-      box.querySelector('#glGyro').textContent='Döntsd a telefont előre-hátra'}}
+  if(sh.tilt){const rg=box.querySelector('#glRange'),set=v=>{rg.value=v;glass(Math.round(+v))};rg.oninput=()=>set(rg.value);
+    ori=e=>{if(e.beta==null)return;set(Math.max(0,Math.min(seq.length-1,(Math.abs(e.beta)-15)/60*(seq.length-1))))};
+    const DOE=typeof DeviceOrientationEvent!=='undefined'?DeviceOrientationEvent:null;
+    if(DOE&&DOE.requestPermission){box.querySelector('#glGyroRow').hidden=false; // iPhone: csak koppintásra kérhető engedély
+      box.querySelector('#glGyro').onclick=async()=>{try{if(await DOE.requestPermission()==='granted'){addEventListener('deviceorientation',ori);box.querySelector('#glGyroRow').hidden=true}}catch(e){}}}
+    else addEventListener('deviceorientation',ori)} // alapból bekapcsolva
   const close=()=>{if(ori)removeEventListener('deviceorientation',ori);rvUnfit&&rvUnfit();box.remove()};
   box.querySelector('#rvX').onclick=close;rvOpen={stop(){if(ori)removeEventListener('deviceorientation',ori)}};
   if(o.answer){const fb=box.querySelector('#shFb'),send=()=>{const v=box.querySelector('#shAns').value;if(!v.trim())return;
       if(sh.answers.some(a=>norm(a)===norm(v))){tone(660,.12);tone(990,.25,.12);fb.className='fb ok';fb.textContent='Ez Ilona szava!';setTimeout(()=>{close();o.answer(true)},700)}
-      else if((sh.decoys||[]).some(a=>norm(a)===norm(v))){tone(200,.25);fb.className='fb bad';fb.textContent='Ezt a szót K. írta a lapra: nem eozinszínű üveg alatt jelent meg. Nézd meg Ilona utóiratát a jegyzetében!';o.answer(false)}
-      else{tone(200,.25);fb.className='fb bad';fb.textContent='Nem ez a szó.';o.answer(false)}};
+      else if((sh.decoys||[]).some(a=>norm(a)===norm(v))){tone(200,.25);fb.className='fb bad';fb.textContent=`Ezt a szót K. írta a lapra: nem eozinszínű üveg alatt jelent meg. Nézd meg Ilona utóiratát a jegyzetében! (−${SHEET_PEN} pont)`;o.answer(false)}
+      else{tone(200,.25);fb.className='fb bad';fb.textContent=`Nem ez a szó. (−${SHEET_PEN} pont)`;o.answer(false)}};
     box.querySelector('#shBtn').onclick=send;box.querySelector('#shAns').onkeydown=e=>{if(e.key==='Enter')send()}}
   if(o.hintKey){const draw=()=>{const hc=S.hints[o.hintKey]||0,Hs=sh.hints;
       box.querySelector('#shHints').innerHTML=Hs.slice(0,hc).map((t,i)=>`<div class="hint"><b>${i+1}. segítség:</b> ${esc(t)}</div>`).join('');
