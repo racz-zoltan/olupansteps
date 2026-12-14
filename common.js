@@ -3,7 +3,7 @@ window.LUC={"rotate-cw":"M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8M21 3v
 window.icoSvg=(n,sz=20,cls='')=>window.LUC[n]?`<svg class="lic ${cls}" viewBox="0 0 24 24" width="${sz}" height="${sz}" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${window.LUC[n]}"/></svg>`:'';
 // a nyomozások pecsétjei: vékony kettős gyűrű, középen a történet jele, körben a város neve (mint a japán hegycsúcs-pecsétek)
 window.SCITY={czigler:'Budapest',steindl:'Budapest',dunakeszi:'Dunakeszi',fehervar:'Székesfehérvár',pecs:'Pécs',debrecen:'Debrecen',gyor:'Győr',miskolc:'Miskolc',eger:'Eger'};
-window.SEALIC={czigler:'drafting-compass',steindl:'mail',dunakeszi:'train-front',fehervar:'crown',pecs:'amphora',debrecen:'frame',gyor:'bird',miskolc:'drama',eger:'telescope'};
+window.SEALIC={czigler:'landmark',steindl:'drafting-compass',dunakeszi:'train-front',fehervar:'crown',pecs:'amphora',debrecen:'frame',gyor:'bird',miskolc:'drama',eger:'telescope'};
 window.Seal={n:0,svg(key,o={}){const got=o.got!==false,gold=!!o.gold,col=!got?'#9AA3AD':gold?'#B7791F':'#B5442B',id='sl'+(++this.n)+Math.random().toString(36).slice(2,6),city=String(o.city||'').toUpperCase(),ic=window.LUC[window.SEALIC[key]||'stamp']||'';
   const esc=t=>t.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   return`<svg viewBox="0 0 100 100" width="${o.size||76}" height="${o.size||76}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><path id="${id}" d="M18 50a32 32 0 1 1 64 0"/></defs>
