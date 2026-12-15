@@ -4,7 +4,7 @@
 Bemenet: osmium tags-filterrel előszűrt .osm.pbf; kimenet: GeoJSON-sorok (tippecanoe -L poi:...).
 Tulajdonságok:  k  fajta (peak, saddle, bus, tram, train, ferry, museum, memhouse, attraction, viewpoint, castle, ruins, monument,
                        hostel, guesthouse, hut, camp, hotel, water, spring, well, cave, tower,
-                       church, synagogue, mosque, worship, school, univ, eat, fastfood, pub, cafe, shop, pharmacy)
+                       church, chapel, shrine, synagogue, mosque, worship, school, univ, eat, fastfood, pub, cafe, shop, pharmacy)
                 n  név (ha van)
                 e  magasság méterben (csúcs, nyereg; az OSM ele címkéjéből)
                 z  ha a hely csak 14-esnél nagyobb nagyításon jelenjen meg (sűrű fajták: szállodák, éttermek, iskolák stb.)
@@ -23,6 +23,34 @@ SHOP = {'supermarket', 'convenience', 'bakery', 'greengrocer', 'butcher', 'deli'
 MEMO_SKIP = {'plaque', 'stolperstein', 'blue_plaque', 'stele', 'cross', 'war_memorial', 'grave'}
 
 
+RELB = {'church', 'cathedral', 'chapel', 'synagogue', 'mosque', 'basilica', 'temple', 'shrine', 'monastery'}
+
+
+def relig(t):
+    """Vallási hely: templom (dóm, bazilika, székesegyház), kápolna, útmenti szentély, zsinagóga, mecset; akkor is, ha
+    múzeumnak vagy látnivalónak is jelölték (pl. Rumbach utcai zsinagóga). (fajta, minzoom) vagy None"""
+    am, b, hi = t.get('amenity'), t.get('building'), t.get('historic')
+    pw = t.get('place_of_worship')
+    if hi == 'wayside_shrine' or pw == 'shrine' or (am == 'place_of_worship' and b == 'shrine'):
+        return ('shrine', 15) if (t.get('name') or hi == 'wayside_shrine') else None
+    if am != 'place_of_worship' and b not in RELB:
+        return None
+    if b == 'monastery' and am != 'place_of_worship':
+        return None
+    rl = t.get('religion') or ('jewish' if b == 'synagogue' else 'muslim' if b == 'mosque' else 'christian' if b in ('church', 'cathedral', 'chapel', 'basilica') else '')
+    name = (t.get('name') or '').lower()
+    if rl == 'jewish':
+        return 'synagogue', 14 if b == 'synagogue' else 15
+    if rl == 'muslim':
+        return 'mosque', 14
+    if rl == 'christian':
+        if b == 'chapel' or pw == 'chapel' or 'kápolna' in name:
+            return 'chapel', 15
+        big = b in ('cathedral', 'basilica') or re.search(r'bazilika|székesegyház|dóm\b|katedrális', name)
+        return 'church', 13 if big else 14
+    return ('worship', 15) if am == 'place_of_worship' else None
+
+
 def kind(t):
     """(fajta, minzoom) vagy None"""
     hw, rw, am, tu, hi, na, mm = (t.get(k) for k in ('highway', 'railway', 'amenity', 'tourism', 'historic', 'natural', 'man_made'))
@@ -35,6 +63,9 @@ def kind(t):
         return 'bus', 14
     if rw == 'tram_stop':
         return 'tram', 15
+    rk = relig(t)
+    if rk:
+        return rk
     if tu == 'museum':
         return ('memhouse' if 'emlékház' in name or 'emlékhely' in name else 'museum'), 14
     if tu == 'alpine_hut' or tu == 'wilderness_hut':
@@ -79,9 +110,6 @@ def kind(t):
     if na == 'saddle':
         return 'saddle', 13 if t.get('name') else 15
     # templom, zsinagóga, mecset; iskola, egyetem; étterem, kávézó, kocsma
-    if am == 'place_of_worship':
-        rl = t.get('religion')
-        return ('church' if rl == 'christian' else 'synagogue' if rl == 'jewish' else 'mosque' if rl == 'muslim' else 'worship'), 15
     if am in ('university', 'college'):
         return 'univ', 15
     if am == 'school':
