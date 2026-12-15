@@ -4,7 +4,7 @@
 Bemenet: osmium tags-filterrel előszűrt .osm.pbf; kimenet: GeoJSON-sorok (tippecanoe -L poi:...).
 Tulajdonságok:  k  fajta (peak, saddle, bus, tram, train, ferry, museum, memhouse, attraction, viewpoint, castle, ruins, monument,
                        hostel, guesthouse, hut, camp, hotel, water, spring, well, cave, tower,
-                       church, synagogue, mosque, worship, school, univ, eat)
+                       church, synagogue, mosque, worship, school, univ, eat, fastfood, pub, cafe, shop, pharmacy)
                 n  név (ha van)
                 e  magasság méterben (csúcs, nyereg; az OSM ele címkéjéből)
                 z  ha a hely csak 14-esnél nagyobb nagyításon jelenjen meg (sűrű fajták: szállodák, éttermek, iskolák stb.)
@@ -19,6 +19,7 @@ import sys
 
 import osmium
 
+SHOP = {'supermarket', 'convenience', 'bakery', 'greengrocer', 'butcher', 'deli', 'farm', 'general', 'pastry'}
 MEMO_SKIP = {'plaque', 'stolperstein', 'blue_plaque', 'stele', 'cross', 'war_memorial', 'grave'}
 
 
@@ -85,8 +86,20 @@ def kind(t):
         return 'univ', 15
     if am == 'school':
         return 'school', 16
-    if am in ('restaurant', 'pub', 'biergarten', 'cafe') and t.get('name'):
+    # étel-ital, bolt, gyógyszertár (a túra közbeni pihenőhöz, bevásárláshoz): az alaptérkép ezeket csak a 15-ös csempékbe teszi,
+    # mi pedig 14-esig töltjük le, ezért a saját rétegbe kerülnek; nagy nagyításon (z 16) jelennek meg
+    if am in ('restaurant', 'food_court') and t.get('name'):
         return 'eat', 16
+    if am == 'fast_food' and t.get('name'):
+        return 'fastfood', 16
+    if am in ('pub', 'bar', 'biergarten') and t.get('name'):
+        return 'pub', 16
+    if am in ('cafe', 'ice_cream') and t.get('name'):
+        return 'cafe', 16
+    if am == 'pharmacy':
+        return 'pharmacy', 16
+    if t.get('shop') in SHOP or am == 'marketplace':
+        return 'shop', 16
     if na == 'cave_entrance':
         return 'cave', 14
     if na == 'spring':

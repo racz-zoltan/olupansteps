@@ -194,6 +194,15 @@ class Routes(osmium.SimpleHandler):
         if t.get('route') == 'horse' and t.get('state') not in ('proposed', 'disused', 'abandoned'):
             # jelzett lovas útvonal: csak a tagjait jelöljük (az app a lovas módban előnyben részesíti őket)
             self.horse.update(m.ref for m in r.members if m.type == 'w')
+            # a relációk táblázatába is (jel: 'horse'), hogy a térképen koppintva a teljes lovas útvonal kiválasztható legyen;
+            # a gyalogos tervezés jelzett útjai közé nem kerül (az a mark táblából jön)
+            nm = t.get('name') or t.get('ref')
+            if nm:
+                self.rels[r.id] = [nm, 'horse', '#7A4A1E', t.get('ref') or '', 0, t.get('from') or '', t.get('to') or '']
+                self.relx[r.id] = [t.get('network') or '', t.get('ref') or '']
+                for m in r.members:
+                    if m.type == 'w':
+                        self.way_rels[m.ref].append(r.id)
             return
         if t.get('route') not in ('hiking', 'foot'):
             return

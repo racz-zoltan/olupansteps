@@ -22,7 +22,7 @@ NO = {'no', 'private', 'unsuitable', 'discouraged', 'dismount', 'critical', 'for
 HSCALE = {'common': 1, 'demanding': 1, 'difficult': 2, 'critical': 3, 'dangerous': 3, 'impossible': 3}
 STAY = {'hotel', 'guest_house', 'hostel', 'motel', 'chalet', 'apartment', 'camp_site', 'alpine_hut', 'wilderness_hut'}
 RANK = {'ihn': 3, 'nhn': 3, 'rhn': 2}
-PMIN = {'water': 12, 'riding': 12, 'board': 12, 'stay': 13, 'feed': 13, 'hall': 13, 'arena': 14, 'hitch': 14}
+PMIN = {'water': 10, 'riding': 10, 'board': 10, 'stay': 10, 'feed': 10, 'hall': 11, 'arena': 12, 'hitch': 12}
 
 
 def poi(t):
