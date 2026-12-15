@@ -2458,14 +2458,18 @@ function cost(hw,mode,noSteps){
   return 1.05}
 // Lovas: az út lovas címkéi (horse, horse_scale), a túraút nehézsége, a láthatóság és a felszín szerint. Infinity = tilos.
 function horseTag(t){const K=hkOpt();let f=t.military?2:1;const h=t.horse,hs=t.horse_scale,sc=t.sac_scale,vi=t.trail_visibility,sf=t.surface||'',hw=t.highway||'',tt=t.tracktype||'',tr=K.sure==='trained';
-  if(h==='no'||hs==='dangerous')return Infinity;const hok=h==='designated'||h==='yes'||t.hrt||hw==='bridleway';
+  // a jelzett lovas útvonal tagja akkor sem tilos, ha az úton „nem ajánlott” jellegű lovas címke van (forestry, unsuitable, dismount… a csomagban egy csoport): csak drágább
+  if((h==='no'&&!t.hrt)||hs==='dangerous')return Infinity;let pen=h==='no'?3:1;const hok=h==='designated'||h==='yes'||t.hrt||hw==='bridleway';
   if(h==='designated')f*=.6;else if(h==='yes')f*=.9;if(t.hrt&&K.mark!=='any')f*=.6;
   // milyen utak: minden földút / csak széles (az ösvény csak lovas jelöléssel) / csak lovasút (a többi csak végszükségben)
   if(K.road==='wide'&&hw==='path'&&!hok)return Infinity;if(K.road==='horse'&&!hok)f*=6;
   // lépésbiztosság: gyakorlott ló a nehezebb terepen is mehet (a figyelmeztetés marad)
   if(hs==='difficult')f*=tr?1.5:3;
-  if(sc){const v=(tr?{hiking:1,mountain_hiking:1.3,demanding_mountain_hiking:4}:{hiking:1,mountain_hiking:2.5})[sc];if(v==null)return Infinity;f*=v}
-  if(vi)f*=(tr?{bad:1.1,horrible:1.6,no:4}:{bad:1.5,horrible:3,no:Infinity})[vi]||1;
+  // a jelzett lovas útvonal tagját nem zárjuk ki a gyalogos nehézségi vagy láthatósági címke miatt (a lovas útvonal maga az ajánlás), csak drágítjuk
+  if(sc){const v=(tr?{hiking:1,mountain_hiking:1.3,demanding_mountain_hiking:4}:{hiking:1,mountain_hiking:2.5})[sc];if(v==null){if(!t.hrt)return Infinity;pen*=4}else pen*=v}
+  if(vi){const v=(tr?{bad:1.1,horrible:1.6,no:4}:{bad:1.5,horrible:3,no:Infinity})[vi]||1;if(v===Infinity&&!t.hrt)return Infinity;pen*=v===Infinity?4:v}
+  // jelzett lovas útvonalon a gyalogos nehézségi, láthatósági és „nem ajánlott” címkék csak enyhén drágítanak (a figyelmeztetés marad): a lovas jelzés az ajánlás
+  f*=t.hrt?Math.min(pen,1.3):pen;
   // talaj: nedvesen a puha földút és a homok, sár kerülendő (az OSM felszín és a földút-minőség alapján, ahol meg van adva)
   if(K.ground==='wet'){if(sf==='mud')f*=2;else if(sf==='ground')f*=1.3;if(/^grade[45]$/.test(tt))f*=1.4}
   if(sf==='paved')f*=1.15;
@@ -2510,7 +2514,7 @@ function buildGraph(els,mode,noSteps){
   for(const e of els)if(e.type==='relation'){const nw=(e.tags||{}).network||'',f=/^(iwn|nwn)$/.test(nw)?0.42:nw==='rwn'?0.55:nw==='lwn'?0.68:0.75;
     for(const m of e.members||[])if(m.type==='way'){marked.add(m.ref);wayF.set(m.ref,Math.min(wayF.get(m.ref)??1,f));(wayRel.get(m.ref)||wayRel.set(m.ref,[]).get(m.ref)).push(e.tags||{})}}
   for(const e of els)if(e.type==='node'){N.set(e.id,[e.lat,e.lon]);if(e.ele!=null)Z.set(e.id,e.ele)}
-  for(const e of els){if(e.type!=='way'||!e.nodes)continue;const isF=e.tags?.route==='ferry'&&!e.tags?.highway,hw=isF?'ferry':e.tags?.highway||'',f=isF?(mode==='car'||opt.rFerry?Infinity:1):cost(hw,mode,noSteps)*tagCost(e.tags,mode)*surfPref(hw,e.tags);if(f===Infinity)continue;
+  for(const e of els){if(e.type!=='way'||!e.nodes)continue;const isF=e.tags?.route==='ferry'&&!e.tags?.highway,hw=isF?'ferry':e.tags?.highway||'',f=isF?(mode==='car'||opt.rFerry?Infinity:1):cost(mode==='horse'&&/^(footway|pedestrian|corridor)$/.test(hw)&&(e.tags?.hrt||/^(yes|designated)$/.test(e.tags?.horse||''))?'path':hw,mode,noSteps)*tagCost(e.tags,mode)*surfPref(hw,e.tags); /* lovas útvonal vagy lóval kifejezetten engedett gyalogút: ösvényként */if(f===Infinity)continue;
     if(isF)ferry.add(e.id);if(e.tags?.military)mil.add(e.id);WT.set(e.id,[hw,e.tags?.surface||'',e.tags?.tracktype||'',+e.tags?.shade||0,marked.has(e.id),e.tags?.horse||'',e.tags?.horse_scale||'',e.tags?.sac_scale||'',e.tags?.hrt?1:0,e.tags?.trail_visibility||'']);
     const cl=!isF&&Z.size&&(cu||cd)?wayClimb(Z,e.nodes):null;
     // SZABÁLY: terepen (ösvény, földút, lovaglóút) csak jelzett turistaúton megyünk; városban utcán, járdán, gyalogos utcán, lépcsőn
@@ -5742,7 +5746,9 @@ $('#segOk').onclick=async()=>{if(SE.step===4){SE.prev=null;seEnd();return}if(SE.
   SE.prev=prev;SE.step=4;$('#segTxt').textContent='Útvonal számítása az új szakasszal…';$('#segOk').disabled=true;$('#segBack').disabled=true;setOV('segm',FC());
   tour.route=null;tour.routeAlts=null;save();render();await computeRoute();
   if(!tour.route){tour=prev;SE.prev=null;save();render();Shell.toast('Az új szakaszt nem sikerült az utakra illeszteni: az eredeti útvonal maradt.',5000);seEnd();return}
-  setOV('sketch',FC());$('#segTxt').textContent=`Kész: az útvonal az új szakaszon megy.${removed.length?` Kimaradt megálló: ${removed.join(', ')}.`:''}`;
+  // ellenőrzés: követi-e az új útvonal a rajzot (ha a rajzolt helyen nincs járható út a választott módban, a tervező kikerüli)
+  let off=0;{const RC=tour.route.legs.flatMap(l=>l.c);for(const q of S){let m=Infinity;for(let i=0;i<RC.length;i+=2){const d=hav(q,RC[i]);if(d<m)m=d;if(m<40)break}if(m>off)off=m}}
+  setOV('sketch',FC());$('#segTxt').textContent=off>180?`Az útvonal nem tudja követni a rajzot: ott ${tour.mode==='horse'?'lóval':tour.mode==='bike'?'kerékpárral':'gyalog'} nincs járható út az úthálózatban (pl. tiltott vagy hiányzó út), ezért a tervező megkerülte.${removed.length?` Kimaradt megálló: ${removed.join(', ')}.`:''}`:`Kész: az útvonal az új szakaszon megy.${removed.length?` Kimaradt megálló: ${removed.join(', ')}.`:''}`;
   $('#segNo').textContent='Visszavonás';$('#segOk').textContent='Rendben';$('#segOk').disabled=false;$('#segBack').disabled=true};
 $('#segBtn').onclick=seStart;
 

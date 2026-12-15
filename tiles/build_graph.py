@@ -254,13 +254,21 @@ class Routes(osmium.SimpleHandler):
 
 
 class Ways(osmium.SimpleHandler):
-    def __init__(self):
+    def __init__(self, horse_ways=()):
         super().__init__()
+        self.hw_rt = horse_ways  # jelzett lovas útvonalak útjai: ezek akkor is a gráfba kerülnek, ha gyalog/általában tiltottak
         self.ways = []      # (id, hw, [(nid, lat, lon), …], tulajdonságok)
         self.use = defaultdict(int)
 
     def way(self, w):
         hw = walkable(w.tags)
+        if not hw and w.id in self.hw_rt:
+            # a lovas útvonal tagja (gyakran erdészeti út access=no-val, lovas engedély címke nélkül): a jelzett lovas útvonal
+            # maga az engedély; a 19. bit (gyalog tilos) jelöli, így csak a lovas mód használja
+            t = w.tags
+            h = t.get('highway')
+            if h and h not in SKIP_HW and t.get('area') != 'yes' and (t.get('horse') or '') != 'no':
+                hw = h
         if not hw:
             return
         pts = [(n.ref, round(n.lat, 6), round(n.lon, 6)) for n in w.nodes if n.location.valid()]  # a hiányzó pontokat kihagyjuk
@@ -404,7 +412,7 @@ def main():
     R = Routes()
     R.apply_file(rt_pbf)
     print(f'{cc}: {R.finalize()} szakaszokból álló (szuper-)reláció', flush=True)
-    W = Ways()
+    W = Ways(R.horse)
     W.apply_file(hw_pbf, locations=True, idx='flex_mem')
     print(f'{cc}: {len(W.ways)} út, {len(R.mark)} jelzett útszakasz, {time.time() - t0:.0f} mp', flush=True)
 
