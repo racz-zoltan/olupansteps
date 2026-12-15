@@ -304,9 +304,9 @@ body:not(.horsep) #abMode [data-m="horse"],body:not(.horsep) #ldMode [data-m="ho
 #rtLoad .ldfile svg{width:22px;height:22px;flex:none;fill:none;stroke:var(--t-acc);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #rtLoad .ldfile span{display:flex;flex-direction:column;gap:1px}#rtLoad .ldfile b{font-weight:600}#rtLoad .ldfile small{color:var(--t-muted);font-size:calc(12.5px*var(--fs,1))}
 #rtLoad .ldhead{display:flex;align-items:baseline;justify-content:space-between;margin-top:16px}#rtLoad .ldhead .sgh{margin:0}
-#rtLoad .lnk{background:none;border:0;padding:6px 2px;color:var(--t-acc);font:600 calc(14px*var(--fs,1)) Inter,system-ui;cursor:pointer}
+#rtLoad .ldhead span{display:flex;gap:14px}#rtLoad .lnk[hidden]{display:none}#rtLoad .lnk{background:none;border:0;padding:6px 2px;color:var(--t-acc);font:600 calc(14px*var(--fs,1)) Inter,system-ui;cursor:pointer}
 #rtLoad label.hint{display:block;margin:4px 0 4px}#ldGo{width:100%;margin-top:6px}
-#horseBtn[hidden]{display:none!important}#horseBtn svg{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}#ldMode{margin:4px 0 6px}
+#horseBtn[hidden]{display:none!important}#horseBtn svg{stroke-linejoin:round}#ldMode{margin:4px 0 6px}
 #ldTxt{min-height:88px;width:100%;box-sizing:border-box}#rtLoad h4.sgh{margin-top:14px}
 .ntlist{list-style:none;padding:0;margin:10px 0 0}.ntlist li{display:grid;grid-template-columns:28px 1fr;gap:4px 10px;padding:10px 0;border-top:1px solid var(--t-line)}
 .ntlist li .ni{width:24px;height:24px;border-radius:7px;background:#F6C343;display:grid;place-items:center;color:#3b2a00;font:700 12px Inter,system-ui}.ntlist li .ni.g{background:color-mix(in srgb,var(--t-text) 12%,transparent);color:var(--t-text)}
@@ -619,7 +619,7 @@ details>summary{transition:color .15s var(--ease)}
 <div id="tst" class="fl" role="status" hidden></div>
 
 <div id="rcol" class="fl">
-  <button class="rb fab" id="horseBtn" type="button" aria-label="Lovas profil bekapcsolva" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 21v-5.2c0-4.3 1.5-7.7 4-9.9l-.3-2.9 2.1 2c3.5.6 6 3.3 7 6.7.4 1.4-.4 2.6-1.8 2.6-1 0-1.8-.5-2.6-1.2l-1.9 1.5c-.6.5-.9 1.2-.9 2V21"/><path d="M10 8.2c-1 1.2-1.7 2.6-2.1 4.1M15 8.6h.01"/></svg></button>
+  <button class="rb fab" id="horseBtn" type="button" aria-label="Lovas profil bekapcsolva" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11.5 12H11"/><path d="M5 15a4 4 0 0 0 4 4h7.8l.3.3a3 3 0 0 0 4-4.46L12 7c0-3-1-5-1-5S8 3 8 7c-4 1-6 3-6 3"/><path d="M6.14 17.8S4 19 2 22"/></svg></button>
   <button class="rb fab" id="northBtn" aria-label="Észak felé; hosszan nyomva iránytű"><svg viewBox="0 0 24 24" aria-hidden="true" id="northIc"><circle cx="12" cy="12" r="10"/><path d="m12 5 3 9h-6z" fill="currentColor"/></svg></button>
   <button class="rb fab" id="locBtn" aria-label="Saját helyzet"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
 </div>
@@ -686,7 +686,7 @@ details>summary{transition:color .15s var(--ease)}
     <h4 class="sgh">Nyomvonal fájlból</h4>
     <label class="ldfile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 18v-6M9 15l3-3 3 3"/></svg><span><b>Fájl kiválasztása</b><small>GPX, KML vagy GeoJSON</small></span><input id="ldFile" type="file" accept=".gpx,.kml,.geojson,.json,application/gpx+xml,application/vnd.google-earth.kml+xml,application/geo+json,application/json" hidden></label>
     <p class="hint">A nyomvonalat pontosan a fájl szerint követjük, nem tervezzük újra. A fájl pontjai jegyzetként jönnek: a térképen látszanak, és navigáció közben szólunk, ha a közelükbe érsz.</p>
-    <div class="ldhead"><h4 class="sgh">Koordinátalista</h4><button class="lnk" id="ldPaste" type="button">Beillesztés</button></div>
+    <div class="ldhead"><h4 class="sgh">Koordinátalista</h4><span><button class="lnk" id="ldClear" type="button" hidden>Törlés</button><button class="lnk" id="ldPaste" type="button">Beillesztés</button></span></div>
     <label for="ldTxt" class="hint">Pontok egymás után, névvel vagy anélkül</label>
     <textarea id="ldTxt" placeholder="pl. Hort-földút (47°38'16.06&quot;É, 21°18'16.18&quot;K) – Kis-Hortobágyi csárda (47°40'30.39&quot;É, 21°14'28.50&quot;K) … vagy soronként: 47.63779, 21.30449"></textarea>
     <p class="hint" id="ldPrev"></p>
@@ -3188,7 +3188,8 @@ function altStats(r,m){const d=r.legs.reduce((a,l)=>a+l.d,0),E=r.elev,hasE=r.leg
   const mk=[sfT,...[...by].sort((a,b)=>b[1]-a[1]).slice(0,3).filter(x=>x[1]/d>=.05).map(([n,v])=>`${n} ${Math.round(v/d*100)}%`)].filter(Boolean).join(' · ');
   return{d,t,up:hasE?r.legs.reduce((a,l)=>a+l.up,0):null,dn:hasE?r.legs.reduce((a,l)=>a+l.down,0):null,g,mk}}
 function routeSummary(){const R=tour?.route;if(!R?.legs?.length)return 'Kész';const d=R.legs.reduce((a,l)=>a+l.d,0),up=R.legs.reduce((a,l)=>a+(l.up||0),0),t=R.legs.reduce((a,l)=>a+(l.t||0),0);
-  return `Kész: ${fmtD(d)}${up?` · ↑ ${Math.round(up)} m`:''}${t?` · kb. ${fmtT(t)} gyaloglás`:''}`}
+  const mv={walk:'gyaloglás',hike:'túrázás',bike:'kerékpározás',horse:'lovaglás'}[tour.mode]||'gyaloglás';
+  return `Kész: ${fmtD(d)}${up?` · ↑ ${Math.round(up)} m`:''}${t?` · kb. ${fmtT(t)} ${mv}`:''}`}
 function friendly(t){let m;
   if((m=/^Ellenőrzés: (\d+)\/(\d+)/.exec(t)))return`Megkeressük a helyeket a térképen (${m[1]}/${m[2]})`;
   if(/próbálom a következőt/.test(t))return'Kicsit lassú most a szerver, egy másikkal próbáljuk…';
@@ -3964,7 +3965,7 @@ const LIB={db:null,
   all(){return this.tx('readonly',st=>st.getAll())},put(o){return this.tx('readwrite',st=>st.put(o))},del(id){return this.tx('readwrite',st=>st.delete(id))}};
 function facts(t){
   const m=MODES[t.mode]||MODES.walk,R=t.route,stay=(t.stops||[]).reduce((a,s)=>a+(s.stayMinutes||0),0);
-  const o={n:(t.stops||[]).length,mode:{walk:'gyalog',hike:'túra',bike:'kerékpár',car:'autó'}[t.mode]||'gyalog'};
+  const o={n:(t.stops||[]).length,mode:{walk:'gyalog',hike:'túra',bike:'kerékpár',horse:'lovas',car:'autó'}[t.mode]||'gyalog'};
   if(R){o.km=R.legs.reduce((a,l)=>a+l.d,0);o.up=R.elev?R.legs.reduce((a,l)=>a+(l.up||0),0):null;o.time=R.legs.reduce((a,l)=>a+(l.t??l.d/1000/m.v*60),0)+stay}
   return o}
 const libMsg=t=>{$('#libMsg').textContent=t};
@@ -5455,9 +5456,10 @@ function parseCoords(src){
     if(/^\d+\.?$/.test(nm))nm='';
     out.push({name:nm.slice(0,70),p:[+x.toFixed(6),+y.toFixed(6)]});last=b.i1;i++}
   return out}
-function ldPrev(){const P=parseCoords($('#ldTxt').value);$('#ldGo').disabled=P.length<2;
+function ldPrev(){const P=parseCoords($('#ldTxt').value);$('#ldGo').disabled=P.length<2;$('#ldClear').hidden=!$('#ldTxt').value;
   $('#ldPrev').textContent=P.length?`${P.length} pont: ${P.slice(0,6).map((x,i)=>x.name||(i+1)+'. pont').join(' → ')}${P.length>6?' → …':''}`:($('#ldTxt').value.trim()?'Nem találtam koordinátát a szövegben.':'');return P}
 $('#ldTxt').addEventListener('input',ldPrev);
+$('#ldClear').onclick=()=>{$('#ldTxt').value='';ldPrev();ldMsg('');$('#ldTxt').focus()};
 $('#ldPaste').onclick=async()=>{try{$('#ldTxt').value=await navigator.clipboard.readText();ldPrev()}catch(e){ldMsg('A vágólapot nem tudtam olvasni: illeszd be kézzel.')}};
 async function planPoints(P,o={}){if(P.length<2)return;const n=P.length;
   tour={title:o.title||`${P[0].name||'Kiindulás'} – ${P[n-1].name||'Cél'}`,area:'',mode:LD.m,listed:true,
@@ -5596,7 +5598,7 @@ for(const id of['park-pt','parkrt-line']){map.on('mouseenter',id,()=>map.getCanv
 /* --- lovas profil: alapból ki; bekapcsolva lovas mód, lovas réteg, lovas beállítások, halvány turistajelzés, a térképen jelölő --- */
 const MODEIC={hike:'<path d="m8 3 4 8 5-5 5 15H2L8 3z"/>',walk:'<path d="M4 16v-2.4C4 11.5 3 10.5 3 8c0-2.7 1.5-6 4.5-6C9.4 2 10 3.8 10 5.5c0 3.1-2 5.7-2 8.7V16a2 2 0 1 1-4 0ZM20 20v-2.4c0-2.1 1-3.1 1-5.6 0-2.7-1.5-6-4.5-6C14.6 6 14 7.8 14 9.5c0 3.1 2 5.7 2 8.7V20a2 2 0 1 0 4 0Z"/>',
   bike:'<circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path d="M15 6a1 1 0 1 0 0-2 1 1 0 0 0 0 2zm-3 11.5V14l-3-3 4-3 2 3h2"/>',
-  horse:'<path d="M7.5 21v-5.2c0-4.3 1.5-7.7 4-9.9l-.3-2.9 2.1 2c3.5.6 6 3.3 7 6.7.4 1.4-.4 2.6-1.8 2.6-1 0-1.8-.5-2.6-1.2l-1.9 1.5c-.6.5-.9 1.2-.9 2V21"/><path d="M15 8.6h.01"/>'};
+  horse:'<path d="M11.5 12H11"/><path d="M5 15a4 4 0 0 0 4 4h7.8l.3.3a3 3 0 0 0 4-4.46L12 7c0-3-1-5-1-5S8 3 8 7c-4 1-6 3-6 3"/><path d="M6.14 17.8S4 19 2 22"/>'}; // a ló: Lucide Lab „horse-head” (ISC licenc)
 $$('#abMode button,#ldMode button').forEach(b=>{const ic=MODEIC[b.dataset.m];if(ic&&!b.querySelector('svg'))b.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true">${ic}</svg><span>${b.textContent}</span>`});
 function setHorseP(on,o={}){on=!!on;const was=!!opt.horseP;opt.horseP=on;if(on&&!was)opt.hr=true;ls('opt',opt);document.body.classList.toggle('horsep',on);
   $('#optHP').checked=on;$('#horseBtn').hidden=!on;$('#optHr').checked=!!opt.hr;$$('#sh-ropt [data-mirror]').forEach(c=>{const x=document.getElementById(c.dataset.mirror);if(x)c.checked=x.checked});
