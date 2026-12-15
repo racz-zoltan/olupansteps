@@ -112,6 +112,10 @@ body.moving #pills,body.moving #tabbar,body.moving #rcol,body.moving #locBtn{dis
 #go .gstat{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 10px;margin:4px 0 8px;color:var(--t-text);font-weight:600;white-space:normal}
 #go .gbtns{display:flex;gap:8px}
 #cbar{position:fixed;left:8px;right:8px;top:calc(env(safe-area-inset-top) + 58px);z-index:1200;height:56px;border-radius:14px;background:color-mix(in srgb,var(--t-panel) 82%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 2px 10px rgba(0,0,0,.15);overflow:hidden;pointer-events:none}
+#cbar{right:62px}
+#cbTog{position:fixed;right:8px;top:calc(env(safe-area-inset-top) + 64px);z-index:1201;border-radius:50%;display:grid;place-items:center;color:var(--t-text)}#cbTog[hidden]{display:none}
+#cbTog svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#cbTog[aria-pressed="false"]{opacity:.85}#cbTog[aria-pressed="false"] svg{opacity:.55}
+#cbar .cbr{position:absolute;left:8px;bottom:3px;font:500 10px Inter,system-ui;font-style:normal;color:var(--t-muted)}
 #cbar .cbt{position:absolute;bottom:3px;transform:translateX(-50%);font:600 11px Inter,system-ui;font-style:normal;color:var(--t-muted)}#cbar .cbt.m{color:var(--t-text);font-size:11px}
 #cbar .cbc{position:absolute;left:50%;top:0;width:2px;height:7px;margin-left:-1px;background:#C2410C;border-radius:1px}
 #cbar .cbi{position:absolute;top:5px;transform:translateX(-50%);display:grid;justify-items:center;line-height:1.05;text-align:center;white-space:nowrap}
@@ -939,6 +943,7 @@ details>summary{transition:color .15s var(--ease)}
 <div id="segBar" hidden role="region" aria-label="Szakasz átrajzolása"><p id="segTxt" role="status"></p><div class="btns"><button class="b" id="segNo" type="button">Mégse</button><button class="b" id="segBack" type="button">Vissza</button><button class="b p" id="segOk" type="button" disabled>Kész</button></div></div>
 <div id="notePl" hidden><div class="npx" aria-hidden="true"></div><div class="npbar"><span>Húzd a térképet, hogy a célkereszt a jegyzet helyére kerüljön.</span><div class="btns"><button class="b p" id="npOk" type="button">Ide</button><button class="b" id="npNo" type="button">Mégse</button></div></div></div>
 <div id="cbar" hidden aria-hidden="true"></div>
+<button id="cbTog" class="fab" type="button" hidden aria-pressed="true" aria-label="Irányok sávja"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/></svg></button>
 <div id="go" role="region" aria-label="Aktív túra">
   <button id="goShr" class="gshr" type="button" aria-label="Helyzet megosztása"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98"/></svg></button>
   <div class="g1" aria-live="polite"><div class="garw"><svg id="goArrow" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4 40 40 24 31 8 40z"/></svg></div>
@@ -1660,8 +1665,8 @@ const FC=f=>({type:'FeatureCollection',features:f||[]});
 var HUBREADY=false;
 const OV={segm:FC(),notes:FC(),park:FC(),parkrt:FC(),steep:FC(),extras:FC(),trsel:FC(),route:FC(),stops:FC(),hover:FC(),me:FC(),trails:FC(),alts:FC(),sketch:FC(),search:FC(),pick:FC(),catpoi:FC(),done:FC(),rec:FC(),sender:FC()};
 // saját helyzet kirajzolása: pont, pontossági kör (méterben) és irány-pászma
-const CMP={hd:null,on:false};
-function cmpOri(e){let h=null;if(e.webkitCompassHeading!=null)h=e.webkitCompassHeading;else if(e.absolute&&e.alpha!=null)h=360-e.alpha;if(h!=null)CMP.hd=(h+(screen.orientation?.angle||0)+360)%360}
+const CMP={hd:null,on:false,tilt:null};
+function cmpOri(e){if(e.beta!=null){const b=Math.max(0,Math.min(100,Math.abs(e.beta)));CMP.tilt=CMP.tilt==null?b:CMP.tilt*.85+b*.15}let h=null;if(e.webkitCompassHeading!=null)h=e.webkitCompassHeading;else if(e.absolute&&e.alpha!=null)h=360-e.alpha;if(h!=null)CMP.hd=(h+(screen.orientation?.angle||0)+360)%360}
 async function cmpStart(){if(CMP.on)return;CMP.on=true;try{if(window.DeviceOrientationEvent?.requestPermission)await DeviceOrientationEvent.requestPermission()}catch(e){}
   addEventListener('deviceorientationabsolute',cmpOri);addEventListener('deviceorientation',cmpOri)}
 let meLast=null;
@@ -2200,6 +2205,7 @@ map.on('click','stops-pin',e=>{const f=e.features[0];if(!f||!tour)return;
   if(!is.length)return;
   // rajzolt túra kezdő- vagy végpontja (egymagában): áthelyezés nagyított térképen, célkereszttel
   if(is.length===1&&tour.drawn&&(is[0]===0||is[0]===tour.stops.length-1)){movePoint(is[0]);return}
+  if(Shell.cur)Shell.close(); // az alsó lap teljesen lecsukódik: a megálló kártyájának maradjon hely
   // a kártya ne bújjon a térképkeret mögé: a pontot a térkép alsó részére visszük, a kártya fölötte nyílik, és ha hosszú, görgethető
   const H=map.getContainer().clientHeight,ll=f.geometry.coordinates;
   map.easeTo({center:ll,offset:[0,Math.round(H*.34)],duration:350});
@@ -2603,6 +2609,31 @@ async function legTerrain(L){try{if(!L?.c?.length||L.c.length<2)return null;let 
   const key=q=>q[0].toFixed(5)+','+q[1].toFixed(5),NK=new Map();for(const[id,q]of G.N)NK.set(key(q),id);const ew=[];
   for(let i=1;i<L.c.length;i++){const u=NK.get(key(L.c[i-1])),v=NK.get(key(L.c[i])),dd=hav(L.c[i-1],L.c[i]);let wid=null;if(u!=null&&v!=null)for(const e of G.A.get(u)||[])if(e[0]===v){wid=e[4];break}ew.push([wid,dd])}
   return terrainOf(G,ew)}catch(e){return null}}
+// betöltött (kötött) nyomvonal terepadatai: a nyomvonalat NEM tervezzük újra, csak 20 m-enként megkeressük alatta a letöltött úthálózat
+// legközelebbi, hasonló irányú útját (legfeljebb 30 m), és abból olvassuk ki a felszínt, a burkolatot és az árnyékoltságot
+async function trackTerrain(L,mode){try{if(!L?.c?.length||L.c.length<2||L.gap)return null;let b=[90,180,-90,-180];for(const q of L.c){b=[Math.min(b[0],q[0]),Math.min(b[1],q[1]),Math.max(b[2],q[0]),Math.max(b[3],q[1])]}
+  const j=await pkGraphEls([b[0]-.003,b[1]-.004,b[2]+.003,b[3]+.004]);if(!j)return null;const G=buildGraph(j.elements,mode==='horse'?'horse':'hike',false);if(!G.WT)return null;
+  // élek rácsba (kb. 110 × 75 m): a közeli élek gyors megtalálásához (a tiltott, gráfba nem került utakat is nézzük: azok WT-je nincs, ismeretlen marad)
+  const CS=.001,K=(la,lo)=>Math.floor(la/CS)+':'+Math.floor(lo/CS),grid=new Map();
+  for(const[u,es]of G.A){const pu=G.N.get(u);for(const e of es){if(e[0]<u)continue;const pv=G.N.get(e[0]);const ks=new Set(),ns=Math.ceil(Math.max(Math.abs(pv[0]-pu[0]),Math.abs(pv[1]-pu[1]))/(CS/2));for(let i=0;i<=ns;i++){const t=i/ns;ks.add(K(pu[0]+(pv[0]-pu[0])*t,pu[1]+(pv[1]-pu[1])*t))}for(const k of ks)(grid.get(k)||grid.set(k,[]).get(k)).push([pu,pv,e[4]])}}
+  const kx=Math.cos(b[0]*Math.PI/180);
+  const near=(q,hd)=>{let best=null,bd=Infinity;const a=Math.floor(q[0]/CS),o=Math.floor(q[1]/CS);
+    for(let da=-1;da<=1;da++)for(let dn=-1;dn<=1;dn++)for(const[pu,pv,w]of grid.get((a+da)+':'+(o+dn))||[]){
+      const ax=(pv[1]-pu[1])*kx,ay=pv[0]-pu[0],px=(q[1]-pu[1])*kx,py=q[0]-pu[0],l2=ax*ax+ay*ay,t=l2?Math.max(0,Math.min(1,(px*ax+py*ay)/l2)):0,
+        d=Math.hypot(px-t*ax,py-t*ay)*111320;if(d>30)continue;
+      // irány: a nyomvonallal közel párhuzamos út előnyben (elágazásnál, keresztezésnél ne a keresztútra kerüljön)
+      const eh=Math.atan2(ax,ay),df=Math.abs(Math.sin(eh-hd)),sc=d+df*14;if(sc<bd){bd=sc;best=w}}
+    return best};
+  const ew=[];let carry=0;
+  for(let i=1;i<L.c.length;i++){const p0=L.c[i-1],p1=L.c[i],dd=hav(p0,p1);if(!(dd>0))continue;const hd=Math.atan2((p1[1]-p0[1])*kx,p1[0]-p0[0]),n=Math.max(1,Math.round(dd/20));
+    for(let k=0;k<n;k++){const t=(k+.5)/n,q=[p0[0]+(p1[0]-p0[0])*t,p0[1]+(p1[1]-p0[1])*t];ew.push([near(q,hd),dd/n])}}
+  return terrainOf(G,ew)}catch(e){return null}}
+async function fixedTerrainAll(quiet){if(!tour?.route?.legs?.length)return false;if(!pkReady('graph').length){if(!quiet)Shell.toast('A terepadatokhoz töltsd le az országcsomagot (Beállítások → Országcsomagok).',5000);return false}
+  if(!quiet)Shell.toast('Terepadatok kiolvasása a nyomvonal alól…',2500);let ok=0;
+  for(const l of tour.route.legs){if(l.gap)continue;const t=await trackTerrain(l,tour.mode);if(t&&Object.values(t.sf||{}).some(v=>v>0)){Object.assign(l,t);ok++}}
+  if(ok){save();render();if(!quiet)Shell.toast('Kész: a felszín, a burkolat és az árnyékoltság a nyomvonal alatti utakból (a nyomvonal nem változott).',4500)}
+  else if(!quiet)Shell.toast('A nyomvonal alatt nem találtunk utat a letöltött úthálózatban (más ország, vagy úttalan terep).',5000);return!!ok}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-wact="terrain"]');if(!b)return;b.disabled=true;fixedTerrainAll(false)});
 // döntési pontok: elágazás (legalább 3 irányba vezető csomópont), ahol kanyarodni kell, vagy ahol van egyenesebb másik ág („tarts balra”)
 const HWW={track:'földútra',path:'ösvényre',footway:'gyalogútra',bridleway:'ösvényre',steps:'lépcsőre',cycleway:'kerékpárútra',pedestrian:'sétálóutcára',ferry:'kompra',living_street:'lakóutcára',residential:'utcára',service:'bekötőútra',unclassified:'mellékútra',tertiary:'útra',secondary:'főútra',primary:'főútra'};
 function decisionPts(G,ids,c,ew){const out=[],L=[0];for(let i=1;i<c.length;i++)L.push(L[i-1]+hav(c[i-1],c[i]));
@@ -2935,7 +2966,7 @@ $('#wxBtn').onclick=()=>wxFetch();
 // Terep fül: felszín-megoszlás (sávdiagram) és árnyékoltság-becslés a kiszámított útvonalból
 function drawTerrain(){wxDraw();const el=$('#terr');if(!el)return;const R=tour?.route,legs=(R?.legs||[]).filter(l=>!l.gap);
   if(!legs.length){el.innerHTML='<p class="hint">A terep-összegzés az útvonal kiszámítása után jelenik meg.</p>';return}
-  if(!legs.every(l=>l.sf)){el.innerHTML='<p class="hint">Ehhez az útvonalhoz még nincs felszínadat. Tervezd újra (a letöltött úthálózatból számoljuk).</p><button class="b p" data-wact="replan">Újratervezés</button>';return}
+  if(!legs.every(l=>l.sf||l.gap)){el.innerHTML=tour?.fixed?'<p class="hint">Ehhez a nyomvonalhoz még nincs felszínadat. A nyomvonal marad, csak alóla olvassuk ki a letöltött úthálózatból a felszínt, a burkolatot és az árnyékoltságot.</p><button class="b p" data-wact="terrain">Terepadatok kiolvasása</button>':'<p class="hint">Ehhez az útvonalhoz még nincs felszínadat. Tervezd újra (a letöltött úthálózatból számoljuk).</p><button class="b p" data-wact="replan">Újratervezés</button>';return}
   const sf={};let tot=0,sh=0,est=0;for(const l of legs){for(const k in l.sf){sf[k]=(sf[k]||0)+l.sf[k];tot+=l.sf[k]}sh+=l.shade||0;est+=l.sfEst||0}
   if(!tot){el.innerHTML='<p class="hint">Nincs felszínadat ehhez az útvonalhoz.</p>';return}
   const pc=v=>Math.round(v/tot*100),rows=SURFC.filter(([k])=>sf[k]>0);
@@ -3824,14 +3855,23 @@ try{new ResizeObserver(()=>document.documentElement.style.setProperty('--goH',$(
 const CB={L:[],at:null,busy:false};
 async function cbList(me){if(CB.busy||(CB.at&&hav(CB.at,me)<200))return;CB.busy=true;CB.at=me;
   try{const L=(await pkNamesNear(me,10000))||[];CB.L=L.map(x=>{const[a,v]=(x.k||'').split('=');const k=a==='natural'&&/^(peak|volcano)$/.test(v)?'peak':a==='tourism'&&v==='viewpoint'?'viewpoint':(a==='tower:type'&&v==='observation')?'tower':null;
-    return k&&x.n&&x.d>150?{k,n:x.n,p:x.p}:null}).filter(Boolean)}catch(e){CB.L=[]}finally{CB.busy=false}}
-function cbDraw(){const el=$('#cbar');if(!el)return;const B=document.body.classList,on=B.contains('going')&&!B.contains('recgo')&&!B.contains('pocket')&&opt.cBar!==false&&!!meLast;
+    const k2=k||({'natural=spring':'spring','natural=cave_entrance':'cave','tourism=alpine_hut':'hut','tourism=wilderness_hut':'hut','amenity=shelter':'hut','historic=castle':'castle','historic=ruins':'ruins','amenity=place_of_worship':'church','building=chapel':'chapel','historic=wayside_shrine':'shrine','historic=monument':'monument','historic=memorial':'monument','tourism=attraction':'attraction'})[x.k];
+    return k2&&x.n&&x.d>60?{k:k2,n:x.n,p:x.p,far:!!k}:null}).filter(Boolean)}catch(e){CB.L=[]}finally{CB.busy=false}}
+// mit mutatunk a dőlésszög szerint: laposan tartott telefon = közeli dolgok (kb. 300 m), a horizont felé emelve = távoliak (kb. 10 km-ig).
+// A közepes táv körül egy ablakban (÷3 … ×3) válogatunk, a középtávhoz legközelebbiek előre. Tájolóadat nélkül a legközelebbiek, mint eddig.
+function cbWin(){const t=CMP.tilt;if(t==null)return null;const u=Math.max(0,Math.min(1,(t-25)/60)),D=300*Math.pow(10000/300,u);return{D,lo:D/3,hi:D*3}}
+function cbDraw(){const el=$('#cbar');if(!el)return;const B=document.body.classList,can=B.contains('going')&&!B.contains('recgo')&&!B.contains('pocket'),on=can&&opt.cBar!==false&&!!meLast;
+  // a sáv jobb szélén ki-be kapcsoló gomb (a jobb oldali gombok formájában): navigáció közben mindig látszik
+  const tg=$('#cbTog');if(tg){if(tg.hidden===can)tg.hidden=!can;const pr=String(opt.cBar!==false);if(tg.getAttribute('aria-pressed')!==pr){tg.setAttribute('aria-pressed',pr);tg.setAttribute('aria-label',opt.cBar!==false?'Irányok sávjának elrejtése':'Irányok sávjának megjelenítése')}}
   if(el.hidden===on)el.hidden=!on;if(!on)return;const me=[meLast[0],meLast[1]];cbList(me);const h=CMP.hd??map.getBearing(),F=50,rel=b=>((b-h+540)%360)-180,X=r=>50+r/F*50;
   let html='';for(const[b,t]of[[0,'É'],[45,'ÉK'],[90,'K'],[135,'DK'],[180,'D'],[225,'DNy'],[270,'Ny'],[315,'ÉNy']]){const r=rel(b);if(Math.abs(r)<=F)html+=`<i class="cbt${b%90?'':' m'}" style="left:${X(r).toFixed(1)}%">${t}</i>`}
-  const used=[];for(const x of CB.L.map(x=>({...x,d:hav(me,x.p)})).sort((a,b)=>a.d-b.d)){const r=rel(brg(me,x.p));if(Math.abs(r)>F-4)continue;const l=X(r);if(used.some(u=>Math.abs(u-l)<13))continue;used.push(l);
+  const W=cbWin(),C=CB.L.map(x=>({...x,d:hav(me,x.p)})).filter(x=>W?x.d>=W.lo&&x.d<=W.hi&&(x.far||x.d<3000):x.far).sort(W?(a,b)=>Math.abs(Math.log(a.d/W.D))-Math.abs(Math.log(b.d/W.D)):(a,b)=>a.d-b.d);
+  if(W)html+=`<i class="cbr">${W.D<1000?'közel':'kb. '+fmtD(W.D)}</i>`;
+  const used=[];for(const x of C){const r=rel(brg(me,x.p));if(Math.abs(r)>F-4)continue;const l=X(r);if(used.some(u=>Math.abs(u-l)<13))continue;used.push(l);
     html+=`<span class="cbi" style="left:${l.toFixed(1)}%">${poiSvg(x.k,14)}<b>${esc(x.n.length>16?x.n.slice(0,15)+'…':x.n)}</b><small>${fmtD(x.d)}</small></span>`;if(used.length>=5)break}
   el.innerHTML=html+'<i class="cbc"></i>'}
 setInterval(cbDraw,1000);
+$('#cbTog').onclick=()=>{opt.cBar=opt.cBar===false;ls('opt',opt);try{$('#roCbar').checked=opt.cBar}catch(e){}cbDraw()};
 
 /* --- visszaút, rövidítés: a saját helyzetből a kiindulásba, a célba vagy a legközelebbi megállóhoz (a letöltött úthálózaton) --- */
 async function retOpen(){const me=meLast?[meLast[0],meLast[1]]:null;let sh=$('#sh-ret');if(!sh){sh=document.createElement('section');sh.className='sheet';sh.id='sh-ret';document.body.appendChild(sh)}
@@ -5593,6 +5633,7 @@ async function importTracks(X,file){
   tour={title:nm,name:nm,area:'',mode:LD.m,fixed:true,imported:{fmt:X.fmt,file:file||'',at:Date.now()},stops,route:{legs,at:Date.now(),src:'import'},...(notes.length?{notes}:{})};
   await fixedTimes();if(tour.mode==='horse'&&!opt.horseP)setHorseP(true,{auto:true,keepMode:true});
   Shell.close();Shell.stopFollow?.();save();render();fitRoute?.();openSheet('route');
+  if(pkReady('graph').length)setTimeout(()=>fixedTerrainAll(true),400); // a felszínadatokat a háttérben kiolvassuk (a nyomvonal nem változik)
   const noH=!legs.every(l=>l.gap||l.h);
   $('#verMsg').textContent=`Betöltve (${X.fmt}): ${fmtD(legs.reduce((a,l)=>a+l.d,0))}${notes.length?`, ${notes.length} jegyzet`:''}.${noH?' A fájlban nincs magasság, és ehhez a területhez nincs letöltött domborzat: az időt szint nélkül becsültük.':''}`;
   ldMsg('')}
