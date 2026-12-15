@@ -20,7 +20,7 @@ Fájlformátum (kicsi és véletlen eléréssel olvasható):
             12–13. bit erdőárnyék (0–3), 14–15. bit lóval (0 nincs adat, 1 szabad: yes/permissive/destination…,
             2 kijelölt lovas út: designated/official, 3 tilos vagy nem ajánlott: no, private, unsuitable, discouraged, dismount…),
             16–17. bit horse_scale (0 nincs, 1 common/demanding, 2 difficult, 3 critical/dangerous/impossible),
-            18. bit: jelzett lovas útvonal (route=horse) része
+            18. bit: jelzett lovas útvonal (route=horse) része, 19. bit: gyalog tilos (csak lóval szabad)
           az út rekordjának 6. eleme (ha van): azoknak a jelzett útvonal-relációknak az OSM-azonosítói, amelyeken az út szerepel
   „rels” álcella (ugyanúgy gzip-pelt JSON, ujjlenyomattal, így a cellánkénti frissítés ezt is kezeli):
           {"r":[[reláció id, név, jel (mk, mint a csempén), szín, betűjel, szaggatott 0/1, from, to, [minLat, minLon, maxLat, maxLon]*1e5],…]}
@@ -58,6 +58,7 @@ HORSE = {**{k: 1 for k in ('yes', 'permissive', 'destination', 'customers', 'per
          **{k: 3 for k in ('no', 'private', 'unsuitable', 'discouraged', 'dismount', 'critical', 'forestry', 'agricultural', 'delivery')}}
 HSCALE = {'common': 1, 'demanding': 1, 'difficult': 2, 'critical': 3, 'dangerous': 3, 'impossible': 3}
 HORSE_RT_BIT = 1 << 18
+NOFOOT_BIT = 1 << 19
 
 
 RDP_M = 2.0           # a kanyarpontok megtartásának tűrése (m): ennél jobban eltérő köztes pont megmarad
@@ -92,7 +93,8 @@ def attrs(t):
     tt = int(tt[5]) if tt.startswith('grade') and tt[5:6] in '12345' and len(tt) == 6 else 0
     return (SAC.get(t.get('sac_scale', ''), 0) | tt << 3 | SURF.get(t.get('surface', ''), 0) << 6
             | VIS.get(t.get('trail_visibility', ''), 0) << 9
-            | HORSE.get((t.get('horse') or '').strip().lower(), 0) << 14 | HSCALE.get(t.get('horse_scale', ''), 0) << 16)
+            | HORSE.get((t.get('horse') or '').strip().lower(), 0) << 14 | HSCALE.get(t.get('horse_scale', ''), 0) << 16
+            | (NOFOOT_BIT if no_foot(t) else 0))
 
 
 def sample_dem(path, pts, zoom):
@@ -162,14 +164,17 @@ def walkable(t):
         return None
     if hw == 'service' and t.get('service') in ('driveway', 'parking_aisle', 'drive-through'):
         return None
-    foot = t.get('foot', '')
-    if foot == 'no':
-        return None
-    if t.get('access') in ('private', 'no') and foot not in ('yes', 'designated', 'permissive'):
-        return None
     if t.get('area') == 'yes':
         return None
+    if no_foot(t):
+        # gyalog tilos, de lóval szabad (pl. lovaglóút, védett terület lovas útja): a gráfba kerül, a 19. bit jelöli (csak a lovas mód használja)
+        return hw if (t.get('horse') or '').strip().lower() in ('yes', 'designated', 'permissive', 'official') else None
     return hw
+
+
+def no_foot(t):
+    foot = t.get('foot', '')
+    return foot == 'no' or (t.get('access') in ('private', 'no') and foot not in ('yes', 'designated', 'permissive'))
 
 
 class Routes(osmium.SimpleHandler):
