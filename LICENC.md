@@ -33,5 +33,7 @@ Saját licencük szerint, a részletek a `lib/OLVASS-licencek.txt` fájlban:
 - hash-wasm (Argon2id, `vendor/argon2.umd.min.js`) – MIT
 - qrcode.js – MIT
 - Lucide ikonok – ISC
+- Maki térképi ikonok (Mapbox) – CC0 1.0
+- Temaki térképi ikonok (Rapid) – CC0 1.0
 - Inter és Noto Sans betűtípus – SIL Open Font License 1.1; Special Elite – Apache License 2.0
 - Térképadat: © OpenStreetMap közreműködők, ODbL 1.0
