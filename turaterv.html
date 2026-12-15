@@ -4566,7 +4566,7 @@ function pickChoose(e){if(drawOn||drawMode||SE.on||document.body.classList.conta
   const D=$('#pcDlg'),U=$('#pcList'),at=[e.lngLat.lat,e.lngLat.lng];
   U.innerHTML=C.slice(0,8).map((x,i)=>`<li><button type="button" data-i="${i}">${x.trail?`<span class="sw" style="background:${esc(x.c)}"></span>`:(x.ic&&poiSvg(x.ic,16))||'<span class="dot"></span>'}<b>${esc(x.nm)}</b>${x.sub?`<small>${esc(x.sub)}</small>`:''}</button></li>`).join('');
   U.onclick=ev=>{const b=ev.target.closest('[data-i]');if(!b)return;const x=C[+b.dataset.i];D.close();
-    if(x.trail){trailTap(at,x.f,true);return}
+    if(x.trail){TRS.cur=null;trailTap(at,x.f);return}
     const fn=CLK[x.lid];if(fn)fn({features:[x.f],lngLat:e.lngLat,point:pt,originalEvent:{},preventDefault(){}})};
   $('#pcNo').onclick=()=>D.close();D.onclick=ev=>{if(ev.target===D)D.close()};
   try{D.showModal()}catch(_){D.setAttribute('open','')}}
