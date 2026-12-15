@@ -112,8 +112,9 @@ body.moving #pills,body.moving #tabbar,body.moving #rcol,body.moving #locBtn{dis
 #go .gstat{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 10px;margin:4px 0 8px;color:var(--t-text);font-weight:600;white-space:normal}
 #go .gbtns{display:flex;gap:8px}
 #cbar{position:fixed;left:8px;right:8px;top:calc(env(safe-area-inset-top) + 58px);z-index:1200;height:56px;border-radius:14px;background:color-mix(in srgb,var(--t-panel) 82%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 2px 10px rgba(0,0,0,.15);overflow:hidden;pointer-events:none}
-#cbar{right:62px}
-#cbTog{position:fixed;right:8px;top:calc(env(safe-area-inset-top) + 64px);z-index:1201;border-radius:50%;display:grid;place-items:center;color:var(--t-text)}#cbTog[hidden]{display:none}
+#cbar{height:82px}
+#cbar .cbi b{white-space:normal;max-width:96px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.15;margin:1px 0}
+#cbTog{position:fixed;right:8px;top:calc(env(safe-area-inset-top) + 148px);z-index:1201;border-radius:50%;display:grid;place-items:center;color:var(--t-text)}#cbTog[hidden]{display:none}
 #cbTog svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#cbTog[aria-pressed="false"]{opacity:.85}#cbTog[aria-pressed="false"] svg{opacity:.55}
 #cbar .cbr{position:absolute;left:8px;bottom:3px;font:500 10px Inter,system-ui;font-style:normal;color:var(--t-muted)}
 #cbar .cbt{position:absolute;bottom:3px;transform:translateX(-50%);font:600 11px Inter,system-ui;font-style:normal;color:var(--t-muted)}#cbar .cbt.m{color:var(--t-text);font-size:11px}
@@ -943,7 +944,7 @@ details>summary{transition:color .15s var(--ease)}
 <div id="segBar" hidden role="region" aria-label="Szakasz átrajzolása"><p id="segTxt" role="status"></p><div class="btns"><button class="b" id="segNo" type="button">Mégse</button><button class="b" id="segBack" type="button">Vissza</button><button class="b p" id="segOk" type="button" disabled>Kész</button></div></div>
 <div id="notePl" hidden><div class="npx" aria-hidden="true"></div><div class="npbar"><span>Húzd a térképet, hogy a célkereszt a jegyzet helyére kerüljön.</span><div class="btns"><button class="b p" id="npOk" type="button">Ide</button><button class="b" id="npNo" type="button">Mégse</button></div></div></div>
 <div id="cbar" hidden aria-hidden="true"></div>
-<button id="cbTog" class="fab" type="button" hidden aria-pressed="true" aria-label="Irányok sávja"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/></svg></button>
+<button id="cbTog" class="fab" type="button" hidden aria-pressed="true" aria-label="Irányok sávja"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="8" y="8" width="8" height="8" rx="2"/></svg></button>
 <div id="go" role="region" aria-label="Aktív túra">
   <button id="goShr" class="gshr" type="button" aria-label="Helyzet megosztása"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98"/></svg></button>
   <div class="g1" aria-live="polite"><div class="garw"><svg id="goArrow" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4 40 40 24 31 8 40z"/></svg></div>
@@ -3867,8 +3868,8 @@ function cbDraw(){const el=$('#cbar');if(!el)return;const B=document.body.classL
   let html='';for(const[b,t]of[[0,'É'],[45,'ÉK'],[90,'K'],[135,'DK'],[180,'D'],[225,'DNy'],[270,'Ny'],[315,'ÉNy']]){const r=rel(b);if(Math.abs(r)<=F)html+=`<i class="cbt${b%90?'':' m'}" style="left:${X(r).toFixed(1)}%">${t}</i>`}
   const W=cbWin(),C=CB.L.map(x=>({...x,d:hav(me,x.p)})).filter(x=>W?x.d>=W.lo&&x.d<=W.hi&&(x.far||x.d<3000):x.far).sort(W?(a,b)=>Math.abs(Math.log(a.d/W.D))-Math.abs(Math.log(b.d/W.D)):(a,b)=>a.d-b.d);
   if(W)html+=`<i class="cbr">${W.D<1000?'közel':'kb. '+fmtD(W.D)}</i>`;
-  const used=[];for(const x of C){const r=rel(brg(me,x.p));if(Math.abs(r)>F-4)continue;const l=X(r);if(used.some(u=>Math.abs(u-l)<13))continue;used.push(l);
-    html+=`<span class="cbi" style="left:${l.toFixed(1)}%">${poiSvg(x.k,14)}<b>${esc(x.n.length>16?x.n.slice(0,15)+'…':x.n)}</b><small>${fmtD(x.d)}</small></span>`;if(used.length>=5)break}
+  const used=[],gap=Math.max(16,100*104/Math.max(1,el.clientWidth));for(const x of C){const r=rel(brg(me,x.p));if(Math.abs(r)>F-4)continue;const l0=X(r),l=Math.max(gap/2,Math.min(100-gap/2,l0));if(used.some(u=>Math.abs(u-l)<gap))continue;used.push(l);
+    html+=`<span class="cbi" style="left:${l.toFixed(1)}%">${poiSvg(x.k,14)}<b>${esc(x.n.length>40?x.n.slice(0,39)+'…':x.n)}</b><small>${fmtD(x.d)}</small></span>`;if(used.length>=5)break}
   el.innerHTML=html+'<i class="cbc"></i>'}
 setInterval(cbDraw,1000);
 $('#cbTog').onclick=()=>{opt.cBar=opt.cBar===false;ls('opt',opt);try{$('#roCbar').checked=opt.cBar}catch(e){}cbDraw()};
