@@ -47,7 +47,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 350   # a GitHub által adott runneren egy feladat legfeljebb 6 óráig futhat
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Eszközök telepítése (pmtiles, osmium, tippecanoe, pyosmium)
         env:
@@ -118,7 +118,7 @@ jobs:
 
           for C in $COUNTRIES; do
             # a Geofabrik letöltőszervere időnként elutasítja a felhős gépeket: türelmes újrapróbálkozás, országok között szünettel
-            if curl -sSfL --retry 6 --retry-delay 45 --retry-all-errors --connect-timeout 30 -o "$C.osm.pbf" "https://download.geofabrik.de/europe/$C-latest.osm.pbf"; then
+            if bash tiles/fetch_osm.sh "$C" "$C.osm.pbf"; then
               osmium tags-filter "$C.osm.pbf" r/route=hiking,foot,bicycle,mtb,horse -o "osmcache/r-$C.osm.pbf" --overwrite
               # pontszerű helyek: megállók, látnivalók, szállások, kempingek, közkutak, források
               osmium tags-filter "$C.osm.pbf" n/highway=bus_stop nw/public_transport=platform n/railway=station,halt,tram_stop \

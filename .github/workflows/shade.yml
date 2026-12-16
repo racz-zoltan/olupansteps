@@ -35,7 +35,7 @@ jobs:
       R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
       R2_BUCKET: ${{ secrets.R2_BUCKET }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Tartalék memória (lapozófájl) és eszközök
         run: |
           set -euo pipefail
@@ -51,7 +51,7 @@ jobs:
         run: |
           set -euo pipefail
           C=${{ matrix.country }}; CC=${C#*:}; C=${C%%:*}
-          curl -sSfL --retry 8 --retry-delay 60 --retry-all-errors --retry-connrefused --connect-timeout 30 -o "$C.osm.pbf" "https://download.geofabrik.de/europe/$C-latest.osm.pbf"
+          bash tiles/fetch_osm.sh "$C" "$C.osm.pbf"
           osmium tags-filter "$C.osm.pbf" w/highway w/route=ferry -o hw.osm.pbf --overwrite
           osmium tags-filter "$C.osm.pbf" wr/landuse=forest wr/natural=wood -o wood.osm.pbf --overwrite
           rm -f "$C.osm.pbf"
