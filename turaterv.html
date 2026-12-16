@@ -1218,7 +1218,9 @@ const CATS=[['start',/kiindulopont|visszaerkez/],['kilatopont',/kilatopont|panor
  ['forras',/forras|\bkut\b|spring/],['viz',/\bto\b|patak|vizeses|folyopart|duna|strand|beach|lake/],['park',/park|\bkert|arboretum|garden/],
  ['erdo',/erdo|\bret\b|tisztas|termeszet|forest|tanosveny/],['allomas',/vasut|allomas|station|vonat|siklo/],['busz',/busz|megallo|\bbus\b/],
  ['hajo',/hajo|kikoto|\brev\b|ferry|pier/],['bolt',/bolt|piac|uzlet|shop|market/],['osveny',/osveny|setany|trail|path/],['latvany',/latnival|epulet|lakohaz|\bter\b|sight/]];
-const norm=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+// keresés ASCII-val is: az ékezetek elhagyása mellett az önálló betűk átírása (izlandi, skandináv, cseh-lengyel stb.): Mælifell → maelifell, Þórsmörk → thorsmork
+const NORMX={'æ':'ae','ð':'d','þ':'th','ø':'o','œ':'oe','ß':'ss','ł':'l','đ':'d','ı':'i','ŋ':'n','ħ':'h'};
+const norm=t=>String(t||'').toLowerCase().replace(/[æðþøœßłđıŋħ]/g,c=>NORMX[c]).normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 const catIcon=s=>{if(s.kind==='start')return'start';for(const src of[s.category,s.name]){const t=norm(src);for(const[k,re]of CATS)if(re.test(t))return k}return'pin'};
 // a térképi megállójelölőben Maki/Temaki jel (a kezelőfelületen marad a Lucide)
 const PINMK={start:'flag',kilato:'tower',kilatopont:'viewpoint',kave:'cafe',cuki:'confectionery',etterem:'eat',bufe:'fastfood',kocsma:'pub',templom:'church',kapolna:'chapel',szentely:'shrine',zsinagoga:'synagogue',mecset:'mosque',muzeum:'museum',var:'castle',emlek:'monument',palota:'landmark',park:'park',erdo:'tree',csucs:'mountain',barlang:'cave',forras:'spring',viz:'wetland',turistahaz:'hut',pihen:'picnic',allomas:'train',busz:'bus',hajo:'ferry',bolt:'shop',latvany:'attraction',osveny:'pedestrian',pin:'marker'};
@@ -1339,9 +1341,9 @@ async function pkGraphEls(b){await PK.loadP;const ms=pkReady('graph');if(!ms.len
   logL?.('ok',`Úthálózat: ${hit} cella, ${Wy.size} út`);return{elements:els,cover:allK.size?hitK.size/allK.size:1}}
 const pkCovers=b=>pkReady('graph').length>0;
 // offline helykeresés a letöltött csomagok helyjegyzékéből (települések, csúcsok, kilátók, források, menedékházak, megállók)
-const PKK={eat:'étel-ital',shop:'élelmiszer',water:'ivóvíz',pharmacy:'gyógyszertár',toilets:'mosdó',hotel:'szálloda',guesthouse:'vendégház, panzió',hostel:'turistaszálló',tram:'villamosmegálló',city:'város',town:'város',village:'település',hamlet:'településrész',suburb:'településrész',locality:'helynév',peak:'csúcs',saddle:'nyereg',spring:'forrás',cave_entrance:'barlang',volcano:'csúcs',
+const PKK={area:'terület',eat:'étel-ital',shop:'élelmiszer',water:'ivóvíz',pharmacy:'gyógyszertár',toilets:'mosdó',hotel:'szálloda',guesthouse:'vendégház, panzió',hostel:'turistaszálló',tram:'villamosmegálló',city:'város',town:'város',village:'település',hamlet:'településrész',suburb:'településrész',locality:'helynév',peak:'csúcs',saddle:'nyereg',spring:'forrás',cave_entrance:'barlang',volcano:'csúcs',
   viewpoint:'kilátópont',tower:'kilátó',alpine_hut:'menedékház',wilderness_hut:'menedékkunyhó',camp_site:'kemping',attraction:'látnivaló',museum:'múzeum',shelter:'esőház',station:'vasútállomás',bus:'buszmegálló',ferry:'kompkikötő',castle:'vár',ruins:'rom',monument:'emlékmű',fort:'erőd',lake:'tó',sauna:'szauna',steam:'gőzfürdő',bath:'fürdő',thermal:'termálfürdő',pool:'uszoda',waterpark:'élményfürdő',bathing:'szabad strand',gym:'edzőterem'};
-const PKW={thermal:4,pool:4,waterpark:4,bathing:4,monument:4,eat:4,shop:4,pharmacy:4,hotel:4,guesthouse:4,hostel:4,tram:5,water:6,toilets:6,city:0,town:0,village:1,suburb:2,peak:2,viewpoint:2,tower:2,alpine_hut:2,station:3,hamlet:3,saddle:3,spring:3,cave_entrance:3,castle:3,ruins:3,wilderness_hut:3,shelter:4,camp_site:4,attraction:4,museum:4,ferry:4,locality:5,bus:5,lake:2,sauna:4,steam:4,bath:4,gym:4};
+const PKW={area:2,thermal:4,pool:4,waterpark:4,bathing:4,monument:4,eat:4,shop:4,pharmacy:4,hotel:4,guesthouse:4,hostel:4,tram:5,water:6,toilets:6,city:0,town:0,village:1,suburb:2,peak:2,viewpoint:2,tower:2,alpine_hut:2,station:3,hamlet:3,saddle:3,spring:3,cave_entrance:3,castle:3,ruins:3,wilderness_hut:3,shelter:4,camp_site:4,attraction:4,museum:4,ferry:4,locality:5,bus:5,lake:2,sauna:4,steam:4,bath:4,gym:4};
 const PKP=new Map();
 async function pkPlaces(){await PK.loadP;const out=[];for(const m of pkReady('places')){let L=PKP.get(m.id);
     if(!L||L.__mod!==m.modified){try{const j=await pkGunzip((await new PkSource(m).getBytes(0,m.size)).data);L=j.p.map(x=>({n:x[0],k:norm(x[0])+(x[7]?'|'+norm(x[7]):''),la:x[1]/1e5,lo:x[2]/1e5,t:x[3],s:x[4]||'',oh:x[5]||'',dw:x[6]||(x[3]==='water'?'y':x[3]==='spring'?'u':''),alt:x[7]||'',ad:x[8]||'',tel:x[9]||'',web:x[10]||'',mail:x[11]||'',fl:x[12]||'',ele:typeof x[13]==='number'?x[13]:null,cd:x[14]||'',ds:x[15]||''}));L.__mod=m.modified;L.__cc=m.cc||String(m.id||'').split('|')[0];PKP.set(m.id,L)}catch(e){logL?.('warn','Helyjegyzék olvasási hiba: '+(e?.message||e));continue}}
@@ -3269,7 +3271,11 @@ let QUIET=false;
 const W={open:(...a)=>QUIET?busyChip(true):W0.open(...a),step:(...a)=>QUIET?0:W0.step(...a),tech:(...a)=>QUIET?0:W0.tech?.(...a),close:(...a)=>QUIET?busyChip(false):W0.close(...a),
   fail:(m,...a)=>{if(QUIET){busyChip(false);Shell.toast(m,6000)}else W0.fail(m,...a)},active:()=>!QUIET&&!!W0.active?.()};
 const altName=i=>`${i+1}. alternatíva`;
-function selectAlt(i){if(!tour?.routeAlts?.[i])return;tour.routeSel=i;tour.route=tour.routeAlts[i];save();render()}
+function selectAlt(i){if(!tour?.routeAlts?.[i])return;tour.routeSel=i;tour.route=tour.routeAlts[i];save();render();goRebuild()}
+// navigáció közben a követett vonal (GO) az aktuálisan kiválasztott útvonal; váltáskor újraépítjük (a megtett idő, a következő megálló marad)
+// pont távolsága egy szakasztól (m), kis területen síkbeli közelítéssel
+function segDist(p,a,b){const kx=Math.cos(p[0]*Math.PI/180),ax=(b[1]-a[1])*kx,ay=b[0]-a[0],px=(p[1]-a[1])*kx,py=p[0]-a[0],l2=ax*ax+ay*ay,t=l2?Math.max(0,Math.min(1,(px*ax+py*ay)/l2)):0;return Math.hypot(px-t*ax,py-t*ay)*111320}
+function goRebuild(){if(!GO||!tour?.route)return;const o=GO,n=goLine();if(!n)return;n.t0=o.t0;n.offN=0;n.off=false;GO=n;try{goLast&&goFix(goLast)}catch(e){}}
 // egy útvonal adatai az összehasonlításhoz: táv, fel/le, idő, legmeredekebb kb. 200 m-es szakasz, fő jelzések aránya
 // a választott terephez (Útvonal beállításai → Terep) legjobban illő alternatíva kerül előre (legfeljebb 25%-kal hosszabb a legrövidebbnél)
 function surfShare(r){let pv=0,un=0,gr=0,t=0;for(const l of r.legs)for(const[k,v]of Object.entries(l.sf||{})){t+=v;if(k==='paved')pv+=v;else if(k==='path'||k==='dirt')un+=v;else if(k==='gravel')gr+=v}
@@ -3842,6 +3848,9 @@ function goFix(p){BGD.last=Date.now();if(document.hidden)BGD.n++;if(!document.bo
   // letérés: két egymás utáni mérés a küszöbön túl (a GPS pontatlanságát is figyelembe véve)
   const thr=Math.max(35,Math.min(acc,50)+15);
   if(sn.d>Math.max(150,thr*3))G.offN=2;else if(sn.d>thr)G.offN++;else if(sn.d<thr*.7)G.offN=0;
+  if(G.offN>=2&&tour.routeAlts?.length>1){const sel=tour.routeSel||0;for(let j=0;j<tour.routeAlts.length;j++){if(j===sel)continue;const c=tour.routeAlts[j].legs.flatMap(l=>l.c||[]);let m=Infinity;
+      for(let k=1;k<c.length;k++){const d=segDist(here,c[k-1],c[k]);if(d<m)m=d;if(m<thr*.8)break}
+      if(m<thr*.8){Shell.toast('Átváltottunk a másik útvonalra, mert azon haladsz.',3500);selectAlt(j);return}}}
   const wasOff=G.off;G.off=G.offN>=2;const now=Date.now();
   if(G.off&&(!wasOff||now-G.offAt>45000)){G.offAt=now;alertSound();navigator.vibrate?.([300,150,300]);const tg=G.c[Math.min(sn.i+1,G.c.length-1)];bgNotify('Letértél az útvonalról',`${fmtD(sn.d)} távolságra vagy, menj ${dir(brg(here,tg))} felé.`)}
   if(!G.off&&wasOff){navigator.vibrate?.(80);G.orient=true;G.oL=null} // visszatérés után előbb az irányt adjuk meg, nem a következő kanyart
@@ -4117,7 +4126,7 @@ async function renderLib(){
 $('#libQ').oninput=renderLib;
 $('#libList').onclick=async e=>{const ds=e.target.dataset,t=id=>libCache.find(x=>x.id===id);
   if(ds.post){const x=t(ds.post);if(x)postOpen(x.recTrack,x.name||x.title,x.recTrack[0]?.[3],x.recTrack.at(-1)?.[3],{mark:x.trailMark||null,text:x.trailPlan?.trail||x.name||x.title,seal:recSeal(x)});return}
-  if(ds.open){tour=JSON.parse(JSON.stringify(t(ds.open)));lastNet=null;if(!document.body.classList.contains('going'))Shell.stopFollow?.();const rep=recFix(tour);if(tour.mode==='horse'&&!opt.horseP)setHorseP(true,{auto:true,keepMode:true});save();render();openSheet('route');$('#verMsg').textContent=rep?'A rögzített túra útvonalát a felvett nyomvonalból helyreállítottuk; a közben hozzáadott megállók újra jegyzetek lettek.':'';if(rep&&tour.id)saveTour()}
+  if(ds.open){tour=JSON.parse(JSON.stringify(t(ds.open)));lastNet=null;if(!document.body.classList.contains('going'))Shell.stopFollow?.();const rep=recToFixed(tour);if(tour.mode==='horse'&&!opt.horseP)setHorseP(true,{auto:true,keepMode:true});save();render();openSheet('route');$('#verMsg').textContent=rep?'A rögzített túra útvonalát a felvett nyomvonalból helyreállítottuk; a közben hozzáadott megállók újra jegyzetek lettek.':'';if(rep&&tour.id)saveTour()}
   else if(ds.del){libConfirm=ds.del;libRename=null;renderLib()}
   else if(ds.no){libConfirm=null;renderLib()}
   else if(ds.yes){await LIB.del(ds.yes);if(tour?.id===ds.yes){delete tour.id;save()}libConfirm=null;libMsg('Törölve.');renderLib()}
@@ -4136,7 +4145,7 @@ $('#libImp').onchange=async e=>{const f=e.target.files[0];if(!f)return;
     for(const t of arr){if(!t||!Array.isArray(t.stops)||!t.stops.length)continue;if(!t.id)t.id='t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);t.savedAt=t.savedAt||new Date().toISOString();await LIB.put(t);n++}
     libMsg(n?`${n} túra importálva.`:'A fájlban nem találtam túrát.');renderLib()}
   catch(err){libMsg('Az importálás nem sikerült: '+err.message)}e.target.value=''};
-try{const t=JSON.parse(localStorage.getItem('turaterv'));if(t&&t.stops){tour=t;if(recFix(tour))save();render()}}catch(e){}
+try{const t=JSON.parse(localStorage.getItem('turaterv'));if(t&&t.stops){tour=t;if(recToFixed(tour))save();render()}}catch(e){}
 // Nyomozós pálya átvétele: a pontok koordinátái ellenőrzöttek, csak útvonal, szint és idő kell
 // régi hiba takarítása: a korábbi kérésből pótolt kiindulópont (és körtúra) kivétele a betöltött túrából
 try{const lr=JSON.parse(localStorage.getItem('tt_lastReq')||'null');
@@ -4708,9 +4717,9 @@ const SICO={city:'M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18ZM6 12H4a2 2 0 0 0-2 2
   gym:'M14.4 14.4 9.6 9.6M18.657 21.485a2 2 0 1 1-2.829-2.828l-1.767 1.768a2 2 0 1 1-2.829-2.829l6.364-6.364a2 2 0 1 1 2.829 2.829l-1.768 1.767a2 2 0 1 1 2.828 2.829zM21.5 21.5l-1.4-1.4M3.9 3.9 2.5 2.5M6.404 12.768a2 2 0 1 1-2.829-2.829l1.768-1.767a2 2 0 1 1-2.828-2.829l2.828-2.828a2 2 0 1 1 2.829 2.828l1.767-1.768a2 2 0 1 1 2.829 2.829z'};
 const sico=(k,sz=20)=>SICO[k]?`<svg viewBox="0 0 24 24" width="${sz}" height="${sz}" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${SICO[k]}"/></svg>`:'';
 // a helyjegyzék fajtái → ikon és szín
-const KIC={city:'city',town:'city',village:'village',hamlet:'village',suburb:'village',locality:'pin',peak:'peak',volcano:'peak',saddle:'peak',spring:'spring',cave_entrance:'cave',viewpoint:'viewpoint',tower:'tower',alpine_hut:'hut',wilderness_hut:'hut',shelter:'hut',camp_site:'camp',
+const KIC={area:'park',city:'city',town:'city',village:'village',hamlet:'village',suburb:'village',locality:'pin',peak:'peak',volcano:'peak',saddle:'peak',spring:'spring',cave_entrance:'cave',viewpoint:'viewpoint',tower:'tower',alpine_hut:'hut',wilderness_hut:'hut',shelter:'hut',camp_site:'camp',
   attraction:'attraction',museum:'museum',station:'train',bus:'bus',tram:'tram',ferry:'ferry',castle:'castle',fort:'castle',ruins:'ruins',lake:'lake',eat:'eat',shop:'shop',pharmacy:'pharmacy',toilets:'toilets',hotel:'hotel',guesthouse:'guesthouse',hostel:'hostel',water:'water',sauna:'sauna',steam:'steam',bath:'bath',thermal:'thermal',pool:'pool',waterpark:'waterpark',bathing:'bathing',gym:'gym'};
-const KCOL={city:'#64748B',village:'#64748B',pin:'#64748B',lake:'#0284C7',cave:'#78716C',sauna:'#C2410C',steam:'#0E7490',gym:'#4F46E5',hist:'#64748B'};
+const KCOL={park:'#2E7D32',city:'#64748B',village:'#64748B',pin:'#64748B',lake:'#0284C7',cave:'#78716C',sauna:'#C2410C',steam:'#0E7490',gym:'#4F46E5',hist:'#64748B'};
 function kIcon(t,sz=19){const k=t==='trail'?'route':KIC[t]||t||'pin',d=POIL[k]||SICO[k]||SICO.pin,c=(POI[k]||[])[0]||KCOL[k]||'#64748B';
   if(MAKI[k])return`<span class="hi" style="--c:${c}">${makiSvg(k,sz-2)}</span>`;
   return`<span class="hi" style="--c:${c}"><svg viewBox="0 0 24 24" width="${sz}" height="${sz}" aria-hidden="true"><path d="${d}"/></svg></span>`}
@@ -5745,7 +5754,8 @@ function notesKml(){return(tour?.notes||[]).filter(n=>n.p).map(n=>`<Placemark><n
 function notesGJ(){return(tour?.notes||[]).map(n=>n.p?{type:'Feature',properties:{note:true,text:n.t},geometry:{type:'Point',coordinates:[n.p[1],n.p[0]]}}:null).filter(Boolean)}
 
 /* --- rögzített túra: kötött nyom; ha az útvonala elromlott (pl. régebbi hibából újratervezve), a felvett nyomból helyreállítjuk --- */
-function recFix(t){if(!t||!(t.recorded||t.recTrack?.length>1)||!(t.recTrack?.length>1))return false;t.fixed=true;
+// (régebben szintén recFix néven: ütközött a rögzítés helyadat-kezelőjével, és a rögzítés nem vett fel pontot)
+function recToFixed(t){if(!t||!(t.recorded||t.recTrack?.length>1)||!(t.recTrack?.length>1))return false;t.fixed=true;
   const L=t.route?.legs,ok=L?.length===t.stops.length-1&&L.every(l=>!l.gap&&l.c?.length>1)&&L.reduce((a,l)=>a+l.c.length,0)>=Math.min(t.recTrack.length,L.length+1);
   if(ok)return false;
   // a közben betett megállók (pl. jegyzetből) újra jegyzetek lesznek, el nem vesznek

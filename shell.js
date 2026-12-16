@@ -176,18 +176,32 @@
   // a térkép mindig a teljes kijelzőt töltse ki (induláskor és módváltás után az iOS később adja meg a végleges méretet)
   S.mapFit=()=>{const f=()=>{try{S.map?.resize()}catch(e){}};[250,800,2000,4000].forEach(ms=>setTimeout(f,ms));try{visualViewport?.addEventListener('resize',f)}catch(e){}
     addEventListener('pageshow',()=>{setTimeout(f,150);setTimeout(f,900)});document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(f,200)})};
-  // billentyűzet: ha egy lapon belül gépelünk, a lap teljes magasságra nyílik, és a billentyűzet fölé emelkedik
+  // billentyűzet: ha egy lapon belül gépelünk, a lap a képernyő TETEJÉRE ugrik (még a billentyűzet nyílása előtt, már az érintéskor),
+  // és a magassága a billentyűzet fölötti látható rész. Így az iOS nem görgeti el az oldalt a beviteli mező miatt, és nem ugrál:
+  // a lap felső széle a biztonsági sáv (kamerasziget, óra) alatt marad, alja a billentyűzet fölött.
   {let kbSh=null;const vv=window.visualViewport;
-    const show=(sh,el)=>{try{const r=el.getBoundingClientRect(),s=sh.getBoundingClientRect(),vh=vv?vv.height+vv.offsetTop:innerHeight,bot=Math.min(s.bottom,vh)-24,top=s.top+64;
-      if(r.bottom>bot)sh.scrollBy({top:r.bottom-bot,behavior:'smooth'});else if(r.top<top)sh.scrollBy({top:r.top-top,behavior:'smooth'})}catch(_){}};
-    let kbLast=-1;const lift=()=>{if(!kbSh||!vv)return;const kb=Math.max(0,innerHeight-vv.height-vv.offsetTop);if(Math.abs(kb-kbLast)<4)return;kbLast=kb;kbSh.style.transition='none';kbSh.style.bottom=kb>40?kb+'px':'';kbSh.style.maxHeight=kb>40?`calc(${Math.round(vv.height-12)}px - env(safe-area-inset-top))`:'';kbSh.style.paddingBottom=kb>40?'40px':''};
-    document.addEventListener('focusin',e=>{const el=e.target;if(!/^(INPUT|TEXTAREA)$/.test(el?.tagName)||/^(checkbox|radio|range|button|file)$/.test(el.type))return;const sh=el.closest('.sheet');if(!sh)return;
-      const was=kbSh===sh;kbSh=sh;S.kb=true;if(!was)kbLast=-1;sh.style.transition='none';if(sh.classList.contains('peek')&&!sh.classList.contains('full')){sh.classList.add('full');S.grabLbl?.(sh)}
-      // a billentyűzet nyílása közben többször igazítunk (különben a lap előbb a billentyűzet alá csúszik), és utána a látható részen tartjuk
-      lift();[60,180,380,650].forEach(ms=>setTimeout(lift,ms));setTimeout(()=>show(sh,el),400)});
-    document.addEventListener('focusout',e=>{if(!kbSh)return;setTimeout(()=>{if(!kbSh)return;if(document.activeElement&&kbSh.contains(document.activeElement)&&/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName))return;const k=kbSh;k.style.bottom='';k.style.maxHeight='';k.style.paddingBottom='';kbSh=null;S.kb=false;kbLast=-1;setTimeout(()=>{k.style.transition=''},60)},160)});
-    // iOS gépelés közben a látható részt el is görgeti (offsetTop), ilyenkor nincs resize, csak scroll: ezt is követjük
-    vv?.addEventListener('resize',lift);vv?.addEventListener('scroll',lift);document.addEventListener('input',()=>{if(kbSh)requestAnimationFrame(lift)})}
+    const fit=()=>{if(!kbSh)return;const off=vv?Math.max(0,vv.offsetTop):0,h=vv?vv.height:innerHeight;
+      kbSh.style.top=`calc(env(safe-area-inset-top) + ${Math.round(6+off)}px)`;kbSh.style.maxHeight=`calc(${Math.round(h-14)}px - env(safe-area-inset-top))`};
+    // a mező (és a címkéje) a lap tetején marad, alatta a találati lista: gépelés és a lista frissülése közben is ide igazítjuk
+    // (különben az iOS a lap belsejét a kurzorhoz görgeti, és a mező a lista fölé, a képernyőn kívülre csúszik)
+    let pinEl=null,mo=null;
+    const show=el=>{try{if(!kbSh||!el||!kbSh.contains(el))return;const r=el.getBoundingClientRect(),s=kbSh.getBoundingClientRect(),lab=el.closest('.abf,label,.fld')?.querySelector?.('label');
+      const off=lab&&lab.getBoundingClientRect().top<r.top?r.top-lab.getBoundingClientRect().top+10:12;const want=kbSh.scrollTop+(r.top-s.top)-off;
+      if(el.tagName==='TEXTAREA'&&r.height>s.height*.5)return;
+      // ha a mező már a lap felső harmadában látszik (pl. a Keresés mezője a fülek alatt), nem mozdítunk rajta
+      if(r.top-off>=s.top-1&&r.top<=s.top+Math.min(s.height*.34,260))return;if(Math.abs(want-kbSh.scrollTop)>2)kbSh.scrollTop=Math.max(0,want)}catch(_){}};
+    const pin=()=>{if(pinEl)requestAnimationFrame(()=>show(pinEl))};
+    const typing=el=>/^(INPUT|TEXTAREA)$/.test(el?.tagName)&&!/^(checkbox|radio|range|button|file|submit)$/.test(el.type);
+    const grab=el=>{const sh=el?.closest?.('.sheet');if(!sh||!typing(el))return;if(kbSh&&kbSh!==sh)drop(kbSh);kbSh=sh;S.kb=true;sh.style.transition='none';
+      if(sh.classList.contains('peek')&&!sh.classList.contains('full')){sh.classList.add('full');S.grabLbl?.(sh)}sh.classList.add('kbtop');fit()};
+    const drop=k=>{k.classList.remove('kbtop');k.style.top='';k.style.maxHeight='';setTimeout(()=>{k.style.transition=''},60)};
+    // már az érintéskor (a fókusz és a billentyűzet előtt) felülre tesszük
+    document.addEventListener('touchstart',e=>grab(e.target),{passive:true,capture:true});
+    document.addEventListener('focusin',e=>{grab(e.target);if(kbSh){pinEl=e.target;mo?.disconnect();try{mo=new MutationObserver(pin);mo.observe(kbSh,{childList:true,subtree:true})}catch(_){}
+      [0,120,350,650,900].forEach(ms=>setTimeout(()=>{fit();show(pinEl)},ms))}});
+    document.addEventListener('input',e=>{if(kbSh&&e.target===pinEl){pin();setTimeout(pin,120);setTimeout(pin,500)}});
+    document.addEventListener('focusout',()=>{if(!kbSh)return;setTimeout(()=>{if(!kbSh)return;const a=document.activeElement;if(a&&kbSh.contains(a)&&typing(a))return;mo?.disconnect();mo=null;pinEl=null;drop(kbSh);kbSh=null;S.kb=false},160)});
+    vv?.addEventListener('resize',()=>{fit();pin()});vv?.addEventListener('scroll',fit)}
   let vpPeak=innerHeight;
   const vpFull=()=>{const p=innerHeight>innerWidth;return p?Math.max(screen.width,screen.height):Math.min(screen.width,screen.height)};
   const vpSA=()=>{try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone}catch(e){return false}};

@@ -221,9 +221,19 @@ class H(osmium.SimpleHandler):
     def area(self, a):
         # nevesített tavak (a nagyok többnyire multipoligon-relációk): a külső gyűrű pontjainak átlaga
         t = a.tags
-        if t.get('natural') != 'water' or not (t.get('name') or t.get('name:hu')):
+        if not (t.get('name') or t.get('name:hu')):
             return
-        if t.get('water') and t.get('water') not in WATER:
+        k = 'lake'
+        if t.get('natural') != 'water':
+            # nevesített területek: védett terület, nemzeti park, völgy, gleccser, sziget, tájegység (pl. Þórsmörk)
+            if kind(t):
+                return      # ezt a pont/út feldolgozás már felvette
+            if not (t.get('boundary') in ('protected_area', 'national_park') or t.get('leisure') == 'nature_reserve'
+                    or t.get('place') in ('locality', 'region', 'area', 'island', 'islet', 'archipelago')
+                    or t.get('natural') in ('valley', 'glacier', 'plateau', 'ridge', 'massif', 'peninsula', 'gorge')):
+                return
+            k = 'area'
+        elif t.get('water') and t.get('water') not in WATER:
             return
         try:
             ring = next(iter(a.outer_rings()))
@@ -231,7 +241,7 @@ class H(osmium.SimpleHandler):
         except Exception:
             return
         if len(pts) >= 3:
-            self.add(t, sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts), 'lake')
+            self.add(t, sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts), k)
 
 
 def main():
