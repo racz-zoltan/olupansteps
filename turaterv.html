@@ -1991,7 +1991,10 @@ function resHTML(r,q,go){if(!r.it.length)return`<li class="qnote">${pkReady('pla
   return note+r.it.map((x,i)=>`<li data-i="${i}">${go?`<button class="qgo" data-go="${i}" type="button">Ide tervezz</button>`:''}${esc(x.nm)}${x.sub?`<small>${esc(x.sub)}</small>`:''}</li>`).join('')}
 // élő keresőmező: gépelés közben Photon; ha egy betű után eltűnnek a találatok, az előző (még értelmes) lista marad
 function liveSearch(inp,ul,onPick,{go}={}){let t=0,ctl=null,good=null;
-  const show=(r,q)=>{ul.innerHTML=resHTML(r,q,go);ul.hidden=false;
+  // a lap belsejét úgy igazítjuk, hogy a mező (a címkéjével) látsszon, alatta a lista: az iOS a kurzorhoz görgetve a mezőt a lap tetején túlra tolhatja
+  const keep=()=>{try{const sh=inp.closest('.sheet');if(!sh||document.activeElement!==inp)return;const lab=inp.closest('.abf')?.querySelector('label'),top=(lab||inp).getBoundingClientRect().top,st=sh.getBoundingClientRect().top+8;
+    if(top<st)sh.scrollTop-=st-top}catch(e){}};
+  const show=(r,q)=>{ul.innerHTML=resHTML(r,q,go);ul.hidden=false;requestAnimationFrame(keep);setTimeout(keep,250);
     ul.querySelectorAll('[data-i]').forEach(li=>li.onclick=e=>{if(e.target.closest('[data-go]'))return;ul.hidden=true;onPick(r.it[+li.dataset.i])});
     ul.querySelectorAll('[data-go]').forEach(b=>b.onclick=e=>{e.stopPropagation();ul.hidden=true;go(r.it[+b.dataset.go])})};
   const run=async(deep)=>{const q=inp.value.trim();clearTimeout(t);if(q.length<3){ul.hidden=true;good=null;return}
