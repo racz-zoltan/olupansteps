@@ -129,8 +129,8 @@ jobs:
                 nwr/historic=castle,ruins,fort,monument,memorial nw/tower:type=observation n/natural=spring,peak,saddle,volcano,cave_entrance n/man_made=water_well -o "osmcache/p-$C.osm.pbf" --overwrite
               # védett természeti területek (nemzeti park, tájvédelmi körzet, természetvédelmi terület, erdőrezervátum) a hivatkozott vonalakkal
               osmium tags-filter "$C.osm.pbf" wr/boundary=protected_area,national_park wr/leisure=nature_reserve -o "osmcache/pr-$C.osm.pbf" --overwrite
-              # az offline útvonaltervezéshez: minden út (a járhatóságot a build_graph.py szűri); nem kerül a gyorsítótárba, csak ehhez a futáshoz kell
-              osmium tags-filter "$C.osm.pbf" w/highway w/route=ferry -o "hw-$C.osm.pbf" --overwrite
+              # az offline útvonaltervezéshez: minden út (a járhatóságot a build_graph.py szűri) és a patakok, folyók (a gázlókhoz); nem kerül a gyorsítótárba, csak ehhez a futáshoz kell
+              osmium tags-filter "$C.osm.pbf" w/highway w/route=ferry w/waterway=river,stream -o "hw-$C.osm.pbf" --overwrite
               # a kivonat replikációs sorszáma: a napi javítócsomag innen kezdve olvassa a Geofabrik napi változásait
               osmium fileinfo -g header.option.osmosis_replication_sequence_number "$C.osm.pbf" > "seq-$C.txt" 2>/dev/null || echo "::warning::$C: nincs replikációs sorszám"
               # katonai területek (lő- és gyakorlóterek): az ezeken átmenő utak jelölést kapnak

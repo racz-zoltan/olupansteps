@@ -259,8 +259,25 @@ class Ways(osmium.SimpleHandler):
         self.hw_rt = horse_ways  # jelzett lovas útvonalak útjai: ezek akkor is a gráfba kerülnek, ha gyalog/általában tiltottak
         self.ways = []      # (id, hw, [(nid, lat, lon), …], tulajdonságok)
         self.use = defaultdict(int)
+        # gázlók: a gázlóként jelölt pontok (ford=yes …), a gázlóként jelölt utak, a vízfolyások (patak, folyó) vonalai,
+        # és a hidas / alagutas utak (ezeken nincs gázló)
+        self.ford_nodes = set()
+        self.ford_ways = []     # [(lat, lon)] – a gázlóként jelölt út középpontja
+        self.water = []         # (id, [(nid, lat, lon), …]) – patak, folyó (a föld alatti / átereszben futó szakaszok nélkül)
+        self.over = set()       # hídon / alagútban haladó utak azonosítói
+
+    def node(self, n):
+        if n.tags.get('ford') in FORD_V and n.location.valid():
+            self.ford_nodes.add(n.id)
 
     def way(self, w):
+        t0 = w.tags
+        ww = t0.get('waterway')
+        if ww in ('river', 'stream') and t0.get('tunnel') in (None, 'no') and t0.get('location') not in ('underground', 'underwater'):
+            pts = [(n.ref, n.lat, n.lon) for n in w.nodes if n.location.valid()]
+            if len(pts) >= 2:
+                self.water.append((w.id, pts))
+            return
         hw = walkable(w.tags)
         if not hw and w.id in self.hw_rt:
             # a lovas útvonal tagja (gyakran erdészeti út access=no-val, lovas engedély címke nélkül): a jelzett lovas útvonal
@@ -275,12 +292,53 @@ class Ways(osmium.SimpleHandler):
         if len(pts) < 2:
             return
         self.ways.append((w.id, hw, pts, attrs(w.tags)))
+        if w.tags.get('bridge') not in (None, 'no') or w.tags.get('tunnel') not in (None, 'no') or w.tags.get('man_made') == 'bridge':
+            self.over.add(w.id)
+        if w.tags.get('ford') in FORD_V:
+            m = pts[len(pts) // 2]
+            self.ford_ways.append((m[1], m[2]))
         for i, p in enumerate(pts):
             # a végpontok és a közös pontok csomópontok
             self.use[p[0]] += 2 if i in (0, len(pts) - 1) else 1
 
 
 MIL_BIT = 1 << 11
+FORD_V = {'yes', 'stepping_stones', 'boat', 'intermittent'}
+
+
+def find_fords(W):
+    """Gázlópontok [(lat, lon)]: a jelölt gázlópontok a járható utakon, a gázlóként jelölt utak, és ahol egy földút / ösvény
+    híd nélkül keresztez egy patakot / folyót (közös ponttal vagy anélkül, a vonalak metszéspontjában). A számított
+    keresztezést csak terepi utakra nézzük: a burkolt utak alatti átereszeket az OSM gyakran nem jelöli, azok nem gázlók."""
+    out = {}
+
+    def put(la, lo):
+        out[(round(float(la), 5), round(float(lo), 5))] = 1
+    FIELD = {'path', 'footway', 'track', 'bridleway', 'cycleway'}
+    wnodes = {i for _, pts in W.water for i, _, _ in pts}
+    for wid, hw, pts, at in W.ways:
+        if wid in W.over:
+            continue
+        for i, la, lo in pts:
+            if i in W.ford_nodes or (hw in FIELD and i in wnodes):
+                put(la, lo)
+    for la, lo in W.ford_ways:
+        put(la, lo)
+    try:
+        import numpy as np
+        import shapely
+        from shapely import STRtree, LineString
+        wl = np.array([LineString([(lo, la) for _, la, lo in pts]) for _, pts in W.water], dtype=object)
+        hl = np.array([LineString([(lo, la) for _, la, lo in pts]) for wid, hw, pts, at in W.ways
+                       if hw in FIELD and wid not in W.over], dtype=object)
+        if len(wl) and len(hl):
+            tree = STRtree(wl)
+            a, b = tree.query(hl, predicate='intersects')
+            for x, y in shapely.get_coordinates(shapely.intersection(hl[a], wl[b])):
+                put(y, x)
+    except Exception as e:
+        print(f'::warning::gázlók (metszéspontok) kimaradtak: {e}', flush=True)
+    return list(out)
 
 
 SHADE_SHIFT = 12     # 2 bit: az út hányad része halad erdőben/fás területen (0 = alig, 1 ≈ harmad, 2 ≈ kétharmad, 3 ≈ szinte végig)
@@ -528,9 +586,18 @@ def main():
             for p in kept:
                 c['n'][p[0]] = (round(p[1] * 1e5), round(p[2] * 1e5), ele.get(p[0]))
 
+    fords = find_fords(W)
+    for la, lo in fords:
+        k = (math.floor(lo / CELL), math.floor(la / CELL))
+        if k in cells:
+            cells[k].setdefault('f', []).append([int(round(la * 1e5)), int(round(lo * 1e5))])
+    print(f'{cc}: {len(fords)} gázló', flush=True)
     blobs, index, off = [], {}, 0
     for (x, y), c in sorted(cells.items()):
-        js = json.dumps({'n': [[i, a, b, e] for i, (a, b, e) in c['n'].items()], 'w': c['w']}, separators=(',', ':')).encode()
+        o = {'n': [[i, a, b, e] for i, (a, b, e) in c['n'].items()], 'w': c['w']}
+        if c.get('f'):
+            o['f'] = c['f']
+        js = json.dumps(o, separators=(',', ':')).encode()
         gz = gzip.compress(js, 9, mtime=0)
         index[f'{x}_{y}'] = [off, len(gz), hashlib.sha1(js).hexdigest()[:12]]
         off += len(gz)
