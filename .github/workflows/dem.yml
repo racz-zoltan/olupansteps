@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 env:
-  # Magyarország (a korábbi téglalap), Szlovénia, Ausztria, Szlovákia 6 km ráhagyással
+  # Magyarország (a korábbi téglalap), Szlovénia, Ausztria, Szlovákia, Csehország, Izland 6 km ráhagyással
   REGION: 'tiles/region.geojson'
   DEM_SRC: 'https://download.mapterhorn.com/planet.pmtiles'
   DEM_MAXZOOM: '12'

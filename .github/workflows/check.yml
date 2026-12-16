@@ -16,7 +16,7 @@ permissions:
   contents: read
 
 env:
-  OFFLINE: 'hungary:hu:HUN slovenia:si:SVN austria:at:AUT slovakia:sk:SVK'
+  OFFLINE: 'hungary:hu:HUN slovenia:si:SVN austria:at:AUT slovakia:sk:SVK czech-republic:cz:CZE iceland:is:ISL'
 
 jobs:
   check:

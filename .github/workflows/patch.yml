@@ -9,7 +9,7 @@ on:
     - cron: '41 4 * * *'   # naponta 04:41 UTC (a Geofabrik napi változásfájlja addigra elkészül)
 
 env:
-  OFFLINE: 'hungary:hu:HUN slovenia:si:SVN austria:at:AUT slovakia:sk:SVK'
+  OFFLINE: 'hungary:hu:HUN slovenia:si:SVN austria:at:AUT slovakia:sk:SVK czech-republic:cz:CZE iceland:is:ISL'
 
 concurrency:
   group: offline-patch
