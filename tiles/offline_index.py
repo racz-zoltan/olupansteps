@@ -14,7 +14,7 @@ import json, os, sys, time
 KINDS = {'basemap': 'pmtiles', 'trails': 'pmtiles', 'graph': 'bin', 'places': 'json.gz', 'names': 'bin', 'dem': 'pmtiles'}
 MONTHLY = ('basemap',)   # a jelzésréteg kicsi, és benne vannak a pontszerű helyek is: minden futáskor frissül
 STATIC = ('dem',)   # a domborzat nem változik: egyszer készül el, utána mindig az marad (csak kézi „full” indításra újul)
-NAMES = {'hu': 'Magyarország', 'at': 'Ausztria', 'si': 'Szlovénia', 'sk': 'Szlovákia'}
+NAMES = {'hu': 'Magyarország', 'at': 'Ausztria', 'si': 'Szlovénia', 'sk': 'Szlovákia', 'cz': 'Csehország', 'is': 'Izland'}
 
 
 def load(p):

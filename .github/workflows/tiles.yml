@@ -14,7 +14,7 @@ on:
     - cron: '17 2 * * 1'   # hétfőnként 02:17 UTC
 
 env:
-  # Teljes részletesség (turistatérkép): Magyarország (a korábbi téglalap a határ menti sávval), Szlovénia, Ausztria, Szlovákia
+  # Teljes részletesség (turistatérkép): Magyarország (a korábbi téglalap a határ menti sávval), Szlovénia, Ausztria, Szlovákia, Csehország, Izland
   # 6 km ráhagyással. A sokszög: tiles/region.geojson (Natural Earth országhatárok alapján).
   REGION: 'tiles/region.geojson'
   MAXZOOM: '15'
@@ -24,9 +24,9 @@ env:
   BASEMAP_NAME: 'basemap-hu.pmtiles'
   TRAILS_NAME: 'trails-hu.pmtiles'
   # a turistajelzésekhez: országonkénti OSM-kivonatok (sorrend nem számít)
-  COUNTRIES: 'hungary slovenia austria slovakia'
+  COUNTRIES: 'hungary slovenia austria slovakia czech-republic iceland'
   # offline csomagok országonként (Geofabrik-név:appkód:Natural Earth ADM0_A3): alaptérkép (OFFLINE_MAXZOOM-ig), jelzésréteg, gyalogos úthálózat
-  OFFLINE: 'hungary:hu:HUN slovenia:si:SVN austria:at:AUT slovakia:sk:SVK'
+  OFFLINE: 'hungary:hu:HUN slovenia:si:SVN austria:at:AUT slovakia:sk:SVK czech-republic:cz:CZE iceland:is:ISL'
   OFFLINE_MAXZOOM: '14'
   # az offline úthálózat csomópontjainak magassága ebből a domborzatból (Mapterhorn, Terrarium-kódolás); ha lassú a futás, 11 is elég
   DEM_SRC: 'https://download.mapterhorn.com/planet.pmtiles'
@@ -109,7 +109,7 @@ jobs:
           set -euo pipefail
           mkdir -p osmcache
           PARTS=""; PPARTS=""; PRPARTS=""; HZPARTS=""; STALE=""
-          declare -A ISO=([hungary]=HU [slovenia]=SI [austria]=AT [slovakia]=SK [croatia]=HR [romania]=RO [serbia]=RS [montenegro]=ME [bosnia-herzegovina]=BA)
+          declare -A ISO=([hungary]=HU [slovenia]=SI [austria]=AT [slovakia]=SK [czech-republic]=CZ [iceland]=IS [croatia]=HR [romania]=RO [serbia]=RS [montenegro]=ME [bosnia-herzegovina]=BA)
           # tartalék forrás: ugyanezek az adatok az Overpass API-ból (országonként két lekérdezés, hetente egyszer)
           ovp(){ local q="[out:xml][timeout:900][maxsize:2000000000];area[\"ISO3166-1\"=\"$1\"][admin_level=2]->.a;$2;(._;>;);out;"
             curl -sSf --retry 3 --retry-delay 90 --retry-all-errors --connect-timeout 30 --data-urlencode "data=$q" https://overpass-api.de/api/interpreter -o "$3"; }
