@@ -16,6 +16,7 @@ Tulajdonságok – ugyanazok, mint az app saját (Overpass-ból épített) réte
   name az útvonal neve (pl. Országos Kéktúra)
 """
 import json
+import math
 import sys
 
 import osmium
@@ -128,7 +129,7 @@ class Ways(osmium.SimpleHandler):
             return
         if bids:
             b = max((self.rels.bike[i] for i in bids), key=lambda m: m['rank'])
-            self.bike_out.write(json.dumps({'type': 'Feature', 'properties': b,
+            self.bike_out.write(json.dumps({'type': 'Feature', 'tippecanoe': {'minzoom': 7 if b['rank'] >= 3 else 9}, 'properties': b,
                                             'geometry': {'type': 'LineString', 'coordinates': coords}},
                                            ensure_ascii=False) + '\n')
             self.nb += 1
@@ -145,10 +146,16 @@ class Ways(osmium.SimpleHandler):
         # állandó sorrend, hogy a szomszédos utakon ne cseréljenek oldalt a vonalak
         uniq.sort(key=lambda m: (-m['rank'], COLOR_ORDER.index(m['col']), m['shape']))
         k = len(uniq)
+        # a kis nagyításokon (7–8) csak a fontosabb hálózat: a sűrű cseh (KČT) jelzéshálózat egy 7-es csempébe több mint
+        # 200 000 vonalat tenne, és a tippecanoe leállna; a helyi utak 9-estől, a többi 8-astól kerül a csempékbe
+        mz = 7 if max(m['rank'] for m in uniq) >= 3 else 8 if max(m['rank'] for m in uniq) == 2 else 9
+        # a rövid útdarabok (kereszteződések közti néhány tíz méter) kis nagyításon nem látszanak, de a csempe vonalszámát ők adják
+        L = sum(math.hypot((b[0] - a[0]) * math.cos(math.radians(a[1])), b[1] - a[1]) for a, b in zip(coords, coords[1:])) * 111320
+        mz = max(mz, 10 if L < 150 else 9 if L < 600 else 8 if L < 1500 else 7)
         for i, m in enumerate(uniq):
             props = {'c': m['c'], 'mk': m['mk'], 'lab': m['lab'], 'd': m['d'], 'o': i - (k - 1) / 2,
                      'rank': m['rank'], 'name': m['name']}
-            self.out.write(json.dumps({'type': 'Feature', 'properties': props,
+            self.out.write(json.dumps({'type': 'Feature', 'tippecanoe': {'minzoom': mz}, 'properties': props,
                                        'geometry': {'type': 'LineString', 'coordinates': coords}},
                                       ensure_ascii=False) + '\n')
             self.n += 1
