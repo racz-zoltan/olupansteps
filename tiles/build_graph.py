@@ -559,7 +559,10 @@ def main():
                 links += 1
     if links:
         print(f'{cc}: {links} kompvég összekötve az úthálózattal', flush=True)
+    # gázlók: még a teljes úthálózatból (utána W.ways felszabadul a memóriaspórolás miatt)
+    fords = find_fords(W)
     W.ways = None
+    W.water = None
     if mil:
         try:
             polys = military_polys(mil)
@@ -621,7 +624,6 @@ def main():
             for p in kept:
                 c['n'][p[0]] = (round(p[1] * 1e5), round(p[2] * 1e5), ele.get(p[0]))
 
-    fords = find_fords(W)
     for la, lo in fords:
         k = (math.floor(lo / CELL), math.floor(la / CELL))
         if k in cells:
