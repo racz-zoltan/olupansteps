@@ -19,7 +19,7 @@ footer{margin-top:32px;color:var(--mut);font-size:14px}
 </style></head><body><main>
 <a class="back" href="turaterv.html" onclick="if(history.length>1&&document.referrer){history.back();return false}">← Vissza az apphoz</a>
 <h1>Adatkezelési tájékoztató</h1>
-<p class="meta">Hatályos: 2026. november 29.</p>
+<p class="meta">Hatályos: 2026. december 18. (előző változat: 2026. november 29.; változás: az időjárás-előrejelzés és a menetrendi keresés leírása)</p>
 <div class="callout">Ez a tájékoztató a Olupan Séta túratervező és nyomozós séta alkalmazás (Túraterv és Nyomozás, a továbbiakban: App) adatkezelésére vonatkozik. <strong>Az Európai Parlament és a Tanács (EU) 2016/679 rendelete (GDPR)</strong>, valamint <strong>az információs önrendelkezési jogról és az információszabadságról szóló 2011. évi CXII. törvény (Infotv.)</strong> alapján készült.</div>
 <p class="lead">Az App a böngésződben fut, és a készülékeden tárol mindent, amit létrehozol: a túráidat, a beállításaidat, a letöltött országcsomagokat, a játékállást és a lépésszámot. Nincs fiók, regisztráció vagy szinkronizálás, és nincs olyan szerverünk, amely ezeket fogadná. Ez a tájékoztató leírja, mikor és milyen adat hagyja el mégis a készülékedet.</p>
 
@@ -29,7 +29,7 @@ footer{margin-top:32px;color:var(--mut);font-size:14px}
 <h2>2. Ami csak a készülékeden van</h2>
 <ul>
 <li><strong>Túrák és beállítások:</strong> a betöltött, rajzolt vagy mentett túrák, az útvonaltervek, a „Túráim” lista és a beállítások a böngésző helyi tárhelyén (localStorage, IndexedDB) vannak. <strong>Nem kerülnek el hozzánk</strong> vagy más szerverre.</li>
-<li><strong>Helyzeted (GPS):</strong> az App a helyadatot csak akkor kéri, amikor engedélyezed és használod (saját helyzet, követés, Indulás, nyomozós séta). A helyzetet a készülék dolgozza fel: ebből számolja a hátralévő távot, a letérést, a lépésszámot és a játékban a helyszínre érkezést. A pontos helyzeted <strong>soha nem kerül el</strong> az Apptól. Az engedélyt a telefon beállításaiban bármikor visszavonhatod.</li>
+<li><strong>Helyzeted (GPS):</strong> az App a helyadatot csak akkor kéri, amikor engedélyezed és használod (saját helyzet, követés, Indulás, nyomozós séta). A helyzetet a készülék dolgozza fel: ebből számolja a hátralévő távot, a letérést, a lépésszámot és a játékban a helyszínre érkezést. A helyzetedet az App folyamatosan <strong>nem küldi el sehova</strong>. Egyetlen kivétel van, és azt is te indítod: az időjárás-előrejelzés lekérése (lásd a 3. pontot), amely a túra pontjainak koordinátáit küldi el, és ha a túrád a saját helyzetedről indul, az első pont a te helyed. Az engedélyt a telefon beállításaiban bármikor visszavonhatod.</li>
 <li><strong>Lépésszám:</strong> a megtett távolságból becsült érték, naponta, a készüléken tárolva.</li>
 <li><strong>Nyomozós séta:</strong> a játékállás (megszerzett tárgyak, üzenetek, pontszám, idő) a készüléken tárolódik. A hangfelvételek és a feladatok az App saját fájljai.</li>
 <li><strong>Országcsomagok:</strong> a letöltött térkép, úthálózat és helyjegyzék a készüléken van, így a keresés és az útvonaltervezés internet nélkül, külső szolgáltatás nélkül működik. A keresett helyek és a tervezett útvonalak <strong>senkihez nem jutnak el</strong>.</li>
@@ -41,14 +41,17 @@ footer{margin-top:32px;color:var(--mut);font-size:14px}
 <table>
 <tr><th>Mi történik</th><th>Kinél</th><th>Milyen adat jut el</th></tr>
 <tr><td>Az App fájljainak betöltése, frissítése</td><td>Vercel Inc. (USA) tárhelyszolgáltatás</td><td>IP-cím, időpont, kért fájl, böngésző- és rendszertípus (technikai napló)</td></tr>
+<tr><td>Időjárás-előrejelzés a túrára: csak ha a túra Időjárás részében megnyomod a <strong>Lekérés</strong> gombot</td><td>Open-Meteo (OpenMeteo GmbH, Svájc) nyílt időjárási szolgáltatás, önálló adatkezelőként</td><td>A túra útvonala mentén legfeljebb kb. 20 pont koordinátája (4 tizedesjegyre kerekítve, kb. 10 m pontosság), a pontok tengerszint feletti magassága, a túra napja(i), valamint a technikai adatok (IP-cím, időpont, böngészőtípus). Fiók, név vagy azonosító nem jut el hozzájuk. Az eredményt csak a készüléken tároljuk.</td></tr>
+<tr><td>Többnapos túra tömegközlekedési ellenőrzése (odajutás az első nap kezdetéhez, hazajutás az utolsó nap végéről, bázis-éjszakánál a napvégi megálló és a bázis közötti út): csak ha megnyomod az Ellenőrzés gombot</td><td>Transitous, közösségi üzemeltetésű, nyílt menetrendi útvonaltervező (MOTIS), önálló adatkezelőként</td><td>Ellenőrzésenként két keresés: az otthonod (vagy a megadott kiindulás, illetve a bázis) és a túra érintett pontjának (kezdőpont, végpont, napvégi megálló) koordinátái (6 tizedesjegy), a keresett időpont, valamint a technikai adatok (IP-cím, időpont, böngészőtípus, az App címe). Ha kiindulásként a saját helyzetedet vagy az otthonodat választod, ennek a koordinátái jutnak el hozzájuk. Fiók, név vagy azonosító nem. Az otthonod címét csak a készüléken tároljuk.</td></tr>
 <tr><td>Országcsomag letöltése és frissítése, áttekintő térkép, napi javítócsomag (lezárt utak)</td><td>A saját térképszerverünk (tiles.olupan.com): Cloudflare, Inc. (USA) tárhelye és tartalomkézbesítő hálózata</td><td>IP-cím, időpont, kért fájl (például melyik ország csomagja), böngészőtípus. Az áttekintő térkép csempéi alapján nagyjából látható, melyik nagy területet nézed.</td></tr>
 
 </table>
-<p>Ezen kívül az App nem küld adatot sehova. Útvonaltervezéshez, kereséshez és a turistajelzésekhez nem használ külső szolgáltatást.</p>
+<p>Ezen kívül az App nem küld adatot sehova. Útvonaltervezéshez, kereséshez és a turistajelzésekhez nem használ külső szolgáltatást. Az időjárás-lekérést és a menetrendi keresést te indítod, és el is hagyhatod: a túra nélkülük is teljes értékűen tervezhető és bejárható.</p>
 <ul>
 <li><strong>Cél és jogalap:</strong> az App működtetése, a térképadatok kézbesítése, valamint a visszaélések megelőzése – jogos érdek, GDPR 6. cikk (1) f). </li>
 <li><strong>Megőrzés:</strong> a szolgáltatók naplómegőrzési gyakorlata szerint, rövid ideig. Mi ezeket a naplókat nem használjuk azonosításra, elemzésre vagy profilalkotásra.</li>
-<li><strong>Adattovábbítás az EU-n kívülre:</strong> a Vercel és a Cloudflare az uniós jog által elismert garanciákat alkalmazza. Részletek: <a href="https://vercel.com/legal/privacy-policy" rel="noopener noreferrer">Vercel</a>, <a href="https://www.cloudflare.com/privacypolicy/" rel="noopener noreferrer">Cloudflare</a>.</li>
+<li><strong>Adattovábbítás az EU-n kívülre:</strong> a Vercel és a Cloudflare az uniós jog által elismert garanciákat alkalmazza. Svájc az Európai Bizottság megfelelőségi határozata alapján megfelelő adatvédelmi szintet biztosít. Részletek: <a href="https://vercel.com/legal/privacy-policy" rel="noopener noreferrer">Vercel</a>, <a href="https://www.cloudflare.com/privacypolicy/" rel="noopener noreferrer">Cloudflare</a>, <a href="https://open-meteo.com/en/terms" rel="noopener noreferrer">Open-Meteo</a>, <a href="https://transitous.org/privacy/" rel="noopener noreferrer">Transitous</a>.</li>
+<li><strong>Az időjárás-lekérés és a menetrendi keresés jogalapja:</strong> a te kérésed teljesítése, amelyet a gomb megnyomásával indítasz – GDPR 6. cikk (1) f) (jogos érdek a kért szolgáltatás nyújtásában).</li>
 </ul>
 <p>Az első megnyitás után az App a készüléken tárolódik (service worker), és a letöltött országcsomaggal internet nélkül is működik.</p>
 
@@ -75,7 +78,7 @@ footer{margin-top:32px;color:var(--mut);font-size:14px}
 <h2>7. Beépített és alapértelmezett adatvédelem (GDPR 25. cikk)</h2>
 <ul>
 <li><strong>Helyben számol:</strong> a keresés, az útvonaltervezés, a navigáció és a játék logikája a készülékeden fut, a letöltött adatokból.</li>
-<li><strong>Adattakarékos:</strong> időjárást és más helyfüggő adatot nem kérdezünk le külső szolgáltatótól; a helyzeted nem hagyja el a készüléket.</li>
+<li><strong>Adattakarékos:</strong> helyfüggő adatot magától nem kérdez le külső szolgáltatótól. Az időjárás-előrejelzést és a menetrendet csak a te gombnyomásodra kéri le, és akkor is csak a szükséges pontokat küldi el; a folyamatos GPS-helyzeted nem hagyja el a készüléket.</li>
 <li><strong>Külső kód nélkül:</strong> betűtípus, ikon és programkönyvtár sem töltődik külső szolgáltatóról.</li>
 </ul>
 

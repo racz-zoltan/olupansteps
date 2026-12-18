@@ -1,7 +1,7 @@
 // Túraterv + Nyomozós séta – közös service worker
 // Az app héját (HTML, ikonok, MapLibre) gyorsítótárazza, így gyenge térerőnél is indul.
 // A térképcsempék és betűk is cache-be kerülnek, amikor egyszer letöltődtek.
-const V = 'turaterv-nyomozas-v303';
+const V = 'turaterv-nyomozas-v312';
 const SHELL = ['./', './index.html', './turaterv.html', './nyomozas.html', './common.js', './shell.js', './shell.css', './anim.css',  './fonts.css','./vendor/argon2.umd.min.js', './fonts/special-elite-latin-400-normal.woff2', './fonts/special-elite-latin-ext-400-normal.woff2', './fonts/inter-latin-400-normal.woff2', './fonts/inter-latin-600-normal.woff2', './fonts/inter-latin-700-normal.woff2', './fonts/inter-latin-ext-400-normal.woff2', './fonts/inter-latin-ext-600-normal.woff2', './fonts/inter-latin-ext-700-normal.woff2', './adatkezeles.html', './jogi-nyilatkozat.html', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/badge-96.png', './icons/favicon.svg', './icons/apple-touch-icon.png',
   // a térképkönyvtárak, betűk és ikonok az app saját fájljai (nem külső CDN-ről)
@@ -34,8 +34,8 @@ self.addEventListener('fetch', e => {
     return;
   }
   if (/\/audio\/index\.json$/.test(u.pathname)) return; // mindig friss
-  // élő adatforrások (Nominatim, Overpass, Open-Meteo, domborzat): mindig hálózatról
-  if (/nominatim|photon|overpass|open-meteo|elevation-tiles|amazonaws/.test(u.host)) return;
+  // élő adatforrások (Nominatim, Overpass, Open-Meteo, domborzat, Transitous menetrend): mindig hálózatról
+  if (/nominatim|photon|overpass|open-meteo|elevation-tiles|amazonaws|transitous/.test(u.host)) return;
   // az app saját könyvtárai, betűi és ikonjai: cache-first (a verzióváltáskor a SHELL újratöltődik)
   if (u.origin === self.location.origin && /\/(lib|assets)\//.test(u.pathname)) {
     e.respondWith(caches.match(r).then(hit => hit || fetch(r).then(res => { if (res.ok) { const cp = res.clone(); caches.open(V).then(c => c.put(r, cp)); } return res; })));

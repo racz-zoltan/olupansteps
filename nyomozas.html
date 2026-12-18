@@ -2105,7 +2105,7 @@ document.querySelectorAll('#curIco [data-go]').forEach(b=>b.onclick=()=>tab(b.da
 document.querySelectorAll('[data-backplay]').forEach(b=>b.onclick=()=>tab('vPlay'));
 $('#contBtn').onclick=()=>{unlockAudio();emit('resume');wakeOn();keepOn();try{Steps.start(STEPKEY)}catch(e){}watch();checkArrive();render();if(Shell.cur!=='vPlay')tab('vPlay')};
 $('#againBtn').onclick=()=>{resetGame()};twoTap($('#restartBtn'),()=>resetGame());
-$('#startBtn').onclick=()=>{unlockAudio();askNotify();wakeOn();keepOn();try{Steps.start(STEPKEY)}catch(e){}if(!S.started)emit('start');watch();checkArrive();render();if(Shell.cur!=='vPlay')tab('vPlay')};
+$('#startBtn').onclick=()=>{unlockAudio();askNotify();wakeOn();keepOn();try{Steps.start(STEPKEY)}catch(e){}if(!S.started){if(!NREC.on&&!NREC.pts?.length)nrecStart(true); /* a nyomozás indításakor a felvétel is indul */emit('start')}watch();checkArrive();render();if(Shell.cur!=='vPlay')tab('vPlay')};
 ['pointerdown','touchend','keydown'].forEach(ev=>document.addEventListener(ev,unlockAudio,{passive:true,capture:true}));
 const elapsed=()=>((S.finished||S.paused||Date.now())-S.started-S.pausedMs);
 setInterval(()=>{if(S.started)$('#clock').textContent=fmtClock(elapsed())+(S.paused?' (szünet)':'');try{$('#stepN').textContent=Steps.fromMeters(Steps.keyMeters(STEPKEY)).toLocaleString('hu-HU')}catch(e){}},1000);

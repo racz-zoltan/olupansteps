@@ -10,7 +10,7 @@ használat: build_names.py names.osm.pbf <országkód> names-<cc>.bin
 Fájlformátum (mint az úthálózaté, cellákra bontva, véletlen eléréssel olvasható):
   'TTN1' | uint32 LE: a fejléc hossza | fejléc JSON | cellák gzip-pelt JSON-jai egymás után
   fejléc: {"v":1,"cc":"hu","cell":0.1,"built":"…","cells":{"<x>_<y>":[eltolás,hossz,ujjlenyomat],…}}
-  cella:  {"p":[[név, lat*1e5, lon*1e5, "kulcs=érték", ref, pecsételőhely(0/1)],…]}
+  cella:  {"p":[[név, lat*1e5, lon*1e5, "kulcs=érték", ref, pecsételőhely(0/1), {t: telefon, w: weboldal} (csak szálláshelynél, ha van)],…]}
 """
 import gzip, hashlib, json, math, re, struct, sys, time
 from collections import defaultdict
@@ -18,6 +18,7 @@ from collections import defaultdict
 import osmium
 
 CELL = 0.1
+LODGE_RE = re.compile(r'^(tourism=(alpine_hut|wilderness_hut|guest_house|hostel|hotel|motel|chalet|apartment|camp_site|camp_pitch)|building=hotel|amenity=shelter)$')
 KEYS = ('tourism', 'historic', 'man_made', 'amenity', 'leisure', 'natural', 'building', 'railway', 'shop', 'place',
         'office', 'craft', 'aerialway', 'memorial', 'healthcare', 'sport', 'club')
 SKIP_BUILDING = {'house', 'detached', 'residential', 'apartments', 'garage', 'garages', 'shed', 'roof', 'hut', 'barn',
@@ -59,7 +60,19 @@ class H(osmium.SimpleHandler):
         k = kind(t)
         if not k:
             return
-        self.items.append([nm, round(lat * 1e5), round(lon * 1e5), k, ref[:20], ck])
+        it = [nm, round(lat * 1e5), round(lon * 1e5), k, ref[:20], ck]
+        if LODGE_RE.match(k):
+            # szálláshelynél az elérhetőség (ha az OSM-ben szerepel): a többnapos túra füzetében jelenik meg
+            c = {}
+            tel = (t.get('phone') or t.get('contact:phone') or '').split(';')[0].strip()
+            web = (t.get('website') or t.get('contact:website') or t.get('url') or '').split(';')[0].strip()
+            if tel:
+                c['t'] = tel[:40]
+            if web:
+                c['w'] = web[:160]
+            if c:
+                it.append(c)
+        self.items.append(it)
 
     def node(self, n):
         if n.tags and n.location.valid():

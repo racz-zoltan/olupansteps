@@ -20,7 +20,10 @@ Fájlformátum (kicsi és véletlen eléréssel olvasható):
             12–13. bit erdőárnyék (0–3), 14–15. bit lóval (0 nincs adat, 1 szabad: yes/permissive/destination…,
             2 kijelölt lovas út: designated/official, 3 tilos vagy nem ajánlott: no, private, unsuitable, discouraged, dismount…),
             16–17. bit horse_scale (0 nincs, 1 common/demanding, 2 difficult, 3 critical/dangerous/impossible),
-            18. bit: jelzett lovas útvonal (route=horse) része, 19. bit: gyalog tilos (csak lóval szabad)
+            18. bit: jelzett lovas útvonal (route=horse) része, 19. bit: gyalog tilos (csak lóval szabad),
+            20. bit: kerékpáros infrastruktúra (highway=cycleway, kerékpársáv vagy -út az úttesten: cycleway*=lane/track…,
+            bicycle=designated, bicycle_road / cyclestreet), 21. bit: jelzett kerékpáros útvonal (route=bicycle|mtb) része,
+            22. bit: kerékpárral tilos vagy tolni kell (bicycle=no / dismount), 23. bit: csak kerékpárral járható (gyalog tilos, kerékpárral szabad)
           az út rekordjának 6. eleme (ha van): azoknak a jelzett útvonal-relációknak az OSM-azonosítói, amelyeken az út szerepel
   „rels” álcella (ugyanúgy gzip-pelt JSON, ujjlenyomattal, így a cellánkénti frissítés ezt is kezeli):
           {"r":[[reláció id, név, jel (mk, mint a csempén), szín, betűjel, szaggatott 0/1, from, to, [minLat, minLon, maxLat, maxLon]*1e5],…]}
@@ -59,6 +62,28 @@ HORSE = {**{k: 1 for k in ('yes', 'permissive', 'destination', 'customers', 'per
 HSCALE = {'common': 1, 'demanding': 1, 'difficult': 2, 'critical': 3, 'dangerous': 3, 'impossible': 3}
 HORSE_RT_BIT = 1 << 18
 NOFOOT_BIT = 1 << 19
+BIKE_INF_BIT = 1 << 20
+BIKE_RT_BIT = 1 << 21
+BIKE_NO_BIT = 1 << 22
+BIKE_ONLY_BIT = 1 << 23
+BIKE_LANE = {'lane', 'track', 'opposite_lane', 'opposite_track', 'share_busway', 'opposite_share_busway'}
+BIKE_OKV = ('yes', 'designated', 'permissive', 'official')
+
+
+def bike_inf(t):
+    if t.get('highway') == 'cycleway' or (t.get('bicycle') or '').strip().lower() in ('designated', 'official'):
+        return True
+    if t.get('bicycle_road') == 'yes' or t.get('cyclestreet') == 'yes':
+        return True
+    return any(t.get(k) in BIKE_LANE for k in ('cycleway', 'cycleway:both', 'cycleway:right', 'cycleway:left'))
+
+
+def bike_only(t):
+    """Gyalog tilos, de kerékpárral szabad (pl. foot=no kerékpárút): csak a kerékpáros mód használja."""
+    if not no_foot(t):
+        return False
+    b = (t.get('bicycle') or '').strip().lower()
+    return b in BIKE_OKV or (t.get('highway') == 'cycleway' and b not in ('no', 'private', 'dismount') and t.get('access') not in ('private', 'no'))
 
 
 RDP_M = 2.0           # a kanyarpontok megtartásának tűrése (m): ennél jobban eltérő köztes pont megmarad
@@ -94,7 +119,10 @@ def attrs(t):
     return (SAC.get(t.get('sac_scale', ''), 0) | tt << 3 | SURF.get(t.get('surface', ''), 0) << 6
             | VIS.get(t.get('trail_visibility', ''), 0) << 9
             | HORSE.get((t.get('horse') or '').strip().lower(), 0) << 14 | HSCALE.get(t.get('horse_scale', ''), 0) << 16
-            | (NOFOOT_BIT if no_foot(t) else 0))
+            | (NOFOOT_BIT if no_foot(t) and not bike_only(t) else 0)
+            | (BIKE_INF_BIT if bike_inf(t) else 0)
+            | (BIKE_NO_BIT if (t.get('bicycle') or '').strip().lower() in ('no', 'dismount', 'private') else 0)
+            | (BIKE_ONLY_BIT if bike_only(t) else 0))
 
 
 def sample_dem(path, pts, zoom):
@@ -167,6 +195,8 @@ def walkable(t):
     if t.get('area') == 'yes':
         return None
     if no_foot(t):
+        if bike_only(t):
+            return hw  # kerékpárút, ahol gyalog tilos: a 23. bit jelöli, csak a kerékpáros mód használja
         # gyalog tilos, de lóval szabad (pl. lovaglóút, védett terület lovas útja): a gráfba kerül, a 19. bit jelöli (csak a lovas mód használja)
         return hw if (t.get('horse') or '').strip().lower() in ('yes', 'designated', 'permissive', 'official') else None
     return hw
@@ -188,9 +218,14 @@ class Routes(osmium.SimpleHandler):
         self.rc = {}         # reláció id -> reláció-tagok (szakaszok: a hosszú utak gyakran szuper-relációk, Etappe 1, 2, …)
         self.code = {}
         self.horse = set()   # route=horse relációk útjai
+        self.bike = set()    # route=bicycle|mtb relációk útjai
 
     def relation(self, r):
         t = r.tags
+        if t.get('route') in ('bicycle', 'mtb') and t.get('state') not in ('proposed', 'disused', 'abandoned'):
+            # jelzett kerékpáros útvonal: a tagjait jelöljük (a kerékpáros tervező előnyben részesíti őket)
+            self.bike.update(m.ref for m in r.members if m.type == 'w')
+            return
         if t.get('route') == 'horse' and t.get('state') not in ('proposed', 'disused', 'abandoned'):
             # jelzett lovas útvonal: csak a tagjait jelöljük (az app a lovas módban előnyben részesíti őket)
             self.horse.update(m.ref for m in r.members if m.type == 'w')
@@ -570,7 +605,7 @@ def main():
         nodes_total += len(kept)
         mk = R.mark.get(wid, 0)
         keys = {(math.floor(p[2] / CELL), math.floor(p[1] / CELL)) for p in kept}
-        rec = [wid, hw, mk, [p[0] for p in kept], at | (HORSE_RT_BIT if wid in R.horse else 0)]
+        rec = [wid, hw, mk, [p[0] for p in kept], at | (HORSE_RT_BIT if wid in R.horse else 0) | (BIKE_RT_BIT if wid in R.bike else 0)]
         rs = [r for r in R.way_rels.get(wid, ()) if r in R.rels]
         if rs:
             rec.append(rs)
