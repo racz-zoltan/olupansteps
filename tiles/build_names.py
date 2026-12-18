@@ -18,6 +18,7 @@ from collections import defaultdict
 import osmium
 
 CELL = 0.1
+CLOSED_RE = re.compile(r'nem üzemel|nincs üzemben|bezár|megszűnt|zárva tart|felhagy|closed|out of (order|service)|not in (operation|use)|abandoned', re.I)
 LODGE_RE = re.compile(r'^(tourism=(alpine_hut|wilderness_hut|guest_house|hostel|hotel|motel|chalet|apartment|camp_site|camp_pitch)|building=hotel|amenity=shelter)$')
 KEYS = ('tourism', 'historic', 'man_made', 'amenity', 'leisure', 'natural', 'building', 'railway', 'shop', 'place',
         'office', 'craft', 'aerialway', 'memorial', 'healthcare', 'sport', 'club')
@@ -70,6 +71,10 @@ class H(osmium.SimpleHandler):
                 c['t'] = tel[:40]
             if web:
                 c['w'] = web[:160]
+            # megjegyzés szerint esetleg nem üzemel (elavult is lehet): a tervező hátrébb sorolja, a túrafüzet figyelmeztet
+            txt = ' '.join(t.get(x) or '' for x in ('description', 'description:hu', 'note', 'fixme', 'opening_hours'))
+            if CLOSED_RE.search(txt):
+                c['x'] = 1
             if c:
                 it.append(c)
         self.items.append(it)

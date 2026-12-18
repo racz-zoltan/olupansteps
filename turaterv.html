@@ -332,7 +332,7 @@ body:not(.horsep) #abMode [data-m="horse"],body:not(.horsep) #ldMode [data-m="ho
 .tnch{display:flex;flex-wrap:wrap;align-items:center;gap:4px}.tnc{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;background:var(--rc,#5B4BDB);color:#fff;font-weight:600;font-size:calc(13px*var(--fs,1))}.tnc.tnw{background:none;color:var(--t-muted);padding:2px 2px}.tnar{color:var(--t-muted)}
 .tnd{padding:0 12px 12px}.tnlg{list-style:none;margin:0 0 8px;padding:0;display:flex;flex-direction:column;gap:8px}.tnlg li{display:flex;gap:8px;align-items:flex-start}.tnlg .tnlw{color:var(--t-muted);font-size:calc(13.5px*var(--fs,1))}
 .tnlate,.tnx{color:var(--t-warn,#b26a00);font-style:normal;font-weight:600}.tnwarn{margin-left:8px;color:var(--t-warn,#b26a00);font-weight:600;font-size:calc(13px*var(--fs,1))}
-.tnok{margin-left:8px;color:var(--t-acc);font-weight:600;font-size:calc(13px*var(--fs,1))}.tnfz{margin-top:10px}.tnpair{border-top:1px solid var(--t-line);padding-top:10px}.tnpair:first-child{border-top:0}.tnstep{margin:6px 0 0}.tnrow{margin-top:14px}.tnbtns{flex-wrap:wrap}
+.tnstart{margin-top:6px}.tnok{margin-left:8px;color:var(--t-acc);font-weight:600;font-size:calc(13px*var(--fs,1))}.tnfz{margin-top:10px}.tnpair{border-top:1px solid var(--t-line);padding-top:10px}.tnpair:first-child{border-top:0}.tnstep{margin:6px 0 0}.tnrow{margin-top:14px}.tnbtns{flex-wrap:wrap}
 .tndep{list-style:none;margin:8px 0;padding:0}.tndep li{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--t-line)}.tndep .tnhs{flex:1 1 140px;color:var(--t-text)}.tndep .tncx{opacity:.55;text-decoration:line-through}
 .tnwhen{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}.tnwhen .seg{flex:1 1 160px}.tnrow2{display:flex;gap:10px}.tnrow2>div{flex:1}.tnrow2 input{width:100%;box-sizing:border-box}#tnGo{width:100%;margin-top:8px}.tnwhen #tnGo{width:auto;margin:0}.tnsrc{margin-top:12px}
 .tfz{margin:0 0 12px}.tfzc{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}.tfzc button{flex:none;min-height:36px;padding:0 12px;border:1px solid var(--t-line);border-radius:999px;background:var(--t-panel2);color:var(--t-text);font:600 calc(13.5px*var(--fs,1)) Inter,system-ui;cursor:pointer}.tfzc button.on{background:var(--t-acc);border-color:var(--t-acc);color:var(--t-on-acc,#fff)}
@@ -3884,11 +3884,14 @@ const TNI={train:'<path d="M8 3.1V7a4 4 0 0 0 8 0V3.1"/><path d="m9 15-1-1M15 15
   walk:'<path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0ZM20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0ZM16 17h4M4 13h4"/>'};
 const tnKind=m=>/TRAM|CABLE_CAR/.test(m)?'tram':/SUBWAY|METRO|RAIL|SUBURBAN|FUNICULAR|AERIAL|AREAL/.test(m)?'train':/FERRY/.test(m)?'ship':/WALK|BIKE/.test(m)?'walk':'bus';
 const tnIc=m=>`<svg class="tni" viewBox="0 0 24 24" aria-hidden="true">${TNI[tnKind(m)]}</svg>`;
+// járat színe: a felirat színe a háttér fényességéhez igazodik (világos pirulán sötét betű)
+const tnLum=h=>{const m=/^#?([0-9a-f]{6})$/i.exec(h||'');if(!m)return 0;const n=parseInt(m[1],16),f=v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4};return .2126*f(n>>16&255)+.7152*f(n>>8&255)+.0722*f(n&255)};
+const tnChipSt=x=>{const bg=x.routeColor?'#'+x.routeColor:'#5B4BDB',L=tnLum(bg);return`--rc:${esc(bg)};color:${L>.4?'#14171c':'#fff'}${L>.8?';box-shadow:inset 0 0 0 1px rgba(0,0,0,.35)':''}`};
 const tnName=l=>l.displayName||l.routeShortName||l.tripShortName||l.routeLongName||({RAIL:'vonat',REGIONAL_RAIL:'vonat',SUBURBAN:'HÉV',BUS:'busz',COACH:'busz',TRAM:'villamos',SUBWAY:'metró',FERRY:'hajó'}[l.mode]||'járat');
 const tnDelay=(a,s)=>{if(!a||!s)return'';const d=Math.round((new Date(a)-new Date(s))/6e4);return d>=1?` <em class="tnlate">+${d} perc</em>`:''};
 function tnDecode(str,prec){const f=Math.pow(10,prec||6),out=[];let i=0,lat=0,lon=0;while(i<str.length){for(const k of[0,1]){let b,s=0,r=0;do{b=str.charCodeAt(i++)-63;r|=(b&31)<<s;s+=5}while(b>=32);const d=r&1?~(r>>1):r>>1;if(k)lon+=d;else lat+=d}out.push([lat/f,lon/f])}return out}
 function tnItHTML(it,i){const tr=it.legs.filter(l=>tnKind(l.mode)!=='walk');
-  const chips=it.legs.map(l=>tnKind(l.mode)==='walk'?(l.duration>=60?`<span class="tnc tnw">${tnIc('WALK')}${Math.round(l.duration/60)}′</span>`:''):`<span class="tnc" style="${l.routeColor?`--rc:#${esc(l.routeColor)}`:''}">${tnIc(l.mode)}${esc(tnName(l))}</span>`).join('<span class="tnar">›</span>');
+  const chips=it.legs.map(l=>tnKind(l.mode)==='walk'?(l.duration>=60?`<span class="tnc tnw">${tnIc('WALK')}${Math.round(l.duration/60)}′</span>`:''):`<span class="tnc" style="${tnChipSt(l)}">${tnIc(l.mode)}${esc(tnName(l))}</span>`).join('<span class="tnar">›</span>');
   const det=it.legs.map(l=>tnKind(l.mode)==='walk'?`<li class="tnlw">${tnIc('WALK')} gyalog ${Math.max(1,Math.round(l.duration/60))} perc${l.distance?` (${fmtD(l.distance)})`:''} – ${esc(l.to?.name||'')}</li>`:
     `<li>${tnIc(l.mode)}<div><b>${tnT(l.startTime)}${tnDelay(l.startTime,l.scheduledStartTime)}</b> ${esc(l.from?.name||'')}${l.from?.track?` · ${/RAIL|SUBURBAN/.test(l.mode)?'vágány':'kocsiállás'} ${esc(l.from.track)}`:''}<br><span class="hint">${esc(tnName(l))}${l.headsign?` → ${esc(l.headsign)}`:''}${l.agencyName?` · ${esc(l.agencyName)}`:''}${l.cancelled?' · <b class="tnx">kimarad</b>':''}</span><br><b>${tnT(l.endTime)}${tnDelay(l.endTime,l.scheduledEndTime)}</b> ${esc(l.to?.name||'')}</div></li>`).join('');
   return`<li class="tnit"><button class="tnh" type="button" data-it="${i}" aria-expanded="false"><span class="tntm"><b>${tnT(it.startTime)} – ${tnT(it.endTime)}</b><small>${tnDur(it.duration)} · ${it.transfers?it.transfers+' átszállás':'átszállás nélkül'}</small></span><span class="tnch">${chips}</span></button><div class="tnd" hidden><ol class="tnlg">${det}</ol><button class="b sm" type="button" data-map="${i}">Megmutatom a térképen</button></div></li>`}
@@ -3914,79 +3917,96 @@ function tnMe(){return new Promise((res,rej)=>{if(meLast)return res([meLast[0],m
 function tnSheet(title){let sh=$('#sh-transit');if(!sh){sh=document.createElement('section');sh.className='sheet';sh.id='sh-transit';document.body.appendChild(sh)}
   sh.innerHTML=`<div class="grab"></div><div class="sh-h"><span class="shi" style="--c:#5B4BDB"><svg viewBox="0 0 24 24" aria-hidden="true">${TNI.train}</svg></span><b class="sht">${esc(title)}</b><button class="rb" data-close aria-label="Bezárás"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div><div id="tnF"></div><div id="tnR" role="status"></div>${TN.drawn?'<div class="btns"><button class="b sm" type="button" id="tnHideB">A tömegközlekedési útvonal elrejtése a térképről</button></div>':''}<p class="hint tnsrc">Menetrend: <a href="https://transitous.org/sources/" target="_blank" rel="noopener noreferrer">Transitous és adatforrásai</a>, térkép: © OpenStreetMap-közreműködők. Tájékoztató adat, indulás előtt ellenőrizd a szolgáltatónál. A kereséshez internet kell; a kiindulópont és a cél koordinátái a Transitoushoz kerülnek.</p>`;
   sh.querySelector('[data-close]').onclick=()=>Shell.close('user');const hb=sh.querySelector('#tnHideB');if(hb)hb.onclick=()=>{tnHide();hb.parentElement.remove()};Shell.open('transit');return sh}
-const tnPlaceField=(id,label,val)=>`<div class="abf"><label for="${id}">${label}</label><div class="abrow"><input id="${id}" type="search" autocomplete="off" value="${esc(val?.name||'')}" placeholder="Település, állomás, cím…"><button class="b" type="button" data-me="${id}" aria-label="Saját helyzet"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>${tnHome()?`<button class="b" type="button" data-home="${id}" aria-label="Otthon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></button>`:''}</div><ul class="abres" id="${id}R" hidden></ul></div>`;
+const tnPlaceField=(id,label,val,startBtn)=>`<div class="abf"><label for="${id}">${label}</label><div class="abrow"><input id="${id}" type="search" autocomplete="off" value="${esc(val?.name||'')}" placeholder="Település, állomás, cím…"><button class="b" type="button" data-me="${id}" aria-label="Saját helyzet"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>${tnHome()?`<button class="b" type="button" data-home="${id}" aria-label="Otthon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></button>`:''}</div>${startBtn&&tour?.stops?.[0]?`<button class="b sm tnstart" type="button" data-start="${id}">A túra kiindulópontja: ${esc(tour.stops[0].name)}</button>`:''}<ul class="abres" id="${id}R" hidden></ul></div>`;
 function tnBindPlace(sh,id,P,k){const inp=sh.querySelector('#'+id);liveSearch(inp,sh.querySelector('#'+id+'R'),x=>{P[k]={name:x.nm,p:[x.lat,x.lon]};inp.value=x.nm});inp.addEventListener('input',()=>{P[k]=null});
   sh.querySelector(`[data-me="${id}"]`).onclick=async()=>{try{P[k]={name:'Saját helyzet',p:await tnMe(),me:true};inp.value='Saját helyzet'}catch(e){Shell.toast('Nem sikerült: '+e.message,5000)}};
-  const h=sh.querySelector(`[data-home="${id}"]`);if(h)h.onclick=()=>{P[k]=tnHome();inp.value=P[k].name}}
+  const h=sh.querySelector(`[data-home="${id}"]`);if(h)h.onclick=()=>{P[k]=tnHome();inp.value=P[k].name};
+  const st=sh.querySelector(`[data-start="${id}"]`);if(st)st.onclick=()=>{const s0=tour.stops[0];P[k]={name:s0.name,p:pos(s0)};inp.value=s0.name}}
 // többnapos túra megvalósíthatósága tömegközlekedéssel: odajutás az 1. nap kezdetéhez és hazajutás az utolsó nap végéről (2 tervezési kérés)
 function tnDayRange(d){const S=tour.stops;let s0=0,s1=-1;for(let i=0;i<S.length;i++){const di=dayOf(i)||1;if(di===d-1)s0=i;if(di===d)s1=i}if(d===1)s0=0;return s1>s0?[s0,s1]:null}
 function tnDayMins(r){const S=tour.stops,R=tour.route,m=MODES[tour.mode]||MODES.walk,legT=l=>l.t??l.d/1000/m.v*60;let mins=0;if(R)for(let i=r[0];i<r[1];i++){const l=R.legs[i];if(l)mins+=legT(l);if(i+1<r[1]&&!S[i+1]?.overnight)mins+=S[i+1]?.stayMinutes||0}return Math.round(mins)}
+// odaút választása: a kívánt túrakezdés (alap 08:00) körüli első érkezés, amellyel a nap még beér napnyugtáig; ha az nem fér be, egy korábbi (jelezve)
+function tnPickTo(O,T0,fits){const ar=it=>new Date(it.endTime).getTime(),t0=T0.getTime()-20*6e4,S=O.slice().sort((a,b)=>ar(a)-ar(b));
+  const late=S.filter(it=>ar(it)>=t0),b=late.find(fits);if(b)return{it:b,ok:true};
+  const early=S.filter(it=>ar(it)<t0&&fits(it)).pop();if(early)return{it:early,ok:true,early:true};return{it:late[0]||S.at(-1)||null,ok:false}}
+const tnSave=(key,val)=>{(tour.tnRes||(tour.tnRes={}))[key]=val;save()};
+const tnWhen=t=>new Date(t).toLocaleString('hu-HU',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+function tnRestore(R,key){const x=tour.tnRes?.[key];if(!x)return null;R.innerHTML=`<p class="hint">Lekérve: ${tnWhen(x.at)}. A menetrend azóta változhatott; frissítéshez nyomd meg újra az Ellenőrzés gombot.</p>`+x.html;tnBindList(R,x.its||{});tnBindUse(R);return x}
+function tnBindUse(R){const u=R.querySelector('[data-use]');if(u&&TN.useFn)u.onclick=TN.useFn}
+// többnapos túra megvalósíthatósága: odajutás az 1. nap kezdetéhez és hazajutás az utolsó nap végéről (2 tervezési kérés)
 function tnFeas(){const N=tfzDays(),sh=tnSheet('Megvalósítható tömegközlekedéssel?');
   const r1=N>1?tnDayRange(1):null,rN=N>1?tnDayRange(N):null;if(!r1||!rN||!tour.route){sh.querySelector('#tnF').innerHTML='<p class="hint">Ez az ellenőrzés többnapos, kiszámolt útvonalú túrához készül.</p>';return}
-  const S=tour.stops,A=pos(S[r1[0]]),E=pos(S[rN[1]]),T1=tnDayMins(r1),TN=tnDayMins(rN),P={a:tnHome()};
-  const d0=new Date();d0.setDate(d0.getDate()+1);
-  sh.querySelector('#tnF').innerHTML=`<p class="hint">${N} napos túra: ${esc(S[r1[0]].name)} → ${esc(S[rN[1]].name)}. Az 1. nap kb. ${fmtT(T1)}, az utolsó (${N}.) nap kb. ${fmtT(TN)}.</p>${tnPlaceField('tnA','Honnan indulsz és hová térsz haza',P.a)}
-    <div class="row tnrow2"><div><label for="tnDay">Az 1. nap dátuma</label><input id="tnDay" type="date" value="${tnLocal(d0).slice(0,10)}"></div><div><label for="tnLast">Az utolsó nap indulása</label><input id="tnLast" type="time" value="08:00"></div></div>
-    <div class="row tnrow2"><div><label for="tnBuf">Tartalék naponta (perc)</label><input id="tnBuf" type="number" inputmode="numeric" min="0" max="240" value="45"></div><div></div></div>
+  const S=tour.stops,A=pos(S[r1[0]]),E=pos(S[rN[1]]),T1=tnDayMins(r1),TN_=tnDayMins(rN),sv=tour.tnRes?.feas?.q||{},P={a:sv.a||tnHome()};
+  const d0=tour.startDate?new Date(tour.startDate+'T00:00'):(()=>{const x=new Date();x.setDate(x.getDate()+1);return x})();
+  sh.querySelector('#tnF').innerHTML=`<p class="hint">${N} napos túra: ${esc(S[r1[0]].name)} → ${esc(S[rN[1]].name)}. Az 1. nap kb. ${fmtT(T1)}, az utolsó (${N}.) nap kb. ${fmtT(TN_)}.</p>${tnPlaceField('tnA','Honnan indulsz és hová térsz haza',P.a)}
+    <div class="row tnrow2"><div><label for="tnDay">Az 1. nap dátuma</label><input id="tnDay" type="date" value="${tnLocal(d0).slice(0,10)}"></div><div><label for="tnFirst">Az 1. nap indulása legkorábban</label><input id="tnFirst" type="time" value="${esc(sv.first||'08:00')}"></div></div>
+    <div class="row tnrow2"><div><label for="tnLast">Az utolsó nap indulása</label><input id="tnLast" type="time" value="${esc(sv.last||'08:00')}"></div><div><label for="tnBuf">Tartalék naponta (perc)</label><input id="tnBuf" type="number" inputmode="numeric" min="0" max="240" value="${+sv.buf>=0&&sv.buf!==undefined?sv.buf:45}"></div></div>
     <button class="b p" type="button" id="tnGo">Ellenőrzés</button>`;
-  tnBindPlace(sh,'tnA',P,'a');
-  sh.querySelector('#tnGo').onclick=async()=>{const R=sh.querySelector('#tnR');if(!P.a){R.innerHTML='<p class="hint">Add meg, honnan indulsz (vagy állítsd be az otthonodat a Beállításokban, a Menetrend résznél).</p>';return}
-    const day=new Date(sh.querySelector('#tnDay').value+'T00:00');if(isNaN(day)){R.innerHTML='<p class="hint">Válaszd ki az 1. nap dátumát.</p>';return}
-    const buf=Math.max(0,+sh.querySelector('#tnBuf').value||0),[hh,mm]=(sh.querySelector('#tnLast').value||'08:00').split(':').map(Number),dayN=new Date(day);dayN.setDate(dayN.getDate()+N-1);
-    const sun1=tnSun(A[0],A[1],day),rise=sun1?.rise||new Date(day.getTime()+6*36e5),set1=tnSun(pos(S[r1[1]])[0],pos(S[r1[1]])[1],day)?.set||new Date(day.getTime()+18*36e5);
-    const setN=tnSun(E[0],E[1],dayN)?.set||new Date(dayN.getTime()+18*36e5),startN=new Date(dayN);startN.setHours(hh||0,mm||0,0,0);const finN=new Date(startN.getTime()+(TN+buf)*6e4);
+  tnBindPlace(sh,'tnA',P,'a');const R=sh.querySelector('#tnR');tnRestore(R,'feas');
+  sh.querySelector('#tnGo').onclick=async()=>{if(!P.a){R.innerHTML='<p class="hint">Add meg, honnan indulsz (vagy állítsd be az otthonodat a Beállításokban, a Menetrend résznél).</p>';return}
+    const ds=sh.querySelector('#tnDay').value,day=new Date(ds+'T00:00');if(isNaN(day)){R.innerHTML='<p class="hint">Válaszd ki az 1. nap dátumát.</p>';return}
+    const first=sh.querySelector('#tnFirst').value||'08:00',last=sh.querySelector('#tnLast').value||'08:00',buf=Math.max(0,+sh.querySelector('#tnBuf').value||0);tour.startDate=ds;
+    const hm=(d,t)=>{const[h,m]=t.split(':').map(Number),x=new Date(d);x.setHours(h||0,m||0,0,0);return x},dayN=new Date(day);dayN.setDate(dayN.getDate()+N-1);
+    const e1=pos(S[r1[1]]),set1=tnSun(e1[0],e1[1],day)?.set||new Date(day.getTime()+18*36e5),setN=tnSun(E[0],E[1],dayN)?.set||new Date(dayN.getTime()+18*36e5),T0=hm(day,first),finN=new Date(hm(dayN,last).getTime()+(TN_+buf)*6e4);
     const ok='<span class="tnok">Megvalósítható</span>',bad=t=>`<span class="tnwarn">${t}</span>`;let html='';
     R.innerHTML='<p class="hint">Odajutás ellenőrzése…</p>';
-    try{const O=(await tnPlan(P.a.p,A,new Date(Math.max(day.getTime()+4*36e5,rise.getTime()-150*6e4)),false,6*3600)).sort((x,y)=>new Date(x.endTime)-new Date(y.endTime));
-      const end1=it=>new Date(new Date(it.endTime).getTime()+(T1+buf)*6e4),fit=O.filter(it=>end1(it)<=set1),best=fit[0]||O[0];
-      html+=`<div class="tnfz"><h4 class="sgh">Odajutás az 1. nap kezdetéhez ${best?(fit.length?ok:bad('Szoros')):bad('Nincs kapcsolat')}</h4>`;
-      if(!best)html+='<p class="hint">Ezen a napon reggel nem találtunk kapcsolatot a túra kezdetéhez. Próbálj másik napot, vagy rövidebb első napot.</p>';
-      else{html+=`<p>${fit.length?`A legkorábbi érkezés ${tnT(best.endTime)}; így az 1. nap kb. ${tnT(end1(best))}-kor ér véget, napnyugta ${tnT(set1)}.${fit.length>1?` Később is indulhatsz: a legkésőbbi még beférő érkezés ${tnT(fit.at(-1).endTime)}.`:''}`:`A legkorábbi érkezés ${tnT(best.endTime)}; így az 1. nap kb. ${tnT(end1(best))}-kor érne véget, napnyugta (${tnT(set1)}) után. Rövidebb első nap vagy előző esti odautazás kell.`}</p><ol class="tnl">${tnItHTML(best,'o')}</ol>`}
+    try{const O=await tnPlan(P.a.p,A,new Date(T0.getTime()-4*36e5),false,6*3600),end1=it=>new Date(new Date(it.endTime).getTime()+(T1+buf)*6e4),pk=tnPickTo(O,T0,it=>end1(it)<=set1),best=pk.it;
+      html+=`<div class="tnfz"><h4 class="sgh">Odajutás az 1. nap kezdetéhez ${best?(pk.ok?(pk.early?bad('Korábban kell indulni'):ok):bad('Szoros')):bad('Nincs kapcsolat')}</h4>`;
+      if(!best)html+='<p class="hint">Ezen a napon nem találtunk kapcsolatot a túra kezdetéhez. Próbálj másik napot.</p>';
+      else html+=`<p>Érkezés a túra kezdetéhez ${tnT(best.endTime)} (indulás ${tnT(best.startTime)}); így az 1. nap kb. ${tnT(end1(best))}-kor ér véget, napnyugta ${tnT(set1)}.${pk.early?` A ${first} utáni járatokkal már nem érnél be napnyugtáig.`:''}${!pk.ok?' Rövidebb első nap vagy előző esti odautazás kell.':''}</p><ol class="tnl">${tnItHTML(best,'o')}</ol>`;
       html+='</div>';R.innerHTML=html+'<p class="hint">Hazajutás ellenőrzése…</p>';
       const V=(await tnPlan(E,P.a.p,finN,false,6*3600)).sort((x,y)=>new Date(x.startTime)-new Date(y.startTime)),r=V.find(v=>new Date(v.startTime)>=finN);
       html+=`<div class="tnfz"><h4 class="sgh">Hazajutás az utolsó nap végéről ${r?(finN<=setN?ok:bad('Sötétben érsz be')):bad('Nincs kapcsolat')}</h4>`;
-      html+=r?`<p>Az utolsó nap ${String(hh).padStart(2,'0')}:${String(mm||0).padStart(2,'0')}-kor indul, becsült beérkezés ${tnT(finN)}${finN>setN?` (napnyugta ${tnT(setN)})`:''}; az első kapcsolat ${tnT(r.startTime)}-kor indul, érkezés ${tnT(r.endTime)}.</p><ol class="tnl">${tnItHTML(r,'r')}</ol>`
+      html+=r?`<p>Az utolsó nap ${esc(last)}-kor indul, becsült beérkezés ${tnT(finN)}${finN>setN?` (napnyugta ${tnT(setN)})`:''}; az első kapcsolat ${tnT(r.startTime)}-kor indul, érkezés ${tnT(r.endTime)}.</p><ol class="tnl">${tnItHTML(r,'r')}</ol>`
         :`<p class="hint">A becsült beérkezés (${tnT(finN)}) utáni 6 órában nem találtunk kapcsolatot haza. Indulj korábban az utolsó napon, vagy tervezz még egy szállást.</p>`;
-      html+='</div>';R.innerHTML=html;tnBindList(R,{o:best,r})}
+      html+='</div>';R.innerHTML=html;const its={o:best,r};tnBindList(R,its);tnSave('feas',{at:Date.now(),html,its,q:{a:P.a,first,last,buf}})}
     catch(e){R.innerHTML=html+`<p class="hint">A menetrend most nem érhető el: ${esc(e.message||String(e))}.</p>`}}}
 // bázis-éjszaka ellenőrzése: a nap végén megálló → bázis, másnap reggel bázis → ugyanaz a megálló (2 tervezési kérés); kérésre másik megállóval
 function tnStopS(i){const R=tour.route;let s=0;for(let k=0;k<i&&k<R.legs.length;k++)s+=R.legs[k].d||0;return s}
-async function tnBaseCheck(d){const N=tfzDays(),rd=tnDayRange(d),rn=tnDayRange(d+1);if(!rd||!rn)return;const S=tour.stops,si=rd[1],E=S[si],sh=tnSheet(`Bázis-éjszaka ${nA(d).toLowerCase()} ${d}. nap után`);
+async function tnBaseCheck(d){const rd=tnDayRange(d),rn=tnDayRange(d+1);if(!rd||!rn)return;const S=tour.stops,si=rd[1],E=S[si],key='base'+si,sv=tour.tnRes?.[key]?.q||{},sh=tnSheet(`Bázis-éjszaka ${nA(d).toLowerCase()} ${d}. nap után`);
   const P={a:E.base||null},d0=tour.startDate?new Date(tour.startDate+'T00:00'):(()=>{const x=new Date();x.setDate(x.getDate()+1);return x})();
-  sh.querySelector('#tnF').innerHTML=`<p class="hint">${d}. nap vége: ${esc(E.name)}${E.category?` (${esc(E.category)})`:''}. Innen a bázisra, másnap reggel vissza ide.</p>${tnPlaceField('tnA','Bázis',P.a)}
+  sh.querySelector('#tnF').innerHTML=`<p class="hint">${d}. nap vége: ${esc(E.name)}${E.category?` (${esc(E.category)})`:''}. Innen a bázisra, másnap reggel vissza ide.</p>${tnPlaceField('tnA','Bázis',P.a,true)}
     <div class="row tnrow2"><div><label for="tnDay">Az 1. nap dátuma</label><input id="tnDay" type="date" value="${tnLocal(d0).slice(0,10)}"></div><div><label for="tnStart">${nA(d)} ${d}. nap indulása</label><input id="tnStart" type="time" value="${esc(tour.dayStart?.[d]||'08:00')}"></div></div>
-    <div class="row tnrow2"><div><label for="tnBuf">Tartalék naponta (perc)</label><input id="tnBuf" type="number" inputmode="numeric" min="0" max="240" value="45"></div><div></div></div>
+    <div class="row tnrow2"><div><label for="tnNext">Másnap indulás legkorábban</label><input id="tnNext" type="time" value="${esc(tour.dayStart?.[d+1]||'08:00')}"></div><div><label for="tnBuf">Tartalék naponta (perc)</label><input id="tnBuf" type="number" inputmode="numeric" min="0" max="240" value="${sv.buf!=null?+sv.buf:45}"></div></div>
     <button class="b p" type="button" id="tnGo">Ellenőrzés</button>`;
-  tnBindPlace(sh,'tnA',P,'a');const R=sh.querySelector('#tnR'),tried=new Set([si+':'+E.name]);
-  const m=MODES[tour.mode]||MODES.walk,walkMin=dm=>dm/1000/m.v*60;
-  // egy megálló ellenőrzése: q = {name,p,ds} (ds: eltolás méterben a tervezett napvéghez képest)
+  tnBindPlace(sh,'tnA',P,'a');const R=sh.querySelector('#tnR'),tried=new Set([E.name+'|0']);
+  const m=MODES[tour.mode]||MODES.walk,walkMin=dm=>dm/1000/m.v*60;TN.useFn=null;
   async function check(q){const day=new Date(sh.querySelector('#tnDay').value+'T00:00');if(isNaN(day))throw new Error('válaszd ki az 1. nap dátumát');
-    tour.startDate=sh.querySelector('#tnDay').value;const st=sh.querySelector('#tnStart').value||'08:00';(tour.dayStart||(tour.dayStart={}))[d]=st;save();
+    tour.startDate=sh.querySelector('#tnDay').value;const st=sh.querySelector('#tnStart').value||'08:00',nx=sh.querySelector('#tnNext').value||'08:00';(tour.dayStart||(tour.dayStart={}))[d]=st;tour.dayStart[d+1]=nx;save();
     const buf=Math.max(0,+sh.querySelector('#tnBuf').value||0),D=new Date(day);D.setDate(D.getDate()+d-1);const D2=new Date(D);D2.setDate(D2.getDate()+1);
-    const md=tnDayMins(rd)+walkMin(q.ds||0),mn=tnDayMins(rn)-walkMin(q.ds||0),[hh,mi]=st.split(':').map(Number),fin=new Date(D);fin.setHours(hh||0,mi||0,0,0);fin.setTime(fin.getTime()+(md+buf)*6e4);
-    const setD=tnSun(q.p[0],q.p[1],D)?.set||new Date(D.getTime()+18*36e5),sun2=tnSun(q.p[0],q.p[1],D2),rise2=sun2?.rise||new Date(D2.getTime()+6*36e5),endN=pos(S[rn[1]]),set2=tnSun(endN[0],endN[1],D2)?.set||new Date(D2.getTime()+18*36e5);
+    const hm=(x,t)=>{const[h,mi]=t.split(':').map(Number),y=new Date(x);y.setHours(h||0,mi||0,0,0);return y};
+    const md=tnDayMins(rd)+walkMin(q.ds||0),mn=tnDayMins(rn)-walkMin(q.ds||0),fin=new Date(hm(D,st).getTime()+(md+buf)*6e4);
+    const setD=tnSun(q.p[0],q.p[1],D)?.set||new Date(D.getTime()+18*36e5),endN=pos(S[rn[1]]),set2=tnSun(endN[0],endN[1],D2)?.set||new Date(D2.getTime()+18*36e5),T0=hm(D2,nx);
     const V=(await tnPlan(q.p,P.a.p,fin,false,6*3600)).sort((x,y)=>new Date(x.startTime)-new Date(y.startTime)),r=V.find(v=>new Date(v.startTime)>=fin);
-    const O=(await tnPlan(P.a.p,q.p,new Date(Math.max(D2.getTime()+4*36e5,rise2.getTime()-150*6e4)),false,6*3600)).sort((x,y)=>new Date(x.endTime)-new Date(y.endTime));
-    const o=O.find(it=>new Date(it.endTime)>=new Date(rise2.getTime()-30*6e4))||O[0],end2=o?new Date(new Date(o.endTime).getTime()+(mn+buf)*6e4):null;
-    return{q,fin,setD,r,o,end2,set2,md,mn,ok:!!r&&!!o&&fin<=setD&&end2<=set2}}
+    const O=await tnPlan(P.a.p,q.p,new Date(T0.getTime()-4*36e5),false,6*3600),end2=it=>new Date(new Date(it.endTime).getTime()+(mn+buf)*6e4),pk=tnPickTo(O,T0,it=>end2(it)<=set2),o=pk.it;
+    return{q,fin,setD,r,o,pk,e2:o?end2(o):null,set2,nx,ok:!!r&&!!o&&pk.ok&&fin<=setD}}
   const ok='<span class="tnok">Megvalósítható</span>',bad=t=>`<span class="tnwarn">${t}</span>`;
-  function show(x,alt){const{q,fin,setD,r,o,end2,set2}=x;let h=alt?`<h4 class="sgh">Másik megálló: ${esc(q.name)}${q.ds?` (${q.ds>0?'+':'−'}${fmtD(Math.abs(q.ds))} a tervezetthez képest)`:''}</h4>`:'';
+  function show(x,alt){const{q,fin,setD,r,o,pk,e2,set2,nx}=x;let h=alt?`<h4 class="sgh">Másik megálló: ${esc(q.name)}${q.ds?` (${q.ds>0?'+':'−'}${fmtD(Math.abs(q.ds))} a tervezetthez képest)`:''}</h4>`:'';
     h+=`<div class="tnfz"><h4 class="sgh">Délután: ${esc(q.name)} → ${esc(P.a.name)} ${r?(fin<=setD?ok:bad('Sötétben érsz a megállóhoz')):bad('Nincs kapcsolat')}</h4>`;
-    h+=r?`<p>${nA(d)} ${d}. nap becsült beérkezése ${tnT(fin)}${fin>setD?` (napnyugta ${tnT(setD)})`:''}; az első kapcsolat ${tnT(r.startTime)}-kor indul, érkezés a bázisra ${tnT(r.endTime)}.</p><ol class="tnl">${tnItHTML(r,'r'+(alt?q.name:''))}</ol>`:`<p class="hint">A becsült beérkezés (${tnT(fin)}) utáni 6 órában nincs kapcsolat a bázisra.</p>`;
-    h+=`</div><div class="tnfz"><h4 class="sgh">Másnap reggel: ${esc(P.a.name)} → ${esc(q.name)} ${o?(end2<=set2?ok:bad('Szoros')):bad('Nincs kapcsolat')}</h4>`;
-    h+=o?`<p>Érkezés a megállóhoz ${tnT(o.endTime)}; így ${nA(d+1).toLowerCase()} ${d+1}. nap kb. ${tnT(end2)}-kor ér véget, napnyugta ${tnT(set2)}.</p><ol class="tnl">${tnItHTML(o,'o'+(alt?q.name:''))}</ol>`:'<p class="hint">Reggel nem találtunk kapcsolatot a bázisról ehhez a megállóhoz.</p>';
+    h+=r?`<p>${nA(d)} ${d}. nap becsült beérkezése ${tnT(fin)}${fin>setD?` (napnyugta ${tnT(setD)})`:''}; az első kapcsolat ${tnT(r.startTime)}-kor indul, érkezés a bázisra ${tnT(r.endTime)}.</p><ol class="tnl">${tnItHTML(r,'r')}</ol>`:`<p class="hint">A becsült beérkezés (${tnT(fin)}) utáni 6 órában nincs kapcsolat a bázisra.</p>`;
+    h+=`</div><div class="tnfz"><h4 class="sgh">Másnap reggel: ${esc(P.a.name)} → ${esc(q.name)} ${o?(pk.ok?(pk.early?bad('Korábban kell indulni'):ok):bad('Szoros')):bad('Nincs kapcsolat')}</h4>`;
+    h+=o?`<p>Érkezés a megállóhoz ${tnT(o.endTime)} (indulás ${tnT(o.startTime)}); így ${nA(d+1).toLowerCase()} ${d+1}. nap kb. ${tnT(e2)}-kor ér véget, napnyugta ${tnT(set2)}.${pk.early?` A ${nx} utáni járatokkal már nem érnél be napnyugtáig.`:''}</p><ol class="tnl">${tnItHTML(o,'o')}</ol>`:'<p class="hint">Reggel nem találtunk kapcsolatot a bázisról ehhez a megállóhoz.</p>';
     h+='</div>';if(alt&&x.ok)h+=`<div class="btns"><button class="b p" type="button" data-use="1">Ezt a megállót választom</button></div>`;return h}
-  let alts=null,cur=null;
+  let alts=null;
   async function nextAlt(){if(!alts){const Rt=tour.route,Pp=[];for(const l of Rt.legs)l.c.forEach((c,k)=>{if(Pp.length&&k===0)return;Pp.push(c)});const cum=tpCum(Pp),s0=tnStopS(si);
       alts=(await tpAlong(Pp,cum,new RegExp(TP_BUS.source.slice(0,-1)+'|'+TP_TRANS.source.slice(1)),1000,900)).filter(c=>c.n&&Math.abs(c.s-s0)<=5000&&Math.abs(c.s-s0)>150).map(c=>({name:c.n,p:c.p,ds:c.s-s0,off:c.off,k:c.k})).sort((a,b)=>Math.abs(a.ds)-Math.abs(b.ds))}
     return alts.find(a=>!tried.has(a.name+'|'+Math.round(a.ds/300)))}
-  async function run(q,alt){R.innerHTML=(alt?R.innerHTML:'')+'<p class="hint tnwait">Menetrend ellenőrzése…</p>';
-    try{const x=await check(q);cur=x;R.querySelector('.tnwait')?.remove();const box=document.createElement('div');box.innerHTML=show(x,alt);R.appendChild(box);
-      const lst={};if(x.r)lst['r'+(alt?q.name:'')]=x.r;if(x.o)lst['o'+(alt?q.name:'')]=x.o;tnBindList(box,lst);
-      const u=box.querySelector('[data-use]');if(u)u.onclick=()=>tnUseStop(si,x.q);
+  async function run(q,alt){if(!alt)R.innerHTML='';R.insertAdjacentHTML('beforeend','<p class="hint tnwait">Menetrend ellenőrzése…</p>');
+    try{const x=await check(q);R.querySelector('.tnwait')?.remove();const html=show(x,alt),box=document.createElement('div');box.innerHTML=html;R.appendChild(box);
+      const its={r:x.r,o:x.o};tnBindList(box,its);if(alt&&x.ok){TN.useFn=()=>tnUseStop(si,x.q);tnBindUse(box)}
+      tnSave(key,{at:Date.now(),html:R.innerHTML.replace(/<div class="btns">[\s\S]*?Másik megállóval próbálom[\s\S]*?<\/div>/g,''),its,q:{buf:+sh.querySelector('#tnBuf').value||0}});
       if(!x.ok){const b=document.createElement('div');b.className='btns';b.innerHTML='<button class="b" type="button">Másik megállóval próbálom</button>';R.appendChild(b);b.firstChild.onclick=async()=>{b.remove();const a=await nextAlt();if(!a){R.insertAdjacentHTML('beforeend','<p class="hint">A tervezett napvég 5 km-es környezetében nincs több megálló 1 km-en belül az úttól.</p>');return}tried.add(a.name+'|'+Math.round(a.ds/300));run(a,true)}}}
     catch(e){R.querySelector('.tnwait')?.remove();R.insertAdjacentHTML('beforeend',`<p class="hint">A menetrend most nem érhető el: ${esc(e.message||String(e))}.</p>`)}}
-  sh.querySelector('#tnGo').onclick=()=>{if(!P.a){R.innerHTML='<p class="hint">Add meg a bázist (település, szállás).</p>';return}if(!E.base||E.base.name!==P.a.name){E.base={name:P.a.name,p:P.a.p};save();try{tfzRender()}catch(e){}}R.innerHTML='';run({name:E.name,p:pos(E),ds:0},false)}}
+  tnRestore(R,key);
+  sh.querySelector('#tnGo').onclick=()=>{if(!P.a){R.innerHTML='<p class="hint">Add meg a bázist (település, szállás).</p>';return}if(!E.base||E.base.name!==P.a.name){E.base={name:P.a.name,p:P.a.p};save();try{tfzRender()}catch(e){}}run({name:E.name,p:pos(E),ds:0},false)}}
+// szállás helyett bázis-éjszaka: a napvég áthelyezése a legközelebbi buszmegállóhoz vagy állomáshoz (1 km-en belül az úttól, 3 km-en belül a szálláshoz képest)
+async function tnToBase(si){const E=tour.stops[si],Rt=tour.route;if(!E||!Rt)return;const Pp=[];for(const l of Rt.legs)l.c.forEach((c,k)=>{if(Pp.length&&k===0)return;Pp.push(c)});
+  Shell.toast('Megállók keresése a napvég közelében…',3000);const cum=tpCum(Pp),s0=tnStopS(si);let L=[];
+  try{L=(await tpAlong(Pp,cum,new RegExp(TP_BUS.source.slice(0,-1)+'|'+TP_TRANS.source.slice(1)),1000,900)).filter(c=>c.n&&Math.abs(c.s-s0)<=3000).sort((a,b)=>(Math.abs(a.s-s0)+a.off)-(Math.abs(b.s-s0)+b.off))}catch(e){}
+  const c=L[0];if(!c){Shell.toast('A napvég 3 km-es környezetében nincs buszmegálló vagy állomás 1 km-en belül az úttól.',7000);return}
+  const old=E.name,base=tour.request?.base||await autoBase(c.p).catch(()=>null);
+  Object.assign(E,{name:c.n,ai:c.p,ver:c.p,vst:'ok',category:TP_BUS.test(c.k||'')?'buszmegálló':'vasútállomás',off:Math.round(c.off||0),baseNight:true,description:`${dayOf(si)}. nap vége. Bázis-éjszaka (${old} helyett): innen tömegközlekedéssel a bázisra, másnap reggel vissza ide.`,...(base?{base}:{})});
+  delete E.lodge;delete E.lodgeNote;save();Shell.toast(`${nA(dayOf(si))} ${dayOf(si)}. nap vége: ${c.n} (bázis-éjszaka). Az útvonalat újraszámoljuk.`,6000);computeRoute()}
 // a napvégi megálló áthelyezése egy másikra (az útvonal újraszámolódik)
 function tnUseStop(si,q){const E=tour.stops[si];Object.assign(E,{name:q.name,ai:q.p,ver:q.p,vst:'ok',category:TP_BUS.test(q.k||'')?'buszmegálló':'vasútállomás',off:Math.round(q.off||0)});delete E.lodgeNote;
   Shell.close();Shell.toast(`${nA(dayOf(si))} ${dayOf(si)}. nap vége mostantól: ${q.name}. Az útvonalat újraszámoljuk.`,5000);save();computeRoute()}
@@ -4084,17 +4104,18 @@ function tfzRender(){const box=$('#tfz');if(!box)return;const N=tour&&!tour.fixe
   const mk=[...by].sort((a,b)=>b[1]-a[1]).filter(x=>x[1]>=200).slice(0,4).map(([n,v])=>`${esc(n)} (${fmtD(v)})`).join(', ');
   const H=X.flatMap(x=>Array.isArray(x.l.h)?x.l.h.filter(v=>v!=null):[]);
   const rg=goDayRange(),A=rg?S[rg[0]]:null,E=rg?S[rg[1]]:null,last=d===N,lg=E?.lodge||{},c=lg.c||{};
+  const cx=!!E?.lodge?.c?.x,tobase=!last&&E&&!E.baseNight&&E.overnight?`<div class="btns"><button class="b sm" type="button" id="tnToBaseB">Szállás helyett bázis-éjszaka</button></div><p class="hint">A nap egy közeli buszmegállónál ér véget, onnan tömegközlekedéssel a bázisra (vagy vissza a kiindulási szállásra), másnap reggel vissza.</p>`:'';
   const bn=!last&&E?.baseNight?`<div class="tfzl"><h4 class="sgh">Bázis-éjszaka</h4><p>A nap egy megállónál ér véget, innen tömegközlekedéssel a bázisra: <b>${esc(E.base?.name||'nincs megadva')}</b>${E.base?.auto?' <span class="hint">(a legközelebbi város)</span>':''}, másnap reggel vissza ide.</p><div class="btns"><button class="b" type="button" id="tnBaseB">Menetrend ellenőrzése</button></div><p class="hint">Online menetrend (Transitous), 2 lekérés; csak a gomb megnyomására.</p></div>`:'';
   const lodge=E?`<div class="tfzl"><h4 class="sgh">${last?'A túra vége':E.baseNight?'Napvégi megálló':'Szállás'}</h4><b>${esc(E.name)}</b>${E.category?` · <span class="hint">${esc(E.category)}</span>`:''}
-    ${lg.off>80?`<div class="hint">${fmtD(lg.off)}-re az úttól</div>`:''}${E.lodgeNote?`<div class="tfzw">${esc(E.lodgeNote)}</div>`:''}${E.noLodge?`<div class="tfzw">${esc(E.description||'')}</div>`:''}
+    ${lg.off>80?`<div class="hint">${fmtD(lg.off)}-re az úttól</div>`:''}${E.lodgeNote?`<div class="tfzw">${esc(E.lodgeNote)}</div>`:''}${cx?'<div class="tfzw">Az OpenStreetMap megjegyzése szerint lehet, hogy nem üzemel (a megjegyzés elavult is lehet). Foglalás előtt ellenőrizd, vagy válassz bázis-éjszakát.</div>':''}${E.noLodge?`<div class="tfzw">${esc(E.description||'')}</div>`:''}
     ${c.t||c.w?`<div class="tfzct">${c.t?`<a href="${esc(telHref(c.t))}">${esc(c.t)}</a>`:''}${c.w&&webHref(c.w)?`<a href="${esc(webHref(c.w))}" target="_blank" rel="noopener noreferrer">${esc(c.w.replace(/^https?:\/\//i,'').replace(/\/$/,''))}</a>`:''}</div><p class="hint">Elérhetőség: OpenStreetMap. Foglalás előtt ellenőrizd.</p>`:(!last&&!E.noLodge&&!E.baseNight&&!/vasút|busz/.test(E.category||'')?'<p class="hint">Az OpenStreetMapben ennél a szállásnál nincs telefonszám vagy weboldal.</p>':'')}</div>`:'';
   const note=tour.dayNotes?.[d]||'';
   box.innerHTML=chips+`<div class="tfzd"><div class="tfzh"><b>${d}. nap</b>${A&&E?`<span class="hint">${esc(A.name)} → ${esc(E.name)}</span>`:''}</div>
     <div class="tfzs"><span><b>${fmtD(dd)}</b><small>táv</small></span>${H.length?`<span><b>↑ ${Math.round(up)} m</b><small>emelkedés</small></span><span><b>↓ ${Math.round(dn)} m</b><small>lejtés</small></span>`:''}<span><b>kb. ${fmtT(mv+st)}</b><small>idő</small></span></div>
-    ${mk?`<p class="hint">Jelzések: ${mk}</p>`:''}${tfzProf(H)}${lodge}${bn}
+    ${mk?`<p class="hint">Jelzések: ${mk}</p>`:''}${tfzProf(H)}${lodge}${tobase}${bn}
     <label class="tfznl" for="tfzNote">Saját jegyzet ehhez a naphoz</label><textarea id="tfzNote" rows="3" placeholder="pl. foglalás, vízvétel, kivel találkozol">${esc(note)}</textarea>
     <p class="hint">Az Indulás ennek a napnak az útvonalán navigál.</p></div>`;
-  tfzBind(box);const bb=box.querySelector('#tnBaseB');if(bb)bb.onclick=()=>tnBaseCheck(d)}
+  tfzBind(box);const bb=box.querySelector('#tnBaseB');if(bb)bb.onclick=()=>tnBaseCheck(d);const tb=box.querySelector('#tnToBaseB');if(tb)tb.onclick=()=>{const r=goDayRange();if(r)tnToBase(r[1])}}
 let tfzT=null;
 function tfzBind(box){box.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{tour.goDay=+b.dataset.d;save();tfzRender();try{const X=tour.goDay?tfzLegs(tour.goDay):null;const pts=X?X.flatMap(x=>x.l.c):(tour.route?.legs||[]).flatMap(l=>l.c);if(pts.length)fit(pts,true)}catch(e){}});
   const t=box.querySelector('#tfzNote');if(t)t.oninput=()=>{const d=+tour.goDay;if(!d)return;(tour.dayNotes||(tour.dayNotes={}))[d]=t.value.slice(0,4000);clearTimeout(tfzT);tfzT=setTimeout(save,500)}}
@@ -5734,7 +5755,7 @@ async function tpAlong(P,cum,re,maxOff,step=700,flt=null){const seen=new Map();
 // napokra bontás: a nap végei valódi szállások (vagy vasút/felvonó) legfeljebb ~1,5 km-re az úttól; a napok hossza egyenletes, és egyik sem hosszabb a kértnél
 function tpStages(L,C,days,maxM,pref,openEnd,ex={}){const S0={s:0,off:0,start:true,i:0},E={s:L,off:0,end:true,i:ex.iEnd??0},cand=C.filter(c=>c.s>300&&c.s<L-300);
   const len=(a,b)=>b.s-a.s+a.off+b.off,tgt=L/days;
-  const cost=(a,b,last)=>{const d=len(a,b);if(d>maxM*1.08)return 1e9;let v=((d-(openEnd?Math.min(tgt,maxM*.92):tgt))/tgt)**2*100+(b.off||0)/120;if(last&&openEnd){if(b.end)v+=8;else if(TP_TR(b.k))v-=5;else v-=1}if(ex.maxUp&&ex.cu){const up=ex.cu[b.i]-ex.cu[a.i];if(up>ex.maxUp*1.1)v+=20+40*(up/ex.maxUp-1)}if(!last){if(TP_TRANS.test(b.k||''))v+=4;else if(TP_BUS.test(b.k||''))v+=6;if(TP_HUT.test(b.k||''))v-=2;if(ex.lre&&ex.lre.test(b.k||''))v-=TP_EMERG.test(b.k||'')?2:8;else if(TP_EMERG.test(b.k||''))v+=6;if(pref.some(n=>n&&b.n&&norm(b.n).includes(n)))v-=6}return v};
+  const cost=(a,b,last)=>{const d=len(a,b);if(d>maxM*1.08)return 1e9;let v=((d-(openEnd?Math.min(tgt,maxM*.92):tgt))/tgt)**2*100+(b.off||0)/120;if(last&&openEnd){if(b.end)v+=8;else if(TP_TR(b.k))v-=5;else v-=1}if(ex.maxUp&&ex.cu){const up=ex.cu[b.i]-ex.cu[a.i];if(up>ex.maxUp*1.1)v+=20+40*(up/ex.maxUp-1)}if(!last){if(b.c?.x)v+=12;if(TP_TRANS.test(b.k||''))v+=4;else if(TP_BUS.test(b.k||''))v+=6;if(TP_HUT.test(b.k||''))v-=2;if(ex.lre&&ex.lre.test(b.k||''))v-=TP_EMERG.test(b.k||'')?2:8;else if(TP_EMERG.test(b.k||''))v+=6;if(pref.some(n=>n&&b.n&&norm(b.n).includes(n)))v-=6}return v};
   const N=[S0,...cand,E];let F=[new Map([[0,{v:0,prev:null}]])];
   for(let k=1;k<=days;k++){const M=new Map(),last=k===days;for(const[i,fi]of F[k-1]){for(let j=i+1;j<N.length;j++){if(last&&!N[j].end&&!openEnd)continue;if(!last&&N[j].end)continue;const c=cost(N[i],N[j],last);if(c>=1e9)continue;const v=fi.v+c;const o=M.get(j);if(!o||v<o.v)M.set(j,{v,prev:i})}}F.push(M)}
   let j=N.length-1;if(openEnd){let bv=Infinity;for(const[k,v]of F[days])if(v.v<bv){bv=v.v;j=k}}const fin=F[days].get(j);if(!fin)return null;const out=[];for(let k=days;k>=1;k--){out.unshift(N[j]);j=F[k].get(j).prev}return out}
