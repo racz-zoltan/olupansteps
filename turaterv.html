@@ -2983,7 +2983,8 @@ async function computeRoute(){
     const routes=[{legs}],pen=new Map(),keysOf=r=>new Map(r.legs.flatMap(l=>l.ek||[])),lenOf=r=>r.legs.reduce((a,l)=>a+l.d,0);
     // betöltött pontokból (koordinátalista, pontokat tartalmazó fájl) tervezett útnál nincs alternatíva: csak a betöltött útvonal
     const NA=tour.mode==='hike'||tour.mode==='horse'?5:3; // túrán és lovon több jelöltből a legkevesebb jelzésváltásúak maradnak
-    for(let k=0;k<NA+1&&routes.length<NA&&!LV&&!tour.listed;k++){
+    // választott jelzésnél nincs alternatíva: a büntetéses alternatívák épp a jelzésről vinnének le (és a burkolat szerinti sorrend az elsőnek tehetné)
+    for(let k=0;k<NA+1&&routes.length<NA&&!LV&&!tour.listed&&!tour.trailPref;k++){
       for(const r of routes)for(const l of r.legs)for(const[key]of l.ek||[])pen.set(key,(pen.get(key)||1)*1.9);
       const alt=[];let ok=true;
       for(let i=1;i<sn.length;i++){if(legs[i-1].gap){alt.push(legs[i-1]);continue}const r=astar(G,sn[i-1][0],sn[i][0],pen);if(!r){ok=false;break}r.c.unshift(P[i-1]);r.c.push(P[i]);if(r.h){r.h.unshift(r.h[0]);r.h.push(r.h.at(-1))}else delete r.h;alt.push(r)}
