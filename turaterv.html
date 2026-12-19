@@ -2108,9 +2108,9 @@ async function abTrails(){const W=$('#abTrW'),S=$('#abTrail'),H=$('#abTrH');if(!
   const seen=new Set(),L=both.filter(x=>{const k=norm(x.r.n||'');if(!x.r.n||seen.has(k))return false;seen.add(k);return true}).slice(0,8);
   if(!L.length){W.hidden=true;S.value='';return}W.hidden=false;const MKN={K:'kék',P:'piros',Z:'zöld',S:'sárga'};
   S.innerHTML='<option value="">Legrövidebb, bármely jelzésen</option>'+L.map(x=>`<option value="${x.r.id}">${esc(x.r.n)}</option>`).join('');
-  AB.trKey=key;const auto=L.find(x=>x.d<=500),keep=AB.trUser!=null&&L.some(x=>String(x.r.id)===AB.trUser);S.value=keep?AB.trUser:auto?String(auto.r.id):'';
+  AB.trKey=key;AB.trRels=new Map(L.map(x=>[x.r.id,x.r]));const auto=L.find(x=>x.d<=500),keep=AB.trUser!=null&&L.some(x=>String(x.r.id)===AB.trUser);S.value=keep?AB.trUser:auto?String(auto.r.id):'';
   H.textContent=keep?(S.value?'A tervező végig ezen a jelzésen marad, csak a felvezetéshez tér le róla.':'A legrövidebb utat keresi a jelzett utakon, mindegy, melyik jelzésen.'):auto?`Magától kiválasztva: a kiindulás és a cél is ennek a jelzésnek a közelében van. A tervező végig ezen marad, csak a felvezetéshez tér le róla.`:'Ha jelzést választasz, a tervező végig azon marad, csak a felvezetéshez tér le róla.'}
-function abTrailPref(){const S=$('#abTrail');if(!S||$('#abTrW').hidden||!S.value)return null;return{ids:[+S.value],name:S.selectedOptions[0]?.textContent||''}}
+function abTrailPref(){const S=$('#abTrail');if(!S||$('#abTrW').hidden||!S.value)return null;const r=AB.trRels?.get(+S.value);return{ids:[+S.value],name:S.selectedOptions[0]?.textContent||'',...(r?.bb?{bb:r.bb}:{})}}
 $('#abTrail')?.addEventListener('change',()=>{AB.trUser=$('#abTrail').value;$('#abTrH').textContent=$('#abTrail').value?'A tervező végig ezen a jelzésen marad, csak a felvezetéshez tér le róla.':'A legrövidebb utat keresi a jelzett utakon, mindegy, melyik jelzésen.'});
 async function planAB(A,B,m,o={}){
   tour={title:`${A.name} – ${B.name}`,area:B.name,mode:m,ab:true,origin:o.origin||null,
@@ -2917,7 +2917,11 @@ async function computeRoute(){
   BKST.d=BKST.bk=0;if(tour.mode==='bike'&&!opt.bk){opt.bk=true;ls('opt',opt);const cb=$('#optBk');if(cb)cb.checked=true;try{vis(['bike-line','bike-lab'],true)}catch(e){}} // kerékpáros tervezésnél a kerékpárút-réteg magától bekapcsol
   const b=$('#replanBtn');b.disabled=true;busy='Útvonal számítása…';render();W.open('Útvonaltervezés');let failed=false;logRun(`Útvonaltervezés indul: ${P.length} megálló, mód: ${MODES[tour.mode]?.n||tour.mode}, a letöltött úthálózatból`);
   const pad=tour.mode==='hike'||tour.mode==='horse'?.015:.006,XP=[...P,...(tour.vias||[]),...(tour.legVias||[]).flat()],la=XP.map(p=>p[0]),lo=XP.map(p=>p[1]); // a köztes útpontok is a keretbe tartoznak (a kör messze kanyarodhat a megállóktól); túra módban szélesebb sáv: a jelzett út kanyarodhat a megállókon kívül is
-  const bA=[Math.min(...la)-pad,Math.min(...lo)-pad,Math.max(...la)+pad,Math.max(...lo)+pad],bb=bA.map(x=>x.toFixed(5)).join(',');
+  const bA=[Math.min(...la)-pad,Math.min(...lo)-pad,Math.max(...la)+pad,Math.max(...lo)+pad];
+  // választott jelzés: a keret a jelzés környékbeli kanyarulataira is kiterjed (különben a megállók köré szabott keretből kilógó jelzett szakasz hiányzik, és a tervező kénytelen levágni)
+  {const tb=tour.trailPref?.bb;if(tb){const X=.3,c=[Math.max(tb[0],bA[0]-X),Math.max(tb[1],bA[1]-X*1.5),Math.min(tb[2],bA[2]+X),Math.min(tb[3],bA[3]+X*1.5)];
+    if(c[0]<c[2]&&c[1]<c[3]){bA[0]=Math.min(bA[0],c[0]-.005);bA[1]=Math.min(bA[1],c[1]-.007);bA[2]=Math.max(bA[2],c[2]+.005);bA[3]=Math.max(bA[3],c[3]+.007)}}}
+  const bb=bA.map(x=>x.toFixed(5)).join(',');
   // túl nagy terület: egyben nem tervezhető (a teljes téglalap úthálózatát kellene felépíteni), napi szakaszokra kell bontani
   {const span=hav([Math.min(...la),Math.min(...lo)],[Math.max(...la),Math.max(...lo)]);if(span>ROUTE_MAX){W.fail(`Ez az útvonal légvonalban kb. ${Math.round(span/1000)} km-es területet fog át. Egyben legfeljebb ${ROUTE_MAX/1000} km-t tudunk megtervezni: bontsd napi szakaszokra, és mentsd őket külön túraként.`,null);logRun(`Az útvonal túl nagy területet fog át (${Math.round(span/1000)} km), nem tervezzük`);busy='';b.disabled=false;render();return}}
   // Saját tervező a letöltött országcsomag úthálózatán (neten és net nélkül ugyanígy): nincs külső útvonaltervező, nincs Overpass
