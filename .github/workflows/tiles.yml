@@ -182,12 +182,15 @@ jobs:
             sleep 20
           done
           [ -n "$STALE" ] && echo "Régebbi adatból:$STALE" || true
-          osmium merge $PPARTS -o pois.osm.pbf --overwrite
+          # összevonás: ha egy ország az előző futás (régebbi) adatából jön, a határon átnyúló objektumok két változatban is
+          # bekerülnének; a dedup_osm.py csak a legújabbat tartja meg (különben: „Way ID twice in input”)
+          mrg(){ local out="$1"; shift; osmium merge "$@" -o "m-$out" --overwrite && python3 tiles/dedup_osm.py "m-$out" "$out" && rm -f "m-$out"; }
+          mrg pois.osm.pbf $PPARTS
           python3 tiles/build_pois.py pois.osm.pbf poi.geojsonseq
           # védett területek: a poligonok külön rétegbe („prot”), a névcímkéjük a pontszerű helyek közé (k=prot)
           PROTL=""
           if [ -n "$PRPARTS" ]; then
-            osmium merge $PRPARTS -o prot.osm.pbf --overwrite
+            mrg prot.osm.pbf $PRPARTS
             if python3 tiles/build_prot.py prot.osm.pbf prot.geojsonseq protpt.geojsonseq; then
               cat protpt.geojsonseq >> poi.geojsonseq; [ -s prot.geojsonseq ] && PROTL="-L prot:prot.geojsonseq"
             else echo "::warning::a védett területek rétege nem készült el"; fi
@@ -195,12 +198,12 @@ jobs:
           # lovas réteg („horse”): lovas útvonalak, lovaglóutak, tiltások, itatók, lovardák
           HORSEL=""
           if [ -n "$HZPARTS" ]; then
-            osmium merge $HZPARTS -o horse.osm.pbf --overwrite
+            mrg horse.osm.pbf $HZPARTS
             if python3 tiles/build_horse.py horse.osm.pbf horse.geojsonseq && [ -s horse.geojsonseq ]; then HORSEL="-L horse:horse.geojsonseq"
             else echo "::warning::a lovas réteg nem készült el"; fi
           fi
-          # a határon átnyúló útvonalak több kivonatban is szerepelnek: a merge az azonos objektumokat egyszer tartja meg
-          osmium merge $PARTS -o routes.osm.pbf --overwrite
+          # a határon átnyúló útvonalak több kivonatban is szerepelnek: a merge az azonos objektumokat egyszer, a dedup a legújabb változatot tartja meg
+          mrg routes.osm.pbf $PARTS
           python3 tiles/build_trails.py routes.osm.pbf trails.geojsonseq bike.geojsonseq
           # öt réteg egy fájlban: "trails" (turistajelzések), "bike" (kerékpáros útvonalak), "poi" (pontszerű helyek), "prot" (védett területek), "horse" (lovas)
           tippecanoe -o "$TRAILS_NAME" -L trails:trails.geojsonseq -L bike:bike.geojsonseq -L poi:poi.geojsonseq $PROTL $HORSEL -Z7 -z14 -r1 --no-tile-size-limit --simplification=4 --simplification-at-maximum-zoom=1 \
