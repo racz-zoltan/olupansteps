@@ -2723,11 +2723,11 @@ function astar0(G,s,t,pen,k=1,set=null){const bk=k>1?(set||G.bkW):null;
     for(const[v,w0,st,tr,wid]of G.A.get(u)){const w=bk&&!bk.has(wid)?w0*k:w0,ng=g.get(u)+(pen?w*(pen.get(u<v?u+'_'+v:v+'_'+u)||1):w);if(ng<(g.get(v)??Infinity)){g.set(v,ng);prev.set(v,[u,st,tr,wid]);H.push([ng+hav(G.N.get(v),T)*hm,v])}}}
   if(!g.has(t))return null;
   const ids=[t],ew=[],ek=[];let steps=false,ferry=false,mil=false,trD=0;for(let c=t;prev.has(c);){const[p,st,tr,wid]=prev.get(c);steps||=st;ferry||=!!G.ferry?.has(wid);mil||=!!G.mil?.has(wid);const dd=hav(G.N.get(p),G.N.get(c));if(tr)trD+=dd;ew.push([wid,dd]);ek.push([p<c?p+'_'+c:c+'_'+p,dd]);ids.push(p);c=p}
-  ew.reverse();let bkd=0;if(G.bkW?.size)for(const[wid,dd]of ew)if(G.bkW.has(wid))bkd+=dd;
+  ew.reverse();let bkd=0,prd=0;if(G.bkW?.size)for(const[wid,dd]of ew)if(G.bkW.has(wid))bkd+=dd;if(G.prW?.size)for(const[wid,dd]of ew)if(G.prW.has(wid))prd+=dd;
   ids.reverse();const c=ids.map(i=>G.N.get(i).map(x=>+x.toFixed(5)));let d=0;for(let i=1;i<c.length;i++)d+=hav(c[i-1],c[i]);
   // a letöltött úthálózatban csomópontonként van magasság: ebből szintprofil is készülhet net nélkül
   const h=G.Z?.size&&ids.every(i=>G.Z.has(i))?ids.map(i=>G.Z.get(i)):null;
-  return{c,d,h,steps,...(ferry?{ferry:true}:{}),...(mil?{mil:true}:{}),trail:d?+(trD/d).toFixed(2):0,...(G.mode==='bike'?{bkd}:{}),marks:legMarks(G,ew),ek,...terrainOf(G,ew),dp:decisionPts(G,ids,c,ew),...(G.mode==='horse'?horseLeg(G,ew,c):{})}}
+  return{c,d,h,steps,...(ferry?{ferry:true}:{}),...(mil?{mil:true}:{}),trail:d?+(trD/d).toFixed(2):0,...(G.mode==='bike'?{bkd}:{}),...(G.prW?.size?{prd}:{}),marks:legMarks(G,ew),ek,...terrainOf(G,ew),dp:decisionPts(G,ids,c,ew),...(G.mode==='horse'?horseLeg(G,ew,c):{})}}
 // lovas kockázat egy úton: 1 = jelzett turistaút lovas engedély nélkül (erdőben: 3), 2 = lónak nehéz terep, 0 = nincs
 function horseRisk(G,wid){const t=G.WT?.get(wid);if(!t)return 0;const[hw,sf,,sh,mk,h,hs,sc,hrt,vi]=t;
   if(hs==='difficult'||sc==='mountain_hiking'||vi==='bad'||vi==='horrible')return 2;
@@ -2979,6 +2979,10 @@ async function computeRoute(){
     if(gaps.length)warn.push('nincs '+NW+', ezt a szakaszt nem javasoljuk: '+gaps.join('; '));
     // Alternatívák: a már megtalált utak éleit „megdrágítjuk”, és újra keresünk. Csak az számít, ami érdemben más (legfeljebb 75% közös)
     // és nem túl hosszú (legfeljebb másfélszeres). A jelzett utak rangsora itt is érvényes.
+    // választott jelzés: ellenőrzés a naplóba (hány útdarabja van a területen, a táv hány százaléka megy rajta)
+    if(tour.trailPref){const dT=legs.reduce((a,l)=>a+(l.d||0),0),dP=legs.reduce((a,l)=>a+(l.prd||0),0);
+      if(!G.prW?.size)logL('warn',`A választott jelzés (${tour.trailPref.name}) útjai nincsenek meg a letöltött úthálózatban, ezért a legrövidebb úton terveztünk.`);
+      else logL(dP/dT>.8?'ok':'warn',`Jelzés: ${tour.trailPref.name} – ${G.prW.size} útdarab a területen, a táv ${Math.round(dP/dT*100)}%-a megy rajta.`)}
     $('#verMsg').textContent='Alternatív útvonalak keresése…';await sleep(20);
     const routes=[{legs}],pen=new Map(),keysOf=r=>new Map(r.legs.flatMap(l=>l.ek||[])),lenOf=r=>r.legs.reduce((a,l)=>a+l.d,0);
     // betöltött pontokból (koordinátalista, pontokat tartalmazó fájl) tervezett útnál nincs alternatíva: csak a betöltött útvonal
