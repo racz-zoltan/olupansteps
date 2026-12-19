@@ -2100,16 +2100,18 @@ async function relsAt(p,TOL){await PK.loadP;const out=new Map();
   return out}
 let abTrTok=0;
 async function abTrails(){const W=$('#abTrW'),S=$('#abTrail'),H=$('#abTrH');if(!W)return;const t=++abTrTok;
-  if(!AB.A||!AB.B||AB.m==='car'){W.hidden=true;S.value='';return}
+  if(!AB.A||!AB.B||AB.m==='car'){W.hidden=true;S.value='';AB.trKey=null;return}
+  // csak akkor töltjük újra, ha a kiindulás vagy a cél változott (különben a kézi választás elveszne)
+  const key=AB.A.p.join()+'|'+AB.B.p.join();if(key===AB.trKey&&S.options.length>1){W.hidden=false;return}
   let A,B;try{[A,B]=await Promise.all([relsAt(AB.A.p,1500),relsAt(AB.B.p,1500)])}catch(e){return}if(t!==abTrTok)return;
   const both=[...A.values()].filter(x=>B.has(x.r.id)).map(x=>({r:x.r,d:Math.max(x.d,B.get(x.r.id).d)})).sort((a,b)=>(a.r.bb[2]-a.r.bb[0])+(a.r.bb[3]-a.r.bb[1])-((b.r.bb[2]-b.r.bb[0])+(b.r.bb[3]-b.r.bb[1])));
   const seen=new Set(),L=both.filter(x=>{const k=norm(x.r.n||'');if(!x.r.n||seen.has(k))return false;seen.add(k);return true}).slice(0,8);
   if(!L.length){W.hidden=true;S.value='';return}W.hidden=false;const MKN={K:'kék',P:'piros',Z:'zöld',S:'sárga'};
   S.innerHTML='<option value="">Legrövidebb, bármely jelzésen</option>'+L.map(x=>`<option value="${x.r.id}">${esc(x.r.n)}</option>`).join('');
-  const auto=L.find(x=>x.d<=500);S.value=auto?String(auto.r.id):'';
-  H.textContent=auto?`Magától kiválasztva: a kiindulás és a cél is ennek a jelzésnek a közelében van. A tervező végig ezen marad, csak a felvezetéshez tér le róla.`:'Ha jelzést választasz, a tervező végig azon marad, csak a felvezetéshez tér le róla.'}
+  AB.trKey=key;const auto=L.find(x=>x.d<=500),keep=AB.trUser!=null&&L.some(x=>String(x.r.id)===AB.trUser);S.value=keep?AB.trUser:auto?String(auto.r.id):'';
+  H.textContent=keep?(S.value?'A tervező végig ezen a jelzésen marad, csak a felvezetéshez tér le róla.':'A legrövidebb utat keresi a jelzett utakon, mindegy, melyik jelzésen.'):auto?`Magától kiválasztva: a kiindulás és a cél is ennek a jelzésnek a közelében van. A tervező végig ezen marad, csak a felvezetéshez tér le róla.`:'Ha jelzést választasz, a tervező végig azon marad, csak a felvezetéshez tér le róla.'}
 function abTrailPref(){const S=$('#abTrail');if(!S||$('#abTrW').hidden||!S.value)return null;return{ids:[+S.value],name:S.selectedOptions[0]?.textContent||''}}
-$('#abTrail')?.addEventListener('change',()=>{$('#abTrH').textContent=$('#abTrail').value?'A tervező végig ezen a jelzésen marad, csak a felvezetéshez tér le róla.':'A legrövidebb utat keresi a jelzett utakon, mindegy, melyik jelzésen.'});
+$('#abTrail')?.addEventListener('change',()=>{AB.trUser=$('#abTrail').value;$('#abTrH').textContent=$('#abTrail').value?'A tervező végig ezen a jelzésen marad, csak a felvezetéshez tér le róla.':'A legrövidebb utat keresi a jelzett utakon, mindegy, melyik jelzésen.'});
 async function planAB(A,B,m,o={}){
   tour={title:`${A.name} – ${B.name}`,area:B.name,mode:m,ab:true,origin:o.origin||null,
     stops:[{name:A.name,category:'kiindulás',description:A.me?'A saját helyzeted a tervezéskor.':'Kiindulópont.',ai:A.p,ver:A.p,vst:'ok',stayMinutes:0,user:true},
