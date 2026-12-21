@@ -1754,14 +1754,14 @@ var HUBREADY=false;
 const OV={ford:FC(),fordpt:FC(),segm:FC(),notes:FC(),park:FC(),parkrt:FC(),steep:FC(),extras:FC(),trsel:FC(),route:FC(),stops:FC(),hover:FC(),me:FC(),trails:FC(),alts:FC(),sketch:FC(),search:FC(),pick:FC(),catpoi:FC(),done:FC(),rec:FC(),sender:FC()};
 // saját helyzet kirajzolása: pont, pontossági kör (méterben) és irány-pászma
 const CMP={hd:null,on:false,tilt:null};
-function cmpOri(e){if(e.beta!=null){const b=Math.max(0,Math.min(100,Math.abs(e.beta)));CMP.tilt=CMP.tilt==null?b:CMP.tilt*.85+b*.15}let h=null;if(e.webkitCompassHeading!=null)h=e.webkitCompassHeading;else if(e.absolute&&e.alpha!=null)h=360-e.alpha;if(h!=null)CMP.hd=(h+(screen.orientation?.angle||0)+360)%360}
+function cmpOri(e){if(e.beta!=null){const b=Math.max(0,Math.min(100,Math.abs(e.beta)));CMP.tilt=CMP.tilt==null?b:CMP.tilt*.85+b*.15}let h=null;if(e.webkitCompassHeading!=null)h=e.webkitCompassHeading;else if(e.absolute&&e.alpha!=null)h=360-e.alpha;if(h!=null)CMP.hd=(h+(screen.orientation?.angle||0)+360)%360;CMP.at=Date.now()}
 async function cmpStart(){if(CMP.on)return;CMP.on=true;try{if(window.DeviceOrientationEvent?.requestPermission)await DeviceOrientationEvent.requestPermission()}catch(e){}
   addEventListener('deviceorientationabsolute',cmpOri);addEventListener('deviceorientation',cmpOri)}
 let meLast=null;
-function drawMe(la,lo,acc,hd){meLast=[la,lo,acc||0];const h=hd??CMP.hd??Shell.hd?.();
+function drawMe(la,lo,acc,hd){meLast=[la,lo,acc||0];const cf=CMP.hd!=null&&Date.now()-(CMP.at||0)<3000?CMP.hd:null,h=hd??cf??Shell.hd?.();
   setOV('me',FC([{type:'Feature',properties:{acc:Math.min(acc||0,2000),m0:40075016.686*Math.cos(la*Math.PI/180)/512,hd:h==null?-1:Math.round(h)},geometry:{type:'Point',coordinates:[lo,la]}}]))}
 // a pászma az iránytűvel együtt forog (két mérés között is)
-setInterval(()=>{if(meLast&&CMP.on&&CMP.hd!=null)drawMe(meLast[0],meLast[1],meLast[2],null)},700);
+setInterval(()=>{if(meLast)drawMe(meLast[0],meLast[1],meLast[2],null)},700);
 
 /* ===== gázlók: a letöltött úthálózat celláiból ('f': jelölt és számított gázlópontok; Tiles v302 után) ===== */
 const FORDC=new Map();

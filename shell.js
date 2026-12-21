@@ -142,32 +142,38 @@
 })();
 
   /* ---------- iránytű: 1. koppintás észak felül, 2. koppintás menetirány felül (a térkép forog, előtted az út), 3. vissza ---------- */
-  let mode='free',me=null,hd=null,wId=null,lastEase=0,gpsHd=null,pauseUntil=0,fz=null; // fz: a követés közben kézzel választott nagyítás
-  function setMode(m){mode=m;const b=$('#northBtn');if(!b)return;b.classList.toggle('on',m==='head');
+  let mode='free',me=null,hd=null,hdAt=0,wId=null,lastEase=0,gpsHd=null,gpsAt=0,pauseUntil=0,fz=null;
+  // csak friss iránynak hiszünk: ha 3 mp-e nem jött iránytű-adat, nincs irány (nem mutatunk megfagyott pászmát, nem zöld a gomb)
+  const hdLive=()=>hd!=null&&Date.now()-hdAt<3000,gpsLive=()=>gpsHd!=null&&Date.now()-gpsAt<6000;
+  function liveUI(){const b=$('#northBtn');if(!b)return;const live=mode==='head'&&(hdLive()||gpsLive());b.classList.toggle('on',live);b.classList.toggle('wait',mode==='head'&&!live)}
+  setInterval(liveUI,1000); // fz: a követés közben kézzel választott nagyítás
+  function setMode(m){mode=m;const b=$('#northBtn');if(!b)return;liveUI();
     $('#northIc')&&($('#northIc').innerHTML=m==='head'?'<path d="M12 3 19 20 12 16 5 20z" fill="currentColor"/>':'<circle cx="12" cy="12" r="10"/><path d="m12 5 3 9h-6z" fill="currentColor"/>');
     b.setAttribute('aria-label',m==='head'?'Menetirány felül (koppints: észak felül)':'Észak felül')}
   function follow(){if(mode!=='head'||!me||!S.map)return;const n=Date.now();if(n<pauseUntil||n-lastEase<250)return;lastEase=n;
     // navigáció közben az útvonal iránya (az app adja, simítva); különben a GPS iránya mozgás közben, állva az iránytű
-    let b=S.navHd?.()??(gpsHd!=null?gpsHd:hd);const cur=S.map.getBearing(),H=S.map.getContainer().clientHeight;
+    let b=S.navHd?.()??(gpsLive()?gpsHd:hdLive()?hd:null);const cur=S.map.getBearing(),H=S.map.getContainer().clientHeight;
     if(b!=null&&Math.abs(((b-cur+540)%360)-180)<6)b=cur; // apró rezgésre ne forogjon
     // navigáció közben a helyzetpont a kokpit fölötti látható rész alsó negyedében legyen (ne tapadjon a kokpithoz), a térkép 40°-ban megdöntve, előre látsz
     const nt=S.navTop?.(),oy=nt?Math.round(nt*.74-H/2):Math.round(H*.22),pt=nt?40:0;
     S.map.easeTo({center:[me[1],me[0]],bearing:b??cur,offset:[0,oy],zoom:fz??Math.max(S.map.getZoom(),16),pitch:pt,duration:300})}
   function onOri(e){let h=null;if(e.webkitCompassHeading!=null)h=e.webkitCompassHeading;else if(e.absolute&&e.alpha!=null)h=360-e.alpha;if(h==null)return;
-    hd=(h+(screen.orientation?.angle||0)+360)%360;follow()}
+    hd=(h+(screen.orientation?.angle||0)+360)%360;hdAt=Date.now();if(!b0){b0=1;liveUI();$('#cmpAsk')?.remove()}follow()}let b0=0;
   // auto: magától indul (az app megnyitásakor, túra betöltésekor). iOS-en az iránytű engedélyét csak érintésre lehet kérni: az első érintéskor kérjük
   async function startHead(auto){fz=null;
-    if(auto&&window.DeviceOrientationEvent?.requestPermission){const ask=()=>{removeEventListener('touchend',ask,true);removeEventListener('click',ask,true);DeviceOrientationEvent.requestPermission().catch(()=>{})};addEventListener('touchend',ask,true);addEventListener('click',ask,true)}
+    // iOS: az iránytű engedélyét csak koppintásra lehet kérni; megnyitáskor egy jól látható gombot teszünk ki, addig csak a helyzetet követjük (a gomb nem zöld)
+    if(auto&&window.DeviceOrientationEvent?.requestPermission){if(!$('#cmpAsk')){const a=document.createElement('button');a.id='cmpAsk';a.type='button';a.textContent='Iránytű bekapcsolása';document.body.appendChild(a);
+      a.onclick=async()=>{let r='denied';try{r=await DeviceOrientationEvent.requestPermission()}catch(e){}a.remove();if(r!=='granted')S.toast('Iránytű nélkül a haladási irányt mozgás közben a GPS-ből számoljuk.',4500)};setTimeout(()=>a.remove(),60000)}}
     else try{if(window.DeviceOrientationEvent?.requestPermission){const r=await DeviceOrientationEvent.requestPermission();if(r!=='granted')S.toast('Iránytű nélkül a haladási irányt a GPS-ből számoljuk.')}}catch(e){}
     addEventListener('deviceorientationabsolute',onOri);addEventListener('deviceorientation',onOri);
     if(navigator.geolocation&&wId==null)wId=navigator.geolocation.watchPosition(p=>{me=[p.coords.latitude,p.coords.longitude];
-      gpsHd=(p.coords.speed>1.2&&p.coords.heading!=null&&!isNaN(p.coords.heading))?p.coords.heading:null;S.onMe?.(me[0],me[1],p.coords.accuracy,gpsHd??hd);follow()},
+      gpsHd=(p.coords.speed>1.2&&p.coords.heading!=null&&!isNaN(p.coords.heading))?p.coords.heading:null;if(gpsHd!=null)gpsAt=Date.now();S.onMe?.(me[0],me[1],p.coords.accuracy,gpsLive()?gpsHd:hdLive()?hd:null);follow()},
       e=>S.toast('Nincs helyadat: '+e.message),{enableHighAccuracy:true,maximumAge:2000});
     setMode('head');if(!auto)S.toast('Menetirány felül: a térkép veled fordul, előtted az út.',3000)}
-  function stopHead(){removeEventListener('deviceorientationabsolute',onOri);removeEventListener('deviceorientation',onOri);
+  function stopHead(){removeEventListener('deviceorientationabsolute',onOri);removeEventListener('deviceorientation',onOri);hd=null;gpsHd=null;b0=0;$('#cmpAsk')?.remove();
     if(wId!=null){navigator.geolocation.clearWatch(wId);wId=null}setMode('free')}
   S.heading=()=>mode==='head';
-  S.hd=()=>gpsHd??hd;
+  S.hd=()=>gpsLive()?gpsHd:hdLive()?hd:null;
   // követés (menetirány felül) kikapcsolása kívülről, pl. a „túra egészben” gombnál
   S.stopFollow=()=>{if(mode==='head')stopHead()};
   // követés bekapcsolása kívülről (aktív túra „Követés” gombja); ha már követ, visszaugrik a helyzetedre
