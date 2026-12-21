@@ -10,7 +10,7 @@ használat: build_names.py names.osm.pbf <országkód> names-<cc>.bin
 Fájlformátum (mint az úthálózaté, cellákra bontva, véletlen eléréssel olvasható):
   'TTN1' | uint32 LE: a fejléc hossza | fejléc JSON | cellák gzip-pelt JSON-jai egymás után
   fejléc: {"v":1,"cc":"hu","cell":0.1,"built":"…","cells":{"<x>_<y>":[eltolás,hossz,ujjlenyomat],…}}
-  cella:  {"p":[[név, lat*1e5, lon*1e5, "kulcs=érték", ref, pecsételőhely(0/1), {t: telefon, w: weboldal} (csak szálláshelynél, ha van)],…]}
+  cella:  {"p":[[név, lat*1e5, lon*1e5, "kulcs=érték", ref, pecsételőhely(0/1), {t: telefon, w: weboldal} (csak szálláshelynél, ha van) vagy {e: magasság, h: toronymagasság} (csúcs, nyereg, kilátó, ha van)],…]}
 """
 import gzip, hashlib, json, math, re, struct, sys, time
 from collections import defaultdict
@@ -19,6 +19,8 @@ import osmium
 
 CELL = 0.1
 CLOSED_RE = re.compile(r'nem üzemel|nincs üzemben|bezár|megszűnt|zárva tart|felhagy|closed|out of (order|service)|not in (operation|use)|abandoned', re.I)
+EL_RE = re.compile(r'^\s*(-?\d+(?:[.,]\d+)?)\s*(m|méter)?\s*$')
+ELE_KINDS = {'natural=peak', 'natural=volcano', 'natural=saddle', 'tourism=viewpoint', 'tower:type=observation'}
 LODGE_RE = re.compile(r'^(tourism=(alpine_hut|wilderness_hut|guest_house|hostel|hotel|motel|chalet|apartment|camp_site|camp_pitch)|building=hotel|amenity=shelter)$')
 KEYS = ('tourism', 'historic', 'man_made', 'amenity', 'leisure', 'natural', 'building', 'railway', 'shop', 'place',
         'office', 'craft', 'aerialway', 'memorial', 'healthcare', 'sport', 'club')
@@ -75,6 +77,17 @@ class H(osmium.SimpleHandler):
             txt = ' '.join(t.get(x) or '' for x in ('description', 'description:hu', 'note', 'fixme', 'opening_hours'))
             if CLOSED_RE.search(txt):
                 c['x'] = 1
+            if c:
+                it.append(c)
+        elif k in ELE_KINDS:
+            # csúcsok, kilátók magassága (ele) és a kilátótorony magassága (height): a Látkép (kamerás nézet) használja
+            c = {}
+            for key, f in (('ele', 'e'), ('height', 'h')):
+                m = EL_RE.match(t.get(key) or '')
+                if m:
+                    v = round(float(m.group(1).replace(',', '.')))
+                    if (-450 < v < 9000) if f == 'e' else (0 < v < 200):
+                        c[f] = v
             if c:
                 it.append(c)
         self.items.append(it)

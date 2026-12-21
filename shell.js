@@ -142,7 +142,7 @@
 })();
 
   /* ---------- iránytű: 1. koppintás észak felül, 2. koppintás menetirány felül (a térkép forog, előtted az út), 3. vissza ---------- */
-  let mode='free',me=null,hd=null,wId=null,lastEase=0,gpsHd=null,pauseUntil=0;
+  let mode='free',me=null,hd=null,wId=null,lastEase=0,gpsHd=null,pauseUntil=0,fz=null; // fz: a követés közben kézzel választott nagyítás
   function setMode(m){mode=m;const b=$('#northBtn');if(!b)return;b.classList.toggle('on',m==='head');
     $('#northIc')&&($('#northIc').innerHTML=m==='head'?'<path d="M12 3 19 20 12 16 5 20z" fill="currentColor"/>':'<circle cx="12" cy="12" r="10"/><path d="m12 5 3 9h-6z" fill="currentColor"/>');
     b.setAttribute('aria-label',m==='head'?'Menetirány felül (koppints: észak felül)':'Észak felül')}
@@ -150,16 +150,20 @@
     // navigáció közben az útvonal iránya (az app adja, simítva); különben a GPS iránya mozgás közben, állva az iránytű
     let b=S.navHd?.()??(gpsHd!=null?gpsHd:hd);const cur=S.map.getBearing(),H=S.map.getContainer().clientHeight;
     if(b!=null&&Math.abs(((b-cur+540)%360)-180)<6)b=cur; // apró rezgésre ne forogjon
-    S.map.easeTo({center:[me[1],me[0]],bearing:b??cur,offset:[0,Math.round(H*.22)],zoom:Math.max(S.map.getZoom(),16),pitch:0,duration:300})}
+    // navigáció közben a helyzetpont a kokpit fölötti látható rész alsó negyedében legyen (ne tapadjon a kokpithoz), a térkép 40°-ban megdöntve, előre látsz
+    const nt=S.navTop?.(),oy=nt?Math.round(nt*.74-H/2):Math.round(H*.22),pt=nt?40:0;
+    S.map.easeTo({center:[me[1],me[0]],bearing:b??cur,offset:[0,oy],zoom:fz??Math.max(S.map.getZoom(),16),pitch:pt,duration:300})}
   function onOri(e){let h=null;if(e.webkitCompassHeading!=null)h=e.webkitCompassHeading;else if(e.absolute&&e.alpha!=null)h=360-e.alpha;if(h==null)return;
     hd=(h+(screen.orientation?.angle||0)+360)%360;follow()}
-  async function startHead(){
-    try{if(window.DeviceOrientationEvent?.requestPermission){const r=await DeviceOrientationEvent.requestPermission();if(r!=='granted')S.toast('Iránytű nélkül a haladási irányt a GPS-ből számoljuk.')}}catch(e){}
+  // auto: magától indul (az app megnyitásakor, túra betöltésekor). iOS-en az iránytű engedélyét csak érintésre lehet kérni: az első érintéskor kérjük
+  async function startHead(auto){fz=null;
+    if(auto&&window.DeviceOrientationEvent?.requestPermission){const ask=()=>{removeEventListener('touchend',ask,true);removeEventListener('click',ask,true);DeviceOrientationEvent.requestPermission().catch(()=>{})};addEventListener('touchend',ask,true);addEventListener('click',ask,true)}
+    else try{if(window.DeviceOrientationEvent?.requestPermission){const r=await DeviceOrientationEvent.requestPermission();if(r!=='granted')S.toast('Iránytű nélkül a haladási irányt a GPS-ből számoljuk.')}}catch(e){}
     addEventListener('deviceorientationabsolute',onOri);addEventListener('deviceorientation',onOri);
     if(navigator.geolocation&&wId==null)wId=navigator.geolocation.watchPosition(p=>{me=[p.coords.latitude,p.coords.longitude];
       gpsHd=(p.coords.speed>1.2&&p.coords.heading!=null&&!isNaN(p.coords.heading))?p.coords.heading:null;S.onMe?.(me[0],me[1],p.coords.accuracy,gpsHd??hd);follow()},
       e=>S.toast('Nincs helyadat: '+e.message),{enableHighAccuracy:true,maximumAge:2000});
-    setMode('head');S.toast('Menetirány felül: a térkép veled fordul, előtted az út.',3000)}
+    setMode('head');if(!auto)S.toast('Menetirány felül: a térkép veled fordul, előtted az út.',3000)}
   function stopHead(){removeEventListener('deviceorientationabsolute',onOri);removeEventListener('deviceorientation',onOri);
     if(wId!=null){navigator.geolocation.clearWatch(wId);wId=null}setMode('free')}
   S.heading=()=>mode==='head';
@@ -215,7 +219,7 @@
     el.addEventListener('touchend',e=>{e.preventDefault();const n=Date.now();if(n-last<450){last=0;setTimeout(exit,60)}else last=n},{passive:false});
     el.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
     el.addEventListener('click',()=>{const n=Date.now();if(n-last<450){last=0;exit()}else last=n})};
-  S.startFollow=()=>{if(mode!=='head')startHead();else{pauseUntil=0;follow()}};
+  S.startFollow=auto=>{if(mode!=='head')startHead(auto);else{pauseUntil=0;follow()}};
 
   /* ---------- iránytű-ablak: az iránytű gomb hosszú nyomására áttetsző lapon nagy iránytű, koordináta, pontosság, magasság, napkelte/napnyugta ---------- */
   const CARD=['É','ÉK','K','DK','D','DNY','NY','ÉNY'],card=h=>CARD[Math.round(h/45)%8];
@@ -281,7 +285,7 @@
     // nagyítás koppintással (kesztyűben a két ujjas csippentés nehéz): + / − gombpár a jobb oldali oszlop alján
     {const rc=$('#rcol');if(rc&&!$('#zoomPair')){const z=document.createElement('div');z.id='zoomPair';z.className='fab';z.setAttribute('role','group');z.setAttribute('aria-label','Nagyítás');
       z.innerHTML='<button class="rb" id="zIn" aria-label="Nagyítás"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button class="rb" id="zOut" aria-label="Kicsinyítés"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>';
-      rc.appendChild(z);$('#zIn').onclick=()=>M.zoomIn();$('#zOut').onclick=()=>M.zoomOut()}}
+      rc.appendChild(z);const zb=d=>{const t=Math.max(2,Math.min(20,(mode==='head'&&fz!=null?fz:M.getZoom())+d));if(mode==='head'){fz=t;pauseUntil=Date.now()+350}M.easeTo({zoom:t,duration:300})};$('#zIn').onclick=()=>zb(1);$('#zOut').onclick=()=>zb(-1)}}
     // a térképforrások („i”) mindig becsukva induljanak
     const shut=()=>document.querySelectorAll('.maplibregl-ctrl-attrib.maplibregl-compact-show').forEach(e=>{e.classList.remove('maplibregl-compact-show');e.removeAttribute('open')});
     M.on('load',shut);M.on('styledata',()=>setTimeout(shut,0));setTimeout(shut,500);
@@ -292,7 +296,16 @@
       else startHead()};
     M.on('rotate',()=>{const ic=$('#northIc');if(ic&&mode!=='head')ic.style.transform=`rotate(${-M.getBearing()}deg)`;else if(ic)ic.style.transform=''});
     // játék közben (S.keepFollow) a térkép elhúzása csak szünetelteti a követést: 10 mp múlva visszaáll a helyzetedre
-    M.on('dragstart',e=>{if(mode==='head'&&e.originalEvent){if(S.keepFollow?.()){pauseUntil=Date.now()+10000;S.toast('A követés 10 mp múlva folytatódik',1500)}else{stopHead();S.toast('Követés kikapcsolva',1500)}}});
+    // nagyítás (csippentés, gomb) nem kapcsolja ki a követést: a választott nagyítás megmarad. Csak egyujjas, érdemi (≥60 px) elhúzás kapcsolja ki;
+    // a csippentés elején gyakran egy ujj ér le előbb, abból is „elhúzás” lesz: ezt a végén a megtett út és az ujjak száma alapján szűrjük
+    let dg=null;const nT=e=>e?.originalEvent?.touches?.length||0;
+    M.on('dragstart',e=>{if(mode!=='head'||!e.originalEvent)return;const c=M.project(M.getCenter());dg={x:c.x,y:c.y,multi:nT(e)>1,c0:M.getCenter()};pauseUntil=Date.now()+60000});
+    M.on('drag',e=>{if(dg&&nT(e)>1)dg.multi=true});
+    M.on('dragend',()=>{if(!dg||mode!=='head')return;const p=M.project(dg.c0),c=M.project(M.getCenter()),moved=Math.hypot(c.x-p.x,c.y-p.y),multi=dg.multi;dg=null;
+      if(multi||moved<60){pauseUntil=Date.now()+300;return}
+      if(S.keepFollow?.()){pauseUntil=Date.now()+10000;S.toast('A követés 10 mp múlva folytatódik',1500)}else{pauseUntil=0;stopHead();S.toast('Követés kikapcsolva',1500)}});
+    M.on('zoomstart',e=>{if(mode==='head'&&e.originalEvent)pauseUntil=Math.max(pauseUntil,Date.now()+1500)});
+    M.on('zoomend',e=>{if(mode==='head'&&e.originalEvent){fz=M.getZoom();if(!dg)pauseUntil=Date.now()+300}});
     const lb=$('#locBtn');
     if(lb)lb.onclick=()=>{if(!navigator.geolocation){S.toast('Ez a böngésző nem ad helyadatot.');return}
       S.toast('Helyzet keresése…');navigator.geolocation.getCurrentPosition(p=>{me=[p.coords.latitude,p.coords.longitude];S.onMe?.(me[0],me[1],p.coords.accuracy);

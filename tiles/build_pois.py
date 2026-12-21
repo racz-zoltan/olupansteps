@@ -97,6 +97,16 @@ def kind(t):
         return 'memhouse', 14
     if hi == 'monument':
         return 'monument', 15
+    # emlékmű, szobor, pestisoszlop (pl. Český Krumlov, Mariánský morový sloup): eddig csak az emlékház és a monument jelent meg
+    if hi == 'memorial':
+        mt = (t.get('memorial') or '').strip().lower()
+        if mt in MEMO_SKIP:
+            return None
+        if mt in ('plague_column', 'column', 'obelisk') or mm == 'column' or 'oszlop' in name or 'sloup' in name.lower():
+            return 'monument', 15
+        if mt in ('statue', 'bust', 'sculpture') or t.get('name'):
+            return 'monument', 16
+        return None
     if tu == 'attraction':
         return 'attraction', 14
     if am == 'drinking_water' or (mm == 'water_well' and t.get('drinking_water') == 'yes'):
