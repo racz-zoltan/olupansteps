@@ -342,38 +342,51 @@ FORD_V = {'yes', 'stepping_stones', 'boat', 'intermittent'}
 
 
 def find_fords(W):
-    """Gázlópontok [(lat, lon)]: a jelölt gázlópontok a járható utakon, a gázlóként jelölt utak, és ahol egy földút / ösvény
-    híd nélkül keresztez egy patakot / folyót (közös ponttal vagy anélkül, a vonalak metszéspontjában). A számított
-    keresztezést csak terepi utakra nézzük: a burkolt utak alatti átereszeket az OSM gyakran nem jelöli, azok nem gázlók."""
+    """Gázlópontok [(lat, lon, jelölt)]. Jelölt (1): az OSM-ben ford=* pont vagy út. Számított (0): burkolatlan ösvény vagy földút
+    híd nélkül, lakott területen kívül keresztez patakot / folyót. Járdát, kerékpárutat, burkolt utat és a lakóutcák 120 m-es
+    környezetét nem nézzük: ott a patak jellemzően átereszben megy az út alatt, csak ezt az OSM-ben gyakran nem jelölik."""
     out = {}
 
-    def put(la, lo):
-        out[(round(float(la), 5), round(float(lo), 5))] = 1
-    FIELD = {'path', 'footway', 'track', 'bridleway', 'cycleway'}
+    def put(la, lo, tagged):
+        k = (round(float(la), 5), round(float(lo), 5))
+        out[k] = max(out.get(k, 0), tagged)
+    FIELD = {'path', 'track', 'bridleway'}
+    field = [w for w in W.ways if w[1] in FIELD and (w[3] >> 6 & 7) != 1 and w[0] not in W.over]
     wnodes = {i for _, pts in W.water for i, _, _ in pts}
     for wid, hw, pts, at in W.ways:
         if wid in W.over:
             continue
         for i, la, lo in pts:
-            if i in W.ford_nodes or (hw in FIELD and i in wnodes):
-                put(la, lo)
+            if i in W.ford_nodes:
+                put(la, lo, 1)
     for la, lo in W.ford_ways:
-        put(la, lo)
+        put(la, lo, 1)
+    calc = [(la, lo) for _, _, pts, _ in field for i, la, lo in pts if i in wnodes]
     try:
         import numpy as np
         import shapely
         from shapely import STRtree, LineString
-        wl = np.array([LineString([(lo, la) for _, la, lo in pts]) for _, pts in W.water], dtype=object)
-        hl = np.array([LineString([(lo, la) for _, la, lo in pts]) for wid, hw, pts, at in W.ways
-                       if hw in FIELD and wid not in W.over], dtype=object)
+        kx = 0.68   # a hosszúsági fok zsugorítása (~47°): a 120 m így minden irányban nagyjából 120 m
+
+        def lines(L):
+            out_ = np.empty(len(L), dtype=object)
+            for i, pts in enumerate(L):
+                out_[i] = LineString([(lo * kx, la) for _, la, lo in pts])
+            return out_
+        wl, hl = lines([pts for _, pts in W.water]), lines([w[2] for w in field])
         if len(wl) and len(hl):
-            tree = STRtree(wl)
-            a, b = tree.query(hl, predicate='intersects')
-            for x, y in shapely.get_coordinates(shapely.intersection(hl[a], wl[b])):
-                put(y, x)
+            a, b = STRtree(wl).query(hl, predicate='intersects')
+            calc += [(y, x / kx) for x, y in shapely.get_coordinates(shapely.intersection(hl[a], wl[b]))]
+        town = lines([w[2] for w in W.ways if w[1] in ('residential', 'living_street')])
+        if len(calc) and len(town):
+            pt = shapely.points([(lo * kx, la) for la, lo in calc])
+            bad = set(STRtree(town).query(pt, predicate='dwithin', distance=120 / 111320)[0].tolist())
+            calc = [q for i, q in enumerate(calc) if i not in bad]
+        for la, lo in calc:
+            put(la, lo, 0)
     except Exception as e:
-        print(f'::warning::gázlók (metszéspontok) kimaradtak: {e}', flush=True)
-    return list(out)
+        print(f'::warning::számított gázlók kimaradtak: {e}', flush=True)
+    return [(la, lo, t) for (la, lo), t in out.items()]
 
 
 SHADE_SHIFT = 12     # 2 bit: az út hányad része halad erdőben/fás területen (0 = alig, 1 ≈ harmad, 2 ≈ kétharmad, 3 ≈ szinte végig)
@@ -624,10 +637,10 @@ def main():
             for p in kept:
                 c['n'][p[0]] = (round(p[1] * 1e5), round(p[2] * 1e5), ele.get(p[0]))
 
-    for la, lo in fords:
+    for la, lo, tagged in fords:
         k = (math.floor(lo / CELL), math.floor(la / CELL))
         if k in cells:
-            cells[k].setdefault('f', []).append([int(round(la * 1e5)), int(round(lo * 1e5))])
+            cells[k].setdefault('f', []).append([int(round(la * 1e5)), int(round(lo * 1e5))] + ([1] if tagged else []))
     print(f'{cc}: {len(fords)} gázló', flush=True)
     blobs, index, off = [], {}, 0
     for (x, y), c in sorted(cells.items()):

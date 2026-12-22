@@ -158,19 +158,17 @@
     const nt=S.navTop?.(),oy=nt?Math.round(nt*.74-H/2):Math.round(H*.22),pt=nt?40:0;
     S.map.easeTo({center:[me[1],me[0]],bearing:b??cur,offset:[0,oy],zoom:fz??Math.max(S.map.getZoom(),16),pitch:pt,duration:300})}
   function onOri(e){let h=null;if(e.webkitCompassHeading!=null)h=e.webkitCompassHeading;else if(e.absolute&&e.alpha!=null)h=360-e.alpha;if(h==null)return;
-    hd=(h+(screen.orientation?.angle||0)+360)%360;hdAt=Date.now();if(!b0){b0=1;liveUI();$('#cmpAsk')?.remove()}follow()}let b0=0;
-  // auto: magától indul (az app megnyitásakor, túra betöltésekor). iOS-en az iránytű engedélyét csak érintésre lehet kérni: az első érintéskor kérjük
+    hd=(h+(screen.orientation?.angle||0)+360)%360;hdAt=Date.now();if(!b0){b0=1;liveUI()}follow()}let b0=0;
+  // auto: magától indul (az app megnyitásakor, túra betöltésekor)
   async function startHead(auto){fz=null;
-    // iOS: az iránytű engedélyét csak koppintásra lehet kérni; megnyitáskor egy jól látható gombot teszünk ki, addig csak a helyzetet követjük (a gomb nem zöld)
-    if(auto&&window.DeviceOrientationEvent?.requestPermission){if(!$('#cmpAsk')){const a=document.createElement('button');a.id='cmpAsk';a.type='button';a.textContent='Iránytű bekapcsolása';document.body.appendChild(a);
-      a.onclick=async()=>{let r='denied';try{r=await DeviceOrientationEvent.requestPermission()}catch(e){}a.remove();if(r!=='granted')S.toast('Iránytű nélkül a haladási irányt mozgás közben a GPS-ből számoljuk.',4500)};setTimeout(()=>a.remove(),60000)}}
-    else try{if(window.DeviceOrientationEvent?.requestPermission){const r=await DeviceOrientationEvent.requestPermission();if(r!=='granted')S.toast('Iránytű nélkül a haladási irányt a GPS-ből számoljuk.')}}catch(e){}
+    // iOS: az iránytű engedélyét csak koppintásra lehet kérni. Induláskor nem kérjük (zavaró): addig csak a helyzetet követjük, a gomb körvonalas; a gombra koppintva jön az engedélykérés
+    if(!auto)try{if(window.DeviceOrientationEvent?.requestPermission){const r=await DeviceOrientationEvent.requestPermission();if(r!=='granted')S.toast('Iránytű nélkül a haladási irányt a GPS-ből számoljuk.')}}catch(e){}
     addEventListener('deviceorientationabsolute',onOri);addEventListener('deviceorientation',onOri);
     if(navigator.geolocation&&wId==null)wId=navigator.geolocation.watchPosition(p=>{me=[p.coords.latitude,p.coords.longitude];
       gpsHd=(p.coords.speed>1.2&&p.coords.heading!=null&&!isNaN(p.coords.heading))?p.coords.heading:null;if(gpsHd!=null)gpsAt=Date.now();S.onMe?.(me[0],me[1],p.coords.accuracy,gpsLive()?gpsHd:hdLive()?hd:null);follow()},
       e=>S.toast('Nincs helyadat: '+e.message),{enableHighAccuracy:true,maximumAge:2000});
     setMode('head');if(!auto)S.toast('Menetirány felül: a térkép veled fordul, előtted az út.',3000)}
-  function stopHead(){removeEventListener('deviceorientationabsolute',onOri);removeEventListener('deviceorientation',onOri);hd=null;gpsHd=null;b0=0;$('#cmpAsk')?.remove();
+  function stopHead(){removeEventListener('deviceorientationabsolute',onOri);removeEventListener('deviceorientation',onOri);hd=null;gpsHd=null;b0=0;
     if(wId!=null){navigator.geolocation.clearWatch(wId);wId=null}setMode('free')}
   S.heading=()=>mode==='head';
   S.hd=()=>gpsLive()?gpsHd:hdLive()?hd:null;
@@ -297,7 +295,8 @@
     M.on('load',shut);M.on('styledata',()=>setTimeout(shut,0));setTimeout(shut,500);
     const nb=$('#northBtn');
     if(nb)longPress(nb);
-    if(nb)nb.onclick=()=>{if(mode==='head'){stopHead();M.easeTo({bearing:0,pitch:0,duration:400});S.toast('Észak felül',1500)}
+    if(nb)nb.onclick=()=>{if(mode==='head'&&!b0&&window.DeviceOrientationEvent?.requestPermission&&!nb._ask){nb._ask=1;pauseUntil=0;DeviceOrientationEvent.requestPermission().then(r=>{if(r!=='granted')S.toast('Iránytű nélkül a haladási irányt mozgás közben a GPS-ből számoljuk.',4500)}).catch(()=>{});return}
+      if(mode==='head'){stopHead();M.easeTo({bearing:0,pitch:0,duration:400});S.toast('Észak felül',1500)}
       else if(Math.abs(M.getBearing())>1||M.getPitch()>1){M.easeTo({bearing:0,pitch:0,duration:400})}
       else startHead()};
     M.on('rotate',()=>{const ic=$('#northIc');if(ic&&mode!=='head')ic.style.transform=`rotate(${-M.getBearing()}deg)`;else if(ic)ic.style.transform=''});
