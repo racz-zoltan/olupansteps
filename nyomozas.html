@@ -1132,14 +1132,8 @@ function watch(){if(watchId!=null||!navigator.geolocation)return;
   watchId=navigator.geolocation.watchPosition(p=>{const pv=me;me=[p.coords.latitude,p.coords.longitude];meAcc=p.coords.accuracy;hdFix(p);nrecFix(p);if(document.visibilityState==='hidden')bgFix();checkArrive();render();pocketSync()},()=>{},{enableHighAccuracy:true,maximumAge:4000})}
 function curSt(){return SCEN.stations[S.idx]}
 // fejlesztői mód (Napló → Beállítások): az „Itt vagyok” gomb távolságtól függetlenül látszik
-// A bekapcsoláshoz jelszó kell. A jelszót nem tároljuk: csak az Argon2id-lenyomatát (só + lenyomat), és belépéskor ugyanígy számolunk.
-// Sikeres belépés után a lenyomat kerül a tárolóba; a fejlesztői mód csak akkor él, ha az pontosan egyezik (a régi „ny_dev=1” már nem elég).
-const DEVK={salt:'e51855f2c3327a01ef79f9460a4af68e',hash:'89cc7ad91b1d10cfb131cb729171ce22993dbe6977d6b59b1004b5ebc788af5e',t:3,m:32768,p:1,len:32};
-const devMode=()=>{try{return localStorage.getItem('ny_devk')===DEVK.hash}catch(e){return false}};
-let argonP=null;const argonLoad=()=>argonP||(argonP=new Promise((ok,no)=>{if(window.hashwasm)return ok(window.hashwasm);const sc=document.createElement('script');sc.src='vendor/argon2.umd.min.js';sc.onload=()=>ok(window.hashwasm);sc.onerror=()=>{argonP=null;no(new Error('argon2'))};document.head.appendChild(sc)}));
-async function devCheck(pw){const hw=await argonLoad();const salt=new Uint8Array(DEVK.salt.match(/../g).map(h=>parseInt(h,16)));
-  const h=await hw.argon2id({password:pw.normalize('NFC'),salt,parallelism:DEVK.p,iterations:DEVK.t,memorySize:DEVK.m,hashLength:DEVK.len,outputType:'hex'});
-  let d=0;for(let i=0;i<h.length;i++)d|=h.charCodeAt(i)^DEVK.hash.charCodeAt(i);return d===0&&h.length===DEVK.hash.length}
+// a jelszó-ellenőrzés és a kapcsoló közös a túraappal: shell.js, Dev (egy készüléken a kettő együtt kapcsol)
+const devMode=()=>Dev.on();
 const HERE_R=10; // az „Itt vagyok” gomb csak ennyi méteren belül jelenik meg (gyenge GPS-nél kézi megerősítés)
 // Közeli állomásoknál (pl. templom és aluljáró 40 m-re) ne ugorjon tovább azonnal: 20 mp szünet az előző lezárása után
 function checkArrive(){const st=curSt();if(!st||!S.started||S.arrived[st.id]||!me||busy)return;
@@ -1816,16 +1810,7 @@ function stickers(){try{return JSON.parse(localStorage.getItem(STK))||{}}catch(e
 function ltab(k){document.querySelectorAll('.ltabs [data-lt]').forEach(b=>b.classList.toggle('on',b.dataset.lt===k));document.querySelectorAll('.lpane').forEach(p=>p.hidden=p.dataset.lp!==k);
   if(k==='set')$('#strideSet').value=Steps.stride();if(k==='perf')renderPerf();if(k==='games')scenUi()}
 document.querySelectorAll('.ltabs [data-lt]').forEach(b=>b.onclick=()=>ltab(b.dataset.lt));
-{const dr=$('#devRow'),f=$('#devPw'),inp=$('#devPwIn'),msg=$('#devPwMsg'),du=()=>{dr.textContent='Fejlesztői mód';dr.setAttribute('aria-pressed',String(devMode()))};
-  try{localStorage.removeItem('ny_dev')}catch(e){}du();
-  const say=t=>{msg.textContent=t;msg.hidden=!t};
-  // kikapcsolni jelszó nélkül lehet; bekapcsoláskor megjelenik a jelszómező
-  dr.onclick=()=>{if(devMode()){try{localStorage.removeItem('ny_devk')}catch(e){}du();f.hidden=true;say('');renderCur(true);return}
-    f.hidden=!f.hidden;say('');if(!f.hidden){inp.value='';inp.focus()}};
-  f.onsubmit=async e=>{e.preventDefault();const pw=inp.value;if(!pw)return;const b=f.querySelector('button');b.disabled=true;say('Ellenőrzés…');
-    try{if(await devCheck(pw)){localStorage.setItem('ny_devk',DEVK.hash);f.hidden=true;say('');du();renderCur(true)}else{say('Hibás jelszó.');inp.select()}}
-    catch(err){say('Az ellenőrzés most nem sikerült. Próbáld újra.')}
-    finally{b.disabled=false;inp.value=f.hidden?'':inp.value}}}
+Dev.bind(()=>renderCur(true));
 $('#strideSave').onclick=()=>{Steps.setStride($('#strideSet').value);$('#strideSet').value=Steps.stride();Shell.toast('Lépéshossz elmentve: '+String(Steps.stride()).replace('.',',')+' m')};
 function renderPerf(){if(!window.Steps)return;const T=Steps.totals(),B=Steps.badges(),f=n=>n.toLocaleString('hu-HU'),M=stickers(),cur=Steps.fromMeters(Steps.keyMeters(STEPKEY));
   const keys=Object.keys(SCENS),got=keys.filter(k=>M[SCENS[k].id]);

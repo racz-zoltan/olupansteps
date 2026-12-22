@@ -677,6 +677,7 @@ details>summary{transition:color .15s var(--ease)}
 .tdh{display:flex;align-items:center;gap:8px;width:100%;min-height:40px;margin:0 0 6px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}.tdh>span:first-child{flex:1;min-width:0;font-size:calc(16px*var(--fs,1))}.tdh small{opacity:.75}.tdh .tlic{margin:0;opacity:.5}
 .tdr{display:grid;grid-template-columns:calc(98px*var(--fs,1)) minmax(0,1fr);gap:0 10px;padding:7px 8px;font-size:calc(14px*var(--fs,1));line-height:1.4}.tdr small{display:block;font-size:calc(13px*var(--fs,1));opacity:.8;margin-top:1px}.tdr small[class]{opacity:1}.tdt{font-variant-numeric:tabular-nums;white-space:nowrap}.tdr .tdt{font-size:inherit}.tdw{background:var(--t-soft,rgba(127,127,127,.1));border-radius:10px}.tdw .tdt{font-weight:600}.tdtip{font-weight:600}.tdr .btns{margin-top:6px;gap:6px}.tdr .btns .b{padding-left:12px;padding-right:12px}.tlun{opacity:.7;font-size:calc(13px*var(--fs,1))}.tfzd .tdc{margin:8px 0}
 .tlno{color:var(--t-warn,#b26a00);font-size:calc(13px*var(--fs,1))}.tnsoft{color:var(--t-warn,#b26a00);font-weight:400;font-size:calc(13px*var(--fs,1))}.tnfz .tnsoft,.tnfz .tnbad{margin-left:8px}.tnbad{color:var(--t-bad,#B94D45);font-weight:600;font-size:calc(13px*var(--fs,1))}.tnadv{font-size:calc(13px*var(--fs,1));margin-top:2px}.tl .tnok,.tl .tnwarn{margin-left:0}
+#devPw[hidden]{display:none!important}#devBox>div{margin:10px 0}
 </style>
 </head>
 <body>
@@ -975,15 +976,19 @@ details>summary{transition:color .15s var(--ease)}
       <div id="pkList"></div>
       <div class="btns sm"><button class="b" id="pkImp">Visszatöltés fájlból</button></div><input type="file" id="pkFile" hidden>
       <div id="pkInfo" class="hint"></div></div>
-    <h4 class="sgh full">Haladó</h4>
+    <p class="hint full" id="mapMsg"></p>
+  </div>
+  <h4 class="sgh">Fejlesztés</h4>
+  <div class="sgl"><button class="tgrow tg" type="button" id="devRow" aria-pressed="false">Fejlesztői mód</button></div>
+  <form id="devPw" style="display:flex;gap:8px;margin-top:8px" hidden autocomplete="off"><input id="devPwIn" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Jelszó" aria-label="Fejlesztői jelszó" style="flex:1;min-width:0"><button class="b p" type="submit" style="flex:none">Bekapcsolás</button></form><p id="devPwMsg" class="hint" role="status" hidden></p>
+  <div id="devBox" hidden>
     <div class="full"><label for="r2Base" style="font-weight:600">Térképszerver</label> <span class="hint">csak teszteléshez vagy költözéskor kell átírni; üresen hagyva a beépített cím érvényes</span>
       <div style="display:flex;gap:8px"><input id="r2Base" style="min-width:0;flex:1" placeholder="https://tiles.olupan.com" autocomplete="off"><button class="b" id="r2Btn" style="flex:none;white-space:nowrap">Mentés</button></div></div>
-    <p class="hint full" id="mapMsg"></p>
     <p class="hint full" id="tilesInfo"></p>
-  </div>
   <details id="vpBox" class="logbox"><summary>Kijelző-adatok (hibakereséshez)</summary><pre id="vpInfo" style="white-space:pre-wrap;font-size:12px;margin:6px 0"></pre></details>
   <details id="logBox" class="logbox"><summary>Lépésenkénti napló</summary>
     <ol id="logList"></ol><div class="btns sm"><button class="b" id="logCopy">Napló másolása</button><button class="b" id="logClear">Törlés</button></div></details>
+  </div>
   <p class="legal" style="margin:14px 0 4px;font-size:14px;display:flex;gap:16px;flex-wrap:wrap"><a href="adatkezeles.html">Adatkezelési tájékoztató</a><a href="jogi-nyilatkozat.html">Jogi nyilatkozat</a></p>
 </section>
 
@@ -2054,7 +2059,7 @@ class ScaleBar{onAdd(m){this.m=m;const d=this.el=document.createElement('div');d
 map.on('error',e=>{const m=e?.error?.message||'',u=e?.error?.url||m;
   // a saját térképszerver (Cloudflare) korlátozása vagy tiltása: 429 = kéréskorlát, 403 = tiltó szabály (pl. hotlink). Ilyenkor a térkép késik vagy hiányos, és a kereső a jelzésréteg nélkül pontatlan.
   {const st=e?.error?.status||(/\b(429|403)\b/.exec(m)||[])[1];if(st==429||st==403){logL('bad',`Térképszerver: ${st==429?'kéréskorlát (429)':'tiltva (403)'} – ${u.replace(/^.*?(https?:)/,'$1').slice(0,120)}`);
-    if(!window.__thrT||Date.now()-window.__thrT>60000){window.__thrT=Date.now();Shell.toast(st==429?'A térképszerver most korlátozza a kéréseket (túl sok csempe rövid idő alatt), ezért késik vagy hiányos a térkép. Néhány másodperc múlva magától helyreáll.':'A térképszerver elutasította a kérést (403): a térkép és a jelzésréteg hiányos lehet. Lásd: Beállítások → Lépésenkénti napló.',8000)}}}
+    if(!window.__thrT||Date.now()-window.__thrT>60000){window.__thrT=Date.now();Shell.toast(st==429?'A térképszerver most korlátozza a kéréseket (túl sok csempe rövid idő alatt), ezért késik vagy hiányos a térkép. Néhány másodperc múlva magától helyreáll.':'A térképszerver elutasította a kérést (403): a térkép és a jelzésréteg hiányos lehet.',8000)}}}
   if(/elevation-tiles|terrarium|\/dem\//.test(u)){logL('bad','Domborzati csempe nem jött le (az árnyékolás ott hiányos lehet): '+u.replace(/^.*?(https?:)/,'$1'));return}
   if(/pmtiles|vector|tiles/i.test(m)&&navigator.onLine!==false)$('#mapMsg').textContent='Térkép hiba: '+m});
 const restyle=()=>{ls('opt',opt);map.setStyle(buildStyle(),{diff:false})};
@@ -2255,6 +2260,7 @@ async function sketchToTour(S){drawExit?.(true);
   try{const nm=(await pkNearestPlace(A))?.n;
     if(nm&&tour?.drawn){tour.area=nm;tour.stops[0].name=nm;if(loop)tour.stops[1].name=nm+' (vissza)';tour.title=tour.title.replace(/^Rajzolt (kör)?túra/,m=>`${m}: ${nm},`).replace(/,$/,'');save();render()}}catch(e){}}
 // éjszakai térkép: a téma váltásakor a térkép is vált (saját alaptérkép sötét változata, illetve CARTO Dark Matter)
+{const du=()=>{$('#devBox').hidden=!Dev.on();try{tnLeftUpd()}catch(e){}};Dev.bind(du);du()}
 addEventListener('apptheme',async()=>{loadCarto();try{restyle()}catch(e){}
   // a megállójelölők színe is témafüggő: újrarajzoljuk és kicseréljük őket
   await buildPins();try{for(const id in PIN){if(map.hasImage(id))map.removeImage(id);map.addImage(id,PIN[id],{pixelRatio:2})}map.getSource('stops')?.setData(OV.stops)}catch(e){}});
@@ -3941,17 +3947,18 @@ const TN={base:'https://api.transitous.org',v:{},q:null,res:null,mode:null};
 const TNV={plan:['v6','v5','v4'],stoptimes:['v6','v5','v4'],'reverse-geocode':['v1']};
 // takarékosság (a Transitous kérése: kevés /plan kérés): azonos kérés 5 percig a memóriából
 const TNC=new Map();
-// udvariassági fék (nem védelem): 30 másodpercenként legfeljebb 2, naponta legfeljebb 20 tervezési kérés erről a készülékről
+// udvariassági fék (nem védelem): 30 másodpercenként legfeljebb 2, naponta legfeljebb 20 (fejlesztői módban 150) tervezési kérés erről a készülékről
 const TNR=[];
 // ha a fél perces keret betelt, magától kivárja a hátralévő időt (visszaszámlálóval); a napi keretből csak a ténylegesen elküldött kérés fogy
 async function tnSlot(){const el=[...document.querySelectorAll('.tnwait')].pop(),t0=el?.textContent;
   for(;;){const now=Date.now(),d=new Date().toISOString().slice(0,10);while(TNR.length&&now-TNR[0]>=3e4)TNR.shift();
-    let b=ls('tnBudget');if(!b||b.d!==d)b={d,n:0};if(b.n>=20)throw new Error('ma már sok menetrendi keresés volt erről a készülékről, holnap újra lehet');
+    let b=ls('tnBudget');if(!b||b.d!==d)b={d,n:0};if(b.n>=tnMax())throw new Error('ma már sok menetrendi keresés volt erről a készülékről, holnap újra lehet');
     if(el&&!el.isConnected)throw new Error('a keresés megszakadt');
     if(TNR.length<2){b.n++;ls('tnBudget',b);TNR.push(now);if(el)el.textContent=t0;return}
     if(el)el.textContent=`A következő keresés ${Math.max(1,Math.ceil((TNR[0]+3e4-now)/1000))} mp múlva indul…`;await sleep(250)}}
-const tnLeft=()=>{const d=new Date().toISOString().slice(0,10),b=ls('tnBudget');return 20-(b&&b.d===d?b.n:0)};
-function tnLeftUpd(){const e=$('#tnLeft');if(e)e.textContent=`Ma még ${Math.max(0,tnLeft())} menetrendi keresés indítható erről a készülékről (napi 20). A már lekért eredményt nem kérdezzük le újra.`}
+const tnMax=()=>Dev.on()?150:20; // fejlesztői módban teszteléshez több
+const tnLeft=()=>{const d=new Date().toISOString().slice(0,10),b=ls('tnBudget');return tnMax()-(b&&b.d===d?b.n:0)};
+function tnLeftUpd(){const e=$('#tnLeft');if(e)e.textContent=`Ma még ${Math.max(0,tnLeft())} menetrendi keresés indítható erről a készülékről (napi ${tnMax()}). A már lekért eredményt nem kérdezzük le újra.`}
 async function tnApi(ep,q){const qs=new URLSearchParams();for(const[k,v]of Object.entries(q))if(v!=null&&v!=='')qs.set(k,String(v));
   const ck=ep+'?'+qs,hit=TNC.get(ck);if(hit&&Date.now()-hit.t<3e5)return hit.j;
   // mentett tervezési válasz: ugyanarra a kérésre (honnan, hová, mikor) 3 napig nem kérdezünk újra

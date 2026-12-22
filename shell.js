@@ -1,3 +1,23 @@
+/* Fejlesztői mód (közös a túraappban és a nyomozós játékban). A bekapcsoláshoz jelszó kell; a jelszót nem tároljuk, csak az Argon2id-lenyomatát
+   (só + lenyomat), és belépéskor ugyanígy számolunk. Sikeres belépés után a lenyomat kerül a tárolóba; a mód csak akkor él, ha az pontosan egyezik. */
+window.Dev=(()=>{const K={salt:'e51855f2c3327a01ef79f9460a4af68e',hash:'89cc7ad91b1d10cfb131cb729171ce22993dbe6977d6b59b1004b5ebc788af5e',t:3,m:32768,p:1,len:32},$=q=>document.querySelector(q);let P=null;
+  const on=()=>{try{return localStorage.getItem('ny_devk')===K.hash}catch(e){return false}};
+  const load=()=>P||(P=new Promise((ok,no)=>{if(window.hashwasm)return ok(window.hashwasm);const sc=document.createElement('script');sc.src='vendor/argon2.umd.min.js';sc.onload=()=>ok(window.hashwasm);sc.onerror=()=>{P=null;no(new Error('argon2'))};document.head.appendChild(sc)}));
+  async function check(pw){const hw=await load(),salt=new Uint8Array(K.salt.match(/../g).map(h=>parseInt(h,16)));
+    const h=await hw.argon2id({password:pw.normalize('NFC'),salt,parallelism:K.p,iterations:K.t,memorySize:K.m,hashLength:K.len,outputType:'hex'});
+    let d=0;for(let i=0;i<h.length;i++)d|=h.charCodeAt(i)^K.hash.charCodeAt(i);return d===0&&h.length===K.hash.length}
+  // #devRow kapcsoló, #devPw űrlap, #devPwIn jelszómező, #devPwMsg üzenet; kikapcsolni jelszó nélkül lehet
+  function bind(cb){const dr=$('#devRow'),f=$('#devPw'),inp=$('#devPwIn'),msg=$('#devPwMsg');if(!dr)return;const du=()=>{dr.setAttribute('aria-pressed',String(on()))},say=t=>{msg.textContent=t;msg.hidden=!t};
+    try{localStorage.removeItem('ny_dev')}catch(e){}du();
+    dr.onclick=()=>{if(on()){try{localStorage.removeItem('ny_devk')}catch(e){}du();f.hidden=true;say('');cb?.();return}
+      f.hidden=!f.hidden;say('');if(!f.hidden){inp.value='';inp.focus()}};
+    f.onsubmit=async e=>{e.preventDefault();const pw=inp.value;if(!pw)return;const b=f.querySelector('button');b.disabled=true;say('Ellenőrzés…');
+      try{if(await check(pw)){localStorage.setItem('ny_devk',K.hash);f.hidden=true;say('');du();cb?.()}else{say('Hibás jelszó.');inp.select()}}
+      catch(err){say('Az ellenőrzés most nem sikerült. Próbáld újra.')}
+      finally{b.disabled=false;if(f.hidden)inp.value=''}};
+    // a másik lapon (játék / túraapp) átkapcsolva itt is frissül
+    addEventListener('storage',e=>{if(e.key==='ny_devk'){du();cb?.()}});addEventListener('pageshow',e=>{if(e.persisted){du();cb?.()}})}
+  return{on,bind}})();
 /* Közös térképes keret (Túraterv és Nyomozás): lapok, rövid értesítés, időjárás, kétállású iránytű, csak-térkép nézet, fülváltás jelzése.
    Használat: Shell.init({map, onMe:(lat,lon)=>…, onOpen:{kulcs:()=>…}}). A lapok azonosítója: id="sh-<kulcs>". */
 (function(){
