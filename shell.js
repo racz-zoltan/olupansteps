@@ -170,13 +170,14 @@ window.Dev=(()=>{const K={salt:'e51855f2c3327a01ef79f9460a4af68e',hash:'89cc7ad9
   function setMode(m){mode=m;const b=$('#northBtn');if(!b)return;liveUI();
     $('#northIc')&&($('#northIc').innerHTML=m==='head'?'<path d="M12 3 19 20 12 16 5 20z" fill="currentColor"/>':'<circle cx="12" cy="12" r="10"/><path d="m12 5 3 9h-6z" fill="currentColor"/>');
     b.setAttribute('aria-label',m==='head'?'Menetirány felül (koppints: észak felül)':'Észak felül')}
-  function follow(){if(mode!=='head'||!me||!S.map)return;const n=Date.now();if(n<pauseUntil||n-lastEase<250)return;lastEase=n;
+  function follow(){if(mode!=='head'||!me||!S.map||S.followHold?.())return; // followHold: keresés, tervezés, rajzolás közben a térkép nem ugrik el
+    const n=Date.now();if(n<pauseUntil||n-lastEase<250)return;lastEase=n;
     // navigáció közben az útvonal iránya (az app adja, simítva); különben a GPS iránya mozgás közben, állva az iránytű
     let b=S.navHd?.()??(gpsLive()?gpsHd:hdLive()?hd:null);const cur=S.map.getBearing(),H=S.map.getContainer().clientHeight;
     if(b!=null&&Math.abs(((b-cur+540)%360)-180)<6)b=cur; // apró rezgésre ne forogjon
     // navigáció közben a helyzetpont a kokpit fölötti látható rész alsó negyedében legyen (ne tapadjon a kokpithoz), a térkép 40°-ban megdöntve, előre látsz
     const nt=S.navTop?.(),oy=nt?Math.round(nt*.74-H/2):Math.round(H*.22),pt=nt?40:0;
-    S.map.easeTo({center:[me[1],me[0]],bearing:b??cur,offset:[0,oy],zoom:fz??Math.max(S.map.getZoom(),16),pitch:pt,duration:300})}
+    S.inFollow=true;try{S.map.easeTo({center:[me[1],me[0]],bearing:b??cur,offset:[0,oy],zoom:fz??Math.max(S.map.getZoom(),16),pitch:pt,duration:300})}finally{S.inFollow=false}}
   function onOri(e){let h=null;if(e.webkitCompassHeading!=null)h=e.webkitCompassHeading;else if(e.absolute&&e.alpha!=null)h=360-e.alpha;if(h==null)return;
     hd=(h+(screen.orientation?.angle||0)+360)%360;hdAt=Date.now();if(!b0){b0=1;liveUI()}follow()}let b0=0;
   // auto: magától indul (az app megnyitásakor, túra betöltésekor)

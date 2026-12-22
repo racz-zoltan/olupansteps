@@ -1066,13 +1066,7 @@ $('#ints').innerHTML=INTS.map((t,i)=>`<label><input type="checkbox" value="${t}"
 
 /* --- fülek --- */
 /* --- lapok: a közös keret (shell.js) kezeli --- */
-const openSheet=k=>{Shell.open(k);if(k==='route')setTimeout(()=>{try{autoFollowTour()}catch(e){}},50)},closeSheet=()=>Shell.close();
-// menetirány szerinti követés magától: az app indulásakor, és ha egy túrát töltesz be, miközben a túra közelében (2 km-en belül) vagy
-let afKey=null;
-function autoFollowTour(){if(!tour?.route?.legs?.length||!navigator.geolocation||document.body.classList.contains('going'))return;const k=(tour.id||tour.title||'')+'|'+(tour.route.at||'');if(k===afKey)return;afKey=k;
-  navigator.geolocation.getCurrentPosition(p=>{const me=[p.coords.latitude,p.coords.longitude];let near=false;
-    for(const l of tour.route.legs){for(let i=0;i<l.c.length;i+=3)if(hav(me,l.c[i])<2000){near=true;break}if(near)break}
-    if(near){drawMe(me[0],me[1],p.coords.accuracy);setTimeout(()=>Shell.startFollow?.(true),1200)}},()=>{},{enableHighAccuracy:false,timeout:10000,maximumAge:60000})}
+const openSheet=k=>Shell.open(k),closeSheet=()=>Shell.close();
 const tab=t=>{if(t==='mapv')closeSheet();else openSheet(t)};
 
 
@@ -5443,12 +5437,19 @@ function camFar(c,z){try{const cv=map.getCanvas(),w=cv.clientWidth,h=cv.clientHe
 function fadeJump(cam){const t=++FJ.tok,M=$('#map');let el=$('#mapVeil');if(!el){el=document.createElement('div');el.id='mapVeil';el.innerHTML='<span></span>';M.appendChild(el)}
   let bg=Shell.mapDark()?'#111923':'#F5F2EA';try{const b=map.getStyle().layers.find(l=>l.type==='background');const c=b?.paint?.['background-color'];if(typeof c==='string')bg=c}catch(e){}
   el.style.background=bg;el.firstChild.textContent=FJ.lab?`Térkép: ${FJ.lab}`:'Térkép betöltése…';FJ.lab='';el.style.transition='opacity .14s ease-out';el.style.opacity='1';
-  setTimeout(()=>{if(t!==FJ.tok)return;const{offset,...c}=cam;map.jumpTo(c);if(offset&&(offset[0]||offset[1]))map.panBy([-offset[0],-offset[1]],{duration:0});
+  setTimeout(()=>{if(t!==FJ.tok)return;const{offset,...c}=cam;Shell.inFollow=true;try{map.jumpTo(c);if(offset&&(offset[0]||offset[1]))map.panBy([-offset[0],-offset[1]],{duration:0})}finally{Shell.inFollow=false} // a követésről már az eredeti hívás döntött
+    
     let fin=false;const done=()=>{if(fin||t!==FJ.tok)return;fin=true;el.style.transition='opacity .45s ease-in-out';el.style.opacity='0'};
     map.once('idle',done);setTimeout(done,1600)},150);return map}
 {const pick=o=>{const c={};for(const k of['center','zoom','bearing','pitch','offset'])if(o[k]!==undefined)c[k]=o[k];return c};
   for(const nm of['flyTo','easeTo']){const _f=map[nm].bind(map);map[nm]=function(o={},ev){if(o&&o.center&&o.duration!==0&&o.animate!==false&&camFar(maplibregl.LngLat.convert(o.center),o.zoom))return fadeJump(pick(o));FJ.lab='';return _f(o,ev)}}
   const _fb=map.fitBounds.bind(map);map.fitBounds=function(b,o={},ev){if(o?.duration!==0&&o?.animate!==false){try{const cam=map.cameraForBounds(b,o);if(cam){if(o.maxZoom!=null)cam.zoom=Math.min(cam.zoom,o.maxZoom);if(camFar(cam.center,cam.zoom))return fadeJump({center:cam.center,zoom:cam.zoom,bearing:cam.bearing??map.getBearing()})}}catch(e){}}return _fb(b,o,ev)}}
+// Követés és keresés/tervezés: amíg a kereső, a tervező vagy a rajzolás nyitva van, a követés nem mozgatja a térképet.
+// Ha az app máshová viszi a térképet (találat, kész útvonal, megálló), a követés kikapcsol. Elindított túra közben csak szünetel, amíg a lap nyitva van.
+Shell.followHold=()=>['hub','route','stop','trail'].includes(Shell.cur)||document.body.classList.contains('drawing')||document.body.classList.contains('moving')||document.body.classList.contains('segedit')||document.body.classList.contains('ntopen');
+{const away=c=>{try{if(Shell.inFollow||!Shell.heading?.()||document.body.classList.contains('going'))return;const q=maplibregl.LngLat.convert(c),x=map.project(q),e=map.getContainer();if(Math.hypot(x.x-e.clientWidth/2,x.y-e.clientHeight/2)<30)return;if(meLast&&hav([meLast[0],meLast[1]],[q.lat,q.lng])<60)return;Shell.stopFollow()}catch(e){}};
+  for(const nm of['flyTo','easeTo','jumpTo']){const _m=map[nm].bind(map);map[nm]=function(o={},ev){if(o&&o.center&&!ev?.originalEvent)away(o.center);return _m(o,ev)}}
+  const _f2=map.fitBounds.bind(map);map.fitBounds=function(b,o={},ev){if(!ev?.originalEvent)try{away(maplibregl.LngLatBounds.convert(b).getCenter());if(!Shell.inFollow&&!document.body.classList.contains('going'))Shell.stopFollow?.()}catch(e){}return _f2(b,o,ev)}}
 map.on('click','poi2',e=>{const f=e.features[0];if(!f)return;const c=f.geometry.coordinates,P=f.properties||{};pickAt([c[1],c[0]],{name:P.n||(P.k&&P.k!=='prot'?poiNm(P.k):undefined),sub:P.k==='prot'?(PCL[P.pc]||'Védett terület'):(P.n?POI[P.k]?.[2]:undefined),poi:true})});
 map.on('mouseenter','poi',()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave','poi',()=>map.getCanvas().style.cursor='');
 // induláskor: ha nincs túra, Budapest; ha a helyadat már engedélyezett, a saját helyzet (engedélyt itt nem kérünk)
