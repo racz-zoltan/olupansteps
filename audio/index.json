@@ -202,11 +202,11 @@
   "chars": 317,
   "voice": "edge:hu-HU-NoemiNeural"
  },
- "8b1cf82836bac210": {
+ "bed647ac9547672a": {
   "scen": "debrecen",
   "where": "deri",
   "from": "Vera (levéltár)",
-  "chars": 419,
+  "chars": 508,
   "voice": "edge:hu-HU-NoemiNeural"
  },
  "8f615058ee588fee": {
@@ -279,11 +279,11 @@
   "chars": 625,
   "voice": "edge:hu-HU-NoemiNeural"
  },
- "0877501b15cc13e9": {
+ "3fa075eccc1bf066": {
   "scen": "miskolc",
   "where": "szinhaz",
   "from": "Vera (levéltár)",
-  "chars": 362,
+  "chars": 398,
   "voice": "edge:hu-HU-NoemiNeural"
  },
  "be0a3de5e987ccbb": {
@@ -293,11 +293,11 @@
   "chars": 532,
   "voice": "edge:hu-HU-NoemiNeural"
  },
- "09c3d96952fac043": {
+ "0633dc303e3bad95": {
   "scen": "miskolc",
   "where": "final",
   "from": "Vera (levéltár)",
-  "chars": 779,
+  "chars": 832,
   "voice": "edge:hu-HU-NoemiNeural"
  },
  "a2175030232a9806": {
@@ -314,11 +314,11 @@
   "chars": 459,
   "voice": "edge:hu-HU-NoemiNeural"
  },
- "d61500d3a29c0b66": {
+ "3e62078257781476": {
   "scen": "eger",
   "where": "liceum",
   "from": "Vera (levéltár)",
-  "chars": 481,
+  "chars": 495,
   "voice": "edge:hu-HU-NoemiNeural"
  },
  "a53644ce9fc1d279": {
@@ -328,11 +328,11 @@
   "chars": 459,
   "voice": "edge:hu-HU-NoemiNeural"
  },
- "5a99e3e15b06f692": {
+ "f1d6528b6c44b2ca": {
   "scen": "eger",
   "where": "final",
   "from": "Vera (levéltár)",
-  "chars": 698,
+  "chars": 713,
   "voice": "edge:hu-HU-NoemiNeural"
  },
  "ad7d2fb46be8d1c2": {
