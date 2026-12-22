@@ -4326,6 +4326,11 @@ const tnBufOf=()=>{const R=tour.tnRes||{},v=tour.tnBuf??R.feasO?.q?.buf??R.feasR
 // a nap indulása: a reggeli járat érkezése; ha ennél későbbit adtál meg kézzel, az; járat nélkül a megadott vagy 8:00
 function tnStartOf(d){const c=tnChain(d),man=tour.dayMan?.[d];if(c)return man&&tnMin(man)>tnMin(c.t)?man:c.t;return man||tour.dayStart?.[d]||'08:00'}
 const tnManSet=(d,t)=>{const c=tnChain(d);if(c&&c.t===t){if(tour.dayMan)delete tour.dayMan[d]}else(tour.dayMan||(tour.dayMan={}))[d]=t};
+// az év mely napjain ér véget világosban a nap, ha ugyanekkor (helyi idő szerint) végzel: a leghosszabb összefüggő időszak; ha napnyugtáig sosem, akkor szürkületig
+function tnLightSpan(p,t0,t1){if(t1.toDateString()!==t0.toDateString())return null;const y=t0.getFullYear(),n=Math.round((Date.UTC(y+1,0,1)-Date.UTC(y,0,1))/864e5),e=t1.getHours()*60+t1.getMinutes(),day=i=>new Date(y,0,1+i%n);
+  for(const k of['set','dusk']){const ok=Array.from({length:n},(_,i)=>{const D=day(i),x=tnSun(p[0],p[1],D);if(!x)return false;const t=x[k];return t.toDateString()!==D.toDateString()?t>D:t.getHours()*60+t.getMinutes()>=e});
+    if(ok.every(Boolean))return null;let best=0,at=0,run=0;for(let i=0;i<2*n;i++){run=ok[i%n]?run+1:0;if(run>best){best=run;at=i-run+1}}
+    if(best){const f=D=>D.toLocaleDateString('hu-HU',{month:'long',day:'numeric'});return{a:f(day(at)),b:f(day(at+best-1)),k,n:best}}}return null}
 function dayPlan(d,N){const S=tour.stops,R=tour.tnRes||{},car=tour.mode==='car',rg=tnDayRange(d);if(!rg)return null;const A=S[rg[0]],E=S[rg[1]],D=tnDayD(d),buf=tnBufOf(),mins=tnDayMins(rg),st=tnStartOf(d),m=MODES[tour.mode]||MODES.walk;
   const P={d,N,rg,A,E,D,buf,mins,st,am:null,pm:null,tips:[],L:null};
   if(D){P.t0=tnHM(D,st);P.t1=new Date(P.t0.getTime()+(mins+buf)*6e4);P.sn=tnSunAt(pos(E),D);if(!car)P.L=tnLate(P.t1,P.sn)}
@@ -4344,6 +4349,7 @@ function dayPlan(d,N){const S=tour.stops,R=tour.tnRes||{},car=tour.mode==='car',
   const T=P.tips,dur=(mins+buf)*6e4,lim=P.pm?.s==='miss'?P.pm.last:null,fits=t=>tnLate(new Date(+t+dur),P.sn).lv<2&&(!lim||+t+dur<=+lim),t8=tnHM(D,'08:00');
   if(lv===3){let left=(P.sn.dusk-P.t0)/6e4-buf,km=0;for(let i=rg[0];i<rg[1]&&left>0;i++){const l=tour.route.legs[i];if(!l)break;const t=l.t??l.d/1000/m.v*60,f=t>0?Math.min(1,left/t):1;km+=l.d*f;left-=t+(i+1<rg[1]?S[i+1]?.stayMinutes||0:0)}
     if(km>=1000)T.push(`A szürkület végéig (${tnT(P.sn.dusk)}) kb. ${Math.round(km/1000)} km fér bele.`)}
+  if(lv===3){const w=tnLightSpan(pos(E),P.t0,P.t1);if(w)T.push(`Ezzel az indulással ${w.n>1?`${w.a} és ${w.b} között`:w.a} ${w.k==='set'?'belefér a világosba':'a szürkület végéig belefér'}.`)}
   if(lv>1||P.pm?.s==='miss'){const alt=d===1&&P.am?.s==='ok'?(P.am.rec.alts||[]).filter(a=>new Date(a.e)<new Date(P.am.it.endTime)&&same(a.e)&&fits(tnGo5(a.e))).pop():null;
     if(alt)T.push(`Korábbi járattal (${tnT(alt.s)} – ${tnT(alt.e)}) belefér.`);
     else if(P.t0>t8&&fits(t8))T.push(d===1&&P.am?.s==='ok'?`Érdemes már előző nap közelebb utazni${E.baseNight&&E.base?.name?` (például ide: ${E.base.name})`:''}, 8:00-kor indulva belefér.`:P.am?'Ha a túra közelében alszol, és 8:00-kor indulsz, belefér.':'8:00-kor indulva belefér.');
