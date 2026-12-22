@@ -55,25 +55,39 @@
   "chars": 360,
   "voice": "edge:hu-HU-NoemiNeural"
  },
- "97ec092c04bbbf2f": {
+ "1c1f47109b899d4b": {
   "scen": "budavar",
   "where": "becsikapu",
   "from": "Vera (levéltár)",
-  "chars": 454,
+  "chars": 400,
   "voice": "edge:hu-HU-NoemiNeural"
  },
- "4f71b73fde40bfbd": {
+ "6a59d69a16673a7c": {
+  "scen": "budavar",
+  "where": "disz",
+  "from": "Vera (levéltár)",
+  "chars": 313,
+  "voice": "edge:hu-HU-NoemiNeural"
+ },
+ "7388fc79829b3505": {
+  "scen": "budavar",
+  "where": "lovarda",
+  "from": "Vera (levéltár)",
+  "chars": 386,
+  "voice": "edge:hu-HU-NoemiNeural"
+ },
+ "e855198f99519bc3": {
   "scen": "budavar",
   "where": "hunyadi",
   "from": "Vera (levéltár)",
-  "chars": 225,
+  "chars": 224,
   "voice": "edge:hu-HU-NoemiNeural"
  },
- "8f8ee11a80e21136": {
+ "c7d30e59e17e2a25": {
   "scen": "budavar",
   "where": "final",
   "from": "Vera (levéltár)",
-  "chars": 694,
+  "chars": 554,
   "voice": "edge:hu-HU-NoemiNeural"
  },
  "5760be4e499bef7f": {
@@ -237,11 +251,11 @@
   "chars": 530,
   "voice": "edge:hu-HU-NoemiNeural"
  },
- "d3082cf1e91ff92d": {
+ "3577c321a0c96095": {
   "scen": "gyor",
   "where": "final",
   "from": "Vera (levéltár)",
-  "chars": 715,
+  "chars": 736,
   "voice": "edge:hu-HU-NoemiNeural"
  },
  "9925fde4f0042679": {
@@ -265,18 +279,11 @@
   "chars": 625,
   "voice": "edge:hu-HU-NoemiNeural"
  },
- "1c7e1a9a65d395c0": {
-  "scen": "miskolc",
-  "where": "avas",
-  "from": "Vera (levéltár)",
-  "chars": 359,
-  "voice": "edge:hu-HU-NoemiNeural"
- },
- "579bfcdd5b20746f": {
+ "0877501b15cc13e9": {
   "scen": "miskolc",
   "where": "szinhaz",
   "from": "Vera (levéltár)",
-  "chars": 461,
+  "chars": 362,
   "voice": "edge:hu-HU-NoemiNeural"
  },
  "be0a3de5e987ccbb": {
@@ -286,11 +293,11 @@
   "chars": 532,
   "voice": "edge:hu-HU-NoemiNeural"
  },
- "4ca00918f7595445": {
+ "09c3d96952fac043": {
   "scen": "miskolc",
   "where": "final",
   "from": "Vera (levéltár)",
-  "chars": 848,
+  "chars": 779,
   "voice": "edge:hu-HU-NoemiNeural"
  },
  "a2175030232a9806": {
@@ -307,18 +314,11 @@
   "chars": 459,
   "voice": "edge:hu-HU-NoemiNeural"
  },
- "7eba6f246c25783d": {
+ "d61500d3a29c0b66": {
   "scen": "eger",
   "where": "liceum",
   "from": "Vera (levéltár)",
-  "chars": 464,
-  "voice": "edge:hu-HU-NoemiNeural"
- },
- "8dcc22f994aa6dea": {
-  "scen": "eger",
-  "where": "gardonyi",
-  "from": "Vera (levéltár)",
-  "chars": 494,
+  "chars": 481,
   "voice": "edge:hu-HU-NoemiNeural"
  },
  "a53644ce9fc1d279": {
@@ -328,32 +328,32 @@
   "chars": 459,
   "voice": "edge:hu-HU-NoemiNeural"
  },
- "b058366e25f310a3": {
+ "5a99e3e15b06f692": {
   "scen": "eger",
   "where": "final",
   "from": "Vera (levéltár)",
-  "chars": 792,
+  "chars": 698,
   "voice": "edge:hu-HU-NoemiNeural"
  },
- "39af635ea976493e": {
+ "ad7d2fb46be8d1c2": {
   "scen": "veszprem",
   "where": "ovaros",
   "from": "Vera (levéltár)",
-  "chars": 501,
+  "chars": 371,
   "voice": "edge:hu-HU-NoemiNeural"
  },
- "68965c879864b975": {
+ "65b885931c3fbc1a": {
   "scen": "veszprem",
   "where": "szinhaz",
   "from": "Vera (levéltár)",
-  "chars": 269,
+  "chars": 241,
   "voice": "edge:hu-HU-NoemiNeural"
  },
- "91e90942aa3ce8c3": {
+ "2f437487ceb9963d": {
   "scen": "veszprem",
   "where": "final",
   "from": "Vera (levéltár)",
-  "chars": 680,
+  "chars": 561,
   "voice": "edge:hu-HU-NoemiNeural"
  }
 }
