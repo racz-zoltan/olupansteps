@@ -545,21 +545,45 @@ def main():
         simp.append((wid, hw, kept, at))
         for p in kept:
             coords[p[0]] = (p[1], p[2])
-    # a komp végpontja néha a vízben, a mólón áll, és nem közös pont az úthálózattal: rövid (≤200 m) összekötést húzunk a legközelebbi útpontig
+    # a komp végpontja néha a vízben, a mólón áll, és nem közös pont az úthálózattal: rövid (≤300 m) összekötést húzunk a legközelebbi útpontig
+    # A móló vagy az úszóház gyakran különálló, pár méteres útdarab: csak nagy, összefüggő úthálózathoz (≥100 pont) kötünk.
+    par = {}
+
+    def root(x):
+        while par.setdefault(x, x) != x:
+            par[x] = par[par[x]]
+            x = par[x]
+        return x
+    fdeg = defaultdict(int)
+    for wid, hw, kept, at in simp:
+        if hw == 'ferry':
+            fdeg[kept[0][0]] += 1
+            fdeg[kept[-1][0]] += 1
+            for p in kept[1:-1]:
+                fdeg[p[0]] += 2
+        else:
+            for p, q in zip(kept, kept[1:]):
+                x, y = root(p[0]), root(q[0])
+                if x != y:
+                    par[x] = y
+    csize = defaultdict(int)
+    for x in list(par):
+        csize[root(x)] += 1
     grid = defaultdict(list)
     for wid, hw, kept, at in simp:
         if hw != 'ferry':
             for p in kept:
-                grid[(int(p[1] * 500), int(p[2] * 350))].append(p)
+                if csize[root(p[0])] >= 100:
+                    grid[(int(p[1] * 300), int(p[2] * 200))].append(p)
     links, lid = 0, -1
     for wid, hw, kept, at in list(simp):
         if hw != 'ferry':
             continue
         for p in (kept[0], kept[-1]):
-            if W.use[p[0]] > 2:
-                continue
-            best, bd = None, 200.0
-            gy, gx = int(p[1] * 500), int(p[2] * 350)
+            if fdeg[p[0]] != 1 or (p[0] in par and csize[root(p[0])] >= 100):
+                continue  # két kompszakasz közös pontja, vagy már rendes úton áll
+            best, bd = None, 300.0
+            gy, gx = int(p[1] * 300), int(p[2] * 200)
             for dy in (-1, 0, 1):
                 for dx in (-1, 0, 1):
                     for q in grid.get((gy + dy, gx + dx), ()):
@@ -570,6 +594,7 @@ def main():
                 simp.append((lid, 'footway', [p, best], 0))
                 lid -= 1
                 links += 1
+    del par, csize, grid
     if links:
         print(f'{cc}: {links} kompvég összekötve az úthálózattal', flush=True)
     # gázlók: még a teljes úthálózatból (utána W.ways felszabadul a memóriaspórolás miatt)
