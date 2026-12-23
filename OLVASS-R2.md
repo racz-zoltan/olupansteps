@@ -60,3 +60,9 @@ menti: alaptérkép (ha a saját PMTiles van kiválasztva), turistajelzések, do
 ## Sátorháló (tents/)
 
 A `Sátorháló (R2)` munkafolyamat (havonta, vagy kézzel) írja: `tents/index.json` és `tents/geo-<ország>-<dátum>.json.gz`. Az app „Sátorral” füle olvassa. Az `offline/` országcsomagokat nem érinti; új beállítás vagy kulcs nem kell hozzá. A 20 km-nél hosszabb (legfeljebb 24 km-es) szakaszok az index külön `long` listájában vannak; az app csak a „Lehet benne egy hosszabb nap” kapcsolóval használja őket. Az `other` lista a halványan jelölt kempingeké (2 km-en belüli, összevont szomszéd, vagy az OSM szerint nem sátras hely, az okkal).
+
+## Erdőlátogatási korlátozások (closures.yml)
+
+Az „Erdőlátogatási korlátozások (R2)” munkafolyamat naponta egyszer (03:17 UTC) letölti a heyjoe.hu nyílt listáját, tömöríti, és
+`offline/closures.json` néven az R2-re teszi. Első alkalommal kézzel kell elindítani: Actions → Erdőlátogatási korlátozások (R2) → Run workflow.
+Új kulcs nem kell, ugyanazokat a Secretseket használja. Ha a forrás nem érhető el vagy gyanúsan hiányos, a futás hibával áll le, és a korábbi lista marad.

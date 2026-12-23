@@ -37,3 +37,5 @@ Saját licencük szerint, a részletek a `lib/OLVASS-licencek.txt` fájlban:
 - Temaki térképi ikonok (Rapid) – CC0 1.0
 - Inter és Noto Sans betűtípus – SIL Open Font License 1.1; Special Elite – Apache License 2.0
 - Térképadat: © OpenStreetMap közreműködők, ODbL 1.0
+- Erdőlátogatási korlátozások: heyjoe.hu (saját webes térképen hivatkozással felhasználható,
+  https://heyjoe.hu/index.php?oldal=erdolatogatasi_korlatozas_terkep)

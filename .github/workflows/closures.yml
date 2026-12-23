@@ -1,0 +1,54 @@
+# Erdőlátogatási korlátozások (vadászat, fakitermelés, lezárás) naponta a heyjoe.hu nyílt GeoJSON-jából → R2: offline/closures.json
+# A letöltés itt, naponta egyszer történik: az appot használók nem terhelik a heyjoe.hu-t, és az IP-címük sem jut el oda.
+# Ha a forrás nem elérhető vagy hiányos, a korábbi fájl marad érvényben (az app kiírja, mikori).
+name: Erdőlátogatási korlátozások (R2)
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 3 * * *'   # naponta 03:17 UTC
+
+concurrency:
+  group: offline-closures
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  closures:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+      AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+      AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_BUCKET: ${{ secrets.R2_BUCKET }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Eszközök
+        run: pip install --quiet shapely
+      - name: Letöltés és tömörítés
+        run: |
+          set -euo pipefail
+          EP="https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
+          aws s3 cp "s3://${R2_BUCKET}/offline/closures.json" prev.json --endpoint-url "$EP" --only-show-errors 2>/dev/null || echo '{}' > prev.json
+          curl -sSfL --retry 5 --retry-delay 60 --retry-all-errors --connect-timeout 30 --max-time 300 --max-filesize 60000000 \
+            -A 'OlupanSeta/1.0 (+https://seta.olupan.com; olupan@proton.me)' \
+            -o heyjoe.geojson https://heyjoe.hu/erdolatogatasi_korlatozas_geojson.php
+          ls -l heyjoe.geojson
+          python3 tiles/build_closures.py heyjoe.geojson prev.json closures.json
+          ls -l closures.json
+          aws s3 cp closures.json "s3://${R2_BUCKET}/offline/closures.json" --endpoint-url "$EP" --only-show-errors \
+            --content-type application/json --cache-control 'no-cache, max-age=0'
+          python3 - >> "$GITHUB_STEP_SUMMARY" <<'PY'
+          import json
+          J = json.load(open('closures.json'))
+          print(f"**{len(J['items'])} érvényes korlátozás**, frissítve {J['at']}, forrás: heyjoe.hu\n")
+          print('| Név | Első nap | Napok | Jelzett út kivétel |\n|---|---|---|---|')
+          for o in J['items'][:60]:
+              print(f"| {o['n'].replace('|', '/')} | {o['d'][0][0]} | {len(o['d'])} | {'igen' if o.get('tr') else ''} |")
+          PY
