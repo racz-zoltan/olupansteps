@@ -1,20 +1,26 @@
-# Sátorháló-felmérés: hol lehet sátorhelytől sátorhelyig vándorolni (napi legfeljebb 20 km, jelzett úton).
-# Kézzel indul (Actions → „Sátorháló-felmérés” → Run workflow). CSAK SZÁMOL: az appot, a térképcsomagokat és az R2 tárolót
-# nem érinti, kulcsot nem használ. Az eredmény a futás összefoglalójában olvasható, a részletek (JSON, GPX) letölthetők a futás aljáról.
-name: Sátorháló-felmérés
+# Sátorháló: sátorhelyek és a köztük lévő napi gyalogutak (legfeljebb 20 km, külön listában 24 km-ig, jelzett úton), országonként és a határokon át.
+# Az app „Sátorral” füle és a Sátorháló térképréteg ezt olvassa (R2: tents/index.json és tents/geo-<ország>-<dátum>.json.gz).
+# A kempingek lassan változnak: havonta elég, vagy kézzel (Actions → „Sátorháló (R2)” → Run workflow).
+# A térképcsomagokat (offline/) nem érinti.
+name: Sátorháló (R2)
 
 on:
   workflow_dispatch:
+  schedule:
+    - cron: '41 0 3 * *'   # minden hónap 3-án 00:41 UTC
 
 concurrency:
   group: tents
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 permissions:
   contents: read
 
+env:
+  NE_URL: https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_admin_0_countries.geojson
+
 jobs:
-  tents:
+  country:
     name: ${{ matrix.country }}
     runs-on: ubuntu-24.04
     timeout-minutes: 120
@@ -31,20 +37,96 @@ jobs:
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup || true
           sudo fallocate -l 6G /swapfile2 && sudo chmod 600 /swapfile2 && sudo mkswap /swapfile2 >/dev/null && sudo swapon /swapfile2 || true
           sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
-          pip install --quiet osmium numpy scipy
-      - name: Felmérés
+          pip install --quiet osmium numpy scipy shapely
+      - name: Sátorhelyek és napi utak
         run: |
           set -euo pipefail
           X=${{ matrix.country }}; CC=${X#*:}; C=${X%%:*}
+          curl -sSfL --retry 4 -o ne.geojson "$NE_URL"
           bash tiles/fetch_osm.sh "$C" "$C.osm.pbf"
+          mkdir -p out
           osmium tags-filter "$C.osm.pbf" w/highway r/route=hiking,foot nwr/tourism=camp_site,camp_pitch,caravan_site \
-            n/highway=bus_stop nw/public_transport=platform n/railway=station,halt n/place=city,town,village,hamlet -o t.osm.pbf --overwrite
-          rm -f "$C.osm.pbf"; ls -lh t.osm.pbf
-          python3 tiles/count_tents.py t.osm.pbf "$CC" out
-          cat "out/$CC-osszefoglalo.md" >> "$GITHUB_STEP_SUMMARY"
-          echo "NEV=satorhalo-$CC" >> "$GITHUB_ENV"
+            n/highway=bus_stop nw/public_transport=platform n/railway=station,halt n/place=city,town,village,hamlet -o "out/$CC.osm.pbf" --overwrite
+          rm -f "$C.osm.pbf"; ls -lh out
+          python3 tiles/build_tents.py country "out/$CC.osm.pbf" "$CC" ne.geojson "out/$CC.json" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "CC=$CC" >> "$GITHUB_ENV"
       - uses: actions/upload-artifact@v4
-        with:
-          name: ${{ env.NEV }}
-          path: out/
-          retention-days: 30
+        with: { name: "tents-${{ env.CC }}", path: "out/*.json", retention-days: 30 }
+      - uses: actions/upload-artifact@v4
+        with: { name: "pbf-${{ env.CC }}", path: "out/*.osm.pbf", retention-days: 1, compression-level: 0 }
+
+  border:
+    name: határ ${{ matrix.pair }}
+    needs: country
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        pair: ['hu:sk', 'hu:at', 'hu:si', 'at:si', 'at:cz', 'at:sk', 'cz:sk']
+    steps:
+      - uses: actions/checkout@v5
+      - name: Eszközök
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
+          pip install --quiet osmium numpy scipy shapely
+          P=${{ matrix.pair }}; echo "A=${P%%:*}" >> "$GITHUB_ENV"; echo "B=${P#*:}" >> "$GITHUB_ENV"
+      - uses: actions/download-artifact@v4
+        with: { name: "tents-${{ env.A }}", path: in }
+      - uses: actions/download-artifact@v4
+        with: { name: "tents-${{ env.B }}", path: in }
+      - uses: actions/download-artifact@v4
+        with: { name: "pbf-${{ env.A }}", path: in }
+      - uses: actions/download-artifact@v4
+        with: { name: "pbf-${{ env.B }}", path: in }
+      - name: Határon átnyúló napi utak
+        run: |
+          set -euo pipefail
+          curl -sSfL --retry 4 -o ne.geojson "$NE_URL"
+          mkdir -p out
+          python3 tiles/build_tents.py strip ne.geojson "$A" "$B" strip.geojson
+          # előbb mindkét ország a sávra vágva, csak utána egyesítve (kevesebb memória)
+          for C in "$A" "$B"; do osmium extract -p strip.geojson "in/$C.osm.pbf" -o "s-$C.osm.pbf" --overwrite; rm -f "in/$C.osm.pbf"; done
+          osmium merge "s-$A.osm.pbf" "s-$B.osm.pbf" -o m.osm.pbf --overwrite; ls -lh m.osm.pbf
+          python3 tiles/build_tents.py border m.osm.pbf "in/$A.json" "in/$B.json" strip.geojson "out/border-$A-$B.json" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with: { name: "tents-border-${{ env.A }}-${{ env.B }}", path: "out/*.json", retention-days: 30 }
+
+  publish:
+    name: Feltöltés
+    needs: [country, border]
+    # ha csak egy határsáv nem sikerült, a többi akkor is mehet; ország nem hiányozhat (a publish lépés ellenőrzi)
+    if: ${{ !cancelled() && needs.country.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+      AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+      AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_BUCKET: ${{ secrets.R2_BUCKET }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with: { pattern: "tents-*", path: in, merge-multiple: true }
+      - name: Összefésülés és feltöltés
+        run: |
+          set -euo pipefail
+          pip install --quiet osmium numpy scipy
+          VER=$(date -u +%Y%m%d%H%M); EP="https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
+          python3 tiles/build_tents.py publish out "$VER" in/*.json | tee -a "$GITHUB_STEP_SUMMARY"
+          ls -lh out
+          for F in out/geo-*.json.gz; do
+            aws s3 cp "$F" "s3://${R2_BUCKET}/tents/$(basename "$F")" --endpoint-url "$EP" --only-show-errors \
+              --content-type application/octet-stream --cache-control 'public, max-age=31536000, immutable'
+          done
+          # az index a legvégén, hogy mindig meglévő nyomvonalfájlokra mutasson
+          aws s3 cp out/index.json "s3://${R2_BUCKET}/tents/index.json" --endpoint-url "$EP" --only-show-errors \
+            --content-type application/json --cache-control 'no-cache, max-age=0'
+          # országonként a mostani és az előző nyomvonalfájl marad
+          aws s3 ls "s3://${R2_BUCKET}/tents/" --endpoint-url "$EP" | awk '{print $4}' | grep -E '^geo-[a-z]{2}-[0-9]{12}\.json\.gz$' | sort -r \
+            | awk -F- '++n[$2]>2' | while read -r F; do aws s3 rm "s3://${R2_BUCKET}/tents/$F" --endpoint-url "$EP" --only-show-errors; echo "törölve: $F"; done || true

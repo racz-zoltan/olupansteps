@@ -36,6 +36,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from build_graph import no_foot, walkable  # ugyanaz a járhatósági szabály, mint az app úthálózatánál
 
 DAY_MAX, DAY_MIN = 20000, 5000     # egy nap hossza (m)
+DAY_LONG = 24000                  # az egyetlen megengedett hosszabb nap (csak külön kérésre, build_tents.py)
 MARKED_MIN = 0.5                   # a napi út ennyi része legyen jelzett
 SNAP = 600                         # a sátorhely és a legközelebbi út között legfeljebb ennyi (m)
 SPOT = 2000                        # ennél közelebbi helyek egy állomásnak számítanak (m)
@@ -105,7 +106,7 @@ class Read(osmium.SimpleHandler):
         self.skip = Counter()
         # tömör tömbök (Ausztriában több tízmillió pont): csomópont-azonosító, koordináta, pontszám utanként
         self.ref, self.la, self.lo, self.cnt = array('q'), array('i'), array('i'), array('i')
-        self.wid, self.wfac, self.wmk = array('q'), array('f'), array('b')
+        self.wid, self.wfac, self.wmk, self.wpt = array('q'), array('f'), array('b'), array('b')
 
     def camp(self, t, la, lo, big):
         r = tent_level(t)
@@ -153,6 +154,7 @@ class Read(osmium.SimpleHandler):
         self.cnt.append(len(ns))
         self.wid.append(w.id)
         self.wmk.append(mk)
+        self.wpt.append(hw in ('path', 'track', 'footway', 'bridleway', 'steps'))
         # a jelzett út előnyben, forgalmas út csak szükségből
         self.wfac.append(1.0 if mk else 3.0 if hw in BIG else 1.6 if hw == 'tertiary' else 1.25)
 
@@ -216,7 +218,7 @@ class Net:
         self.n = nk + len(extra)
         self.C = np.concatenate([C[key], C[list(extra)] if extra else np.zeros((0, 2))])
         U, V, L, W, I, J = (np.array(x) for x in (U, V, L, W, I, J))
-        fac, mk = np.array(R.wfac, dtype=np.float64), np.array(R.wmk, dtype=bool)
+        fac, mk, pt = np.array(R.wfac, dtype=np.float64), np.array(R.wmk, dtype=bool), np.array(R.wpt, dtype=bool)
         a, b = np.minimum(U, V), np.maximum(U, V)
         cost = np.maximum(L, 0.5) * fac[W]
         k = a.astype(np.int64) * self.n + b
@@ -225,6 +227,7 @@ class Net:
         f = np.concatenate([[True], k[1:] != k[:-1]]) & (a[o] != b[o])  # párhuzamos élekből a legolcsóbb, hurok nélkül
         o = o[f]
         self.key, self.a, self.len, self.mk = k[f], a[o], L[o], mk[W[o]]
+        self.pt = pt[W[o]]
         self.w, self.i, self.j, self.u = np.array(R.wid)[W[o]], I[o], J[o], U[o]
         x, y, c = a[o], b[o], cost[o]
         self.M = csr_matrix((np.concatenate([c, c]), (np.concatenate([x, y]), np.concatenate([y, x]))), shape=(self.n, self.n))
@@ -270,13 +273,19 @@ def spots(camps):
     return out
 
 
-def legs(net, S):
-    """Napi utak: minden állomásból a 20 km-en belül elérhetők (jelzett úton előnyben; ha az túl hosszú, a legrövidebb)."""
+def legs(net, S, top=0):
+    """Napi utak: minden állomásból a 20 km-en belül elérhetők (jelzett úton előnyben; ha az túl hosszú, a legrövidebb).
+
+    Ha top nagyobb a napi határnál, azok a párok is bekerülnek, amelyek csak hosszabb úton (legfeljebb top) köthetők össze;
+    ahol van 20 km-en belüli jó út, mindig az marad."""
     on = [i for i, s in enumerate(S) if s['node'] is not None]
     node = np.array([S[i]['node'] for i in on], dtype=np.int64)
     E = {}
     for x, i in enumerate(on):
-        for M, lim in ((net.M, DAY_MAX * 1.6), (net.Mlen, DAY_MAX)):
+        T = [(net.M, DAY_MAX * 1.6, DAY_MIN, DAY_MAX), (net.Mlen, DAY_MAX, DAY_MIN, DAY_MAX)]
+        if top > DAY_MAX:
+            T += [(net.M, top * 1.6, DAY_MAX, top), (net.Mlen, top, DAY_MAX, top)]
+        for M, lim, lo, hi in T:
             d, pred = dijkstra(M, directed=False, indices=int(node[x]), limit=lim, return_predecessors=True)
             for y in np.nonzero(np.isfinite(d[node]))[0]:
                 j = on[y]
@@ -287,7 +296,7 @@ def legs(net, S):
                     continue
                 ix = np.array([p[0] for p in P])
                 L = float(net.len[ix].sum()) + S[i]['snap'] + S[j]['snap']
-                if not DAY_MIN <= L <= DAY_MAX:
+                if not lo <= L <= hi:
                     continue
                 m = float(net.len[ix][net.mk[ix]].sum()) / L
                 if (i, j) not in E or m > E[(i, j)]['mk']:
