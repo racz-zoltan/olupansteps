@@ -44,6 +44,8 @@ STOP_BUS, STOP_RAIL = 1200, 2000   # megálló a sátorhelytől légvonalban (m)
 HOP_MIN, HOP_MAX = 8000, 40000     # áthidalás légvonalban (m)
 CLOSED = re.compile(r'nem üzemel|bezárt|megszűnt|felhagy|closed permanently|permanently closed|out of business|abandoned|geschlossen dauerhaft', re.I)
 YES = {'yes', 'designated', 'only', 'permissive', 'customers'}
+ROAD_MAX = 1000                    # jelöletlen autóút (elsőrendű, másodrendű) lakott helyen kívül egy napi úton legfeljebb ennyi (m)
+TOWN = {'residential', 'living_street', 'pedestrian'}
 BIG = {'primary', 'primary_link', 'trunk', 'trunk_link', 'secondary', 'secondary_link'}
 
 
@@ -107,6 +109,7 @@ class Read(osmium.SimpleHandler):
         # tömör tömbök (Ausztriában több tízmillió pont): csomópont-azonosító, koordináta, pontszám utanként
         self.ref, self.la, self.lo, self.cnt = array('q'), array('i'), array('i'), array('i')
         self.wid, self.wfac, self.wmk, self.wpt = array('q'), array('f'), array('b'), array('b')
+        self.wres, self.wbig = array('b'), array('b')   # lakóutca; jelöletlen autóút
 
     def camp(self, t, la, lo, big):
         r = tent_level(t)
@@ -155,6 +158,8 @@ class Read(osmium.SimpleHandler):
         self.wid.append(w.id)
         self.wmk.append(mk)
         self.wpt.append(hw in ('path', 'track', 'footway', 'bridleway', 'steps'))
+        self.wres.append(hw in TOWN)
+        self.wbig.append(hw in BIG and not mk)
         # a jelzett út előnyben, forgalmas út csak szükségből
         self.wfac.append(1.0 if mk else 3.0 if hw in BIG else 1.6 if hw == 'tertiary' else 1.25)
 
@@ -190,6 +195,9 @@ class Net:
         num = np.cumsum(key) - 1
         C = np.column_stack([np.array(R.la, dtype=np.int32)[first] / 1e7, np.array(R.lo, dtype=np.int32)[first] / 1e7])
         R.ref = R.la = R.lo = None
+        # lakott hely: a közelben lakóutca van (kb. 130–250 m-es rács)
+        cell = lambda P: np.floor(P[:, 0] / .0012).astype(np.int64) * 10 ** 6 + np.floor(P[:, 1] / .0018).astype(np.int64)
+        town = np.unique(cell(C[inv[np.repeat(np.array(R.wres, dtype=bool), wn)]]))
         del allr, first, ids
         # köztes csomópont legalább 300 m-enként, hogy az út mellett fekvő kemping is rákapcsolódjon
         U, V, L, W, I, J = [], [], [], [], [], []
@@ -220,7 +228,13 @@ class Net:
         U, V, L, W, I, J = (np.array(x) for x in (U, V, L, W, I, J))
         fac, mk, pt = np.array(R.wfac, dtype=np.float64), np.array(R.wmk, dtype=bool), np.array(R.wpt, dtype=bool)
         a, b = np.minimum(U, V), np.maximum(U, V)
-        cost = np.maximum(L, 0.5) * fac[W]
+        mid = (self.C[U] + self.C[V]) / 2
+        near = np.zeros(len(U), bool)
+        for i in (-1, 0, 1):
+            for j in (-1, 0, 1):
+                near |= np.isin(cell(mid + np.array([i * .0012, j * .0018])), town)
+        road = np.array(R.wbig, dtype=bool)[W] & ~near    # jelöletlen autóút lakott helyen kívül: csak végszükségből
+        cost = np.maximum(L, 0.5) * fac[W] * np.where(road, 4.0, 1.0)
         k = a.astype(np.int64) * self.n + b
         o = np.lexsort((cost, k))
         k = k[o]
@@ -228,10 +242,12 @@ class Net:
         o = o[f]
         self.key, self.a, self.len, self.mk = k[f], a[o], L[o], mk[W[o]]
         self.pt = pt[W[o]]
+        self.road = road[o]
         self.w, self.i, self.j, self.u = np.array(R.wid)[W[o]], I[o], J[o], U[o]
         x, y, c = a[o], b[o], cost[o]
         self.M = csr_matrix((np.concatenate([c, c]), (np.concatenate([x, y]), np.concatenate([y, x]))), shape=(self.n, self.n))
-        self.Mlen = csr_matrix((np.concatenate([self.len, self.len]).clip(.5), (np.concatenate([x, y]), np.concatenate([y, x]))), shape=(self.n, self.n))
+        ln = (self.len * np.where(self.road, 10.0, 1.0)).clip(.5)
+        self.Mlen = csr_matrix((np.concatenate([ln, ln]), (np.concatenate([x, y]), np.concatenate([y, x]))), shape=(self.n, self.n))
         _, self.comp = connected_components(self.M, directed=False)
         size = np.bincount(self.comp)
         self.good = size[self.comp] >= 200  # elszigetelt útdarabra nem kapcsolunk rá sátorhelyet
@@ -257,7 +273,7 @@ class Net:
         return E[::-1]
 
 
-def spots(camps):
+def spots(camps, merged=None):
     """Egymáshoz közeli helyek (pl. egy tóparti kempingsor) egy állomás: a kifejezetten sátras, nevesített hely képviseli."""
     order = sorted(camps, key=lambda c: (-c['lv'], not c['n'], c['pitch'], -c['big']))
     out, grid = [], defaultdict(list)
@@ -266,6 +282,8 @@ def spots(camps):
         near = [s for dx in (-1, 0, 1) for dy in (-1, 0, 1) for s in grid[(gx + dx, gy + dy)] if hav(s['p'], c['p']) < SPOT]
         if near:
             near[0]['more'] += 1
+            if merged is not None:
+                merged.append((c, near[0]))
             continue
         s = dict(c, more=0)
         out.append(s)
@@ -282,9 +300,9 @@ def legs(net, S, top=0):
     node = np.array([S[i]['node'] for i in on], dtype=np.int64)
     E = {}
     for x, i in enumerate(on):
-        T = [(net.M, DAY_MAX * 1.6, DAY_MIN, DAY_MAX), (net.Mlen, DAY_MAX, DAY_MIN, DAY_MAX)]
+        T = [(net.M, DAY_MAX * 1.6, DAY_MIN, DAY_MAX), (net.Mlen, DAY_MAX + 9 * ROAD_MAX, DAY_MIN, DAY_MAX)]
         if top > DAY_MAX:
-            T += [(net.M, top * 1.6, DAY_MAX, top), (net.Mlen, top, DAY_MAX, top)]
+            T += [(net.M, top * 1.6, DAY_MAX, top), (net.Mlen, top + 9 * ROAD_MAX, DAY_MAX, top)]
         for M, lim, lo, hi in T:
             d, pred = dijkstra(M, directed=False, indices=int(node[x]), limit=lim, return_predecessors=True)
             for y in np.nonzero(np.isfinite(d[node]))[0]:
@@ -296,7 +314,7 @@ def legs(net, S, top=0):
                     continue
                 ix = np.array([p[0] for p in P])
                 L = float(net.len[ix].sum()) + S[i]['snap'] + S[j]['snap']
-                if not lo <= L <= hi:
+                if not lo <= L <= hi or float(net.len[ix][net.road[ix]].sum()) > ROAD_MAX:
                     continue
                 m = float(net.len[ix][net.mk[ix]].sum()) / L
                 if (i, j) not in E or m > E[(i, j)]['mk']:

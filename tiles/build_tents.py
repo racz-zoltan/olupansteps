@@ -62,10 +62,15 @@ def tier(t, cc):
     return 0, 'nem derül ki, hogy lehet-e sátrazni'
 
 
+# a térképen halványan, az okkal együtt jelezzük (a szervezett tábor, magánterület és bezárt hely nem kell)
+SHOW = ('csak lakókocsi', 'sátorral nem használható', 'nem derül ki, hogy lehet-e sátrazni', 'glamping vagy vendégház, sátorról nincs adat')
+
+
 class Read(ct.Read):
     def __init__(self, marked, cc=None):
         super().__init__(marked)
         self.cc, self.cid = cc, ''
+        self.other = []   # névvel felvett kempingek, amelyek nem kerültek a hálóba
 
     def node(self, n):
         self.cid = f'n{n.id}'
@@ -87,6 +92,9 @@ class Read(ct.Read):
             return
         if not r[0]:
             self.skip[r[1]] += 1
+            nm = (t.get('name:hu') or t.get('name') or '').strip()
+            if nm and r[1] in SHOW:
+                self.other.append({'id': self.cid, 'n': nm[:80], 'p': (round(la, 5), round(lo, 5)), 'why': r[1]})
             return
         g = lambda *k: next(((t.get(x) or '').split(';')[0].strip() for x in k if t.get(x)), '')
         self.camps.append({'id': self.cid, 'n': g('name:hu', 'name')[:80], 'p': (round(la, 5), round(lo, 5)), 'lv': r[0], 'big': big,
@@ -191,7 +199,11 @@ def do_country(path, cc, ne, out):
     # a kivonat a határon kicsit túlnyúlik: a szomszéd (saját csomaggal rendelkező) ország helyei onnan jönnek
     other = [g for c, g in polys.items() if c != cc]
     camps = [c for c in R.camps if not any(g.contains(Point(c['p'][1], c['p'][0])) for g in other)]
-    S = ct.spots(camps)
+    mg = []
+    S = ct.spots(camps, mg)
+    # az összevont szomszédok is látszanak a térképen (csak névvel; a parcellák nem)
+    O = [o for o in R.other if not any(g.contains(Point(o['p'][1], o['p'][0])) for g in other)]
+    O += [{'id': c['id'], 'n': c['n'], 'p': c['p'], 'why': '', 'at': s['id']} for c, s in mg if c['n'] and not (c['n'] == s['n'] and hav(c['p'], s['p']) < 400)]
     log(f'{len(camps)} sátorhely, {len(S)} állomás')
     legs, net = network(path, R, S, cc == 'is', log)
     if S:
@@ -202,10 +214,10 @@ def do_country(path, cc, ne, out):
         for k, s in enumerate(S):
             s.update(bus=bool(bus[k]), rail=bool(rail[k]), cc=cc, town=R.places[pl[1][k]][2] if pl is not None and pl[0][k] < 6000 else '')
             s.pop('node'), s.pop('snap')
-    json.dump({'cc': cc, 'spots': S, 'legs': [[S[i]['id'], S[j]['id'], d, m, g] for i, j, d, m, g in legs], 'skip': dict(R.skip)},
+    json.dump({'cc': cc, 'spots': S, 'legs': [[S[i]['id'], S[j]['id'], d, m, g] for i, j, d, m, g in legs], 'skip': dict(R.skip), 'other': O},
               open(out, 'w'), ensure_ascii=False)
     md = [f'### Sátorháló – {cc}', '', f"Biztos: **{sum(s['lv'] == 2 for s in S)}**, valószínű: **{sum(s['lv'] == 1 for s in S)}** állomás; napi út: **{sum(l[2] <= ct.DAY_MAX for l in legs)}**, 20–24 km-es: **{sum(l[2] > ct.DAY_MAX for l in legs)}**", '',
-          'Kimaradt: ' + (', '.join(f'{k}: {v}' for k, v in R.skip.most_common()) or 'semmi'), '']
+          f"Halvány jelölés: **{len(O)}** kemping (összevont szomszéd vagy sátrat nem jelöl)", '', 'Kimaradt: ' + (', '.join(f'{k}: {v}' for k, v in R.skip.most_common()) or 'semmi'), '']
     print('\n'.join(md))
     log('kész')
 
@@ -268,6 +280,13 @@ def do_publish(outdir, ver, files):
         sys.exit(f'gyanúsan kevés adat ({len(ccs)} ország, {len(S)} állomás, {ns} út): nem töltjük fel')
     # hely: [név, település, szélesség, hosszúság, szint, megálló (1 busz, 2 vonat), ország, díj, nyitva, web, telefon]
     spots = [[s['n'], s['town'], *s['p'], s['lv'], s['bus'] + 2 * s['rail'], s['cc'], s['fee'], s['open'], s['web'], s['tel']] for s in S.values()]
+    # halvány kempingek: [név, szélesség, hosszúság, ok sorszáma (0: összevont szomszéd), a képviselő hely sorszáma vagy -1]
+    seen, other = set(ids), []
+    for d in D:
+        for o in d.get('other', []):
+            if o['id'] not in seen:
+                seen.add(o['id'])
+                other.append([o['n'], *o['p'], SHOW.index(o['why']) + 1 if o['why'] else 0, ids.get(o.get('at'), -1)])
     legs, geo = [], {c: {} for c in ccs}
     for n, (a, b, m, k, g) in enumerate(LL):
         legs.append([ids[a], ids[b], m, k])
@@ -277,7 +296,7 @@ def do_publish(outdir, ver, files):
         F[c] = f'geo-{c}-{ver}.json.gz'
         with open(os.path.join(outdir, F[c]), 'wb') as f:
             f.write(gzip.compress(json.dumps(g, separators=(',', ':')).encode(), 9, mtime=0))
-    json.dump({'v': 1, 'ver': ver, 'day_max': ct.DAY_MAX, 'long_max': ct.DAY_LONG, 'geo': F, 'spots': spots, 'legs': legs[:ns], 'long': legs[ns:]}, open(os.path.join(outdir, 'index.json'), 'w'),
+    json.dump({'v': 1, 'ver': ver, 'day_max': ct.DAY_MAX, 'long_max': ct.DAY_LONG, 'geo': F, 'spots': spots, 'legs': legs[:ns], 'long': legs[ns:], 'other': other}, open(os.path.join(outdir, 'index.json'), 'w'),
               ensure_ascii=False, separators=(',', ':'))
     cross = sum(S[a]['cc'] != S[b]['cc'] for a, b, *_ in L.values())
     print(f'### Sátorháló összesen\n\n{len(S)} állomás, {ns} napi út és {len(L) - ns} hosszabb (20–24 km) szakasz, ebből {cross} országhatáron át.\n')

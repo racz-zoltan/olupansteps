@@ -59,4 +59,4 @@ menti: alaptérkép (ha a saját PMTiles van kiválasztva), turistajelzések, do
 
 ## Sátorháló (tents/)
 
-A `Sátorháló (R2)` munkafolyamat (havonta, vagy kézzel) írja: `tents/index.json` és `tents/geo-<ország>-<dátum>.json.gz`. Az app „Sátorral” füle olvassa. Az `offline/` országcsomagokat nem érinti; új beállítás vagy kulcs nem kell hozzá. A 20 km-nél hosszabb (legfeljebb 24 km-es) szakaszok az index külön `long` listájában vannak; az app csak a „Lehet benne egy hosszabb nap” kapcsolóval használja őket.
+A `Sátorháló (R2)` munkafolyamat (havonta, vagy kézzel) írja: `tents/index.json` és `tents/geo-<ország>-<dátum>.json.gz`. Az app „Sátorral” füle olvassa. Az `offline/` országcsomagokat nem érinti; új beállítás vagy kulcs nem kell hozzá. A 20 km-nél hosszabb (legfeljebb 24 km-es) szakaszok az index külön `long` listájában vannak; az app csak a „Lehet benne egy hosszabb nap” kapcsolóval használja őket. Az `other` lista a halványan jelölt kempingeké (2 km-en belüli, összevont szomszéd, vagy az OSM szerint nem sátras hely, az okkal).
