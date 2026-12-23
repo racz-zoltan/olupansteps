@@ -1,0 +1,50 @@
+# Sátorháló-felmérés: hol lehet sátorhelytől sátorhelyig vándorolni (napi legfeljebb 20 km, jelzett úton).
+# Kézzel indul (Actions → „Sátorháló-felmérés” → Run workflow). CSAK SZÁMOL: az appot, a térképcsomagokat és az R2 tárolót
+# nem érinti, kulcsot nem használ. Az eredmény a futás összefoglalójában olvasható, a részletek (JSON, GPX) letölthetők a futás aljáról.
+name: Sátorháló-felmérés
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: tents
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  tents:
+    name: ${{ matrix.country }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        country: ['hungary:hu', 'slovenia:si', 'austria:at', 'slovakia:sk', 'czech-republic:cz', 'iceland:is']
+    steps:
+      - uses: actions/checkout@v5
+      - name: Tartalék memória és eszközök
+        run: |
+          set -euo pipefail
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup || true
+          sudo fallocate -l 6G /swapfile2 && sudo chmod 600 /swapfile2 && sudo mkswap /swapfile2 >/dev/null && sudo swapon /swapfile2 || true
+          sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
+          pip install --quiet osmium numpy scipy
+      - name: Felmérés
+        run: |
+          set -euo pipefail
+          X=${{ matrix.country }}; CC=${X#*:}; C=${X%%:*}
+          bash tiles/fetch_osm.sh "$C" "$C.osm.pbf"
+          osmium tags-filter "$C.osm.pbf" w/highway r/route=hiking,foot nwr/tourism=camp_site,camp_pitch,caravan_site \
+            n/highway=bus_stop nw/public_transport=platform n/railway=station,halt n/place=city,town,village,hamlet -o t.osm.pbf --overwrite
+          rm -f "$C.osm.pbf"; ls -lh t.osm.pbf
+          python3 tiles/count_tents.py t.osm.pbf "$CC" out
+          cat "out/$CC-osszefoglalo.md" >> "$GITHUB_STEP_SUMMARY"
+          echo "NEV=satorhalo-$CC" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.NEV }}
+          path: out/
+          retention-days: 30
