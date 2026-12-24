@@ -46,6 +46,7 @@ CLUB = re.compile(r'alpenverein|\b(?:ö|oe)av\b|\bdav\b|\bavs\b|\bcai\b|naturfre
 HIGH = re.compile(r'h[oö]henweg|h[oö]henroute|h[uü]ttenrunde|h[uü]ttentour|h[uü]ttenweg|h[uü]ttentrek|h[uü]ttenwander|runde\b.*h[uü]tte|panoramaweg|karnischer|'
                   r'adlerweg|arnoweg|nockberge-?trail|kat[ -]?walk|via alpina|weitwanderweg|alpe[- ]adria|luchs ?trail|lasörling|lasorling|venediger|glockner|tauern|traverse|reibn', re.I)
 
+NOHIGH = re.compile(r'pilgerweg|jakobsweg|radweg|themenweg', re.I)
 
 def hut_level(t):
     """(szint, ok); None = nem menedékház."""
@@ -99,7 +100,7 @@ class Rel(ct.Rel):
             seen.add(i)
             return self.w.get(i, []) + [x for c in self.r.get(i, []) for x in ways(c, seen)]
         for i, n in self.nm.items():
-            if not HIGH.search(n):
+            if not HIGH.search(n) or NOHIGH.search(n):
                 continue
             if i in kids and any(i in L and HIGH.search(self.nm.get(p, '')) for p, L in self.r.items()):
                 continue
@@ -385,8 +386,7 @@ def do_publish(out, ver, dem, files):
     put(f'ways-{ver}.json.gz', {wi[i]: w['g'] for i, w in W.items()})
     json.dump({'v': 1, 'ver': ver, 'kind': 'hut', 'cc': sorted(ccs), 'geo': F, 'wayf': f'ways-{ver}.json.gz', 'ways': [[w['n'], i] for i, w in W.items()],
                'spots': spots, 'legs': legs[:ns], 'long': legs[ns:]}, open(os.path.join(out, 'index.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
-    G = [3 if c['l'][5] >= 4 else min(3, max(1 + (max(c['e'][:2]) > 300) + (max(c['e'][:2]) > 800) + (c['e'][6] > 1800),
-                                         2 if c['l'][5] >= 2 or c['l'][6] >= 2000 and c['e'][6] > 1000 else 1)) for c in C]
+    G = [bt.grade(c['l'][2], max(c['e'][:2]), c['e'][6], c['l'][5]) for c in C]
     alp = sum(c['l'][5] >= 4 for c in C)
     lone = sum(s['lv'] == 2 and not any(ids[S_] in l[:2] for l in legs[:ns]) for S_, s in S.items() if S_ in ids) if len(legs) < 20000 else '?'
     print(f"### Hüttétől hüttéig, összesen\n\n| | |\n|---|---:|\n| kiszolgált ház | {sum(s['lv'] == 2 for s in P)} |\n| önellátó vagy bizonytalan | {sum(s['lv'] == 1 for s in P)} |\n"

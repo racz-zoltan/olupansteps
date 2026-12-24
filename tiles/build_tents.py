@@ -374,6 +374,14 @@ def climbs(lines, dem, d):
     return out
 
 
+def grade(d, up, zmax, sac):
+    """Nehézség 1–3; párja az appban: stGr (turaterv.html). Teljesítménykilométer: táv km + 100 m emelkedőnként 1."""
+    w = d / 1000 + up / 100
+    g = 1 if w <= 18 and up <= 500 else 3 if w > 26 or up > 800 else 2
+    g += zmax > 2500
+    return 3 if sac >= 4 else min(3, max(g, 2) if sac >= 3 else g)
+
+
 def do_publish(outdir, ver, dem, files):
     os.makedirs(outdir, exist_ok=True)
     D = [json.load(open(f)) for f in files]
@@ -425,8 +433,7 @@ def do_publish(outdir, ver, dem, files):
     cross = sum(S[a]['cc'] != S[b]['cc'] for a, b, *_ in L.values())
     print(f'### Sátorháló összesen\n\n{len(S)} állomás, {ns} napi út és {len(L) - ns} hosszabb (20–24 km) szakasz, ebből {cross} országhatáron át.\n')
     # ugyanaz a fokozat, mint az appban (stGr): a nehezebb irány szerint
-    G = [min(3, 1 + (max(e[0], e[1]) > 300) + (max(e[0], e[1]) > 800) + (e[6] > 1800)) if e else 0 for e in EL]
-    G = [g and max(g, 3 if l[5] >= 4 else 2 if l[5] >= 2 or l[6] >= 2000 and e[6] > 1000 else 1) for g, l, e in zip(G, LL, EL)]
+    G = [grade(l[2], max(e[0], e[1]), e[6], l[5]) if e else 0 for l, e in zip(LL, EL)]
     print('| Ország | könnyű | közepes | nehéz | adat nélkül | nehézség nincs jelölve |\n|---|---|---|---|---|---|')
     for c in sorted(ccs):
         q = [i for i, l in enumerate(LL) if S[l[0]]['cc'] == c]
