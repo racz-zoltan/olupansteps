@@ -11,9 +11,13 @@ Megállapodás (2026-12-24):
     táblák képlete szerint (300 m fel, 500 m le, 4 km óránként; a nagyobb és a kisebb fele); a külön kérhető hosszabb nap 9, illetve 11 óra;
   - alpesi út (sac_scale 4–6) és biztosított mászóút (via ferrata, itt: 7) csak akkor, ha nincs rövid kerülő; az app alapból kihagyja az ajánlatokból;
   - a túra a völgyből indul és oda ér le: buszmegálló vagy vasútállomás;
+  - indulás és érkezés lehet fogaskerekű, sikló, kabinos felvonó felső állomása is (libegő csak akkor, ha az OSM szerint nyáron jár): így a nagy
+    mászás kimarad. Az ilyen első és utolsó szakasz rövidebb is lehet; az app kapcsolóval kihagyja őket;
   - az Alpenverein leírásait és nyomvonalait nem vesszük át, minden adat az OpenStreetMapből való.
 
-Hely (spots): [név, település, szélesség, hosszúság, szint, megálló (1 busz, 2 vonat), cella, férőhely, nyitva, web, telefon, magasság (m)]
+Hely (spots): [név, település, szélesség, hosszúság, szint, megálló (1 busz, 2 vonat, 4 felvonó felső állomása), cella, férőhely, nyitva, web, telefon, magasság (m), felvonó]
+  felvonó (csak ahol a megálló 4-es): [alsó állomás, szélesség, hosszúság, vonal neve, fajta (1 fogaskerekű, 2 sikló, 3 kabinos, 4 libegő), nyár (2 jár, 1 nincs jelölve),
+    megálló az alsó állomás közelében (1 busz, 2 vonat)]
   szint: 2 kiszolgált ház, 1 önellátó vagy bizonytalan (kérdezz rá), 3 völgyi megálló
 Napi út (legs, long): [a, b, hossz (m), jelzett %, magassági adatok (mint a sátras hálónál), a nevesített utak sorszámai]
 Nevesített út (ways): [név, OSM-reláció]; a vonalai a ways fájlban: {"sorszám": [kódolt vonal, …]}
@@ -29,6 +33,7 @@ from collections import Counter, defaultdict
 
 import numpy as np
 
+import build_lifts as bl
 import build_tents as bt
 import count_tents as ct
 from count_tents import hav
@@ -36,6 +41,8 @@ from count_tents import hav
 T_MAX, T_LONG = 7 * 60, 9 * 60            # az app ideje (perc), a nehezebb irányban
 B_MAX, B_LONG = 8.5 * 60, 11 * 60         # a táblák képlete (perc)
 T_MIN = 60                                # ennél rövidebb szakasz nem egy nap
+T_MINL = 25                               # felvonó felső állomásától vagy állomásáig rövidebb is lehet
+LIFT_UP = 150                             # ennyivel legyen a felső állomás az alsó fölött (m)
 D_MAX = 22000                             # jelöltek táv szerint (m)
 SPOT_H, SPOT_V = 700, 900                 # összevonás: ház, megálló (m)
 VF = 7
@@ -202,19 +209,24 @@ def network(path, R, H, V, high, log):
                 E[('h', i, 'h', int(j))] = e
         # lejárat: a legközelebbi megállók, különböző völgyekben (egymástól legalább 4 km-re)
         if len(vn):
-            got = []
+            got, gotl = [], []
             for j in sorted(np.nonzero(np.isfinite(d[vn]))[0], key=lambda q: d[vn[q]]):
+                lf = 'lift' in V[j]
                 if hav(s['p'], V[j]['p']) < 400:
+                    if lf:
+                        s.setdefault('nl', V[j]['lift'])
+                        continue
                     s['near'] = max(s.get('near', 0), 2 if V[j]['rail'] else 1)
                     continue
-                if any(hav(V[j]['p'], V[g]['p']) < 4000 for g in got):
+                G_, far, top = (gotl, 1500, 3) if lf else (got, 4000, 4)
+                if len(G_) >= top or any(hav(V[j]['p'], V[g]['p']) < far for g in G_):
                     continue
                 P = net.path(pred, vn[j])
                 e = P and leg(P, s, V[j], .4)
                 if e:
                     E[('h', i, 'v', int(j))] = e
-                    got.append(j)
-                    if len(got) >= 4:
+                    G_.append(j)
+                    if len(got) >= 4 and len(gotl) >= 3:
                         break
         if i % 200 == 199:
             log(f'{i + 1} ház kész')
@@ -269,11 +281,18 @@ def do_country(path, cc, out):
     R.apply_file(path, locations=True, idx='flex_mem')
     H = cluster(R.camps, SPOT_H, lambda c: (-c['lv'], -c['beds'], c['n']))
     V = cluster([s for s in R.stops if s['n']], SPOT_V, lambda c: (not c['rail'], c['id']))
-    log(f'{len(R.camps)} ház, összevonva {len(H)}; {len(R.stops)} megálló, összevonva {len(V)}; {len(high)} nevesített út')
-    vi = {s['id'] for s in V}
-    used, legs, g = network(path, R, H, V, high, log)
+    # felvonók: minden állomás jelölt; hogy melyik a felső, az a domborzatból a feltöltésnél derül ki
+    LF = [x for x in bl.parse(path, log) if x['y'] and (x['k'] <= 3 or x['y'] == 2)]
     kx = math.cos(math.radians(47))
     xy = lambda p: (p[1] * kx * 111320, p[0] * 110540)
+    near = {b: cKDTree([xy(s['p']) for s in q]) if q else None for b, q in ((1, [s for s in R.stops if not s['rail']]), (2, [s for s in R.stops if s['rail']]))}
+    lifts = [{'n': x['n'], 'k': x['k'], 'y': x['y'], 'web': x['web'], 'st': [[*s, sum(b for b, t in near.items() if t and t.query(xy(s[1:3]))[0] < 1200)] for s in x['st']]} for x in LF]
+    VL = cluster([{'id': f'L{cc}{i}_{j}', 'n': s[0] or (x['n'] or 'Felvonó') + ', felső állomás', 'p': (s[1], s[2]), 'rail': False, 'lift': [i, j]} for i, x in enumerate(lifts) for j, s in enumerate(x['st'])],
+                 200, lambda c: c['id'])
+    V += VL
+    log(f'{len(lifts)} felvonó, {len(VL)} állomás; {len(R.camps)} ház, összevonva {len(H)}; {len(R.stops)} megálló, összevonva {len(V)}; {len(high)} nevesített út')
+    vi = {s['id'] for s in V}
+    used, legs, g = network(path, R, H, V, high, log)
     pl = cKDTree([xy(p) for p in R.places]) if R.places else None
     for s in H:
         used.setdefault(s['id'], s)
@@ -286,7 +305,7 @@ def do_country(path, cc, out):
             town = R.places[k][2] if d < (2500 if v else 0) else ''
         S.append({'id': s['id'], 'n': s['n'], 'town': '' if town.lower() in s['n'].lower() else town, 'p': s['p'], 'lv': 3 if v else s['lv'], 'cc': cc,
                   'stop': (2 if s['rail'] else 1) if v else s.get('near', 0), 'beds': s.get('beds', 0), 'open': s.get('open', ''), 'web': s.get('web', ''),
-                  'tel': s.get('tel', ''), 'ele': s.get('ele', 0)})
+                  'tel': s.get('tel', ''), 'ele': s.get('ele', 0), **({'lift': s.get('lift') or s['nl']} if 'lift' in s or 'nl' in s else {})})
     # nevesített út az, amelyik legalább 12 km, és legalább két menedékház mellett (500 m) megy el
     hp = cKDTree([xy(s['p']) for s in H]) if H else None
     ways = []
@@ -298,7 +317,7 @@ def do_country(path, cc, out):
                 near.update(q)
         if ln >= 12000 and len(near) >= 2:
             ways.append({'id': i, 'n': n, 'km': round(ln / 1000), 'huts': len(near), 'g': L})
-    json.dump({'cc': cc, 'spots': S, 'legs': legs, 'ways': ways, 'skip': dict(R.skip)}, open(out, 'w'), ensure_ascii=False)
+    json.dump({'cc': cc, 'spots': S, 'legs': legs, 'lifts': lifts, 'ways': ways, 'skip': dict(R.skip)}, open(out, 'w'), ensure_ascii=False)
     print(f'### Hüttétől hüttéig – {cc}\n\nKiszolgált ház: **{sum(s["lv"] == 2 for s in H)}**, önellátó vagy bizonytalan: **{sum(s["lv"] == 1 for s in H)}**; '
           f'jelölt napi út: **{len(legs)}**\n\nKimaradt: ' + (', '.join(f'{k}: {v}' for k, v in R.skip.most_common()) or 'semmi') + '\n')
     print('Nevesített utak: ' + (', '.join(f"{w['n']} ({w['km']} km, {w['huts']} ház)" for w in sorted(ways, key=lambda w: -w['huts'])) or 'nincs') + '\n')
@@ -311,21 +330,82 @@ def board(up, dn, d):
     return 60 * (max(v, h) + min(v, h) / 2)
 
 
+def tops(D, dem):
+    """{hely: felvonó-adat} a felső állomásokhoz: honnan és mivel lehet feljutni (legfeljebb három, egymáshoz érő vonallal)."""
+    X = D.get('lifts') or []
+    z = iter(dem([(s[1], s[2]) for x in X for s in x['st']]))
+    N = [(i, s, next(z)) for i, x in enumerate(X) for s in x['st']]
+    of = defaultdict(list)
+    for q in N:
+        of[q[0]].append(q)
+    grid = defaultdict(list)
+    for q in N:
+        grid[(round(q[1][1] * 200), round(q[1][2] * 140))].append(q)
+    first = [0]
+    for x in X:
+        first.append(first[-1] + len(x['st']))
+    out = {}
+    for sp in D['spots']:
+        if 'lift' not in sp:
+            continue
+        i, j = sp['lift']
+        me = N[first[i] + j]
+        if me[2] is None:
+            continue
+        best, seen, F = None, {i}, [(i, [i])]
+        while F:
+            l, path = F.pop(0)
+            for q in of[l]:
+                if q[2] is None:
+                    continue
+                if me[2] - q[2] >= LIFT_UP:      # inkább ahova busz vagy vonat jár, aztán a kevesebb átszállás, aztán a mélyebb
+                    v = (-bool(q[1][3]), len(path), q[2])
+                    if best is None or v < best[0]:
+                        best = v, q, path
+                if len(path) < 3:
+                    gy, gx = round(q[1][1] * 200), round(q[1][2] * 140)
+                    for a in (-1, 0, 1):
+                        for b in (-1, 0, 1):
+                            for w in grid.get((gy + a, gx + b), ()):
+                                if w[0] not in seen and hav(w[1][1:3], q[1][1:3]) < 200:
+                                    seen.add(w[0])
+                                    F.append((w[0], path + [w[0]]))
+        if best:
+            _, q, path = best
+            P = [X[l] for l in reversed(path)]
+            nm = ', '.join(dict.fromkeys(x['n'] for x in P if x['n']))
+            out[sp['id']] = [q[1][0], q[1][1], q[1][2], nm, min(x['k'] for x in P) if len({x['k'] for x in P}) == 1 else 3, min(x['y'] for x in P), q[1][3]]
+    return out
+
+
 def do_publish(out, ver, dem, files):
     os.makedirs(out, exist_ok=True)
     S, L, W, ccs = {}, [], {}, set()
+    if isinstance(dem, str):
+        from build_graph import sample_dem
+        src = dem
+        dem = lambda P: sample_dem(src, P, 12)  # noqa: E731
+    TOP = {}
     for f in files:
         D = json.load(open(f))
         ccs.add(D['cc'])
+        T = tops(D, dem)
+        TOP.update(T)
+        # az alsó állomás nem kiindulópont: oda busszal vagy vonattal a rendes megállókon át lehet jutni
+        no = {s['id'] for s in D['spots'] if s['lv'] == 3 and 'lift' in s and s['id'] not in T}
+        # a fogaskerekű és a sikló felső állomása az OSM-ben rendes vasútállomás is: ne szerepeljen kétszer, völgyi megállóként
+        up = [s['p'] for s in D['spots'] if s['lv'] == 3 and s['id'] in T and T[s['id']][4] <= 2]
+        no |= {s['id'] for s in D['spots'] if s['lv'] == 3 and 'lift' not in s and s['stop'] == 2 and any(hav(s['p'], p) < 300 for p in up)}
+        D['spots'] = [s for s in D['spots'] if s['id'] not in no]
+        D['legs'] = [l for l in D['legs'] if l[0] not in no and l[1] not in no]
+        for s in D['spots']:
+            if s['id'] in T:
+                s['stop'] = 4 if s['lv'] == 3 else s['stop'] | 4
         for s in D['spots']:
             S.setdefault(s['id'], s)
         L += D['legs']
         for w in D['ways']:
             W.setdefault(w['id'], w)
-    if isinstance(dem, str):
-        from build_graph import sample_dem
-        src = dem
-        dem = lambda P: sample_dem(src, P, 12)  # noqa: E731
     EL = bt.climbs([l[4] for l in L], dem, [l[2] for l in L])
     no = sum(e is None for e in EL)
     if not L or no > .05 * len(L):
@@ -335,7 +415,7 @@ def do_publish(out, ver, dem, files):
         if not e:
             continue
         t, b = max(e[7], e[8]), max(board(e[0], e[1], l[2]), board(e[1], e[0], l[2]))
-        if min(e[7], e[8]) < T_MIN or t > T_LONG or b > B_LONG:
+        if min(e[7], e[8]) < (T_MINL if S[l[1]]['lv'] == 3 and S[l[1]]['stop'] & 4 else T_MIN) or t > T_LONG or b > B_LONG:
             continue
         C.append({'l': l, 'e': e, 't': t, 'long': t > T_MAX or b > B_MAX, 'v': S[l[1]]['lv'] == 3})
     # ritkítás: ne legyen külön nap az, ami egy másik ház érintésével két rendes nap; házanként legfeljebb KEEP folytatás
@@ -369,7 +449,7 @@ def do_publish(out, ver, dem, files):
     P = [S[i] for i in ids]
     z = dem([tuple(s['p']) for s in P])
     spots = [[s['n'], s['town'], *s['p'], s['lv'], s['stop'], cell(s), s['beds'] or '', s['open'], s['web'], s['tel'],
-              s['ele'] or (round(h) if h is not None else 0)] for s, h in zip(P, z)]
+              s['ele'] or (round(h) if h is not None else 0), *([TOP[s['id']]] if s['id'] in TOP else [])] for s, h in zip(P, z)]
     wi = {w: n for n, w in enumerate(W)}
     legs, geo = [], defaultdict(dict)
     for n, c in enumerate(C):
@@ -390,7 +470,7 @@ def do_publish(out, ver, dem, files):
     alp = sum(c['l'][5] >= 4 for c in C)
     lone = sum(s['lv'] == 2 and not any(ids[S_] in l[:2] for l in legs[:ns]) for S_, s in S.items() if S_ in ids) if len(legs) < 20000 else '?'
     print(f"### Hüttétől hüttéig, összesen\n\n| | |\n|---|---:|\n| kiszolgált ház | {sum(s['lv'] == 2 for s in P)} |\n| önellátó vagy bizonytalan | {sum(s['lv'] == 1 for s in P)} |\n"
-          f"| völgyi megálló | {sum(s['lv'] == 3 for s in P)} |\n| napi út (7 óráig) | {ns} |\n| hosszabb nap (9 óráig) | {len(C) - ns} |\n| ebből völgyi fel- vagy lejárat | {sum(c['v'] for c in C)} |\n"
+          f"| völgyi megálló | {sum(s['lv'] == 3 and s['stop'] != 4 for s in P)} |\n| felvonó vagy fogaskerekű felső állomása | {sum(s['lv'] == 3 and s['stop'] == 4 for s in P)} |\n| napi út (7 óráig) | {ns} |\n| hosszabb nap (9 óráig) | {len(C) - ns} |\n| ebből völgyi fel- vagy lejárat | {sum(c['v'] and S[c['l'][1]]['stop'] != 4 for c in C)} |\n| ebből felvonó felső állomásáról vagy állomásáig | {sum(c['v'] and S[c['l'][1]]['stop'] == 4 for c in C)} |\n"
           f"| könnyű / közepes / nehéz | {' / '.join(str(G.count(k)) for k in (1, 2, 3))} |\n| alpesi út vagy mászóút van benne | {alp} |\n| kiszolgált ház napi út nélkül | {lone} |\n"
           f"| nevesített út | {len(W)} |\n")
 

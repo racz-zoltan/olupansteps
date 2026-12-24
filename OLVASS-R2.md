@@ -68,6 +68,12 @@ A napi utak ötödik eleme a nehézség adata (az első hely → második hely i
 A `Hüttétől hüttéig (R2)` munkafolyamat (`huts.yml`, havonta vagy kézzel; első alkalommal kézzel kell elindítani) írja: `huts/index.json`, `huts/geo-<cella>-<dátum>.json.gz` (napi utak vonalai, 1° × 0,5°-os cellánként) és `huts/ways-<dátum>.json.gz` (nevesített magashegyi utak). Egyelőre csak Ausztria; új ország a munkafolyamat `country` listájában vehető fel. Új kulcs nem kell.
 A szabályok a `tiles/build_huts.py` elején olvashatók: a napot az idő korlátozza (7 óra, külön kérésre 9), a túra völgyi megállóból indul, az alpesi út és a mászóút külön jelölést kap. A futás összefoglalója kiírja a házak, napi utak és nevesített utak számát.
 
+Indulás és érkezés lehet felvonó, sikló vagy fogaskerekű felső állomása is (a hely megállója ilyenkor 4-es, a 13. elem az alsó állomás és a vonal adata). A felismerés a `tiles/build_lifts.py`-ból jön; libegő csak akkor számít, ha az OSM szerint nyáron jár.
+
+## Felvonók és fogaskerekűk (lifts/)
+
+A `Felvonók és fogaskerekűk (R2)` munkafolyamat (`lifts.yml`, havonta vagy kézzel; első alkalommal kézzel kell elindítani) írja: `lifts/index.json` (HU, AT, SK, SI, CZ, IS). A szabályok a `tiles/build_lifts.py` elején olvashatók. A futás összefoglalója névvel felsorolja a fogaskerekűket és a siklókat, és kiírja, ha egy ismert vonal (például a Schneebergbahn) hiányzik. Új kulcs nem kell.
+
 ## Híres útvonalak (fam/)
 
 A `Híres útvonalak (R2)` munkafolyamat (`fam.yml`, havonta vagy kézzel; első alkalommal kézzel kell elindítani) írja: `fam/routes.json`. Az útvonalak neve és felismerése a `tiles/build_fam.py` `LIST` táblájában van; a futás összefoglalója kiírja, melyik hány km, és mit nem talált. Az app „Híres hosszú túraútvonalak” rétege olvassa. Új kulcs nem kell.

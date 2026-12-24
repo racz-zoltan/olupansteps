@@ -43,7 +43,7 @@ jobs:
           bash tiles/fetch_osm.sh "$C" "$C.osm.pbf"
           mkdir -p out
           osmium tags-filter "$C.osm.pbf" w/highway r/route=hiking,foot nwr/tourism=alpine_hut,wilderness_hut \
-            n/highway=bus_stop nw/public_transport=platform n/railway=station,halt n/place=city,town,village,hamlet -o "$CC.osm.pbf" --overwrite
+            n/highway=bus_stop nw/public_transport=platform nw/railway=station,halt w/railway=rail,narrow_gauge,light_rail,tram,preserved,funicular w/aerialway n/aerialway=station n/place=city,town,village,hamlet -o "$CC.osm.pbf" --overwrite
           rm -f "$C.osm.pbf"; ls -lh "$CC.osm.pbf"
           python3 tiles/build_huts.py country "$CC.osm.pbf" "$CC" "out/$CC.json" | tee -a "$GITHUB_STEP_SUMMARY"
           echo "CC=$CC" >> "$GITHUB_ENV"; ls -lh out

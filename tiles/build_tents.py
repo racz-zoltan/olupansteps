@@ -288,11 +288,14 @@ def dec(t):
 
 
 def do_region(files, out):
-    from shapely.geometry import LineString, mapping
+    from shapely.geometry import LineString, Point, mapping
     from shapely.ops import unary_union
     seen, G = set(), []
     for f in files:
-        for a, b, d, m, g, *_ in json.load(open(f))['legs']:
+        J = json.load(open(f))
+        # felvonók állomásai (hüttés adat): az alsó és a felső állomás magassága is kell
+        G += [Point(s[2], s[1]).buffer(.002, 2) for x in J.get('lifts') or [] for s in x['st']]
+        for a, b, d, m, g, *_ in J['legs']:
             if g not in seen:
                 seen.add(g)
                 G.append(LineString([(y, x) for x, y in dec(g)]).buffer(.004, 2).simplify(.001))
@@ -300,7 +303,7 @@ def do_region(files, out):
         sys.exit('nincs napi út')
     u = unary_union(G)
     json.dump({'type': 'FeatureCollection', 'features': [{'type': 'Feature', 'properties': {}, 'geometry': mapping(u)}]}, open(out, 'w'))
-    print(f'{len(G)} napi út sávja', file=sys.stderr)
+    print(f'{len(seen)} napi út sávja', file=sys.stderr)
 
 
 STEP = 100   # a magasság mintavétele a napi úton (m)

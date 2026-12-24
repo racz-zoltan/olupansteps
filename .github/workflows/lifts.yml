@@ -1,0 +1,59 @@
+# Fogaskerekűk, siklók, kabinos felvonók és libegők vonala, állomásai → R2: lifts/index.json
+# Az app „Felvonók és fogaskerekűk” térképrétege és a tervező állomáskártyája olvassa. Havonta fut, vagy kézzel (első alkalommal kézzel kell elindítani).
+name: Felvonók és fogaskerekűk (R2)
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '41 1 7 * *'   # minden hónap 7-én 01:41 UTC
+
+concurrency:
+  group: lifts
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  lifts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+      AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+      AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_BUCKET: ${{ secrets.R2_BUCKET }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Eszközök
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
+          gh release download --repo protomaps/go-pmtiles --pattern '*Linux_x86_64.tar.gz' -O pmtiles.tgz
+          tar xzf pmtiles.tgz pmtiles && sudo mv pmtiles /usr/local/bin/ && rm pmtiles.tgz
+          pip install --quiet osmium numpy scipy shapely pmtiles pillow
+      - name: Vonalak és állomások országonként
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          for X in hungary:hu austria:at slovakia:sk slovenia:si czech-republic:cz iceland:is; do
+            C=${X%%:*}; CC=${X#*:}
+            bash tiles/fetch_osm.sh "$C" c.osm.pbf
+            osmium tags-filter c.osm.pbf w/railway=rail,narrow_gauge,light_rail,tram,preserved,funicular w/aerialway \
+              nw/railway=station,halt n/aerialway=station -o r.osm.pbf --overwrite; rm -f c.osm.pbf
+            python3 tiles/build_lifts.py country r.osm.pbf "$CC" "out/$CC.json" | tee -a "$GITHUB_STEP_SUMMARY"
+          done
+      - name: Magasság és feltöltés
+        run: |
+          set -euo pipefail
+          python3 tiles/build_lifts.py region sav.geojson out/*.json
+          pmx(){ for i in 1 2 3 4; do pmtiles extract "$@" && return 0; echo "::warning::a domborzat letöltése megszakadt ($i. próba)"; rm -f "$2"; sleep $((60 * i)); done; return 1; }
+          pmx https://download.mapterhorn.com/planet.pmtiles dem.pmtiles --region=sav.geojson --maxzoom=12; ls -lh dem.pmtiles
+          python3 tiles/build_lifts.py publish index.json "$(date -u +%Y%m%d%H%M)" dem.pmtiles out/*.json | tee -a "$GITHUB_STEP_SUMMARY"
+          aws s3 cp index.json "s3://${R2_BUCKET}/lifts/index.json" --endpoint-url "https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com" --only-show-errors \
+            --content-type application/json --cache-control 'no-cache, max-age=0'
