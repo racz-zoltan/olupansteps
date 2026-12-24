@@ -377,7 +377,7 @@ def climbs(lines, dem, d):
 def grade(d, up, zmax, sac):
     """Nehézség 1–3; párja az appban: stGr (turaterv.html). Teljesítménykilométer: táv km + 100 m emelkedőnként 1."""
     w = d / 1000 + up / 100
-    g = 1 if w <= 18 and up <= 500 else 3 if w > 26 or up > 800 else 2
+    g = 1 if w <= 22 and up <= 500 else 3 if w > 28 or up > 800 else 2
     g += zmax > 2500
     return 3 if sac >= 4 else min(3, max(g, 2) if sac >= 3 else g)
 
