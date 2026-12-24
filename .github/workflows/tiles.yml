@@ -133,6 +133,8 @@ jobs:
               osmium tags-filter "$C.osm.pbf" w/highway w/route=ferry w/waterway=river,stream -o "hw-$C.osm.pbf" --overwrite
               # a kivonat replikációs sorszáma: a napi javítócsomag innen kezdve olvassa a Geofabrik napi változásait
               osmium fileinfo -g header.option.osmosis_replication_sequence_number "$C.osm.pbf" > "seq-$C.txt" 2>/dev/null || echo "::warning::$C: nincs replikációs sorszám"
+              # más forrás sorszáma mást jelent: akkor a napi javítás a következő heti frissítésig kimarad
+              if [ -f "$C.osm.pbf.src" ] && [ "$(cat "$C.osm.pbf.src")" != "Geofabrik" ]; then rm -f "seq-$C.txt"; echo "::warning::$C: a kivonat forrása $(cat "$C.osm.pbf.src"), a napi javítás a következő heti frissítésig kimarad"; fi
               # katonai területek (lő- és gyakorlóterek): az ezeken átmenő utak jelölést kapnak
               osmium tags-filter "$C.osm.pbf" nwr/landuse=military nwr/military -o "mil-$C.osm.pbf" --overwrite
               # lovas réteg (vonalak, pontok) és felmérés: a kivonat a gyorsítótárba is kerül, hogy elérhetetlen Geofabriknál is legyen lovas réteg

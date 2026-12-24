@@ -1,0 +1,97 @@
+# Hüttétől hüttéig: menedékházak, völgyi megállók és a köztük lévő napi gyalogutak (először Ausztria), idő szerint legfeljebb 7 órás napokkal.
+# Az app „Hüttétől hüttéig” kereső és térképréteg ezt olvassa (R2: huts/index.json, huts/geo-<cella>-<dátum>.json.gz, huts/ways-<dátum>.json.gz).
+# Havonta fut, vagy kézzel (Actions → „Hüttétől hüttéig (R2)” → Run workflow). A térképcsomagokat (offline/) és a sátorhálót (tents/) nem érinti.
+name: Hüttétől hüttéig (R2)
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 1 4 * *'   # minden hónap 4-én 01:23 UTC
+
+concurrency:
+  group: huts
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  DEM_SRC: https://download.mapterhorn.com/planet.pmtiles
+
+jobs:
+  country:
+    name: ${{ matrix.country }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        country: ['austria:at']
+    steps:
+      - uses: actions/checkout@v5
+      - name: Tartalék memória és eszközök
+        run: |
+          set -euo pipefail
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup || true
+          sudo fallocate -l 6G /swapfile2 && sudo chmod 600 /swapfile2 && sudo mkswap /swapfile2 >/dev/null && sudo swapon /swapfile2 || true
+          sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
+          pip install --quiet osmium numpy scipy shapely
+      - name: Menedékházak és napi utak
+        run: |
+          set -euo pipefail
+          X=${{ matrix.country }}; CC=${X#*:}; C=${X%%:*}
+          bash tiles/fetch_osm.sh "$C" "$C.osm.pbf"
+          mkdir -p out
+          osmium tags-filter "$C.osm.pbf" w/highway r/route=hiking,foot nwr/tourism=alpine_hut,wilderness_hut \
+            n/highway=bus_stop nw/public_transport=platform n/railway=station,halt n/place=city,town,village,hamlet -o "$CC.osm.pbf" --overwrite
+          rm -f "$C.osm.pbf"; ls -lh "$CC.osm.pbf"
+          python3 tiles/build_huts.py country "$CC.osm.pbf" "$CC" "out/$CC.json" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "CC=$CC" >> "$GITHUB_ENV"; ls -lh out
+      - uses: actions/upload-artifact@v4
+        with: { name: "huts-${{ env.CC }}", path: "out/*.json", retention-days: 30 }
+
+  publish:
+    name: Feltöltés
+    needs: country
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+      AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+      AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_BUCKET: ${{ secrets.R2_BUCKET }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with: { pattern: "huts-*", path: in, merge-multiple: true }
+      - name: Eszközök
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download --repo protomaps/go-pmtiles --pattern '*Linux_x86_64.tar.gz' -O pmtiles.tgz
+          tar xzf pmtiles.tgz pmtiles && sudo mv pmtiles /usr/local/bin/ && rm pmtiles.tgz
+          pip install --quiet osmium numpy scipy shapely pmtiles pillow
+      - name: Összefésülés és feltöltés
+        run: |
+          set -euo pipefail
+          # domborzat csak a napi utak keskeny sávjában (emelkedő, idő, nehézség); ugyanaz a forrás, mint a térképcsomagoknál
+          python3 tiles/build_tents.py region in/*.json sav.geojson
+          pmx(){ for i in 1 2 3 4; do pmtiles extract "$@" && return 0; echo "::warning::a domborzat letöltése megszakadt ($i. próba)"; rm -f "$2"; sleep $((60 * i)); done; return 1; }
+          pmx "$DEM_SRC" dem.pmtiles --region=sav.geojson --maxzoom=12; ls -lh dem.pmtiles
+          VER=$(date -u +%Y%m%d%H%M); EP="https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
+          python3 tiles/build_huts.py publish out "$VER" dem.pmtiles in/*.json | tee -a "$GITHUB_STEP_SUMMARY"
+          ls -lh out
+          for F in out/*.json.gz; do
+            aws s3 cp "$F" "s3://${R2_BUCKET}/huts/$(basename "$F")" --endpoint-url "$EP" --only-show-errors \
+              --content-type application/octet-stream --cache-control 'public, max-age=31536000, immutable'
+          done
+          # az index a legvégén, hogy mindig meglévő nyomvonalfájlokra mutasson
+          aws s3 cp out/index.json "s3://${R2_BUCKET}/huts/index.json" --endpoint-url "$EP" --only-show-errors \
+            --content-type application/json --cache-control 'no-cache, max-age=0'
+          # cellánként a mostani és az előző fájl marad
+          aws s3 ls "s3://${R2_BUCKET}/huts/" --endpoint-url "$EP" | awk '{print $4}' | grep -E '^(geo-[0-9]+x[0-9]+|ways)-[0-9]{12}\.json\.gz$' | sort -r \
+            | awk '{k=$0; sub(/-[0-9]+\.json\.gz$/,"",k)} ++n[k]>2' | while read -r F; do aws s3 rm "s3://${R2_BUCKET}/huts/$F" --endpoint-url "$EP" --only-show-errors; echo "törölve: $F"; done || true

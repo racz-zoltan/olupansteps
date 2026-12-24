@@ -63,6 +63,11 @@ A `Sátorháló (R2)` munkafolyamat (havonta, vagy kézzel) írja: `tents/index.
 
 A napi utak ötödik eleme a nehézség adata (az első hely → második hely irányában): `[emelkedő, lejtő, leghosszabb mászás oda, vissza, szint az elején, a végén, a legmagasabb pont, perc oda, perc vissza, legnehezebb sac_scale (0: nincs jelölve), jelöletlen nehézségű ösvény hossza méterben]`. A magasság a Mapterhorn domborzatából jön, a futás maga tölti le. A fokozat szabálya az appban (`stGr`) és az összefoglaló táblázatban (`do_publish`) ugyanaz: 300 és 800 m emelkedő a határ, 1800 m fölött eggyel nehezebb, `sac_scale` 2-től legalább közepes, 4-től nehéz, 1000 m fölött 2 km jelöletlen ösvénnyel legalább közepes. Ha a szabály változik, mindkét helyen át kell írni.
 
+## Hüttétől hüttéig (huts/)
+
+A `Hüttétől hüttéig (R2)` munkafolyamat (`huts.yml`, havonta vagy kézzel; első alkalommal kézzel kell elindítani) írja: `huts/index.json`, `huts/geo-<cella>-<dátum>.json.gz` (napi utak vonalai, 1° × 0,5°-os cellánként) és `huts/ways-<dátum>.json.gz` (nevesített magashegyi utak). Egyelőre csak Ausztria; új ország a munkafolyamat `country` listájában vehető fel. Új kulcs nem kell.
+A szabályok a `tiles/build_huts.py` elején olvashatók: a napot az idő korlátozza (7 óra, külön kérésre 9), a túra völgyi megállóból indul, az alpesi út és a mászóút külön jelölést kap. A futás összefoglalója kiírja a házak, napi utak és nevesített utak számát.
+
 ## Erdőlátogatási korlátozások (closures.yml)
 
 Az „Erdőlátogatási korlátozások (R2)” munkafolyamat naponta egyszer (03:17 UTC) letölti a heyjoe.hu nyílt listáját, tömöríti, és
