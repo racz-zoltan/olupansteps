@@ -90,7 +90,8 @@ jobs:
           python3 tiles/build_tents.py strip ne.geojson "$A" "$B" strip.geojson
           # előbb mindkét ország a sávra vágva, csak utána egyesítve (kevesebb memória)
           for C in "$A" "$B"; do osmium extract -p strip.geojson "in/$C.osm.pbf" -o "s-$C.osm.pbf" --overwrite; rm -f "in/$C.osm.pbf"; done
-          osmium merge "s-$A.osm.pbf" "s-$B.osm.pbf" -o m.osm.pbf --overwrite; ls -lh m.osm.pbf
+          # a két kivonat más időpontból (vagy más forrásból) is lehet: ugyanannak az útnak a legújabb változata marad
+          osmium merge "s-$A.osm.pbf" "s-$B.osm.pbf" -o m0.osm.pbf --overwrite; python3 tiles/dedup_osm.py m0.osm.pbf m.osm.pbf; rm -f m0.osm.pbf; ls -lh m.osm.pbf
           python3 tiles/build_tents.py border m.osm.pbf "in/$A.json" "in/$B.json" strip.geojson "out/border-$A-$B.json" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with: { name: "tents-border-${{ env.A }}-${{ env.B }}", path: "out/*.json", retention-days: 30 }
