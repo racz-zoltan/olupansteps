@@ -19,7 +19,12 @@ import osmium
 import build_tents as bt
 from count_tents import hav
 
-YES = {'yes', 'both', 'left', 'right', 'rope', 'cable', 'chain', 'partial', 'some'}
+NO = {'', 'no', 'none', '0', 'missing', 'removed'}
+
+
+def yes(t, k):
+    """Az OSM-ben sokféle érték áll itt (yes, left, wire_rope, chain, darabszám…): minden igennek számít, ami nem kifejezett nem."""
+    return (t.get(k) or '').strip().lower() not in NO
 
 
 def kind(t, way):
@@ -29,9 +34,9 @@ def kind(t, way):
         return 3, v[:12]
     if way and not t.get('highway'):       # játszótéri létra, épület létrája
         return None
-    if t.get('highway') == 'ladder' or t.get('ladder') in YES or t.get('rungs') in YES:
+    if t.get('highway') == 'ladder' or yes(t, 'ladder') or yes(t, 'rungs'):
         return 2, ''
-    if t.get('safety_rope') in YES or t.get('assisted_trail') in YES:
+    if yes(t, 'safety_rope') or yes(t, 'assisted_trail'):
         return 1, ''
     return None
 
@@ -62,7 +67,7 @@ class Read(osmium.SimpleHandler):
             return
         P = [(round(n.lat, 6), round(n.lon, 6)) for n in w.nodes if n.location.valid()]
         if len(P) > 1:
-            self.w.append([k[0], k[1], nm[:60], bt.enc(bt.rdp(P, 3)), round(sum(hav(a, b) for a, b in zip(P, P[1:])))])
+            self.w.append([k[0], k[1], nm[:60], bt.enc(bt.rdp(P, 3)), round(sum(hav(a, b) for a, b in zip(P, P[1:]))), P[0]])
 
 
 def do_country(path, cc, out):
@@ -77,6 +82,8 @@ def do_country(path, cc, out):
         print(f'| {n} | {c[k]} | {m[k] / 1000:.0f} | {p[k]} |')
     if cc == 'at':
         print('\nPróba, Wassersteig (Krummbachstein): ' + ('; '.join(f'{i}: {t or "nincs rajta ilyen címke"}' for i, t in r.probe) or 'ezen a néven nincs út az OSM-ben'))
+        n = sum(1 for x in r.w if 'wassersteig' in x[2].lower() and hav(x[5], (47.742, 15.827)) < 3000)
+        print(f'\nEbből az appba kerülő biztosított szakasz: **{n}**')
     print()
 
 
