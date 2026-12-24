@@ -1962,8 +1962,9 @@ async function vehSides(T,q,c){const L=T.mp,b=q.x,a=q.a;if(VSD.has(q.fk)||SE.on|
   if(a.by!=='draw'&&a.role!=='out')await go(a,0);if(!nb)await go(b,1);if(mv)VSD.add(a.p.join()+'|'+b.p.join());return mv}
 /* ===== drótköteles és létrás részek, mászóutak (R2: secured/index.json, tiles/build_secured.py): [fajta, nehézség, név, vonal]; 1 drótkötél, 2 létra, 3 mászóút ===== */
 const SC={G:new Map()},SCT=['','drótkötéllel biztosított rész','létra vagy vaslépcső','mászóút (via ferrata)'];
-async function secLoad(){if(SC.on||SC.busy)return;SC.busy=true;try{let J=await stGet('secured');
-    if(navigator.onLine!==false&&(!J||Date.now()-(J.at||0)>6e5))try{const q=await fetch((pkBase()||DEF_R2)+'/secured/index.json',{cache:'no-cache'});if(q.ok){const X=await q.json();if(X?.v===1){J={...X,at:Date.now()};stPut('secured',J)}}}catch(e){}
+async function secLoad(){if(SC.busy)return;SC.busy=true;try{let J=await stGet('secured');SC.at=Date.now();
+    if(navigator.onLine!==false)try{const q=await fetch((pkBase()||DEF_R2)+'/secured/index.json',{cache:'no-cache'});if(q.ok){const X=await q.json();if(X?.v===1){if(X.ver!==J?.ver)stPut('secured',{...X,at:Date.now()});J=X}}}catch(e){}
+    if(SC.on&&SC.ver===J?.ver)return;if(J?.w){SC.G=new Map();SC.ver=J.ver}
     if(!J?.w)return;const F=[],put=(q,o)=>{const k=Math.floor(q[0]*200)+'_'+Math.floor(q[1]*140);(SC.G.get(k)||SC.G.set(k,[]).get(k)).push(o)};
     J.w.forEach((w,i)=>{const c=stDec(w[3]);let L=0;for(let j=1;j<c.length;j++)L+=hav(c[j-1],c[j]);const o={k:w[0],s:w[1],n:w[2],L,c,N:0};
       // 12 m-enként mintázva kerül a rácsba: így a túra vonalához gyorsan hozzámérhető
@@ -1979,7 +1980,7 @@ function secOf(l){if(!SC.on||!l||l.veh||l.rest||l.gap||!(l.c?.length>1))return[]
   R.sort((x,y)=>x.a-y.a);const O=[];for(const x of R){const z=O.at(-1);if(z&&z.k===x.k&&x.a-z.b<25){z.b=Math.max(z.b,x.b);z.s=z.s||x.s}else O.push(x)}SC.M.set(l,O);return O}
 const secTxt=L=>{const R=L.flatMap(l=>secOf(l));if(!R.length)return'';return[1,2,3].map(k=>{const X=R.filter(x=>x.k===k);if(!X.length)return'';const m=Math.round(X.reduce((a,x)=>a+x.b-x.a,0)),g=[...new Set(X.map(x=>x.s).filter(Boolean))].join(', ');return`${X.length>1?X.length+' ':''}${SCT[k]}${k===2?'':`, összesen kb. ${fmtD(Math.max(10,m))}`}${g?`, nehézség: ${g}`:''}`}).filter(Boolean).join('; ')};
 function secSet(){const F=[];for(const l of tour?.route?.legs||[])for(const x of secOf(l)){let acc=0;const P=[];for(let i=0;i<l.c.length;i++){if(i)acc+=hav(l.c[i-1],l.c[i]);if(acc>=x.a-15&&acc<=x.b+15)P.push(ll(l.c[i]))}if(P.length===1)P.push([P[0][0]+.00005,P[0][1]]);if(P.length)F.push({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:P}})}setOV('secrt',FC(F))}
-setTimeout(secLoad,1500);
+setTimeout(secLoad,1500);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-(SC.at||0)>60000)secLoad()});
 function steepSet(){const E=tour?.route?.elev;if(!E?.d?.length||!E.p||tour.mode==='car'){setOV('steep',FC());return}
   const F=[],V=(tour.route.legs||[]).some(l=>l.veh),jp=i=>V&&hav(E.p[i],E.p[i+1])>E.d[i+1]-E.d[i]+150;let cur=null; // járművel megtett rész nem meredekség
   for(let i=0;i<E.d.length-1;i++){if(jp(i)){if(cur)F.push(cur);cur=null;continue}let j=i+1;while(j<E.d.length-1&&E.d[j]-E.d[i]<60&&!jp(j))j++;const dd=E.d[j]-E.d[i];const g=dd>=30?Math.abs(E.h[j]-E.h[i])/dd*100:0,c=g>=30?30:g>=22?22:g>=15?15:0;
@@ -2144,7 +2145,7 @@ function buildStyle(){
     {id:'route-out',type:'line',source:'route',filter:['==',['get','dash'],0],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':N?'#3DF0FF':'#0B3BE0','line-width':RW,'line-opacity':N?.96:1,'line-dasharray':[1.3,1.8]}},
     {id:'route-in',type:'line',source:'route',filter:['==',['get','dash'],0],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':N?'#0E6470':'#3D7BFF','line-width':RI,'line-opacity':N?.55:.9,'line-dasharray':[2.03,2.81]}},
     // drótköteles rész, létra, mászóút: keresztcsíkok az úton (mint a létrafokok)
-    {id:'sec-w',type:'line',source:'sec',minzoom:12,filter:['==',['geometry-type'],'LineString'],layout:{'line-join':'round'},paint:{'line-color':N?'#ffffff':'#111111','line-width':['interpolate',['linear'],['zoom'],12,7,15,12,18,17],'line-dasharray':[.16,.5]}},
+    {id:'sec-w',type:'line',source:'sec',minzoom:12,filter:['==',['geometry-type'],'LineString'],layout:{'line-join':'bevel'},paint:{'line-color':N?'#ffffff':'#111111','line-width':['interpolate',['linear'],['zoom'],12,7,14.5,10,17,8.5,20,8.5],'line-opacity':['interpolate',['linear'],['zoom'],14,1,16.5,N?.7:.8],'line-dasharray':[.16,.6]}},
     // még nincs kiszámolt útvonal, vagy nincs szabályos összeköttetés: halvány pontozott légvonal
     // a túra már teljesített része halványan (aktív túra közben)
     // parkolóhely: a hozzá vezető külön útvonal (a betöltött túrát nem érinti) és a P jel
@@ -3449,8 +3450,8 @@ async function demLeg(l){if(!noH(l)||!pkReady('dem').length)return false;
   const q=c.map(x=>[x[0],x[1],null]);if(!await fillEle(q))return false;l.c=c;l.h=q.map(x=>Math.round(x[2]*10)/10);delete l.fd;return true}
 // korábban betöltött vagy mentett túra pótlása: útvonalanként egyszer próbáljuk (új letöltés után újra)
 const DMH=new WeakMap();
-async function demHeal(){const T=tour,R=T?.route,n=pkReady('dem').length;if(!R?.legs||R.elev||!n||DMH.get(R)===n||!R.legs.some(noH))return;DMH.set(R,n);
-  let ok=0;for(const l of R.legs)if(noH(l)&&await demLeg(l))ok++;if(tour!==T||T.route!==R||!ok||R.legs.some(noH))return;
+async function demHeal(){const T=tour,R=T?.route,n=pkReady('dem').length;if(!R?.legs||R.elev||!n||DMH.get(R)===n)return;DMH.set(R,n);
+  let ok=0;for(const l of R.legs)if(noH(l)&&await demLeg(l))ok++;if(tour!==T||T.route!==R||!R.legs.some(l=>!l.veh&&!l.rest&&!l.gap&&!noH(l)))return;
   try{if(T.fixed)await fixedTimes();else await elevation(R)}catch(e){return}if(tour===T&&T.route===R){save();render()}}
 async function elevation(R=tour.route){
   const path=R.legs.flatMap(l=>l.c);if(path.length<2)return;
@@ -3462,7 +3463,10 @@ async function elevation(R=tour.route){
   P.push(path.at(-1));D.push(total);
   const raw=[];
   // a légvonalas (gap) szakasz magassága a szomszédos szakaszok végpontjaiból
-  R.legs.forEach((l,k)=>{if((l.gap||l.rest||l.own)&&!l.h){const a=R.legs[k-1]?.h?.at(-1),b=R.legs[k+1]?.h?.[0];const x=a??b,y=b??a;if(x!=null)l.h=l.c.map((_,i,A)=>A.length>1?x+(y-x)*i/(A.length-1):x)}});
+  // a szomszéd: a legközelebbi olyan szakasz, amelynek van magassága (több jármű is jöhet egymás után, a túra elején is). Ha egy gyalogos szakaszhoz sehogy sincs adat,
+  // az is a szomszédai közti egyenest kapja, és R.noh-ba kerül, hogy ki lehessen írni: egy hiányos szakasz miatt ne vesszen el az egész profil
+  {const okH=l=>Array.isArray(l.h)&&l.h.length===l.c.length&&l.h.every(v=>v!=null&&isFinite(v)),G=R.legs.map(okH),bad=[];if(G.some(x=>x))R.legs.forEach((l,k)=>{if(G[k])return;let a=null,b=null;for(let i=k-1;i>=0&&a==null;i--)if(G[i])a=R.legs[i].h.at(-1);for(let i=k+1;i<R.legs.length&&b==null;i++)if(G[i])b=R.legs[i].h[0];const x=a??b,y=b??a;
+      if(!(l.gap||l.rest||l.own||l.veh)&&l.d>50)bad.push(l.name||'');l.h=l.c.map((_,i,A)=>A.length>1?x+(y-x)*i/(A.length-1):x)});if(bad.length)R.noh=bad;else delete R.noh}
   const PH=R.legs.every(l=>Array.isArray(l.h)&&l.h.length===l.c.length&&l.h.every(v=>v!=null))?R.legs.flatMap(l=>l.h):null;
   if(PH){// a szerver (BRouter) már megadta a szinteket: nem kell külön lekérni
     let jj=0;for(const x of D){while(jj<path.length-2&&cum[jj+1]<x)jj++;const sg=cum[jj+1]-cum[jj],f=sg?Math.min(1,Math.max(0,(x-cum[jj])/sg)):0;raw.push(PH[jj]+(PH[jj+1]-PH[jj])*f)}}
@@ -3481,7 +3485,7 @@ async function elevation(R=tour.route){
 function drawProf(){
   const E=tour?.route?.elev,box=$('#prof'),s=$('#profSvg');
   if(!E){setTimeout(demHeal,50);box.hidden=true;$('#flyBtn').hidden=true;$('#sunB').hidden=true;$('#profNone').textContent=tour?.route&&!pkReady('dem').length?'A szintprofilhoz és a 3D menethez töltsd le az országcsomag domborzatát (Beállítások → Országcsomagok).':'A szintprofil az útvonal kiszámítása után jelenik meg.';$('#profNone').hidden=false;$('#profRead').textContent='';return}
-  box.hidden=false;$('#profNone').hidden=true;$('#flyBtn').hidden=!pkReady('dem').length;const W=s.clientWidth,Hh=s.clientHeight;if(!W)return;
+  box.hidden=false;{const b=tour.route.noh||[];$('#profNone').textContent=b.length?`Ehhez a szakaszhoz nincs magassági adat, a profil itt csak becslés: ${b.join(', ')}.`:'';$('#profNone').hidden=!b.length}$('#flyBtn').hidden=!pkReady('dem').length;const W=s.clientWidth,Hh=s.clientHeight;if(!W)return;
   // a függőleges skála legalább 150 m: egy lapos városi túra 10–20 m-es hullámzása ne látsszon akkorának, mint 400 m terepen (a túraappok is így rajzolják)
   const nS=(tour.route.legs||[]).some(l=>l.ss?.length)+((tour.route.legs||[]).some(l=>l.hs?.length)||!!suNow()),pl=50,pr=12,pt=12,pb=30+nS*11,lo=Math.min(...E.h),hi=Math.max(...E.h),span=Math.max(150,(hi-lo)*1.15),y0=lo-Math.max(5,(hi-lo)*.05),y1=y0+span,tot=E.d.at(-1)||1;
   const X=d=>pl+(W-pl-pr)*d/tot,Y=h=>pt+(Hh-pt-pb)*(1-(h-y0)/(y1-y0));
