@@ -1,0 +1,51 @@
+# Drótköteles és létrás szakaszok, mászóutak (via ferrata) → R2: secured/index.json
+# Az app ebből rajzolja a figyelmeztető jeleket a térképre és a túrára. Havonta fut, vagy kézzel (első alkalommal kézzel kell elindítani).
+name: Drótköteles utak (R2)
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '43 1 8 * *'   # minden hónap 8-án 01:43 UTC
+
+concurrency:
+  group: secured
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  secured:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+      AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+      AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_BUCKET: ${{ secrets.R2_BUCKET }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Eszközök
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
+          pip install --quiet osmium numpy scipy shapely
+      - name: Szakaszok országonként
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          for X in hungary:hu austria:at slovakia:sk slovenia:si czech-republic:cz iceland:is; do
+            C=${X%%:*}; CC=${X#*:}
+            bash tiles/fetch_osm.sh "$C" c.osm.pbf
+            osmium tags-filter c.osm.pbf w/highway=via_ferrata,ladder nw/via_ferrata_scale nw/safety_rope nw/assisted_trail nw/ladder nw/rungs \
+              w/name=Wassersteig -o r.osm.pbf --overwrite; rm -f c.osm.pbf
+            python3 tiles/build_secured.py country r.osm.pbf "$CC" "out/$CC.json" | tee -a "$GITHUB_STEP_SUMMARY"
+          done
+      - name: Feltöltés
+        run: |
+          set -euo pipefail
+          python3 tiles/build_secured.py publish index.json "$(date -u +%Y%m%d%H%M)" out/*.json | tee -a "$GITHUB_STEP_SUMMARY"
+          aws s3 cp index.json "s3://${R2_BUCKET}/secured/index.json" --endpoint-url "https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com" --only-show-errors \
+            --content-type application/json --cache-control 'no-cache, max-age=0'

@@ -74,6 +74,10 @@ Indulás és érkezés lehet felvonó, sikló vagy fogaskerekű felső állomás
 
 A `Felvonók és fogaskerekűk (R2)` munkafolyamat (`lifts.yml`, havonta vagy kézzel; első alkalommal kézzel kell elindítani) írja: `lifts/index.json` (HU, AT, SK, SI, CZ, IS). A szabályok a `tiles/build_lifts.py` elején olvashatók. A futás összefoglalója névvel felsorolja a fogaskerekűket és a siklókat, és kiírja, ha egy ismert vonal (például a Schneebergbahn) hiányzik. Új kulcs nem kell.
 
+## Drótköteles utak (secured/)
+
+A `Drótköteles utak (R2)` munkafolyamat (`secured.yml`, havonta vagy kézzel; első alkalommal kézzel kell elindítani) írja: `secured/index.json` (HU, AT, SK, SI, CZ, IS): drótkötéllel biztosított részek, létrák, mászóutak (via ferrata) az OpenStreetMapből. Az app ebből rajzol keresztcsíkokat, és figyelmeztet a túrán. Csak az szerepel benne, ami az OSM-ben jelölve van. Új kulcs nem kell.
+
 ## Híres útvonalak (fam/)
 
 A `Híres útvonalak (R2)` munkafolyamat (`fam.yml`, havonta vagy kézzel; első alkalommal kézzel kell elindítani) írja: `fam/routes.json`. Az útvonalak neve és felismerése a `tiles/build_fam.py` `LIST` táblájában van; a futás összefoglalója kiírja, melyik hány km, és mit nem talált. Az app „Híres hosszú túraútvonalak” rétege olvassa. Új kulcs nem kell.
