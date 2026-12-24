@@ -8401,7 +8401,7 @@ for(const q of['#stN','#stBus','#stSure','#stDf','#stAlp'])$(q).addEventListener
 /* --- híres hosszú túraútvonalak: önálló térképréteg (R2: fam/routes.json, tiles/build_fam.py); közelről a jelzésréteg pontos vonala veszi át --- */
 const FAML_=['fam-c','fams-c','fam','fams','fam-lab','fams-lab'],FM_={};
 async function famLoad(){if(FM_.on||FM_.busy)return;FM_.busy=true;try{let J=await stGet('fam');
-    if(navigator.onLine!==false&&(!J||Date.now()-(J.at||0)>864e5))try{const q=await fetch((pkBase()||DEF_R2)+'/fam/routes.json',{cache:'no-cache'});if(q.ok){const X=await q.json();if(X?.v===1){J={...X,at:Date.now()};stPut('fam',J)}}}catch(e){}
+    if(navigator.onLine!==false&&(!J||Date.now()-(J.at||0)>6e5))try{const q=await fetch((pkBase()||DEF_R2)+'/fam/routes.json',{cache:'no-cache'});if(q.ok){const X=await q.json();if(X?.v===1){J={...X,at:Date.now()};stPut('fam',J)}}}catch(e){}
     let F=[];const add=(n,k,L)=>{for(const g of L)F.push({type:'Feature',properties:{n,k},geometry:{type:'LineString',coordinates:stDec(g).map(ll)}})};
     if(J?.r){for(const[n,k,L]of J.r)add(n,k,L);FM_.on=true}
     else{const S=STS.hut,I=await stLoad(S),g=I?.wayf&&await stWays(S);for(const i in g||{})add(I.ways[i]?.[0]||'',2,g[i].map(x=>x.g))} // amíg a közös fájl nincs meg: az osztrák utak a hüttés adatból
