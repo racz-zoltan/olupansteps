@@ -1,0 +1,64 @@
+# A Tátrai Nemzeti Park (TANAP) évente ismétlődő szezonális lezárásai → R2: offline/closures-sk.json
+# A hivatalos lista (42 tétel) a tiles/build_tanap.py táblájában van, a vonalat az OSM turistaútjaiból vesszük. Havonta elég.
+# Ha a TANAP a listát kicseréli, a futás figyelmeztet, és a tábla kézi átnézése kell. Ha a szakaszok fele sem illeszthető, a korábbi fájl marad.
+name: Lezárt turistautak, Tátra (R2)
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 1 5 * *'   # minden hónap 5-én 01:23 UTC
+
+concurrency:
+  group: offline-closures-sk
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  tanap:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+      AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+      AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_BUCKET: ${{ secrets.R2_BUCKET }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Eszközök
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
+          pip install --quiet osmium shapely
+      - name: Turistautak illesztése
+        run: |
+          set -euo pipefail
+          bash tiles/fetch_osm.sh slovakia sk.osm.pbf
+          osmium extract -b 19.55,49.10,20.35,49.33 sk.osm.pbf -o tatra.osm.pbf --overwrite
+          rm -f sk.osm.pbf
+          python3 tiles/build_tanap.py tatra.osm.pbf closures-sk.json "$GITHUB_STEP_SUMMARY"
+          ls -l closures-sk.json
+      - name: Változott-e a hivatalos lista
+        run: |
+          set -uo pipefail
+          EP="https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
+          aws s3 cp "s3://${R2_BUCKET}/offline/closures-sk.json" prev.json --endpoint-url "$EP" --only-show-errors 2>/dev/null || echo '{}' > prev.json
+          curl -sSfL --retry 3 --retry-delay 20 --connect-timeout 30 -o lista.pdf https://www.tanap.sk/wp-content/uploads/TZCH_uzavera_zoznam.pdf || rm -f lista.pdf
+          python3 - <<'PY'
+          import hashlib, json, os
+          J, P = json.load(open('closures-sk.json')), json.load(open('prev.json'))
+          old = P.get('pdf')
+          new = hashlib.sha256(open('lista.pdf', 'rb').read()).hexdigest()[:16] if os.path.exists('lista.pdf') and open('lista.pdf', 'rb').read(4) == b'%PDF' else None
+          if new is None:
+              print('::warning::a TANAP listája most nem tölthető le, a változás nem ellenőrizhető')
+          elif old and new != old:
+              print('::warning::A TANAP LISTÁJA MEGVÁLTOZOTT: a tiles/build_tanap.py tábláját át kell nézni')
+              open(os.environ['GITHUB_STEP_SUMMARY'], 'a').write('\n**A TANAP listája megváltozott, a táblát át kell nézni.**\n')
+          J['pdf'] = old or new   # az első futáskori lista az alap, így a figyelmeztetés az átnézésig megmarad
+          json.dump(J, open('closures-sk.json', 'w'), ensure_ascii=False, separators=(',', ':'))
+          PY
+          aws s3 cp closures-sk.json "s3://${R2_BUCKET}/offline/closures-sk.json" --endpoint-url "$EP" --only-show-errors \
+            --content-type application/json --cache-control 'no-cache, max-age=0'

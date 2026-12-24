@@ -4,7 +4,13 @@
   build_tents.py country <szűrt.osm.pbf> <kód> <ne_countries.geojson> <kimenet.json>
   build_tents.py strip   <ne_countries.geojson> <kódA> <kódB> <sáv.geojson>          a határ két oldalán 24-24 km
   build_tents.py border  <egyesített, sávra vágott.osm.pbf> <A.json> <B.json> <sáv.geojson> <kimenet.json>
-  build_tents.py publish <kimeneti mappa> <verzió> <összes .json…>                   index.json + geo-<kód>-<verzió>.json.gz
+  build_tents.py region  <összes .json…> <terület.geojson>                           a napi utak keskeny sávja (ehhez kell domborzat)
+  build_tents.py publish <kimeneti mappa> <verzió> <domborzat.pmtiles> <összes .json…>  index.json + geo-<kód>-<verzió>.json.gz
+
+A napi utak 5. eleme (megállapodás, 2026-12-24), a → b irányban:
+  [fel m, le m, leghosszabb mászás egyben oda, vissza, magasság a-nál, b-nél, legmagasabb pont, idő perc oda, vissza,
+   az út legnehezebb jelölése (sac_scale 1–6, 0 nincs), jelölt nehézség nélküli ösvény hossza (m)]
+A fokozatot (könnyű, közepes, nehéz) az app számolja ezekből.
 
 Megállapodás (2026-12-23): napi legfeljebb 20 km (a 20–24 km-es szakaszok külön listában, túránként legfeljebb egy, csak ha a felhasználó kéri); három megbízhatósági szint:
   2 biztos     – az OSM szerint sátras (tents=yes, sátorhely);
@@ -173,7 +179,10 @@ def network(path, R, S, ice, log):
             pts += q if net.u[x] == u else q[::-1]
         pts.append(S[j]['p'])
         ids = np.array([x for x, _ in e['P']])
-        out.append((i, j, round(e['d']), round(100 * float(net.len[ids][real[ids]].sum()) / e['d']), enc(rdp(pts))))
+        ln, sc = net.len[ids], net.sac[ids]
+        # a legnehezebb jelölés, ha legalább 30 m-en át tart (egy-egy csatlakozó útdarab ne számítson)
+        top = next((k for k in range(6, 0, -1) if float(ln[sc >= k].sum()) >= 30), 0)
+        out.append((i, j, round(e['d']), round(100 * float(ln[real[ids]].sum()) / e['d']), enc(rdp(pts)), top, round(float(ln[sc < 0].sum()))))
     return out, net
 
 
@@ -214,7 +223,7 @@ def do_country(path, cc, ne, out):
         for k, s in enumerate(S):
             s.update(bus=bool(bus[k]), rail=bool(rail[k]), cc=cc, town=R.places[pl[1][k]][2] if pl is not None and pl[0][k] < 6000 else '')
             s.pop('node'), s.pop('snap')
-    json.dump({'cc': cc, 'spots': S, 'legs': [[S[i]['id'], S[j]['id'], d, m, g] for i, j, d, m, g in legs], 'skip': dict(R.skip), 'other': O},
+    json.dump({'cc': cc, 'spots': S, 'legs': [[S[i]['id'], S[j]['id'], *x] for i, j, *x in legs], 'skip': dict(R.skip), 'other': O},
               open(out, 'w'), ensure_ascii=False)
     md = [f'### Sátorháló – {cc}', '', f"Biztos: **{sum(s['lv'] == 2 for s in S)}**, valószínű: **{sum(s['lv'] == 1 for s in S)}** állomás; napi út: **{sum(l[2] <= ct.DAY_MAX for l in legs)}**, 20–24 km-es: **{sum(l[2] > ct.DAY_MAX for l in legs)}**", '',
           f"Halvány jelölés: **{len(O)}** kemping (összevont szomszéd vagy sátrat nem jelöl)", '', 'Kimaradt: ' + (', '.join(f'{k}: {v}' for k, v in R.skip.most_common()) or 'semmi'), '']
@@ -251,13 +260,121 @@ def do_border(path, fa, fb, strip, out):
     R.apply_file(path, locations=True, idx='flex_mem')
     log(f'{len(S)} állomás a sávban')
     legs = network(path, R, S, False, log)[0] if S else []
-    L = [[S[i]['id'], S[j]['id'], d, m, g] for i, j, d, m, g in legs 
+    L = [[S[i]['id'], S[j]['id'], d, m, *x] for i, j, d, m, *x in legs
          if (h := have.get(frozenset((S[i]['id'], S[j]['id'])))) is None or h > ct.DAY_MAX >= d]
     json.dump({'cc': '', 'spots': [], 'legs': L, 'skip': {}}, open(out, 'w'), ensure_ascii=False)
     print(f"Határ {A['cc']}–{B['cc']}: **{len(L)}** új napi út\n")
 
 
-def do_publish(outdir, ver, files):
+def dec(t):
+    o, i, a, b = [], 0, 0, 0
+    while i < len(t):
+        for q in (0, 1):
+            r = s = 0
+            while True:
+                c = ord(t[i]) - 63
+                i += 1
+                r |= (c & 31) << s
+                s += 5
+                if c < 32:
+                    break
+            v = ~(r >> 1) if r & 1 else r >> 1
+            if q:
+                b += v
+            else:
+                a += v
+        o.append((a / 1e5, b / 1e5))
+    return o
+
+
+def do_region(files, out):
+    from shapely.geometry import LineString, mapping
+    from shapely.ops import unary_union
+    seen, G = set(), []
+    for f in files:
+        for a, b, d, m, g, *_ in json.load(open(f))['legs']:
+            if g not in seen:
+                seen.add(g)
+                G.append(LineString([(y, x) for x, y in dec(g)]).buffer(.004, 2).simplify(.001))
+    if not G:
+        sys.exit('nincs napi út')
+    u = unary_union(G)
+    json.dump({'type': 'FeatureCollection', 'features': [{'type': 'Feature', 'properties': {}, 'geometry': mapping(u)}]}, open(out, 'w'))
+    print(f'{len(G)} napi út sávja', file=sys.stderr)
+
+
+STEP = 100   # a magasság mintavétele a napi úton (m)
+
+
+def resample(P, step=STEP):
+    """Pontok egyenletes távolságban a vonal mentén: (pontok, távolságok)."""
+    c = [0.0]
+    for a, b in zip(P, P[1:]):
+        c.append(c[-1] + hav(a, b))
+    n = max(2, round(c[-1] / step) + 1)
+    x = np.linspace(0, c[-1], n)
+    A = np.array(P)
+    return np.column_stack([np.interp(x, c, A[:, 0]), np.interp(x, c, A[:, 1])]).tolist(), x
+
+
+def updown(h, th=3):
+    up = dn = 0.0
+    ref = h[0]
+    for v in h:
+        if v - ref >= th:
+            up += v - ref
+            ref = v
+        elif ref - v >= th:
+            dn += ref - v
+            ref = v
+    return up, dn
+
+
+def climb(h, dip=30):
+    """A leghosszabb mászás egyben (m): a közben 30 m-nél kisebb süllyedés nem szakítja meg."""
+    best, lo, hi = 0.0, h[0], h[0]
+    for v in h:
+        if hi - v >= dip or v < lo:
+            lo = hi = v
+        elif v > hi:
+            hi = v
+        best = max(best, hi - lo)
+    return best
+
+
+def minutes(h, x, v=3.5):
+    """Az app túraideje: 3,5 km/h sík terepen, Tobler szerint a lejtéssel (elevation() a turaterv.html-ben)."""
+    t = 0.0
+    for i in range(1, len(h)):
+        dx = x[i] - x[i - 1]
+        s = max(-.6, min(.6, (h[i] - h[i - 1]) / max(dx, 10)))
+        t += dx / 1000 / (v * math.exp(-3.5 * abs(s + .05)) / math.exp(-.175)) * 60
+    return t
+
+
+def climbs(lines, dem, d):
+    """Napi utanként a magassági adatok, vagy None, ahol nincs domborzat. dem: a pontokhoz magasságot adó függvény; d: hosszak (m)."""
+    R = [resample(dec(g)) for g in lines]
+    pts = [tuple(p) for r in R for p in r[0]]
+    H, out, n = dem(pts), [], 0
+    for (P, x), m in zip(R, d):
+        h = H[n:n + len(P)]
+        n += len(P)
+        ok = [i for i, v in enumerate(h) if v is not None]
+        if len(ok) < .9 * len(h):
+            out.append(None)
+            continue
+        h = np.interp(range(len(h)), ok, [h[i] for i in ok])
+        h = np.array([h[max(0, i - 1):i + 2].mean() for i in range(len(h))])
+        x = x * (m / x[-1]) if x[-1] else x      # az út valódi hossza (a tárolt vonal egyszerűsített)
+        up, dn = updown(h)
+        ten = lambda v: int(round(v / 10) * 10)  # noqa: E731
+        out.append([ten(up), ten(dn), ten(climb(h)), ten(climb(h[::-1])), *(int(round(v)) for v in (h[0], h[-1], h.max())),
+                    round(minutes(h, x)), round(minutes(h[::-1], x))])
+    return out
+
+
+def do_publish(outdir, ver, dem, files):
     os.makedirs(outdir, exist_ok=True)
     D = [json.load(open(f)) for f in files]
     S, L = {}, {}
@@ -265,12 +382,12 @@ def do_publish(outdir, ver, files):
         for s in d['spots']:
             S.setdefault(s['id'], s)
     for d in D:
-        for a, b, m, k, g in d['legs']:
+        for a, b, m, k, g, sac, unk in d['legs']:
             if a in S and b in S:
                 q = (a, b) if a < b else (b, a)
                 w = lambda m, k: (m <= ct.DAY_MAX, k, -m)     # a 20 km-en belüli út mindig előbbre való
                 if q not in L or w(m, k) > w(L[q][2], L[q][3]):
-                    L[q] = (a, b, m, k, g)
+                    L[q] = (a, b, m, k, g, sac, unk)
     ids = {i: n for n, i in enumerate(S)}
     ccs = {s['cc'] for s in S.values()}
     # előbb a 20 km-en belüli utak, utána a hosszabbak: a számozás közös, de a listájuk külön van
@@ -287,9 +404,16 @@ def do_publish(outdir, ver, files):
             if o['id'] not in seen:
                 seen.add(o['id'])
                 other.append([o['n'], *o['p'], SHOW.index(o['why']) + 1 if o['why'] else 0, ids.get(o.get('at'), -1)])
+    if isinstance(dem, str):
+        from build_graph import sample_dem
+        f = dem
+        dem = lambda P: sample_dem(f, P, 12)  # noqa: E731
+    EL = climbs([l[4] for l in LL], dem, [l[2] for l in LL])
+    if sum(e is not None for e in EL) < .95 * len(EL):
+        sys.exit(f'a napi utak {sum(e is None for e in EL)}/{len(EL)} részéhez nincs domborzat: nem töltjük fel')
     legs, geo = [], {c: {} for c in ccs}
-    for n, (a, b, m, k, g) in enumerate(LL):
-        legs.append([ids[a], ids[b], m, k])
+    for n, (a, b, m, k, g, sac, unk) in enumerate(LL):
+        legs.append([ids[a], ids[b], m, k] + ([EL[n] + [sac, unk]] if EL[n] else []))
         geo[S[a]['cc']][n] = g     # a nyomvonal az első hely országának fájljában, a → b irányban
     F = {}
     for c, g in geo.items():
@@ -300,6 +424,14 @@ def do_publish(outdir, ver, files):
               ensure_ascii=False, separators=(',', ':'))
     cross = sum(S[a]['cc'] != S[b]['cc'] for a, b, *_ in L.values())
     print(f'### Sátorháló összesen\n\n{len(S)} állomás, {ns} napi út és {len(L) - ns} hosszabb (20–24 km) szakasz, ebből {cross} országhatáron át.\n')
+    # ugyanaz a fokozat, mint az appban (stGr): a nehezebb irány szerint
+    G = [min(3, 1 + (max(e[0], e[1]) > 300) + (max(e[0], e[1]) > 800) + (e[6] > 1800)) if e else 0 for e in EL]
+    G = [g and max(g, 3 if l[5] >= 4 else 2 if l[5] >= 2 or l[6] >= 2000 and e[6] > 1000 else 1) for g, l, e in zip(G, LL, EL)]
+    print('| Ország | könnyű | közepes | nehéz | adat nélkül | nehézség nincs jelölve |\n|---|---|---|---|---|---|')
+    for c in sorted(ccs):
+        q = [i for i, l in enumerate(LL) if S[l[0]]['cc'] == c]
+        print(f'| {c} | ' + ' | '.join(str(sum(G[i] == z for i in q)) for z in (1, 2, 3, 0)) + f' | {sum(LL[i][6] >= 2000 for i in q)} |')
+    print()
 
 
 if __name__ == '__main__':
@@ -307,7 +439,9 @@ if __name__ == '__main__':
     F = {'country': (do_country, 4), 'strip': (do_strip, 4), 'border': (do_border, 5)}
     if a and a[0] in F and len(a) == F[a[0]][1] + 1:
         F[a[0]][0](*a[1:])
-    elif a and a[0] == 'publish' and len(a) > 3:
-        do_publish(a[1], a[2], a[3:])
+    elif a and a[0] == 'region' and len(a) > 2:
+        do_region(a[1:-1], a[-1])
+    elif a and a[0] == 'publish' and len(a) > 4:
+        do_publish(a[1], a[2], a[3], a[4:])
     else:
         sys.exit(__doc__)

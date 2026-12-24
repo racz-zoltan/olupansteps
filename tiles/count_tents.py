@@ -33,7 +33,7 @@ from scipy.sparse.csgraph import connected_components, dijkstra
 from scipy.spatial import cKDTree
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from build_graph import no_foot, walkable  # ugyanaz a járhatósági szabály, mint az app úthálózatánál
+from build_graph import SAC, no_foot, walkable  # ugyanaz a járhatósági szabály, mint az app úthálózatánál
 
 DAY_MAX, DAY_MIN = 20000, 5000     # egy nap hossza (m)
 DAY_LONG = 24000                  # az egyetlen megengedett hosszabb nap (csak külön kérésre, build_tents.py)
@@ -110,6 +110,7 @@ class Read(osmium.SimpleHandler):
         self.ref, self.la, self.lo, self.cnt = array('q'), array('i'), array('i'), array('i')
         self.wid, self.wfac, self.wmk, self.wpt = array('q'), array('f'), array('b'), array('b')
         self.wres, self.wbig = array('b'), array('b')   # lakóutca; jelöletlen autóút
+        self.wsac = array('b')   # az út nehézsége (sac_scale 1–6); -1: ösvény jelölt nehézség nélkül; 0: út
 
     def camp(self, t, la, lo, big):
         r = tent_level(t)
@@ -158,6 +159,7 @@ class Read(osmium.SimpleHandler):
         self.wid.append(w.id)
         self.wmk.append(mk)
         self.wpt.append(hw in ('path', 'track', 'footway', 'bridleway', 'steps'))
+        self.wsac.append(SAC.get(t.get('sac_scale') or '', -1 if hw == 'path' else 0))
         self.wres.append(hw in TOWN)
         self.wbig.append(hw in BIG and not mk)
         # a jelzett út előnyben, forgalmas út csak szükségből
@@ -242,6 +244,7 @@ class Net:
         o = o[f]
         self.key, self.a, self.len, self.mk = k[f], a[o], L[o], mk[W[o]]
         self.pt = pt[W[o]]
+        self.sac = np.array(R.wsac, dtype=np.int8)[W[o]]
         self.road = road[o]
         self.w, self.i, self.j, self.u = np.array(R.wid)[W[o]], I[o], J[o], U[o]
         x, y, c = a[o], b[o], cost[o]

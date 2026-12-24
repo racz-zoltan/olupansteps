@@ -61,8 +61,21 @@ menti: alaptérkép (ha a saját PMTiles van kiválasztva), turistajelzések, do
 
 A `Sátorháló (R2)` munkafolyamat (havonta, vagy kézzel) írja: `tents/index.json` és `tents/geo-<ország>-<dátum>.json.gz`. Az app „Sátorral” füle olvassa. Az `offline/` országcsomagokat nem érinti; új beállítás vagy kulcs nem kell hozzá. A 20 km-nél hosszabb (legfeljebb 24 km-es) szakaszok az index külön `long` listájában vannak; az app csak a „Lehet benne egy hosszabb nap” kapcsolóval használja őket. Az `other` lista a halványan jelölt kempingeké (2 km-en belüli, összevont szomszéd, vagy az OSM szerint nem sátras hely, az okkal).
 
+A napi utak ötödik eleme a nehézség adata (az első hely → második hely irányában): `[emelkedő, lejtő, leghosszabb mászás oda, vissza, szint az elején, a végén, a legmagasabb pont, perc oda, perc vissza, legnehezebb sac_scale (0: nincs jelölve), jelöletlen nehézségű ösvény hossza méterben]`. A magasság a Mapterhorn domborzatából jön, a futás maga tölti le. A fokozat szabálya az appban (`stGr`) és az összefoglaló táblázatban (`do_publish`) ugyanaz: 300 és 800 m emelkedő a határ, 1800 m fölött eggyel nehezebb, `sac_scale` 2-től legalább közepes, 4-től nehéz, 1000 m fölött 2 km jelöletlen ösvénnyel legalább közepes. Ha a szabály változik, mindkét helyen át kell írni.
+
 ## Erdőlátogatási korlátozások (closures.yml)
 
 Az „Erdőlátogatási korlátozások (R2)” munkafolyamat naponta egyszer (03:17 UTC) letölti a heyjoe.hu nyílt listáját, tömöríti, és
 `offline/closures.json` néven az R2-re teszi. Első alkalommal kézzel kell elindítani: Actions → Erdőlátogatási korlátozások (R2) → Run workflow.
 Új kulcs nem kell, ugyanazokat a Secretseket használja. Ha a forrás nem érhető el vagy gyanúsan hiányos, a futás hibával áll le, és a korábbi lista marad.
+
+## Lezárt turistautak, Tátra (closures-sk.yml)
+
+Havonta fut, első alkalommal kézzel kell elindítani: Actions → Lezárt turistautak, Tátra (R2) → Run workflow. Kimenete: `offline/closures-sk.json`.
+A futás összefoglalója szakaszonként kiírja, mit talált meg és mi maradt ki. Ha a TANAP kicseréli a listát, figyelmeztet: ekkor a
+`tiles/build_tanap.py` tábláját át kell nézni, utána az R2-n lévő `offline/closures-sk.json` törlésével áll vissza a figyelmeztetés.
+
+## Hegyi utak, Izland (roads-is.yml)
+
+Naponta ötször fut, első alkalommal kézzel kell elindítani: Actions → Hegyi utak, Izland (R2) → Run workflow. Kimenete: `offline/roads-is.json`.
+Új kulcs egyikhez sem kell. Ha a forrás nem érhető el vagy gyanúsan hiányos, a futás hibával áll le, és a korábbi fájl marad.

@@ -39,3 +39,6 @@ Saját licencük szerint, a részletek a `lib/OLVASS-licencek.txt` fájlban:
 - Térképadat: © OpenStreetMap közreműködők, ODbL 1.0
 - Erdőlátogatási korlátozások: heyjoe.hu (saját webes térképen hivatkozással felhasználható,
   https://heyjoe.hu/index.php?oldal=erdolatogatasi_korlatozas_terkep)
+- Tátrai lezárások: a TANAP hivatalos listája (https://www.tanap.sk/wp-content/uploads/TZCH_uzavera_zoznam.pdf), vonal: © OpenStreetMap, ODbL 1.0
+- Csillagok, csillagképvonalak, Tejút (lib/egbolt.json): d3-celestial, © Olaf Frohn, BSD 3-Clause; a leírások a Séta saját szövegei
+- Izlandi útállapotok: Vegagerðin, nyílt adat forrásmegjelöléssel (https://gagnaveita.vegagerdin.is/)

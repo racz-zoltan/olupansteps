@@ -1,0 +1,46 @@
+# Izland: a hegyi utak és a nem járható utak állapota a Vegagerðin (közútkezelő) nyílt adataiból → R2: offline/roads-is.json
+# A letöltés itt történik, így az appot használók IP-címe nem jut el az izlandi szerverhez. Ha a forrás nem elérhető, a korábbi fájl marad.
+name: Hegyi utak, Izland (R2)
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '37 5,9,13,17,21 * * *'   # naponta ötször (UTC = izlandi idő)
+
+concurrency:
+  group: offline-roads-is
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  roads:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+      AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+      AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_BUCKET: ${{ secrets.R2_BUCKET }}
+      UA: 'OlupanSeta/1.0 (+https://seta.olupan.com; olupan@proton.me)'
+    steps:
+      - uses: actions/checkout@v5
+      - name: Eszközök
+        run: pip install --quiet shapely
+      - name: Letöltés és tömörítés
+        run: |
+          set -euo pipefail
+          EP="https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
+          get(){ curl -sSfL --retry 4 --retry-delay 30 --retry-all-errors --connect-timeout 30 --max-time 300 --max-filesize 120000000 -A "$UA" "$@"; }
+          get -H 'Accept: application/json' -o allapot https://gagnaveita.vegagerdin.is/api/faerd2017_1 \
+            || get -H 'Accept: application/json' -o allapot http://gagnaveita.vegagerdin.is/api/faerd2017_1
+          get -o vonalak.json 'https://gagnaveita.vegagerdin.is/geoserver/gis/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=gis:faerdferlar2017_1&srsName=EPSG:4326&cql_filter=NAKVAEMNIFERLIS=0&outputFormat=application/json'
+          ls -l allapot vonalak.json
+          python3 tiles/build_roads_is.py allapot vonalak.json roads-is.json | tee -a "$GITHUB_STEP_SUMMARY"
+          ls -l roads-is.json
+          aws s3 cp roads-is.json "s3://${R2_BUCKET}/offline/roads-is.json" --endpoint-url "$EP" --only-show-errors \
+            --content-type application/json --cache-control 'no-cache, max-age=0'

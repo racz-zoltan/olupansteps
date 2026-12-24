@@ -17,6 +17,7 @@ permissions:
   contents: read
 
 env:
+  DEM_SRC: https://download.mapterhorn.com/planet.pmtiles
   NE_URL: https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_admin_0_countries.geojson
 
 jobs:
@@ -100,7 +101,7 @@ jobs:
     # ha csak egy határsáv nem sikerült, a többi akkor is mehet; ország nem hiányozhat (a publish lépés ellenőrzi)
     if: ${{ !cancelled() && needs.country.result == 'success' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 60
     env:
       AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
       AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
@@ -113,12 +114,23 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v4
         with: { pattern: "tents-*", path: in, merge-multiple: true }
+      - name: Eszközök
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download --repo protomaps/go-pmtiles --pattern '*Linux_x86_64.tar.gz' -O pmtiles.tgz
+          tar xzf pmtiles.tgz pmtiles && sudo mv pmtiles /usr/local/bin/ && rm pmtiles.tgz
+          pip install --quiet osmium numpy scipy shapely pmtiles pillow
       - name: Összefésülés és feltöltés
         run: |
           set -euo pipefail
-          pip install --quiet osmium numpy scipy
+          # domborzat csak a napi utak keskeny sávjában (emelkedő, idő, nehézség); ugyanaz a forrás, mint a térképcsomagoknál
+          python3 tiles/build_tents.py region in/*.json sav.geojson
+          pmx(){ for i in 1 2 3 4; do pmtiles extract "$@" && return 0; echo "::warning::a domborzat letöltése megszakadt ($i. próba)"; rm -f "$2"; sleep $((60 * i)); done; return 1; }
+          pmx "$DEM_SRC" dem.pmtiles --region=sav.geojson --maxzoom=12; ls -lh dem.pmtiles
           VER=$(date -u +%Y%m%d%H%M); EP="https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
-          python3 tiles/build_tents.py publish out "$VER" in/*.json | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 tiles/build_tents.py publish out "$VER" dem.pmtiles in/*.json | tee -a "$GITHUB_STEP_SUMMARY"
           ls -lh out
           for F in out/geo-*.json.gz; do
             aws s3 cp "$F" "s3://${R2_BUCKET}/tents/$(basename "$F")" --endpoint-url "$EP" --only-show-errors \
