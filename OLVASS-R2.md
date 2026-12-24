@@ -68,6 +68,10 @@ A napi utak ötödik eleme a nehézség adata (az első hely → második hely i
 A `Hüttétől hüttéig (R2)` munkafolyamat (`huts.yml`, havonta vagy kézzel; első alkalommal kézzel kell elindítani) írja: `huts/index.json`, `huts/geo-<cella>-<dátum>.json.gz` (napi utak vonalai, 1° × 0,5°-os cellánként) és `huts/ways-<dátum>.json.gz` (nevesített magashegyi utak). Egyelőre csak Ausztria; új ország a munkafolyamat `country` listájában vehető fel. Új kulcs nem kell.
 A szabályok a `tiles/build_huts.py` elején olvashatók: a napot az idő korlátozza (7 óra, külön kérésre 9), a túra völgyi megállóból indul, az alpesi út és a mászóút külön jelölést kap. A futás összefoglalója kiírja a házak, napi utak és nevesített utak számát.
 
+## Híres útvonalak (fam/)
+
+A `Híres útvonalak (R2)` munkafolyamat (`fam.yml`, havonta vagy kézzel; első alkalommal kézzel kell elindítani) írja: `fam/routes.json`. Az útvonalak neve és felismerése a `tiles/build_fam.py` `LIST` táblájában van; a futás összefoglalója kiírja, melyik hány km, és mit nem talált. Az app „Híres hosszú túraútvonalak” rétege olvassa. Új kulcs nem kell.
+
 ## Erdőlátogatási korlátozások (closures.yml)
 
 Az „Erdőlátogatási korlátozások (R2)” munkafolyamat naponta egyszer (03:17 UTC) letölti a heyjoe.hu nyílt listáját, tömöríti, és
