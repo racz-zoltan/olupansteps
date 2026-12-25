@@ -31,7 +31,7 @@ html{min-height:calc(100% + env(safe-area-inset-top))}
 #wxIc{font-size:20px;line-height:1;display:grid;place-items:center}
 .wxh span,.wxd span:nth-child(2){display:grid;place-items:center}
 #rcol{top:calc(84px + env(safe-area-inset-top));right:12px;display:flex;flex-direction:column;gap:12px}
-#northIc{transition:transform .2s}
+#northIc{transition:transform .08s linear}
 #locBtn{position:fixed;right:12px;bottom:calc(var(--tabH) + 54px);width:48px;height:48px}
 
 #pills{left:0;right:0;bottom:calc(var(--tabH) + 2px);display:flex;gap:8px;overflow-x:auto;overflow-y:hidden;padding:2px 12px 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch;touch-action:pan-x;overscroll-behavior-x:contain}
@@ -66,6 +66,8 @@ html{min-height:calc(100% + env(safe-area-inset-top))}
 /* „Mozgás csökkentése”: a lap nem csúszik, hanem a helyén tűnik elő és el (az áttűnés megmarad, a mozgás elmarad) */
 @media (prefers-reduced-motion:reduce){.sheet{transform:none;opacity:0;transition:opacity .2s ease,visibility 0s linear .2s}.sheet.on{opacity:1;transition:opacity .2s ease,visibility 0s}}
 @media (min-width:640px){.sheet{left:50%;right:auto;width:600px;margin-left:-300px;border:1px solid var(--t-line)}}
+/* a fogantyún és a fejlécen indított húzás a lapot mozgatja, nem a tartalmát görgeti */
+.sheet>.grab,.sheet>.sh-h{touch-action:none}
 .sheet .grab{width:42px;height:5px;border-radius:3px;background:var(--t-line);margin:8px auto 0}
 .sh-h{position:sticky;top:0;background:var(--t-panel);display:flex;align-items:center;gap:12px;padding:10px 0;z-index:3}
 .shi{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--c,var(--t-acc)) 16%,transparent);color:var(--c,var(--t-acc));flex:none}
@@ -172,4 +174,9 @@ h1,h2,h3{text-wrap:balance}
 /* gépelés közben a lap a képernyő tetején (a magasságát és a felső szélét a shell.js állítja a látható rész szerint) */
 .sheet.kbtop{bottom:auto!important;transform:none!important;border-radius:20px;padding-bottom:12px!important}
 
+/* megjelenő ablakok, értesítések: rövid, puha érkezés (ne pattanjanak be) */
+@keyframes uiFade{from{opacity:0}}@keyframes uiRise{from{opacity:0;transform:translateY(10px) scale(.985)}}@keyframes uiTst{from{opacity:0;transform:translate(-50%,-8px)}}
+dialog[open]{animation:uiRise .22s cubic-bezier(.16,1,.3,1)}dialog[open]::backdrop{animation:uiFade .2s ease}
+#tst:not([hidden]){animation:uiTst .22s cubic-bezier(.16,1,.3,1)}.maplibregl-popup-content{animation:uiFade .14s ease}
+@media (prefers-reduced-motion:reduce){dialog[open],.maplibregl-popup-content{animation:uiFade .15s ease}#tst:not([hidden]){animation:uiFade .15s ease}}
 #northBtn.wait{box-shadow:inset 0 0 0 2px var(--t-acc,#2e9e6a)}

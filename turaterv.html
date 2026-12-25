@@ -1067,6 +1067,8 @@ details>summary{transition:color .15s var(--ease)}
     <button class="lrow" type="button" id="replanBtn"><b>Helyek újraellenőrzése</b></button>
     </div></div>
   </div>
+  <a class="setgame" id="toGame" href="nyomozas.html"><span class="si"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.300-4.300"/></svg></span><span><b>Nyomozós játék</b><small>Városi rejtélyek a helyszíneken</small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a>
+  <p class="legal" style="margin:14px 0 4px;font-size:14px;display:flex;gap:16px;flex-wrap:wrap"><a href="adatkezeles.html">Adatkezelési tájékoztató</a><a href="jogi-nyilatkozat.html">Jogi nyilatkozat</a></p>
   <div class="setg" style="margin-top:14px"><button class="tgrow tg" type="button" id="devRow" aria-pressed="false" style="padding:0;border:0;font-weight:400">Fejlesztői mód</button></div>
   <form id="devPw" style="display:flex;gap:8px;margin-top:8px" hidden autocomplete="off"><input id="devPwIn" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Jelszó" aria-label="Fejlesztői jelszó" style="flex:1;min-width:0"><button class="b p" type="submit" style="flex:none">Bekapcsolás</button></form><p id="devPwMsg" class="hint" role="status" hidden></p>
   <div id="devBox" hidden>
@@ -1077,8 +1079,6 @@ details>summary{transition:color .15s var(--ease)}
   <details id="logBox" class="logbox"><summary>Lépésenkénti napló</summary>
     <ol id="logList"></ol><div class="btns sm"><button class="b" id="logCopy">Napló másolása</button><button class="b" id="logClear">Törlés</button></div></details>
   </div>
-  <a class="setgame" id="toGame" href="nyomozas.html"><span class="si"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.300-4.300"/></svg></span><span><b>Nyomozós játék</b><small>Városi rejtélyek a helyszíneken</small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a>
-  <p class="legal" style="margin:14px 0 4px;font-size:14px;display:flex;gap:16px;flex-wrap:wrap"><a href="adatkezeles.html">Adatkezelési tájékoztató</a><a href="jogi-nyilatkozat.html">Jogi nyilatkozat</a></p>
 </section>
 <section class="sheet" id="sh-pk"><div class="grab"></div><div class="sh-h"><b class="sht">Országcsomagok</b><button class="rb" data-close aria-label="Bezárás"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>
   <p class="hint" data-inf="#sh-pk .sht">A részletes térkép, a turistautak, a keresés, a tippek és az útvonaltervezés az országcsomagból működik, net nélkül is. Az első letöltés nagyobb (wifin érdemes); a heti frissítés után csak a változások jönnek le, a térkép havonta frissül. A lezárt utakról naponta kis javítás érkezik.</p>
@@ -5874,9 +5874,13 @@ function stEdRender(){const ul=$('#stEd');if(!ul||ul.querySelector('li.drag'))re
   ul.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const i=+b.dataset.del,s=tour.stops[i];if(tour.legVias?.length===tour.stops.length-1){const L=tour.legVias;if(i>0&&i<L.length)L.splice(i-1,2,[...L[i-1],...L[i]]);else tour.legVias=null}if(s.auto)(tour.skipDet||(tour.skipDet=[])).push(s.auto);else if(tour.mode==='walk'&&s.vst==='ok')toExtras(s);tour.stops.splice(i,1);if(tour.vias?.length&&tour.stops.length!==2)tour.vias=null;stEdRender();changed()});
   ul.querySelectorAll('.hd:not(:empty)').forEach(h=>h.onpointerdown=e=>{const li=h.closest('li');if(!li)return;e.preventDefault();h.setPointerCapture(e.pointerId);li.classList.add('drag');let y0=e.clientY;const H=li.offsetHeight||48;
     const mv=ev=>{let dy=ev.clientY-y0;const nx=li.nextElementSibling,pv=li.previousElementSibling;
-      if(dy>H*.55&&nx&&!(bk&&!nx.nextElementSibling)){nx.after(li);y0+=nx.offsetHeight||H;dy=ev.clientY-y0}else if(dy<-H*.55&&pv){pv.before(li);y0-=pv.offsetHeight||H;dy=ev.clientY-y0}
+      const hop=(el,d)=>{if(!RMO())el.animate?.([{transform:`translateY(${d}px)`},{transform:'none'}],{duration:180,easing:'cubic-bezier(.23,1,.32,1)'})};
+      if(dy>H*.55&&nx&&!(bk&&!nx.nextElementSibling)){nx.after(li);hop(nx,li.offsetHeight||H);y0+=nx.offsetHeight||H;dy=ev.clientY-y0}else if(dy<-H*.55&&pv){pv.before(li);hop(pv,-(li.offsetHeight||H));y0-=pv.offsetHeight||H;dy=ev.clientY-y0}
       li.style.transform=`translateY(${dy}px)`};
-    const up=()=>{h.onpointermove=h.onpointerup=h.onpointercancel=null;li.classList.remove('drag');li.style.transform='';const ord=[...ul.children].map(x=>+x.dataset.i);
+    const up=async()=>{h.onpointermove=h.onpointerup=h.onpointercancel=null;const tr=li.style.transform;li.style.transform='';
+      // a sor a helyére csúszik, csak utána épül újra a lista
+      if(tr&&!RMO()&&li.animate)try{await li.animate([{transform:tr},{transform:'none'}],{duration:150,easing:'cubic-bezier(.23,1,.32,1)'}).finished}catch(e){}
+      li.classList.remove('drag');const ord=[...ul.children].map(x=>+x.dataset.i);
       if(ord.some((v,k)=>v!==k)){const old=tour.stops;tour.stops=ord.map(k=>old[k]);if(tour.vias?.length)tour.vias=null;tour.legVias=null;
         // a napok a helyükhöz tartoznak: a sorrend szerint igazítjuk (a szállások maradnak a nap végén)
         stEdRender();changed()}};
@@ -6764,8 +6768,12 @@ $('#abV').addEventListener('click',e=>{const x=e.target.closest('[data-vx]');if(
 // fogantyúval húzható sorrend
 {let drag=null;const ol=$('#abV');
   ol.addEventListener('pointerdown',e=>{const h=e.target.closest('.hdl');if(!h)return;const li=h.closest('li');drag={li,i:+li.dataset.i,y0:e.clientY,h:li.offsetHeight+8};li.classList.add('drag');h.setPointerCapture(e.pointerId);e.preventDefault()});
-  ol.addEventListener('pointermove',e=>{if(!drag)return;const dy=e.clientY-drag.y0;drag.li.style.transform=`translateY(${dy}px)`;drag.to=Math.max(0,Math.min(AB.V.length-1,drag.i+Math.round(dy/drag.h)))});
-  const up=()=>{if(!drag)return;const{i,to}=drag;drag.li.style.transform='';drag.li.classList.remove('drag');drag=null;if(to!=null&&to!==i){const[v]=AB.V.splice(i,1);AB.V.splice(to,0,v);AB.ord=true;abVRender();hubSave();capRender()}};
+  ol.addEventListener('pointermove',e=>{if(!drag)return;const dy=e.clientY-drag.y0;drag.li.style.transform=`translateY(${dy}px)`;drag.to=Math.max(0,Math.min(AB.V.length-1,drag.i+Math.round(dy/drag.h)));
+    // a többi sor helyet ad
+    [...ol.children].forEach((x,k)=>{if(x===drag.li)return;const m=k>drag.i&&k<=drag.to?-drag.h:k<drag.i&&k>=drag.to?drag.h:0;x.style.transition=RMO()?'':'transform .18s cubic-bezier(.23,1,.32,1)';x.style.transform=m?`translateY(${m}px)`:''})});
+  const up=async()=>{if(!drag)return;const{i,to,li,h}=drag;drag=null;const end=`translateY(${((to??i)-i)*h}px)`;
+    if(!RMO()&&li.animate)try{await li.animate([{transform:li.style.transform||'none'},{transform:end}],{duration:150,easing:'cubic-bezier(.23,1,.32,1)'}).finished}catch(e){}
+    [...ol.children].forEach(x=>{x.style.transition=x.style.transform=''});li.classList.remove('drag');if(to!=null&&to!==i){const[v]=AB.V.splice(i,1);AB.V.splice(to,0,v);AB.ord=true;abVRender();hubSave();capRender()}};
   ol.addEventListener('pointerup',up);ol.addEventListener('pointercancel',up)}
 async function abSugRun(){const B=AB.B,box=$('#abSug');if(!B){box.hidden=true;return}box.hidden=false;$('#abSugL').innerHTML='<p class="hint">Keresés…</p>';
   const L=(await tipsFor(B.p,2000)).filter(x=>x.d>80);if(AB.B!==B)return;abSugAll=L;

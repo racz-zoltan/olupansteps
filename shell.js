@@ -25,12 +25,12 @@ window.Dev=(()=>{const K={salt:'e51855f2c3327a01ef79f9460a4af68e',hash:'89cc7ad9
   const hav=(a,b)=>{const R=6371e3,r=x=>x*Math.PI/180,dl=r(b[0]-a[0]),dn=r(b[1]-a[1]);const h=Math.sin(dl/2)**2+Math.cos(r(a[0]))*Math.cos(r(b[0]))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))};
   const S=window.Shell={cur:'',onOpen:{},onClose:null,map:null,
     open(k){if(!k){S.close();return}const el=document.getElementById('sh-'+k);if(!el)return;
-      $$('.sheet.on').forEach(x=>{if(x!==el)x.classList.remove('on')});el.classList.add('on');if(S.cur!==k){el.scrollTop=0;el.classList.remove('full');S.grabLbl?.(el)}S.cur=k;$('#sheetBg')?.classList.toggle('on',!el.classList.contains('peek'));
+      $$('.sheet.on').forEach(x=>{if(x!==el)leave(x)});leave(el,true);el.classList.add('on');if(S.cur!==k){el.scrollTop=0;el.classList.remove('full');S.grabLbl?.(el)}S.cur=k;$('#sheetBg')?.classList.toggle('on',!el.classList.contains('peek'));
       const keys=$$('#tabbar [data-sh]:not([data-home])').map(b=>b.dataset.sh);
       $$('#tabbar [data-sh]').forEach(b=>b.classList.toggle('on',b.dataset.sh===k||(b.hasAttribute('data-home')&&!keys.includes(k))));
       $$('#pills [data-sh]').forEach(b=>b.classList.toggle('on',b.dataset.sh===k));
       S.onOpen[k]?.();if(k==='wx')wxRender()},
-    close(src){$$('.sheet.on').forEach(x=>x.classList.remove('on'));const was=S.cur;S.cur='';$('#sheetBg')?.classList.remove('on');
+    close(src){$$('.sheet.on').forEach(x=>leave(x));const was=S.cur;S.cur='';$('#sheetBg')?.classList.remove('on');
       $$('#tabbar [data-sh]').forEach(b=>b.classList.toggle('on',b.hasAttribute('data-home')));$$('#pills [data-sh]').forEach(b=>b.classList.remove('on'));S.onClose?.(was,src)},
     toggle(k){S.cur===k?S.close():S.open(k)},
     toast(t,ms=4500){const el=$('#tst');if(!el)return;clearTimeout(S._tt);if(!t){el.hidden=true;return}el.textContent=t;el.hidden=false;S._tt=setTimeout(()=>el.hidden=true,ms)},
@@ -42,13 +42,43 @@ window.Dev=(()=>{const K={salt:'e51855f2c3327a01ef79f9460a4af68e',hash:'89cc7ad9
     cvd(){return!!window.AppTheme?.isCvd?.()},
     init(o){S.map=o.map;S.onMe=o.onMe;Object.assign(S.onOpen,o.onOpen||{});wire();watchSheets();if(S.map){mapParts();S.mapFit()}}};
 
+  // lap becsukása a pillanatnyi helyéről (akár félbehagyott mozgásból is): előbb lezárjuk a köztes állapotot, onnan indul a kicsúszás
+  function leave(sh,keep){if(sh._pk!=null){finish(sh);if(!keep){void sh.offsetHeight}sh.style.transition='';sh.style.transform=''}if(!keep)sh.classList.remove('on')}
   // ===== lapok: magasságváltás eltolással (csak transform), a lap alja közben kitöltve =====
   const SE='cubic-bezier(.32,.72,0,1)',RMq=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
   // a lap pillanatnyi függőleges eltolása (px), akár futó átmenet közben is
   function curY(sh){const t=getComputedStyle(sh).transform;if(!t||t==='none')return 0;const m=t.match(/matrix(3d)?\(([^)]+)\)/);if(!m)return 0;const v=m[2].split(',').map(Number);return m[1]?v[13]:v[5]}
-  // ha a lap feljebb kerül a helyénél (felfelé húzás, nyíló magasság), alatta a lap színével töltjük ki a rést (árnyékmásolatokkal, oldalt levágva)
-  function skirt(sh,gap){if(gap<=1){sh.style.boxShadow='';sh.style.clipPath='';return}const h=Math.max(40,sh.offsetHeight),n=Math.min(12,Math.ceil(gap/h)),col=getComputedStyle(sh).backgroundColor,L=['0 -8px 30px rgba(0,0,0,.35)'];
-    for(let k=1;k<=n;k++)L.push(`0 ${k*h}px 0 0 ${col}`);sh.style.boxShadow=L.join(',');sh.style.clipPath='inset(-40px 0 -200vh 0)'}
+  // ha a lap a helyénél feljebb kerül (kis túlhúzás, új tartalom), alatta a lap színe látszik. A kitöltést egyszer tesszük fel,
+  // mozgás közben nem nyúlunk hozzá: az árnyék folyamatos újrarajzolása a sorok remegését okozta.
+  function skirt(sh,gap){if(gap<=1){if(sh._sk){sh._sk=0;sh.style.boxShadow='';sh.style.clipPath=''}return}if(sh._sk>=gap)return;const h=Math.max(40,sh.offsetHeight),n=Math.min(12,Math.ceil(gap/h)),col=getComputedStyle(sh).backgroundColor,L=['0 -8px 30px rgba(0,0,0,.35)'];
+    for(let k=1;k<=n;k++)L.push(`0 ${k*h}px 0 0 ${col}`);sh._sk=gap;sh.style.boxShadow=L.join(',');sh.style.clipPath='inset(-40px 0 -200vh 0)'}
+  // Félmagas ↔ teljes magasság: a lap a mozgás alatt végig teljes magasságú, csak lejjebb van tolva, így a húzás közben már a valódi
+  // tartalom látszik alul, és a mozdulat alatt semmit sem kell újratördelni. A „full” osztály csak a mozgás legvégén kerül le.
+  // sh._pk: a félmagas állás eltolása (px), amíg a lap ilyen köztes állapotban van.
+  const isFull=sh=>sh.classList.contains('full')&&sh._pk==null;
+  const bars=sh=>[...sh.querySelectorAll('.cock,.mpok')].filter(x=>x.offsetHeight);
+  // az alul tapadó gombsor a lap látható aljánál marad
+  function place(sh,y){sh.style.transform=y?`translate3d(0,${y}px,0)`:'';const o=sh._pk||0,b=-Math.max(0,Math.min(o,y));for(const x of sh._bars||[])x.style.transform=b?`translate3d(0,${b}px,0)`:''}
+  function trans(sh,t){sh.style.transition=t;for(const x of sh._bars||[])x.style.transition=t==='none'?'none':t}
+  // félmagasból: teljes magasságúra tesszük, és ugyanoda toljuk vissza (szemre nem változik semmi)
+  function grow(sh){if(sh._pk!=null)return sh._pk;const y=curY(sh),h0=sh.offsetHeight;trans(sh,'none');sh.classList.add('full');const h1=sh.offsetHeight,off=h1-h0;
+    if(off<2){sh.classList.remove('full');return 0}sh._pk=off;sh._h=h1;sh._bars=bars(sh);trans(sh,'none');place(sh,y+off);return off}
+  // teljesből: megmérjük, mennyivel lejjebb van a félmagas állás
+  function measure(sh){if(sh._pk!=null)return sh._pk;const h1=sh.offsetHeight,st=sh.scrollTop;sh.classList.remove('full');const h0=sh.offsetHeight;sh.classList.add('full');sh.scrollTop=st;sh._h=h1;sh._pk=Math.max(0,h1-h0);sh._bars=bars(sh);return sh._pk}
+  // a köztes állapot lezárása: k='peek' félmagas, k='full' teljes
+  function finish(sh,k){clearTimeout(sh._st);if(sh._pk==null)return;k=k||sh._goal||'peek';const off=sh._pk,y=curY(sh);trans(sh,'none');
+    if(k==='peek'){const st=sh.scrollTop;sh._pk=null;sh.classList.remove('full');for(const x of sh._bars||[]){x.style.transform='';x.style.transition=''}sh._bars=null;sh._h=sh.offsetHeight;sh.scrollTop=st;const rest=y-off;sh.style.transform=Math.abs(rest)>1?`translate3d(0,${rest}px,0)`:''}
+    else{sh._pk=null;for(const x of sh._bars||[]){x.style.transform='';x.style.transition=''}sh._bars=null;sh.style.transform=Math.abs(y)>1?`translate3d(0,${y}px,0)`:''}
+    sh._goal=null;skirt(sh,0);void sh.offsetHeight}
+  const durOf=(d,v)=>Math.round(Math.max(240,Math.min(420,Math.abs(d)/Math.max(.6,Math.abs(v||0))*2.2)));
+  // csúszás a kiválasztott állásba (goal: 'full' vagy 'peek')
+  function slide(sh,goal,v){const to=goal==='full'?0:sh._pk||0,d=curY(sh)-to;sh._goal=goal;S.grabLbl?.(sh);const end=()=>{if(sh._drag)return;finish(sh,goal);sh.style.transition='none';sh.style.transform='';void sh.offsetHeight;sh.style.transition=S.kb?'none':'';
+      if(goal==='peek'&&sh.scrollTop>0)sh.scrollTo({top:0,behavior:RMq()?'auto':'smooth'})};
+    clearTimeout(sh._st);if(Math.abs(d)<1||RMq()||S.kb){end();return}
+    const dur=durOf(d,v);void sh.offsetHeight;trans(sh,`transform ${dur}ms ${SE}`);place(sh,to);sh._st=setTimeout(end,dur+30)}
+  // koppintásra váltás
+  function toggleFull(sh){if(S.kb||RMq()){finish(sh);sh.classList.toggle('full');if(!sh.classList.contains('full'))sh.scrollTop=0;S.grabLbl?.(sh);return}
+    const open=sh._goal?sh._goal==='peek':!sh.classList.contains('full');if(open){if(!grow(sh)){return}slide(sh,'full',0)}else{measure(sh);slide(sh,'peek',0)}}
   // elengedés vagy magasságváltás után: a lap a mostani helyéről csúszik a végállásba (a sebesség a görbe elejét adja)
   function settle(sh,v){const y=curY(sh);if(Math.abs(y)<1||RMq()){sh.style.transform='';skirt(sh,0);return}
     const dur=Math.round(Math.max(220,Math.min(420,Math.abs(y)/Math.max(.6,Math.abs(v||0))*2.2)));
@@ -58,7 +88,7 @@ window.Dev=(()=>{const K={salt:'e51855f2c3327a01ef79f9460a4af68e',hash:'89cc7ad9
   // a lap nem ugrik: az előző tetejéről csúszik az újra. Csak transform animálódik, az elrendezés egyszer számolódik.
   const RO=typeof ResizeObserver==='function'?new ResizeObserver(es=>{for(const e of es){const sh=e.target,h=e.borderBoxSize?.[0]?.blockSize??sh.offsetHeight,prev=sh._h;sh._h=h;
     if(prev==null||!sh.classList.contains('on')||sh._drag||S.kb||performance.now()-(sh._openAt||0)<520||RMq())continue;const dh=h-prev;if(Math.abs(dh)<2)continue;
-    const y=curY(sh)+dh;sh.style.transition='none';sh.style.transform=`translateY(${y}px)`;if(y<0)skirt(sh,-y);settle(sh,0)}}):null;
+    if(sh._pk!=null)continue;const y=curY(sh)+dh;sh.style.transition='none';sh.style.transform=`translateY(${y}px)`;if(y<0)skirt(sh,-y);settle(sh,0)}}):null;
   function watchSheets(){$$('.sheet').forEach(sh=>{RO?.observe(sh);new MutationObserver(()=>{const on=sh.classList.contains('on');if(on&&!sh._wasOn)sh._openAt=performance.now();sh._wasOn=on}).observe(sh,{attributes:true,attributeFilter:['class']})})}
   function wire(){
     $$('[data-sh]').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.sh;if(!k){S.close();return}S.toggle(k)}));
@@ -73,9 +103,9 @@ window.Dev=(()=>{const K={salt:'e51855f2c3327a01ef79f9460a4af68e',hash:'89cc7ad9
     $('#sheetBg')&&($('#sheetBg').onclick=()=>S.close('user'));
     addEventListener('keydown',e=>{if(e.key==='Escape')S.close()});
     // Koppintás a húzás helyett (kesztyűben, hidegben is): a fogantyúra vagy a lap fejlécére koppintva a félig nyitott lap teljes magasságúra nyílik, újabb koppintásra visszacsukódik
-    S.grabLbl=sh=>{const g=sh.querySelector('.grab');if(!g)return;const full=sh.classList.contains('full');g.setAttribute('aria-label',full?'Lap kisebbre':'Lap teljes magasságban');g.setAttribute('aria-expanded',String(full))};
+    S.grabLbl=sh=>{const g=sh.querySelector('.grab');if(!g)return;const full=sh._goal?sh._goal==='full':sh.classList.contains('full');g.setAttribute('aria-label',full?'Lap kisebbre':'Lap teljes magasságban');g.setAttribute('aria-expanded',String(full))};
     $$('.sheet').forEach(sh=>{const g=sh.querySelector('.grab');if(!g||!sh.classList.contains('peek'))return;g.setAttribute('role','button');g.tabIndex=0;S.grabLbl(sh);
-      const tog=()=>{if(sh.classList.contains('mini'))return;sh.classList.toggle('full');if(!sh.classList.contains('full'))sh.scrollTop=0;S.grabLbl(sh)};
+      const tog=()=>{if(performance.now()-(sh._dragAt||0)<350)return;if(sh.classList.contains('mini'))return;toggleFull(sh)};
       g.addEventListener('click',tog);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tog()}});
       sh.querySelector('.sh-h')?.addEventListener('click',e=>{if(e.target.closest('button,a,input,select,[data-close]'))return;tog()})});
     // Lapok húzása a fogantyúról vagy a fejlécről (a tartalom görgetése nem mozgatja a lapot).
@@ -84,24 +114,27 @@ window.Dev=(()=>{const K={salt:'e51855f2c3327a01ef79f9460a4af68e',hash:'89cc7ad9
     // A végállásba a lap onnan indul, ahol az ujj elengedte (a magasságváltást a lenti magasság-figyelő eltolással animálja).
     $$('.sheet').forEach(sh=>{let d=null;
       const vy=q=>{for(let i=q.length-1;i>0;i--)if(q.at(-1).t-q[i-1].t>=60)return(q.at(-1).y-q[i-1].y)/(q.at(-1).t-q[i-1].t);return q.length>1?(q.at(-1).y-q[0].y)/Math.max(1,q.at(-1).t-q[0].t):0};
+      let raf=0,ty=0;const paint=()=>{raf=0;place(sh,ty);if(ty<0)skirt(sh,140);const bg=$('#sheetBg');if(bg?.classList.contains('on')){bg.style.transition='none';bg.style.opacity=String(Math.max(0,1-Math.max(0,ty)/Math.max(1,d?.h||1)))}};
       sh.addEventListener('touchstart',e=>{if(d||e.touches.length>1)return;if(!e.target.closest('.grab,.sh-h')||e.target.closest('button,a,input,select,.noswipe'))return;
-        const y=e.touches[0].clientY;d={y0:y,pts:[{y,t:e.timeStamp}],h:sh.offsetHeight,on:false,base:curY(sh)}},{passive:true});
-      sh.addEventListener('touchmove',e=>{if(!d)return;if(e.touches.length>1)return;const y=e.touches[0].clientY;let dy=y-d.y0;
-        if(!d.on){if(Math.abs(dy)<6)return;d.on=true;sh._drag=true;sh.style.transition='none';skirt(sh,0)}
+        const y=e.touches[0].clientY;d={y0:y,pts:[{y,t:e.timeStamp}],h:sh.offsetHeight,on:false,base:0}},{passive:true});
+      sh.addEventListener('touchmove',e=>{if(!d)return;if(e.touches.length>1)return;if(e.cancelable)e.preventDefault(); // a lap tartalma ne görögjön a húzással együtt
+        const y=e.touches[0].clientY;let dy=y-d.y0;
+        if(!d.on){if(Math.abs(dy)<6)return;d.on=true;sh._drag=true;clearTimeout(sh._st);
+          const pk=sh.classList.contains('peek')&&!sh.classList.contains('mini')&&!S.kb;d.from=pk?(sh._goal||(sh.classList.contains('full')&&sh._pk==null?'full':'peek')):'';
+          const cy=curY(sh);trans(sh,'none');if(sh._pk!=null)place(sh,cy);else if(cy)sh.style.transform=`translate3d(0,${cy}px,0)`;
+          if(d.from==='peek')grow(sh);else if(d.from==='full')measure(sh);
+          d.base=curY(sh);d.y0=y;dy=0} // a 6 képpontnyi holtsáv után innen indul, nem ugrik
         d.pts.push({y,t:e.timeStamp});if(d.pts.length>8)d.pts.shift();
-        // felfelé: a félmagas lap nyúlik (a lap alatti rész kitöltve), egyébként ellenállással, egyre kevésbé mozdul
-        const canUp=sh.classList.contains('peek')&&!sh.classList.contains('full')&&!sh.classList.contains('mini');
-        if(dy<0)dy=canUp?Math.max(dy,-innerHeight*.6):-(Math.sqrt(-dy)*4);
-        const t=d.base+dy;sh.style.transform=`translateY(${t}px)`;if(t<0)skirt(sh,-t);
-        const bg=$('#sheetBg');if(bg?.classList.contains('on'))bg.style.opacity=String(Math.max(0,1-Math.max(0,t)/Math.max(1,d.h)))},{passive:true});
-      const end=e=>{if(!d)return;const st=d;d=null;sh._drag=false;const bg=$('#sheetBg');if(bg)bg.style.opacity='';if(!st.on)return;
-        const dy=(e.changedTouches?.[0]?.clientY??st.pts.at(-1).y)-st.y0,v=vy(st.pts),fast=Math.abs(v)>.4,peek=sh.classList.contains('peek'),full=sh.classList.contains('full');
+        // 1:1 követés; a felső végállás fölött csak kis, erősödő ellenállással mozdul
+        ty=d.base+dy;if(ty<0)ty=-Math.min(28,Math.sqrt(-ty)*2.4);if(!raf)raf=requestAnimationFrame(paint)},{passive:false});
+      const end=e=>{if(!d)return;const st=d;d=null;sh._drag=false;if(raf){cancelAnimationFrame(raf);raf=0;d=st;paint();d=null}const bg=$('#sheetBg');if(!st.on)return;sh._dragAt=performance.now();
+        const dy=(e.changedTouches?.[0]?.clientY??st.pts.at(-1).y)-st.y0,v=vy(st.pts),fast=Math.abs(v)>.4;
         const down=dy>0&&(dy>Math.min(140,st.h*.35)||(fast&&v>0&&dy>12)),up=dy<0&&(dy<-60||(fast&&v<0&&dy<-12));
-        sh.style.transition='';
-        if(down&&peek&&full){sh.classList.remove('full');sh.scrollTop=0;S.grabLbl?.(sh);settle(sh,v);return}
-        if(down){sh.style.transform='';skirt(sh,0);S.close('user');return}
-        if(up&&peek&&!full&&!sh.classList.contains('mini')){sh.classList.add('full');S.grabLbl?.(sh);settle(sh,v);return}
-        settle(sh,v)};
+        const bgOff=()=>{if(bg){void bg.offsetHeight;bg.style.transition='';bg.style.opacity=''}};
+        if(st.from==='full'&&sh._pk!=null){slide(sh,down&&sh._pk>1?'peek':'full',v);bgOff();return}
+        if(down){if(sh._pk!=null)finish(sh,'peek');void sh.offsetHeight;sh.style.transition='';sh.style.transform='';skirt(sh,0);S.close('user');bgOff();return}
+        if(st.from==='peek'&&sh._pk!=null){slide(sh,up?'full':'peek',v);bgOff();return}
+        settle(sh,v);bgOff()};
       sh.addEventListener('touchend',end);sh.addEventListener('touchcancel',end)});
     // módváltás a fülsávon: töltésjelző a megnyomott ikonon, amíg a másik mód betölt
     $$('#tabbar a[href],#modeSw').forEach(a=>a.addEventListener('click',()=>a.classList.add('busy')));
@@ -323,7 +356,7 @@ window.Dev=(()=>{const K={salt:'e51855f2c3327a01ef79f9460a4af68e',hash:'89cc7ad9
       if(mode==='head'){stopHead();M.easeTo({bearing:0,pitch:0,duration:400});S.toast('Észak felül',1500)}
       else if(Math.abs(M.getBearing())>1||M.getPitch()>1){M.easeTo({bearing:0,pitch:0,duration:400})}
       else startHead()};
-    M.on('rotate',()=>{const ic=$('#northIc');if(ic&&mode!=='head')ic.style.transform=`rotate(${-M.getBearing()}deg)`;else if(ic)ic.style.transform=''});
+    M.on('rotate',()=>{const ic=$('#northIc');if(!ic)return;if(mode==='head'){ic.style.transform='';ic._r=0;return}const t=-M.getBearing(),p=ic._r||0;ic._r=p+(((t-p)%360+540)%360-180);ic.style.transform=`rotate(${ic._r}deg)`});
     // játék közben (S.keepFollow) a térkép elhúzása csak szünetelteti a követést: 10 mp múlva visszaáll a helyzetedre
     // nagyítás (csippentés, gomb) nem kapcsolja ki a követést: a választott nagyítás megmarad. Csak egyujjas, érdemi (≥60 px) elhúzás kapcsolja ki;
     // a csippentés elején gyakran egy ujj ér le előbb, abból is „elhúzás” lesz: ezt a végén a megtett út és az ujjak száma alapján szűrjük
