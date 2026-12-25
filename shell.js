@@ -211,16 +211,19 @@ window.Dev=(()=>{const K={salt:'e51855f2c3327a01ef79f9460a4af68e',hash:'89cc7ad9
   {let kbSh=null;const vv=window.visualViewport;
     const fit=()=>{if(!kbSh)return;const off=vv?Math.max(0,vv.offsetTop):0,h=vv?vv.height:innerHeight;
       kbSh.style.top=`calc(env(safe-area-inset-top) + ${Math.round(6+off)}px)`;kbSh.style.maxHeight=`calc(${Math.round(h-14)}px - env(safe-area-inset-top))`};
-    const show=el=>{try{if(!kbSh)return;const r=el.getBoundingClientRect(),s=kbSh.getBoundingClientRect(),vh=vv?vv.height+vv.offsetTop:innerHeight,bot=Math.min(s.bottom,vh)-16,top=s.top+56;
+    // a lap aljára tapadó gombsor (Felvétel, Zsebmód…) is takar: a mezőnek e fölé kell kerülnie
+    const barH=(sh,el)=>{let m=0;const sb=sh.getBoundingClientRect();for(const x of sh.querySelectorAll('*')){if(!x.offsetHeight||x.contains(el))continue;const c=getComputedStyle(x);if(c.position!=='sticky'||c.bottom==='auto')continue;m=Math.max(m,sb.bottom-x.getBoundingClientRect().top)}return m<sb.height*.6?m:0};
+    const show=el=>{try{if(!kbSh)return;const r=el.getBoundingClientRect(),s=kbSh.getBoundingClientRect(),vh=vv?vv.height+vv.offsetTop:innerHeight,bot=Math.min(s.bottom-barH(kbSh,el),vh)-16,top=s.top+56;
       if(r.bottom>bot)kbSh.scrollBy({top:r.bottom-bot});else if(r.top<top)kbSh.scrollBy({top:r.top-top})}catch(_){}};
     const typing=el=>/^(INPUT|TEXTAREA)$/.test(el?.tagName)&&!/^(checkbox|radio|range|button|file|submit)$/.test(el.type);
     const grab=el=>{const sh=el?.closest?.('.sheet');if(!sh||!typing(el))return;if(kbSh&&kbSh!==sh)drop(kbSh);kbSh=sh;S.kb=true;sh.style.transition='none';
       if(sh.classList.contains('peek')&&!sh.classList.contains('full')){sh.classList.add('full');S.grabLbl?.(sh)}sh.classList.add('kbtop');fit()};
     const drop=k=>{k.classList.remove('kbtop');k.style.top='';k.style.maxHeight='';setTimeout(()=>{k.style.transition=''},60)};
     // (érintéskor nem mozdítjuk: a lap az ujj alól elugorva a koppintás máshova, pl. a térképre eshet, és az bezárja a lapot)
-    document.addEventListener('focusin',e=>{grab(e.target);if(kbSh){[0,120,350,650].forEach(ms=>setTimeout(()=>{fit();if(ms===350)show(e.target)},ms))}});
+    document.addEventListener('focusin',e=>{grab(e.target);if(kbSh){[0,120,350,650].forEach(ms=>setTimeout(()=>{fit();if(ms>=350&&document.activeElement===e.target)show(e.target)},ms))}});
     document.addEventListener('focusout',()=>{if(!kbSh)return;setTimeout(()=>{if(!kbSh)return;const a=document.activeElement;if(a&&kbSh.contains(a)&&typing(a))return;drop(kbSh);kbSh=null;S.kb=false},160)});
-    vv?.addEventListener('resize',fit);vv?.addEventListener('scroll',fit)}
+    // a billentyűzet végleges magassága később is megérkezhet: ilyenkor újra láthatóvá tesszük a mezőt
+    let vh0=0;vv?.addEventListener('resize',()=>{fit();if(kbSh&&Math.abs(vv.height-vh0)>20){vh0=vv.height;const a=document.activeElement;if(typing(a))requestAnimationFrame(()=>show(a))}});vv?.addEventListener('scroll',fit)}
   let vpPeak=innerHeight;
   const vpFull=()=>{const p=innerHeight>innerWidth;return p?Math.max(screen.width,screen.height):Math.min(screen.width,screen.height)};
   const vpSA=()=>{try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone}catch(e){return false}};
