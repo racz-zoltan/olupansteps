@@ -57,18 +57,24 @@ window.Dev=(()=>{const K={salt:'e51855f2c3327a01ef79f9460a4af68e',hash:'89cc7ad9
   // sh._pk: a félmagas állás eltolása (px), amíg a lap ilyen köztes állapotban van.
   const isFull=sh=>sh.classList.contains('full')&&sh._pk==null;
   const bars=sh=>[...sh.querySelectorAll('.cock,.mpok')].filter(x=>x.offsetHeight);
-  // az alul tapadó gombsor a lap látható aljánál marad
-  function place(sh,y){sh.style.transform=y?`translate3d(0,${y}px,0)`:'';const o=sh._pk||0,b=-Math.max(0,Math.min(o,y));for(const x of sh._bars||[])x.style.transform=b?`translate3d(0,${b}px,0)`:''}
+  // Az alul tapadó gombsor a mozgás idejére kikerül a lapból, és a képernyőhöz rögzül: így tényleg áll. (Az iPhone a tapadó elemeket külön
+  // szálon mozgatja, ezért a lappal együtt tolt és visszaellensúlyozott gombsor lemaradt, és alóla kilátszott a tartalom.)
+  function lift(sh,B,pt,ft){sh._bars=B;B.forEach((x,i)=>{const r=x.getBoundingClientRect(),cs=getComputedStyle(x),ph=document.createElement('div');ph.style.cssText=`height:${r.height}px;margin:${cs.margin};flex:none`;
+    x._css=x.style.cssText;x._pt=pt[i];x._ft=ft[i];x._ph=ph;x.replaceWith(ph);document.body.appendChild(x);x.style.cssText+=`;position:fixed;left:${r.left}px;width:${r.width}px;top:${pt[i]}px;bottom:auto;margin:0;box-sizing:border-box;z-index:${(+getComputedStyle(sh).zIndex||1500)+1}`})}
+  function drop(sh){for(const x of sh._bars||[]){x.style.cssText=x._css||'';if(x._ph?.isConnected)x._ph.replaceWith(x);else x.remove();x._ph=null}sh._bars=null}
+  // a gombsorok teteje a képernyőn, a lap nyugalmi helyzetében
+  const tops=(sh,B)=>{const t=sh.style.transform;sh.style.transform='none';const a=B.map(x=>x.getBoundingClientRect().top);sh.style.transform=t;return a};
+  function place(sh,y){sh.style.transform=y?`translate3d(0,${y}px,0)`:'';const o=sh._pk||0,q=o>0?Math.max(0,Math.min(1,y/o)):1;for(const x of sh._bars||[]){const b=(x._ft-x._pt)*(1-q)+Math.max(0,y-o);x.style.transform=Math.abs(b)>.5?`translate3d(0,${b}px,0)`:''}}
   function trans(sh,t){sh.style.transition=t;for(const x of sh._bars||[])x.style.transition=t==='none'?'none':t}
   // félmagasból: teljes magasságúra tesszük, és ugyanoda toljuk vissza (szemre nem változik semmi)
-  function grow(sh){if(sh._pk!=null)return sh._pk;const y=curY(sh),h0=sh.offsetHeight;trans(sh,'none');sh.classList.add('full');const h1=sh.offsetHeight,off=h1-h0;
-    if(off<2){sh.classList.remove('full');return 0}sh._pk=off;sh._h=h1;sh._bars=bars(sh);trans(sh,'none');place(sh,y+off);return off}
+  function grow(sh){if(sh._pk!=null)return sh._pk;const y=curY(sh),h0=sh.offsetHeight;trans(sh,'none');const B=bars(sh),pt=tops(sh,B);sh.classList.add('full');const h1=sh.offsetHeight,off=h1-h0;
+    if(off<2){sh.classList.remove('full');return 0}sh._pk=off;sh._h=h1;lift(sh,B,pt,tops(sh,B));trans(sh,'none');place(sh,y+off);return off}
   // teljesből: megmérjük, mennyivel lejjebb van a félmagas állás
-  function measure(sh){if(sh._pk!=null)return sh._pk;const h1=sh.offsetHeight,st=sh.scrollTop;sh.classList.remove('full');const h0=sh.offsetHeight;sh.classList.add('full');sh.scrollTop=st;sh._h=h1;sh._pk=Math.max(0,h1-h0);sh._bars=bars(sh);return sh._pk}
+  function measure(sh){if(sh._pk!=null)return sh._pk;const y=curY(sh);trans(sh,'none');const h1=sh.offsetHeight,st=sh.scrollTop,B=bars(sh),ft=tops(sh,B);sh.classList.remove('full');const h0=sh.offsetHeight,pt=tops(sh,B);sh.classList.add('full');sh.scrollTop=st;sh._h=h1;sh._pk=Math.max(0,h1-h0);lift(sh,B,pt,ft);sh.scrollTop=st;place(sh,y);return sh._pk}
   // a köztes állapot lezárása: k='peek' félmagas, k='full' teljes
   function finish(sh,k){clearTimeout(sh._st);if(sh._pk==null)return;k=k||sh._goal||'peek';const off=sh._pk,y=curY(sh);trans(sh,'none');
-    if(k==='peek'){const st=sh.scrollTop;sh._pk=null;sh.classList.remove('full');for(const x of sh._bars||[]){x.style.transform='';x.style.transition=''}sh._bars=null;sh._h=sh.offsetHeight;sh.scrollTop=st;const rest=y-off;sh.style.transform=Math.abs(rest)>1?`translate3d(0,${rest}px,0)`:''}
-    else{sh._pk=null;for(const x of sh._bars||[]){x.style.transform='';x.style.transition=''}sh._bars=null;sh.style.transform=Math.abs(y)>1?`translate3d(0,${y}px,0)`:''}
+    if(k==='peek'){const st=sh.scrollTop;sh._pk=null;sh.classList.remove('full');drop(sh);sh._h=sh.offsetHeight;sh.scrollTop=st;const rest=y-off;sh.style.transform=Math.abs(rest)>1?`translate3d(0,${rest}px,0)`:''}
+    else{const st=sh.scrollTop;sh._pk=null;drop(sh);sh.scrollTop=st;sh.style.transform=Math.abs(y)>1?`translate3d(0,${y}px,0)`:''}
     sh._goal=null;skirt(sh,0);void sh.offsetHeight}
   const durOf=(d,v)=>Math.round(Math.max(240,Math.min(420,Math.abs(d)/Math.max(.6,Math.abs(v||0))*2.2)));
   // csúszás a kiválasztott állásba (goal: 'full' vagy 'peek')

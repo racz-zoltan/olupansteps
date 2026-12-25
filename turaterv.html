@@ -237,6 +237,7 @@ body.going #wxChip{top:calc(env(safe-area-inset-top) + 12px)}
 .clit{padding:10px 0;border-top:1px solid var(--line)}.clit:first-child{border-top:0;padding-top:0}.clit h4{margin:0 0 4px;font-size:calc(16px*var(--fs,1))}.clit p{margin:4px 0;font-size:calc(14px*var(--fs,1));line-height:1.45}.clit .cltx{white-space:pre-line;color:var(--mut)}.clit .clnow{color:var(--bad);font-weight:600}
 #prO .prv{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 10px;margin:8px 0;align-items:flex-start}#prO .prv img{height:min(46vh,380px);width:auto;border:1px solid var(--line);border-radius:4px;background:#fff;flex:none}#prB .btns{margin-top:14px}#prB input[type=time],#prB input[type=date]{width:auto;min-height:44px;margin:0;text-align:right}
 #slLeg{position:fixed;left:12px;top:calc(env(safe-area-inset-top) + 66px);z-index:890;pointer-events:none;background:color-mix(in srgb,var(--t-panel) 88%,transparent);border:1px solid var(--t-line);border-radius:10px;padding:6px 8px;font:600 calc(11px*var(--fs,1))/1.2 Inter,system-ui;color:var(--t-text)}#slLeg[hidden]{display:none}#slLeg b{display:block;margin-bottom:4px}#slLeg span{display:flex;align-items:center;gap:6px;margin-top:2px;font-weight:500}#slLeg i{width:20px;height:13px;border-radius:2px;flex:none;border:1px solid var(--t-line)}#slLeg.far span{display:none}#slLeg em{display:none;font-style:normal;font-weight:500}#slLeg.far em{display:block}body.going #slLeg,body.drawing #slLeg,body.arOn #slLeg{display:none}
+#flyCov{position:fixed;inset:0;z-index:1450;background:var(--t-bg,var(--bg));display:grid;place-items:center}#flyCov[hidden]{display:none}#flyCov svg{width:44px;height:44px;fill:none;stroke:var(--t-acc);stroke-width:2.2;stroke-linecap:round;animation:rcs .9s linear infinite}
 #fly{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:1500;background:var(--t-panel);border:1px solid var(--t-line);border-radius:16px;padding:10px 12px;box-shadow:0 6px 24px rgba(0,0,0,.28);color:var(--t-text)}#fly[hidden]{display:none}#fly .fr{display:flex;align-items:center;gap:8px}#fly button{min-width:44px;height:44px;border-radius:12px;border:1px solid var(--t-line);background:var(--t-panel2);color:inherit;font:600 calc(15px*var(--fs,1)) Inter,system-ui;display:grid;place-items:center;flex:none;padding:0 8px}#fly svg.fi{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#flyP{background:var(--t-acc)!important;color:var(--t-accText)!important;border-color:var(--t-acc)!important}#flyT{flex:1;min-width:0;font:600 calc(15px*var(--fs,1))/1.3 Inter,system-ui}#flyT small{display:block;font-weight:400;color:var(--t-muted);font-size:calc(13px*var(--fs,1));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#flyS{display:block;width:100%;height:58px;margin-top:8px;touch-action:none;cursor:pointer}#flyS:focus-visible{outline:2px solid var(--t-acc);outline-offset:2px}
 body.flying #dock,body.flying #rcol,body.flying #topbar,body.flying #pills,body.flying #undoT,body.flying #slLeg{display:none!important}#flyBtn{width:100%;margin:6px 0 10px}#flyBtn[hidden]{display:none}
 #sunB{margin:4px 0 12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px}#sunB[hidden]{display:none}#sunB .suh{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px}#sunB .suh b{flex:1 0 100%;font:600 calc(16px*var(--fs,1)) Inter,system-ui}#sunB input{width:auto;min-height:44px;margin:0;padding:6px 8px}#sunB .sul{display:flex;flex-wrap:wrap;gap:4px 14px;margin:8px 0 4px;font-size:calc(14px*var(--fs,1))}#sunB .sul span{display:inline-flex;align-items:center;gap:6px}#sunB .sul i{width:18px;height:12px;border-radius:2px;border:1px solid var(--line)}#flyBtn{justify-content:center;text-align:center}#sunB p{margin:4px 0 0;font-size:calc(14px*var(--fs,1));line-height:1.45}
@@ -1007,6 +1008,7 @@ details>summary{transition:color .15s var(--ease)}
 <section class="sheet peek" id="sh-cls"><div class="grab"></div><div class="sh-h"><b class="sht" id="clHd">Erdőlátogatási korlátozás</b><button class="rb" data-close aria-label="Bezárás"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div><div id="clB"></div></section>
 <section class="sheet" id="sh-print"><div class="grab"></div><div class="sh-h"><b class="sht">Nyomtatható lap</b><button class="rb" data-close aria-label="Bezárás"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div><div id="prB" class="ctl"></div><div id="prO"></div></section>
 <div id="slLeg" hidden></div>
+<div id="flyCov" hidden aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-6.200-8.560"/></svg></div>
 <div id="fly" hidden role="region" aria-label="A túra bejárása 3D-ben"><div class="fr"><button type="button" id="flyP" aria-label="Szünet"></button><div id="flyT"></div><button type="button" id="flyV" aria-label="Sebesség">1×</button><button type="button" id="flyX" aria-label="Bezárás"><svg class="fi" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div><svg id="flyS" role="slider" tabindex="0" aria-label="Hol jársz az útvonalon" aria-valuemin="0" aria-valuemax="100"></svg></div>
 <section class="sheet" id="sh-layers"><div class="grab"></div><div class="sh-h"><span class="shi" style="--c:var(--t-muted)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 10 5-10 5L2 7z"/><path d="m2 12 10 5 10-5M2 17l10 5 10-5"/></svg></span><b class="sht">Térképrétegek</b><button class="rb" data-close aria-label="Bezárás"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>
   <div class="ctl">
@@ -2742,7 +2744,8 @@ async function mvEnd(ok){const st=mvState;mvState=null;document.body.classList.r
   if(tour.vias?.length){/* a rajz köztes pontjai közül a régi végponthoz nagyon közeliek kimaradnak */}
   if(st.o?.onOk)await st.o.onOk(q);
   tour.route=null;tour.routeAlts=null;save();render();await recalc()}
-function fit(pts,anim){if(!pts.length)return;if(pts.length===1){map.jumpTo({center:ll(pts[0]),zoom:16});return}
+let FITNOW=false; // induláskor a térkép ugrik, nem repül
+function fit(pts,anim){if(FITNOW)anim=false;if(!pts.length)return;if(pts.length===1){map.jumpTo({center:ll(pts[0]),zoom:16});return}
   const la=pts.map(p=>p[0]),lo=pts.map(p=>p[1]),H=innerHeight,sh=document.querySelector('.sheet.on'),bot=sh?Math.max(60,H-sh.getBoundingClientRect().top+20):Math.min(200,H*.25);
   map.fitBounds([[Math.min(...lo),Math.min(...la)],[Math.max(...lo),Math.max(...la)]],{padding:{top:130,bottom:Math.min(bot,H-220),left:30,right:76},maxZoom:16,bearing:0,pitch:d3Pitch(),duration:anim?600:0})}
 
@@ -4176,7 +4179,7 @@ function d3Off(now){if(!D3.on||D3.ending)return;if(D3.fly)flyEnd(true);D3.ending
 // egyszerűsítés, ha akadozik: 1 = kisebb felbontás, szintvonalak nélkül; 2 = apró feliratok és házak nélkül is
 function d3Low(n){D3.low=n;const dpr=devicePixelRatio||1;try{map.setPixelRatio(n?Math.min(dpr,n>1?1:1.5):dpr)}catch(e){}
   vis(['ct-line','ct-lab'],opt.ct&&n<1);vis(['poi','poi2','pois'],opt.poi!==false&&n<2);vis(['buildings','roads_labels_minor','address_label'],n<2)}
-map.on('render',()=>{if(!D3.on||D3.ending)return;const t=performance.now(),d=t-D3.last;D3.last=t;if(!(map.isMoving()||D3.fly?.play)||d>3000)return;D3.ft.push(d);if(D3.ft.length<(D3.ft.reduce((a,b)=>a+b,0)>3000?6:24))return;const m=[...D3.ft].sort((a,b)=>a-b)[D3.ft.length>>1];D3.ft=[];if(m>75&&D3.low<2){d3Low(D3.low+1);logL('info',`3D: egyszerűbb kép (${Math.round(m)} ms/kocka)`)}});
+map.on('render',()=>{if(!D3.on||D3.ending||D3.fly?.busy)return;const t=performance.now(),d=t-D3.last;D3.last=t;if(!(map.isMoving()||D3.fly?.play)||d>3000)return;D3.ft.push(d);if(D3.ft.length<(D3.ft.reduce((a,b)=>a+b,0)>3000?6:24))return;const m=[...D3.ft].sort((a,b)=>a-b)[D3.ft.length>>1];D3.ft=[];if(m>75&&D3.low<2){d3Low(D3.low+1);logL('info',`3D: egyszerűbb kép (${Math.round(m)} ms/kocka)`)}});
 map.on('style.load',()=>{if(D3.on&&!D3.ending)try{d3Terr();if(D3.low)d3Low(D3.low)}catch(e){}});
 // az iránytűvel vagy kézzel visszalapított térkép: a 3D is kikapcsol
 map.on('pitchend',()=>{if(D3.on&&!D3.fly&&!D3.ending)setTimeout(()=>{if(D3.on&&!D3.fly&&!map.isMoving()&&map.getPitch()<3)d3Off(true)},60)});
@@ -4193,14 +4196,23 @@ async function flyPath(D){const N=Math.max(60,Math.min(900,Math.round(D.L/15))),
   const B=C.map((c,i)=>{const a=C[Math.max(0,Math.min(i,C.length-1-la))],b=C[Math.min(C.length-1,Math.max(0,Math.min(i,C.length-1-la))+la)];let v=hav(a,b)>5?brg(a,b):u??0;if(u!=null){while(v-u>180)v-=360;while(v-u<-180)v+=360}u=v;return[v]});const BB=avg(avg(B,w),w),T=[],q3=3;for(let i=0;i<=N;i+=q3){const c=C[Math.min(N,i)],b=(BB[Math.min(N,i)][0]+180)*Math.PI/180,h0=G[Math.min(N,i)][2]*D3X+8;let mx=0;for(const d of[80,160,260,380,520,700,900,1150,1450]){const e=await demAt([c[0]+d*Math.cos(b)/111320,c[1]+d*Math.sin(b)/(111320*Math.cos(c[0]*Math.PI/180))]);if(e!=null)mx=Math.max(mx,Math.atan2(e*D3X-h0,d)*57.29578)}T.push(Math.max(25,Math.min(62,90-mx-6)))}
   const wm=Math.max(1,Math.round(w/q3)),mn=T.map((_,i)=>Math.min(...T.slice(Math.max(0,i-wm),i+wm+1))),I=S.map((_,i)=>[mn[Math.min(mn.length-1,Math.round(i/q3))]]);return{N,S,C,B:BB,T:avg(avg(I,w),w)}}
 const flyAt=(A,x)=>{const i=Math.max(0,Math.min(A.length-2,Math.floor(x))),f=x-i;return A[i].map((v,k)=>v+(A[i+1][k]-v)*f)};
+// a film előtt a kamera (takarás alatt) végigmegy a pályán, így minden térképcsempe és szintvonal kész, mire a kép odaér; a memóriában tartott csempék száma a filmhez nő
+const flyMgrs=()=>{try{return Object.values(map.style.tileManagers||{})}catch(e){return[]}};
+// a mozgó pötty rétege minden képkockában újratölt, az nem számít
+const flyLoaded=()=>{try{for(const[k,m]of Object.entries(map.style.tileManagers||{}))if(k!=='hover'&&!m.areTilesLoaded())return false}catch(e){}return true};
+function flyCache(k){for(const m of flyMgrs())m._maxTileCacheZoomLevels=k}
+const flyReady=ms=>new Promise(r=>{const t0=performance.now();let ok=0;const f=()=>{ok=flyLoaded()?ok+1:0;if(ok>1||performance.now()-t0>ms)return r();map.triggerRepaint();requestAnimationFrame(f)};requestAnimationFrame(f)});
+async function flyWarm(F){const tile=40075016*Math.cos(F.S[0][0]*Math.PI/180)/2**Math.floor(F.z),n=Math.max(8,Math.min(120,Math.ceil(F.D.L/(tile*.2)))),t0=performance.now(),el=$('#flyT');flyCache(20);
+  for(let i=1;i<=n;i++){if(D3.fly!==F)return;if(performance.now()-t0>20000)break;map.jumpTo(flyCam({...F,t:i/n}));await flyReady(2500);if(D3.fly!==F)return;el.innerHTML=`Film előkészítése… ${Math.round(i/n*100)}%<small>&nbsp;</small>`}
+  map.jumpTo(flyCam(F));await flyReady(3000)}
 async function flyStart(d){if(!tour?.route||D3.fly||!pkReady('dem').length)return;const D0=prDay(d||0);if(!D0||D0.P.length<2||D0.L<100)return;const dur0=Math.max(30,Math.min(100,40+D0.L/500)),v0=D0.L/dur0;
   // járműves szakaszok: négyszeres tempó, de szakaszonként legfeljebb 8 másodperc
   const VH=new Map();for(const[i,l]of tour.route.legs.entries()){if(!l.veh||d&&(dayOf(i+1)||1)!==d)continue;let c=l.vg?.c||l.veh;if(tour.mp?.[tour.stops[i+1]?.mi]?.role==='side')c=[...c,...c.slice(0,-1).reverse()];const len=vgLen(c);if(len<120)continue;const n=Math.max(2,Math.min(160,Math.round(len/60))),X=[c[0]];{const cu=[0];for(let k=1;k<c.length;k++)cu.push(cu[k-1]+hav(c[k-1],c[k]));let k=0;for(let q=1;q<=n;q++){const t=len*q/n;while(k<c.length-2&&cu[k+1]<t)k++;const f=(t-cu[k])/(cu[k+1]-cu[k]||1);X.push([c[k][0]+(c[k+1][0]-c[k][0])*f,c[k][1]+(c[k+1][1]-c[k][1])*f])}}
     const h=[];for(const q of X)h.push(await demAt(q));VH.set(l,{c:X,h:h.every(v=>v!=null)?h:null,L:Math.min(len/4,8*v0),n:vehNm(l),k:vehIc(l)})}
   const D=VH.size?prDay(d||0,VH):D0;const was=D3.on;Shell.close();document.body.classList.add('flying');if(!await d3On({noCam:true})){document.body.classList.remove('flying');return}
   const pa=await flyPath(D);if(!D3.on||D3.fly)return document.body.classList.remove('flying');const F=D3.fly={D,d,...pa,t:0,v:1,play:false,was,dur:dur0*D.L/D0.L,z:Math.max(13.2,Math.min(15.4,14.7-Math.log2(Math.max(1,D0.L/6000))*.45)),raf:0,last:0,tour,busy:true};
-  try{map.setCenterClampedToGround(false)}catch(e){}$('#fly').hidden=false;$('#flyV').textContent='1×';flyProf();flyDraw(true);$('#flyT').innerHTML='Domborzat betöltése…<small>&nbsp;</small>';$('#flyP').innerHTML=FLI.play;
-  await Promise.race([new Promise(r=>map.once('idle',r)),sleep(5000)]);if(D3.fly!==F)return;F.busy=false;flyDraw();if(!RMO())flyPlay(true)}
+  try{map.setCenterClampedToGround(false)}catch(e){}$('#fly').hidden=false;$('#flyV').textContent='1×';flyProf();flyDraw(true);$('#flyT').innerHTML='Film előkészítése…<small>&nbsp;</small>';$('#flyCov').hidden=false;$('#flyP').innerHTML=FLI.play;
+  await flyReady(5000);if(D3.fly===F)await flyWarm(F);if(D3.fly!==F)return;$('#flyCov').hidden=true;F.busy=false;D3.ft=[];flyDraw();if(!RMO())flyPlay(true)}
 function flyCam(F){const x=F.t*F.N,c=flyAt(F.C,x),b=flyAt(F.B,x)[0];return{center:[c[1],c[0]],elevation:c[2]*D3X,bearing:b,pitch:flyAt(F.T,x)[0],zoom:F.z,padding:{top:0,left:0,right:0,bottom:Math.round(innerHeight*.14)}}}
 function flyDraw(jump=true){const F=D3.fly;if(!F)return;if(jump)map.jumpTo(flyCam(F));const x=F.t*F.N,p=flyAt(F.S,x),L=F.D.L*F.t;setOV('hover',FC([{type:'Feature',properties:{},geometry:{type:'Point',coordinates:[p[1],p[0]]}}]));if(F.busy)return;
   const vr=F.D.veh?.find(v=>L>=v.a&&L<v.b);if(vr){$('#flyT').innerHTML=`${esc(vr.n)}${F.D.hasH?`, ${Math.round(p[2])} m magasan`:''}<small>${esc(vr.f)} → ${esc(vr.t)}</small>`}
@@ -4211,8 +4223,8 @@ function flyProf(){const F=D3.fly,s=$('#flyS'),W=s.clientWidth||340,H=58,D=F.D,h
   const st=Math.max(1,Math.floor(D.P.length/300)),ln=D.P.filter((_,i)=>i%st===0||i===D.P.length-1).map(q=>`${X(q.L).toFixed(1)},${Y(q.h).toFixed(1)}`).join(' ');
   s.innerHTML=`<polygon points="10,${H-3} ${ln} ${W-10},${H-3}" fill="currentColor" opacity=".18"/><polyline points="${ln}" fill="none" stroke="currentColor" stroke-width="1.8"/>${(D.veh||[]).map(v=>`<rect x="${X(v.a).toFixed(1)}" y="2" width="${(X(v.b)-X(v.a)).toFixed(1)}" height="${H-5}" fill="#7B8794" opacity=".45"/>`).join('')}${D.stops.map(z=>`<circle cx="${X(z.L)}" cy="${H-3}" r="3" fill="#C2410C"/>`).join('')}<line id="flyC" x1="10" x2="10" y1="2" y2="${H}" stroke="var(--t-acc)" stroke-width="3"/>`}
 function flyPlay(on){const F=D3.fly;if(!F||F.busy)return;F.play=on;const b=$('#flyP');b.innerHTML=on?FLI.pause:FLI.play;b.setAttribute('aria-label',on?'Szünet':'Lejátszás');cancelAnimationFrame(F.raf);if(!on)return;if(F.t>=1)F.t=0;F.last=performance.now();
-  const f=n=>{if(D3.fly!==F||!F.play)return;if(tour!==F.tour){flyEnd();return}F.t=Math.min(1,F.t+Math.max(0,Math.min(250,n-F.last))/1000*F.v/F.dur);F.last=n;flyDraw();if(F.t>=1){flyPlay(false);return}F.raf=requestAnimationFrame(f)};F.raf=requestAnimationFrame(f)}
-function flyEnd(quiet){const F=D3.fly;if(!F)return;F.play=false;cancelAnimationFrame(F.raf);D3.fly=null;$('#fly').hidden=true;document.body.classList.remove('flying');setOV('hover',FC());try{map.setCenterClampedToGround(true);map.setPadding({top:0,left:0,right:0,bottom:0})}catch(e){}if(quiet)return;if(!F.was)d3Off(true);if(tour)openSheet('route')}
+  const f=n=>{if(D3.fly!==F||!F.play)return;if(tour!==F.tour){flyEnd();return}const dt=Math.max(0,Math.min(250,n-F.last));F.ms=flyLoaded()?0:(F.ms||0)+dt;const g=F.ms>250&&F.ms<1500?.5:1;F.g=(F.g??1)+(g-(F.g??1))*Math.min(1,dt/180);F.t=Math.min(1,F.t+dt/1000*F.v*F.g/F.dur);F.last=n;flyDraw();if(F.t>=1){flyPlay(false);return}F.raf=requestAnimationFrame(f)};F.raf=requestAnimationFrame(f)}
+function flyEnd(quiet){const F=D3.fly;if(!F)return;F.play=false;cancelAnimationFrame(F.raf);D3.fly=null;flyCache(null);$('#flyCov').hidden=true;$('#fly').hidden=true;document.body.classList.remove('flying');setOV('hover',FC());try{map.setCenterClampedToGround(true);map.setPadding({top:0,left:0,right:0,bottom:0})}catch(e){}if(quiet)return;if(!F.was)d3Off(true);if(tour)openSheet('route')}
 $('#flyBtn').onclick=()=>flyStart(+tour?.goDay||0);$('#flyP').onclick=()=>flyPlay(!D3.fly?.play);$('#flyX').onclick=()=>flyEnd();$('#flyV').onclick=()=>{const F=D3.fly;if(!F)return;F.v=F.v===1?2:F.v===2?4:F.v===4?.5:1;$('#flyV').textContent=String(F.v).replace('.',',')+'×'};
 {const S=$('#flyS'),go=e=>{const F=D3.fly;if(!F||F.busy)return;const b=S.getBoundingClientRect();F.t=Math.max(0,Math.min(1,((e.clientX-b.left)*F.W/b.width-10)/(F.W-20)));flyDraw()};let dn=false;S.addEventListener('pointerdown',e=>{dn=true;S.setPointerCapture(e.pointerId);flyPlay(false);go(e)});S.addEventListener('pointermove',e=>{if(dn)go(e)});for(const x of['pointerup','pointercancel'])S.addEventListener(x,()=>dn=false);
   S.addEventListener('keydown',e=>{const F=D3.fly,k={ArrowRight:.01,ArrowLeft:-.01,ArrowUp:.01,ArrowDown:-.01,PageUp:.1,PageDown:-.1}[e.key];if(!F||!k)return;e.preventDefault();flyPlay(false);F.t=Math.max(0,Math.min(1,F.t+k));flyDraw()})}
@@ -5557,15 +5569,25 @@ function arHint(g){if(!ARW[g]||AR.busy||!AR.at||AR.noDem||AR.noNames)return;cons
 function arMsg(t){const m=$('#arMsg');if(m){m.textContent=t||'';m.hidden=!t}}
 // tájolás: az eszköz forgatási mátrixa (alfa, béta, gamma); iOS-en az alfa relatív, ezért az iránytű-irányhoz igazítjuk
 function arOri(e){if(!AR.on)return;if(e.type==='deviceorientationabsolute')AR.abs=true;else if(AR.abs&&e.webkitCompassHeading==null)return;
-  if(e.alpha==null||e.beta==null)return;const nw=!AR.ori;AR.ori={a:e.alpha,b:e.beta,g:e.gamma,w:e.webkitCompassHeading};if(nw)skUi();arDirty()}
+  if(e.alpha==null||e.beta==null)return;const nw=!AR.ori;AR.ori={a:e.alpha,b:e.beta,g:e.gamma,w:e.webkitCompassAccuracy<0?null:e.webkitCompassHeading,t:performance.now()};if(nw)skUi();arDirty()}
 const v3=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t],nz=v=>{const l=Math.hypot(...v)||1;return[v[0]/l,v[1]/l,v[2]/l]},dot3=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
 function arBasis(){if(SK.on&&SK.man)return AR.B=skBasis();const o=AR.ori;if(!o)return null;const a=o.a*D2R,b=o.b*D2R,g=o.g*D2R,ca=Math.cos(a),sa=Math.sin(a),cb=Math.cos(b),sb=Math.sin(b),cg=Math.cos(g),sg=Math.sin(g);
   const m=[[ca*cg-sa*sb*sg,-sa*cb,ca*sg+sa*sb*cg],[sa*cg+ca*sb*sg,ca*cb,sa*sg-ca*sb*cg],[-cb*sg,sb,cb*cg]],dv=v=>[m[0][0]*v[0]+m[0][1]*v[1]+m[0][2]*v[2],m[1][0]*v[0]+m[1][1]*v[1]+m[1][2]*v[2],m[2][0]*v[0]+m[2][1]*v[1]+m[2][2]*v[2]];
   const th=(screen.orientation?.angle??window.orientation??0)*D2R;let f=dv([0,0,-1]),r=dv([Math.cos(th),-Math.sin(th),0]),u=dv([Math.sin(th),Math.cos(th),0]);
-  let dl=0;if(o.w!=null&&!AR.abs){const top=dv([0,1,0]),ref=Math.hypot(f[0],f[1])>Math.hypot(top[0],top[1])?f:top,hr=Math.atan2(ref[0],ref[1])/D2R,off=((o.w-hr)%360+540)%360-180;
-    AR.wcOff=AR.wcOff==null?off:AR.wcOff+(((off-AR.wcOff+540)%360)-180)*.08;dl=AR.wcOff}
+  // Az iPhone alfája sima, de tetszőleges nullpontú; az iránytű csak ezt a nullpontot adja meg. Felfelé nézve (kb. 45° körül) az iPhone irányértéke
+  // átfordul, gyors mozdulatnál pedig késik: ezért a nullpontot csak közel vízszintes nézésnél, lassú mozgásnál igazítjuk, és csak lassan. Máskor a giroszkóp viszi a képet.
+  let dl=0;if(o.w!=null&&!AR.abs){const top=dv([0,1,0]),ref=Math.hypot(f[0],f[1])>Math.hypot(top[0],top[1])?f:top,hr=Math.atan2(ref[0],ref[1])/D2R,off=((o.w-hr)%360+540)%360-180,W=AR.wc||(AR.wc={n:0,bad:0});
+    if(W.t!==o.t){const dt=W.t?Math.min(.25,(o.t-W.t)/1000):0,sp=W.f&&dt?Math.acos(Math.max(-1,Math.min(1,dot3(W.f,f))))/D2R/dt:0;W.t=o.t;W.f=f;W.sp=(W.sp||0)*.8+sp*.2;
+      const up=f[2]>.34,ok=!up&&W.sp<35; // 20° fölött nem igazítunk
+      if(AR.wcOff==null){AR.wcOff=off;W.n=ok?.01:0}
+      else if(ok){const d=(((off-AR.wcOff)%360+540)%360)-180;
+        if(!W.n){AR.wcOff+=d;W.n=.01} // felfelé tartva indult: az első megbízható irány azonnal érvényes
+        else if(Math.abs(d)>50&&W.n>1.5&&(W.bad+=dt)<2){} // kiugró érték: csak akkor hisszük el, ha tartósan ez jön
+        else{if(Math.abs(d)<=50)W.bad=0;W.n+=dt;AR.wcOff+=d*(1-Math.exp(-dt/(W.n<1.5||W.bad?.35:4)))}}
+      else if(!up)W.bad=0}
+    dl=AR.wcOff}
   const q=(dl-AR.yaw)*D2R,cq=Math.cos(q),sq=Math.sin(q),rot=v=>[v[0]*cq+v[1]*sq,-v[0]*sq+v[1]*cq,v[2]];f=rot(f);r=rot(r);u=rot(u);
-  const P=AR.B;if(P){f=nz(v3(P.f,f,.35));r=nz(v3(P.r,r,.35));u=nz(v3(P.u,u,.35))}return AR.B={f,r,u}}
+  const P=AR.B;if(P){if(dot3(P.f,f)>0){f=nz(v3(P.f,f,.35));r=v3(P.r,r,.35);const k=dot3(r,f);r=nz([r[0]-k*f[0],r[1]-k*f[1],r[2]-k*f[2]]);u=[r[1]*f[2]-r[2]*f[1],r[2]*f[0]-r[0]*f[2],r[0]*f[1]-r[1]*f[0]]}}return AR.B={f,r,u}}
 function arFocal(W,H){if(SK.on)return Math.min(W,H)/2/Math.tan(32*D2R)*SK.k;const v=$('#arVid'),vw=v?.videoWidth,vh=v?.videoHeight,k=opt.arK||1;if(!vw||!vh)return W/2/Math.tan(30*D2R)*k;
   const L=Math.max(vw,vh),tw=Math.tan(33*D2R)*vw/L,s=Math.max(W/vw,H/vh);return vw/2/tw*s*k}
 function arDirty(){if(!AR.raf&&AR.on)AR.raf=requestAnimationFrame(arDraw)}
@@ -5605,7 +5627,7 @@ async function arOpen(){if(AR.on)return;d3Off(true);const ov=$('#ar');SK.on=skDa
   // iOS: a tájolás engedélyét és a kamerát ugyanabban a koppintásban kérjük
   const pp=window.DeviceOrientationEvent?.requestPermission?DeviceOrientationEvent.requestPermission().catch(()=>'denied'):Promise.resolve('granted');
   const cp=SK.on?Promise.resolve(null):arCam();
-  AR.on=true;AR.B=null;AR.wcOff=null;AR.abs=false;AR.yaw=0;AR.pitch=0;ov.hidden=false;document.body.classList.add('arv');arLayRender();arMsg(SK.on?'':'Kamera indítása…');AR.idle=Date.now();
+  AR.on=true;AR.B=null;AR.wcOff=null;AR.wc=null;AR.abs=false;AR.yaw=0;AR.pitch=0;ov.hidden=false;document.body.classList.add('arv');arLayRender();arMsg(SK.on?'':'Kamera indítása…');AR.idle=Date.now();
   addEventListener('deviceorientationabsolute',arOri);addEventListener('deviceorientation',arOri);
   const[ps,st]=await Promise.all([pp,cp]);if(!AR.on){if(st&&st.getTracks)st.getTracks().forEach(t=>t.stop());return}
   if(SK.on)arCamOff();else await arCamOn(st);
@@ -6940,7 +6962,10 @@ if(/#post=/.test(location.hash)){const Q=new URLSearchParams(location.hash.slice
 if(/#open=/.test(location.hash)){const id=decodeURIComponent(location.hash.split('#open=')[1]||'');history.replaceState(null,'',location.pathname+location.search);
   setTimeout(async()=>{try{const x=(await LIB.all()).find(o=>o.id===id);if(!x){Shell.toast('Ezt a túrát nem találjuk a Mentések között.');return}tour=JSON.parse(JSON.stringify(x));lastNet=null;save();render();openSheet('route');fitRoute?.()}catch(e){}},1200)}
 // az app megnyitásakor magától menetirány szerinti követés (megosztott link megnyitásakor nem: ott a megosztott helyet mutatjuk)
-if(!/#s=/.test(location.hash)&&opt.autoFollow!==false)mapReady(()=>setTimeout(()=>{if(!document.body.classList.contains('going'))Shell.startFollow?.(true)},900));
+// ha van betöltött túra, az látszik egészben, követés nélkül; a követés csak üres induláskor (vagy folyamatban lévő rögzítésnél) indul magától
+if(!/#s=/.test(location.hash)){const live=()=>document.body.classList.contains('going')||document.body.classList.contains('recgo')||REC.on;
+  if(tour&&!location.hash)mapReady(()=>{if(!live())try{FITNOW=true;fitRoute()}catch(e){}FITNOW=false});
+  if(opt.autoFollow!==false)mapReady(()=>setTimeout(()=>{if(document.body.classList.contains('going')||tour&&!live())return;Shell.startFollow?.(true)},900))}
 if(/#s=/.test(location.hash)){const h=location.hash;history.replaceState(null,'',location.pathname+location.search);mapReady(()=>shareImport(h))}
 
 /* --- hosszú nyomás vagy ikonra koppintás: a hely a kereső célja lesz (a panel a Keresés módban nyílik) --- */
