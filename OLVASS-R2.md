@@ -84,6 +84,10 @@ A `Híres útvonalak (R2)` munkafolyamat (`fam.yml`, havonta vagy kézzel; első
 
 ## Erdőlátogatási korlátozások (closures.yml)
 
+A „Lavinajelentés (R2)” munkafolyamat novembertől májusig naponta többször átveszi a hivatalos lavinajelentések adatait
+(offline/avalanche.json) és a körzethatárokat (offline/avalanche-reg.json). Első alkalommal kézzel kell elindítani; az összegzésében
+látszik, melyik szolgálat jelentése érkezett meg.
+
 Az „Erdőlátogatási korlátozások (R2)” munkafolyamat naponta egyszer (03:17 UTC) letölti a heyjoe.hu nyílt listáját, tömöríti, és
 `offline/closures.json` néven az R2-re teszi. Első alkalommal kézzel kell elindítani: Actions → Erdőlátogatási korlátozások (R2) → Run workflow.
 Új kulcs nem kell, ugyanazokat a Secretseket használja. Ha a forrás nem érhető el vagy gyanúsan hiányos, a futás hibával áll le, és a korábbi lista marad.

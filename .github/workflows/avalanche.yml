@@ -1,0 +1,51 @@
+# Hivatalos lavinajelentések (Ausztria, Bajorország, Dél-Tirol, Trentino, Szlovénia, Svájc, Szlovákia) → R2: offline/avalanche.json, avalanche-reg.json
+# A letöltés itt történik: az appot használók IP-címe nem jut el a szolgálatokhoz. Csak a jelentés adatait vesszük át, a szöveget nem.
+# Ha egy forrás nem elérhető, a korábbi jelentése marad, a lejártát az app kiírja.
+name: Lavinajelentés (R2)
+
+on:
+  workflow_dispatch:
+  schedule:
+    # a jelentések délután 17 órakor és reggel 8 óra körül jelennek meg (közép-európai idő); novembertől májusig
+    - cron: '11,41 6,7,8,16,17 * 1-5,11,12 *'
+    - cron: '11 4,10,12,14,19,21 * 1-5,11,12 *'
+
+concurrency:
+  group: offline-avalanche
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  avalanche:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+      AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+      AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_BUCKET: ${{ secrets.R2_BUCKET }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Eszközök
+        run: pip install --quiet shapely
+      - name: Letöltés, tömörítés, feltöltés
+        run: |
+          set -euo pipefail
+          EP="https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
+          for f in avalanche avalanche-reg; do
+            aws s3 cp "s3://${R2_BUCKET}/offline/$f.json" "prev-$f.json" --endpoint-url "$EP" --only-show-errors 2>/dev/null || echo '{}' > "prev-$f.json"
+          done
+          python3 tiles/build_avalanche.py prev-avalanche.json prev-avalanche-reg.json avalanche.json avalanche-reg.json | tee -a "$GITHUB_STEP_SUMMARY"
+          ls -l avalanche*.json
+          # előbb a körzethatárok, hogy a jelentés soha ne hivatkozzon még fel nem töltött körzetre
+          if ! cmp -s prev-avalanche-reg.json avalanche-reg.json; then
+            aws s3 cp avalanche-reg.json "s3://${R2_BUCKET}/offline/avalanche-reg.json" --endpoint-url "$EP" --only-show-errors \
+              --content-type application/json --cache-control 'no-cache, max-age=0'
+          fi
+          aws s3 cp avalanche.json "s3://${R2_BUCKET}/offline/avalanche.json" --endpoint-url "$EP" --only-show-errors \
+            --content-type application/json --cache-control 'no-cache, max-age=0'
