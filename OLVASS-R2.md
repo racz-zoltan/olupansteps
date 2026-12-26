@@ -74,9 +74,13 @@ Indulás és érkezés lehet felvonó, sikló vagy fogaskerekű felső állomás
 
 A `Felvonók és fogaskerekűk (R2)` munkafolyamat (`lifts.yml`, havonta vagy kézzel; első alkalommal kézzel kell elindítani) írja: `lifts/index.json` (HU, AT, SK, SI, CZ, IS). A szabályok a `tiles/build_lifts.py` elején olvashatók. A futás összefoglalója névvel felsorolja a fogaskerekűket és a siklókat, és kiírja, ha egy ismert vonal (például a Schneebergbahn) hiányzik. Új kulcs nem kell.
 
+## Parkolók és útjelző táblák
+
+A `Térképcsempék (R2)` heti futása készíti (`tiles/build_starts.py`), külön munkafolyamat és kulcs nem kell. Parkoló: nyilvános, és legfeljebb 300 m-re van jelzett turistaúttól; tábla: `information=guidepost` jelzett út mellett. A jelzésrétegbe (térkép), a névjegyzékbe és a helykeresőbe kerülnek. A futás összefoglalója országonként kiírja a darabszámot és azt, mennyinél ismert a név, a díj, a férőhely és a magasság.
+
 ## Drótköteles utak (secured/)
 
-A `Drótköteles utak (R2)` munkafolyamat (`secured.yml`, havonta vagy kézzel; első alkalommal kézzel kell elindítani) írja: `secured/index.json` (HU, AT, SK, SI, CZ, IS): drótkötéllel biztosított részek, létrák, mászóutak (via ferrata) az OpenStreetMapből. Az app ebből rajzol keresztcsíkokat, és figyelmeztet a túrán. Csak az szerepel benne, ami az OSM-ben jelölve van. Új kulcs nem kell.
+A `Drótköteles utak (R2)` munkafolyamat (`secured.yml`, havonta vagy kézzel; első alkalommal kézzel kell elindítani) írja: `secured/index.json` (HU, AT, SK, SI, CZ, IS): drótkötéllel biztosított részek, létrák, mászóutak (via ferrata), és a T5–T6 fokozatú hegymászó utak az OpenStreetMapből. Az app ebből rajzol keresztcsíkokat, és figyelmeztet a túrán. Csak az szerepel benne, ami az OSM-ben jelölve van. Új kulcs nem kell.
 
 ## Híres útvonalak (fam/)
 

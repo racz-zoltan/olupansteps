@@ -143,6 +143,11 @@ jobs:
                 nwr/sport=equestrian -o "osmcache/hz-$C.osm.pbf" --overwrite \
                 && python3 tiles/count_horse.py "osmcache/hz-$C.osm.pbf" "$C" "horse-$C.json" | tee -a "$GITHUB_STEP_SUMMARY" \
                 || echo "::warning::$C: a lovas felmérés nem futott le"
+              # parkolók a jelzett utak mellett és turista útjelző táblák: térképre, névjegyzékbe, helykeresőbe
+              osmium tags-filter "$C.osm.pbf" nw/amenity=parking n/information=guidepost -o "st-$C.osm.pbf" --overwrite
+              if python3 tiles/build_starts.py country "st-$C.osm.pbf" "osmcache/r-$C.osm.pbf" "$C" st.json | tee -a "$GITHUB_STEP_SUMMARY"; then mv st.json "osmcache/st-$C.json"
+              else echo "::warning::$C: a parkolók és táblák listája nem készült el"; fi
+              rm -f "st-$C.osm.pbf"
               # az erdőárnyék külön munkafolyamatban készül (shade.yml), itt csak a kész táblázatot olvassuk be
               # névjegyzék (az AI-túrák állomásainak ellenőrzéséhez): nevesített helyek a lenti kulcsokkal, a hivatkozott pontokkal
               osmium tags-filter "$C.osm.pbf" nwr/name nwr/checkpoint -o nm0.osm.pbf --overwrite
@@ -170,7 +175,8 @@ jobs:
               osmium tags-filter "s0-$C.osm.pbf" w/name -o "s1-$C.osm.pbf" --overwrite
               osmium merge "poi0-$C.osm.pbf" "w1-$C.osm.pbf" "a1-$C.osm.pbf" "s1-$C.osm.pbf" -o "poi-$C.osm.pbf" --overwrite
               rm -f "poi0-$C.osm.pbf" "s0-$C.osm.pbf" "s1-$C.osm.pbf" "w0-$C.osm.pbf" "w1-$C.osm.pbf" "a0-$C.osm.pbf" "a1-$C.osm.pbf"
-              python3 tiles/build_places.py "poi-$C.osm.pbf" "places-$C.json.gz" || echo "::warning::$C: a helyjegyzék nem készült el"
+              ST=""; [ -s "osmcache/st-$C.json" ] && ST="osmcache/st-$C.json"
+              python3 tiles/build_places.py "poi-$C.osm.pbf" "places-$C.json.gz" $ST || echo "::warning::$C: a helyjegyzék nem készült el"
               rm -f "poi-$C.osm.pbf"
               rm "$C.osm.pbf"
             elif echo "::warning::$C: a Geofabrik nem érhető el, próbálkozás az Overpass API-val" && ovp "${ISO[$C]}" "$RQ" r.osm && ovp "${ISO[$C]}" "$PQ" p.osm \
@@ -192,6 +198,12 @@ jobs:
           mrg(){ local out="$1"; shift; osmium merge "$@" -o "m-$out" --overwrite && python3 tiles/dedup_osm.py "m-$out" "$out" && rm -f "m-$out"; }
           mrg pois.osm.pbf $PPARTS
           python3 tiles/build_pois.py pois.osm.pbf poi.geojsonseq
+          # parkolók és útjelző táblák ugyanabba a pontrétegbe
+          SPARTS=""; for C in $COUNTRIES; do [ -s "osmcache/st-$C.json" ] && SPARTS="$SPARTS osmcache/st-$C.json"; done
+          if [ -n "$SPARTS" ]; then
+            if python3 tiles/build_starts.py tiles startpt.geojsonseq $SPARTS; then cat startpt.geojsonseq >> poi.geojsonseq
+            else echo "::warning::a parkolók és táblák nem kerültek a térképre"; fi
+          fi
           # védett területek: a poligonok külön rétegbe („prot”), a névcímkéjük a pontszerű helyek közé (k=prot)
           PROTL=""
           if [ -n "$PRPARTS" ]; then
@@ -270,7 +282,8 @@ jobs:
               echo "::warning::$C: nincs friss úthálózat (a Geofabrik nem volt elérhető), az előző hét fájlja marad"
             fi
             if [ -s "nm-$C.osm.pbf" ]; then
-              python3 tiles/build_names.py "nm-$C.osm.pbf" "$CC" "offline/names-$CC-$VER.bin" || echo "::warning::$C: a névjegyzék nem készült el"
+              ST=""; [ -s "osmcache/st-$C.json" ] && ST="osmcache/st-$C.json"
+              python3 tiles/build_names.py "nm-$C.osm.pbf" "$CC" "offline/names-$CC-$VER.bin" $ST || echo "::warning::$C: a névjegyzék nem készült el"
               rm -f "nm-$C.osm.pbf"
             fi
             [ -s "places-$C.json.gz" ] && mv "places-$C.json.gz" "offline/places-$CC-$VER.json.gz" || true

@@ -4,7 +4,8 @@
   build_secured.py country <szűrt.osm.pbf> <kód> <kimenet.json>
   build_secured.py publish <kimenet.json> <verzió> <összes .json…>        secured/index.json
 
-secured/index.json: {"v":1, "ver":…, "cc":[…], "w":[[fajta, nehézség, név, kódolt vonal], …], "p":[[fajta, szélesség, hosszúság], …]}
+secured/index.json: {"v":1, "ver":…, "cc":[…], "w":[[fajta, nehézség, név, kódolt vonal], …], "p":[[fajta, szélesség, hosszúság], …],
+                     "t":[[5 | 6, név, kódolt vonal], …]}   hegymászó terep: sac_scale demanding_alpine_hiking (T5) és difficult_alpine_hiking (T6)
   fajta: 1 drótkötéllel vagy kapaszkodóval biztosított rész (safety_rope, assisted_trail), 2 létra vagy vaslépcső (ladder, rungs),
          3 mászóút (highway=via_ferrata vagy via_ferrata_scale); a nehézség a mászóút fokozata, ahogy az OSM-ben áll
 Csak az kerül bele, ami az OpenStreetMapben jelölve van: ahol az app nem jelez, ott is lehet drótkötél. Az app ezt ki is írja.
@@ -19,6 +20,7 @@ import osmium
 import build_tents as bt
 from count_tents import hav
 
+T56 = {'demanding_alpine_hiking': 5, 'difficult_alpine_hiking': 6}
 NO = {'', 'no', 'none', '0', 'missing', 'removed'}
 
 
@@ -44,7 +46,7 @@ def kind(t, way):
 class Read(osmium.SimpleHandler):
     def __init__(self):
         super().__init__()
-        self.w, self.p, self.probe = [], [], []
+        self.w, self.p, self.probe, self.t = [], [], [], []
 
     def ok(self, t):
         return t.get('access') not in ('private', 'no') and t.get('indoor') != 'yes' and not t.get('playground')
@@ -62,6 +64,11 @@ class Read(osmium.SimpleHandler):
             P = [(n.lat, n.lon) for n in w.nodes if n.location.valid()]
             if P and hav(P[0], (47.742, 15.827)) < 3000:
                 self.probe.append((w.id, {k: t[k] for k in ('sac_scale', 'safety_rope', 'assisted_trail', 'via_ferrata_scale', 'ladder') if k in t}))
+        a = T56.get(t.get('sac_scale') or '')
+        if a and t.get('highway') and self.ok(t):
+            P = [(round(n.lat, 6), round(n.lon, 6)) for n in w.nodes if n.location.valid()]
+            if len(P) > 1:
+                self.t.append([a, nm[:60], bt.enc(bt.rdp(P, 3)), sum(hav(x, y) for x, y in zip(P, P[1:]))])
         k = kind(t, True)
         if not k or not self.ok(t):
             return
@@ -73,13 +80,16 @@ class Read(osmium.SimpleHandler):
 def do_country(path, cc, out):
     r = Read()
     r.apply_file(path, locations=True, idx='flex_mem')
-    json.dump({'cc': cc, 'w': [x[:4] for x in r.w], 'p': r.p}, open(out, 'w'), ensure_ascii=False)
+    json.dump({'cc': cc, 'w': [x[:4] for x in r.w], 'p': r.p, 't': [x[:3] for x in r.t]}, open(out, 'w'), ensure_ascii=False)
     c, m, p = Counter(x[0] for x in r.w), Counter(), Counter(x[0] for x in r.p)
     for x in r.w:
         m[x[0]] += x[4]
     print(f'### Drótköteles utak – {cc}\n\n| | szakasz | km | pont |\n|---|---:|---:|---:|')
     for k, n in ((1, 'drótkötéllel biztosított'), (2, 'létra, vaslépcső'), (3, 'mászóút (via ferrata)')):
         print(f'| {n} | {c[k]} | {m[k] / 1000:.0f} | {p[k]} |')
+    for k in (5, 6):
+        z = [x[3] for x in r.t if x[0] == k]
+        print(f'| hegymászó terep, T{k} | {len(z)} | {sum(z) / 1000:.0f} | |')
     if cc == 'at':
         print('\nPróba, Wassersteig (Krummbachstein): ' + ('; '.join(f'{i}: {t or "nincs rajta ilyen címke"}' for i, t in r.probe) or 'ezen a néven nincs út az OSM-ben'))
         n = sum(1 for x in r.w if 'wassersteig' in x[2].lower() and hav(x[5], (47.742, 15.827)) < 3000)
@@ -88,19 +98,21 @@ def do_country(path, cc, out):
 
 
 def do_publish(out, ver, files):
-    W, P, cc = {}, {}, []
+    W, P, T, cc = {}, {}, {}, []
     for f in files:
         D = json.load(open(f))
         cc.append(D['cc'])
         for x in D['w']:
             W.setdefault(x[3], x)          # a határ menti út két ország kivágásában is benne lehet
+        for x in D.get('t', []):
+            T.setdefault(x[2], x)
         for x in D['p']:
             P.setdefault(tuple(x), x)
     if len(W) < 300:
         sys.exit(f'gyanúsan kevés szakasz ({len(W)}): nem töltjük fel')
-    s = json.dumps({'v': 1, 'ver': ver, 'cc': sorted(cc), 'w': list(W.values()), 'p': list(P.values())}, ensure_ascii=False, separators=(',', ':'))
+    s = json.dumps({'v': 1, 'ver': ver, 'cc': sorted(cc), 'w': list(W.values()), 'p': list(P.values()), 't': list(T.values())}, ensure_ascii=False, separators=(',', ':'))
     open(out, 'w').write(s)
-    print(f'Összesen **{len(W)}** szakasz és {len(P)} pont, {len(s.encode()) / 1e6:.1f} MB\n')
+    print(f'Összesen **{len(W)}** szakasz, {len(P)} pont és {len(T)} hegymászó (T5–T6) út, {len(s.encode()) / 1e6:.1f} MB\n')
 
 
 if __name__ == '__main__':

@@ -2,7 +2,8 @@
 """Offline helykereső és kategóriajegyzék egy országra (Túraterv): települések, csúcsok, kilátók, források, menedékházak,
 megállók, valamint a kategóriás kereséshez: étterem/kávézó, élelmiszerbolt, ivóvíz, gyógyszertár, mosdó, szállás.
 
-használat: build_places.py poi.osm.pbf places-<cc>.json.gz
+használat: build_places.py poi.osm.pbf places-<cc>.json.gz [starts-<cc>.json]
+  (a starts a build_starts.py kimenete: „parking” a jelzett utak melletti parkoló, „guide” a névvel felvett útjelző tábla)
   (a poi.osm.pbf egy osmium tags-filter kivonat, a hivatkozott pontokkal együtt, így a területként rajzolt helyek,
    pl. egy szupermarket épülete, a középpontjukkal kerülnek be)
 Kimenet (gzip-pelt JSON): {"v":1,"p":[[név (magyarul, ha van), lat*1e5, lon*1e5, fajta, település, nyitvatartás, ihatóság, helyi név, cím,
@@ -290,6 +291,13 @@ def main():
     src, out = sys.argv[1:3]
     h = H()
     h.apply_file(src, locations=True, idx='flex_mem')
+    if len(sys.argv) > 3:
+        st = json.load(open(sys.argv[3]))
+        for x in st['p']:
+            h.items.append([x[1], round(x[2] * 1e5), round(x[3] * 1e5), 'parking', '', '', '', '', '', '', '', '', {1: 'f1', 0: 'f0'}.get(x[5].get('f'), ''), '', '', ''])
+        for x in st['g']:
+            if x[1]:
+                h.items.append([x[1], round(x[2] * 1e5), round(x[3] * 1e5), 'guide', '', '', '', '', '', '', '', '', '', x[4] if x[4] is not None else '', '', ''])
     n0 = len(h.items)
     h.flush_paths()
     print(f'{out}: {len(h.items) - n0} nevesített ösvény')

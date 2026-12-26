@@ -40,7 +40,7 @@ jobs:
             C=${X%%:*}; CC=${X#*:}
             bash tiles/fetch_osm.sh "$C" c.osm.pbf
             osmium tags-filter c.osm.pbf w/highway=via_ferrata,ladder nw/via_ferrata_scale nw/safety_rope nw/assisted_trail nw/ladder nw/rungs \
-              w/name=Wassersteig -o r.osm.pbf --overwrite; rm -f c.osm.pbf
+              w/sac_scale=demanding_alpine_hiking,difficult_alpine_hiking w/name=Wassersteig -o r.osm.pbf --overwrite; rm -f c.osm.pbf
             python3 tiles/build_secured.py country r.osm.pbf "$CC" "out/$CC.json" | tee -a "$GITHUB_STEP_SUMMARY"
           done
       - name: Feltöltés

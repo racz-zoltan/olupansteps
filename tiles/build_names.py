@@ -3,14 +3,16 @@
 (látnivaló, épület, templom, szobor, emléktábla, kút, étterem, bolt, megálló, település, pecsételőhely…).
 Az app ebből teszi a helyére az AI-túra állomásait, net nélkül és külső szolgáltatás nélkül.
 
-használat: build_names.py names.osm.pbf <országkód> names-<cc>.bin
+használat: build_names.py names.osm.pbf <országkód> names-<cc>.bin [starts-<cc>.json]
+  (a starts a build_starts.py kimenete: a jelzett utak melletti parkolók és útjelző táblák, név nélkül is)
   (a names.osm.pbf egy osmium tags-filter kivonat: előbb nwr/name nwr/checkpoint, majd a lenti kulcsokra szűrve,
    a hivatkozott pontokkal együtt, így a területként rajzolt helyek a középpontjukkal kerülnek be)
 
 Fájlformátum (mint az úthálózaté, cellákra bontva, véletlen eléréssel olvasható):
   'TTN1' | uint32 LE: a fejléc hossza | fejléc JSON | cellák gzip-pelt JSON-jai egymás után
   fejléc: {"v":1,"cc":"hu","cell":0.1,"built":"…","cells":{"<x>_<y>":[eltolás,hossz,ujjlenyomat],…}}
-  cella:  {"p":[[név, lat*1e5, lon*1e5, "kulcs=érték", ref, pecsételőhely(0/1), {t: telefon, w: weboldal} (csak szálláshelynél, ha van) vagy {e: magasság, h: toronymagasság} (csúcs, nyereg, kilátó, ha van)],…]}
+  cella:  {"p":[[név, lat*1e5, lon*1e5, "kulcs=érték", ref, pecsételőhely(0/1), {t: telefon, w: weboldal} (csak szálláshelynél, ha van) vagy {e: magasság, h: toronymagasság} (csúcs, nyereg, kilátó, ha van),
+                parkolónál {r: távolság a jelzett úttól, f: fizetős 1 / ingyenes 0, q: férőhely, h: legfeljebb ennyi óra}, táblánál {e: magasság}],…]}
 """
 import gzip, hashlib, json, math, re, struct, sys, time
 from collections import defaultdict
@@ -106,10 +108,19 @@ class H(osmium.SimpleHandler):
 
 def main():
     src, cc, out = sys.argv[1:4]
+    starts = json.load(open(sys.argv[4])) if len(sys.argv) > 4 else {'p': [], 'g': []}
     t0 = time.time()
     h = H()
     h.apply_file(src, locations=True, idx='flex_mem')
     seen, cells = set(), defaultdict(list)
+    # a parkolók és a táblák a saját adataikkal; ugyanaz a tábla a névjegyzékben „tourism=information” néven is benne lehet: az kimarad,
+    # kivéve ha pecsételőhely
+    ex = [[x[1], round(x[2] * 1e5), round(x[3] * 1e5), 'amenity=parking', '', 0, {'r': x[4], **x[5]}] for x in starts['p']]
+    ex += [[x[1], round(x[2] * 1e5), round(x[3] * 1e5), 'information=guidepost', x[5], 0] + ([{'e': x[4]}] if x[4] is not None else []) for x in starts['g']]
+    dup = {(x[0], x[1] + i, x[2] + j) for x in ex if x[0] for i in (-1, 0, 1) for j in (-1, 0, 1)}
+    h.items = [x for x in h.items if x[5] or x[3] not in ('tourism=information', 'amenity=parking') or (x[0], x[1], x[2]) not in dup]
+    for x in ex:
+        cells[(math.floor(x[2] / 1e5 / CELL), math.floor(x[1] / 1e5 / CELL))].append(x)
     for x in h.items:
         key = (x[0], x[1] // 30, x[2] // 30)   # ugyanaz a hely pontként és területként is: egyszer
         if key in seen:
