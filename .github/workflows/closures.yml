@@ -6,7 +6,10 @@ name: Erdőlátogatási korlátozások (R2)
 on:
   workflow_dispatch:
   schedule:
-    - cron: '17 3 * * *'   # naponta 03:17 UTC
+    # naponta 03:17 UTC; ha a forrás akkor nem érhető el, ugyanaznap még kétszer próbáljuk (siker után ezek azonnal kilépnek)
+    - cron: '17 3 * * *'
+    - cron: '47 7 * * *'
+    - cron: '47 13 * * *'
 
 concurrency:
   group: offline-closures
@@ -36,9 +39,17 @@ jobs:
           set -euo pipefail
           EP="https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
           aws s3 cp "s3://${R2_BUCKET}/offline/closures.json" prev.json --endpoint-url "$EP" --only-show-errors 2>/dev/null || echo '{}' > prev.json
-          curl -sSfL --retry 5 --retry-delay 60 --retry-all-errors --connect-timeout 30 --max-time 300 --max-filesize 60000000 \
+          AT=$(python3 -c "import json;print((json.load(open('prev.json')).get('at') or '')[:10])")
+          if [ "$GITHUB_EVENT_NAME" = schedule ] && [ "$AT" = "$(date -u +%F)" ]; then echo "A mai adat már megvan ($AT)." | tee -a "$GITHUB_STEP_SUMMARY"; exit 0; fi
+          if ! curl -sSfL --retry 5 --retry-delay 60 --retry-all-errors --connect-timeout 30 --max-time 300 --max-filesize 60000000 \
             -A 'OlupanSeta/1.0 (+https://seta.olupan.com; olupan@proton.me)' \
-            -o heyjoe.geojson https://heyjoe.hu/erdolatogatasi_korlatozas_geojson.php
+            -o heyjoe.geojson https://heyjoe.hu/erdolatogatasi_korlatozas_geojson.php; then
+            echo "A heyjoe.hu most nem érhető el, a korábbi adat marad érvényben (${AT:-nincs korábbi adat})." >> "$GITHUB_STEP_SUMMARY"
+            # egy-egy kimaradás csak figyelmeztetés; három napnál régebbi adatnál (vagy kézi indításnál) hiba, hogy észrevedd
+            if [ "$GITHUB_EVENT_NAME" = schedule ] && [ -n "$AT" ] && [ $(( ($(date -u +%s) - $(date -u -d "$AT" +%s)) / 86400 )) -lt 3 ]; then
+              echo "::warning::A heyjoe.hu most nem érhető el, a korábbi adat ($AT) marad."; exit 0; fi
+            echo "::error::A heyjoe.hu nem érhető el, az utolsó adat: ${AT:-nincs}"; exit 1
+          fi
           ls -l heyjoe.geojson
           python3 tiles/build_closures.py heyjoe.geojson prev.json closures.json
           ls -l closures.json

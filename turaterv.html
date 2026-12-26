@@ -1555,6 +1555,9 @@ const PKP=new Map();
 async function pkPlaces(){await PK.loadP;const out=[];for(const m of pkReady('places')){let L=PKP.get(m.id);
     if(!L||L.__mod!==m.modified){try{const j=await pkGunzip((await new PkSource(m).getBytes(0,m.size)).data);L=j.p.map(x=>({n:x[0],k:norm(x[0])+(x[7]?'|'+norm(x[7]):''),la:x[1]/1e5,lo:x[2]/1e5,t:x[3],s:x[4]||'',oh:x[5]||'',dw:x[6]||(x[3]==='water'?'y':x[3]==='spring'?'u':''),alt:x[7]||'',ad:x[8]||'',tel:x[9]||'',web:x[10]||'',mail:x[11]||'',fl:x[12]||'',ele:typeof x[13]==='number'?x[13]:null,cd:x[14]||'',ds:x[15]||''}));L.__mod=m.modified;L.__cc=m.cc||String(m.id||'').split('|')[0];PKP.set(m.id,L)}catch(e){logL?.('warn','Helyjegyzék olvasási hiba: '+(e?.message||e));continue}}
     out.push(L)}return out}
+// azonos nevű csúcsok a találatok között: a térképhez közeliek (40 km-en belül) elöl, a többi magasság szerint; a más nevűek helye nem változik
+function pkSame(R,get){const c=map.getCenter(),G=new Map();R.forEach((r,i)=>{const x=get(r);if(x.t!=='peak'&&x.t!=='volcano')return;const k=norm(x.n),g=G.get(k);g?g.push(i):G.set(k,[i])});const O=R.slice();
+  for(const I of G.values()){if(I.length<2)continue;const d=r=>{const x=get(r);return hav([c.lat,c.lng],[x.la,x.lo])};I.map(i=>R[i]).map(r=>({r,d:d(r),e:+get(r).ele||0})).sort((a,b)=>(a.d>4e4)-(b.d>4e4)||(a.d>4e4?b.e-a.e:a.d-b.d)).forEach((o,j)=>{O[I[j]]=o.r})}return O}
 async function pkSearch(q){{const ch=await coordHit(q);if(ch)return[ch]}const Ls=await pkPlaces();if(!Ls.length)return[];// „Puchberg állomás”, „Bahnhof Puchberg”: a szó az állomásokra szűkít
   const n0=norm(q).trim(),nr=n0.replace(/(^|\s)(vasutallomas|allomas|palyaudvar|vonatmegallo|vonat|bahnhof|bhf|stanica|zeleznicni stanice|zelezniska postaja)(?=\s|$)/g,' ').replace(/\s+/g,' ').trim(),stO=nr!==n0&&nr.length>=2,nq=stO?nr:n0;if(nq.length<2)return[];const c=map.getCenter(),res=[];
   for(const L of Ls)for(const x of L){if(!x.k)continue;const i=x.k.indexOf(nq);if(i<0)continue;const ex=x.k===nq||x.k.startsWith(nq+'|')||x.k.endsWith('|'+nq);const sc=(ex?0:i===0||x.k[i-1]==='|'?1:/[\s,(-]/.test(x.k[i-1])?2:3)*10+(PKW[x.t]??5);x.cc=L.__cc;res.push([sc+hav([c.lat,c.lng],[x.la,x.lo])/2e5,x])}
@@ -1577,7 +1580,8 @@ async function pkSearch(q){{const ch=await coordHit(q);if(ch)return[ch]}const Ls
   const dc=x=>hav([c.lat,c.lng],[x.la,x.lo]),LX=[];if(LF.on)for(const y of LF.N){const n=LF.L[y.i][5][y.j][0]||lfNm(y);if(norm(n).includes(nq)&&!LX.some(z=>hav([z.la,z.lo],y.p)<150))LX.push({n,t:'lift',s:'',ad:LF.L[y.i][0]||'',la:y.p[0],lo:y.p[1],ele:null,cc:''})}
   const ST=[...R.filter(([,x])=>x.t==='station').map(q=>q[1]),...LX].sort((a,b)=>dc(a)-dc(b)).filter((x,i,A)=>A.findIndex(y=>hav([y.la,y.lo],[x.la,x.lo])<150)===i);
   if(stO&&ST.length)R=ST.map(x=>[0,x]);else{const T=ST.slice(0,2),Z=R.filter(([,x])=>!T.includes(x));R=[...Z.slice(0,1),...T.map(x=>[0,x]),...Z.slice(1)]}
-  return R.slice(0,12).map(([,x])=>({nm:x.n,t:x.t,cc:x.cc,s:x.s,ad:x.ad,sub:[PKK[x.t]||'',x.ele!=null&&/^(peak|saddle|volcano|viewpoint|alpine_hut|wilderness_hut)$/.test(x.t)?x.ele+' m':'',x.ad,x.s].filter(Boolean).join(' · '),lat:x.la,lon:x.lo,bb:null}))}
+  R=pkSame(R,([,x])=>x);
+  return R.slice(0,12).map(([,x])=>({nm:x.n,t:x.t,e:/^(peak|saddle|volcano|viewpoint|alpine_hut|wilderness_hut)$/.test(x.t)&&x.ele!=null?x.ele:null,cc:x.cc,s:x.s,ad:x.ad,sub:[PKK[x.t]||'',x.ele!=null&&/^(peak|saddle|volcano|viewpoint|alpine_hut|wilderness_hut)$/.test(x.t)?x.ele+' m':'',x.ad,x.s].filter(Boolean).join(' · '),lat:x.la,lon:x.lo,bb:null}))}
 // a legközelebbi település a helyjegyzékből (a kiválasztott hely, a rajzolt túra nevéhez)
 async function pkNearestPlace(p,maxD=8000,kinds=['city','town','village','hamlet','suburb']){let best=null;
   for(const L of await pkPlaces())for(const x of L){if(!kinds.includes(x.t))continue;const d=hav(p,[x.la,x.lo]);if(d<maxD&&(!best||d<best.d))best={n:x.n,d,p:[x.la,x.lo],t:x.t}}return best}
@@ -6705,8 +6709,8 @@ function kIcon(t,sz=19){const k=t==='trail'?'route':KIC[t]||t||'pin',d=POIL[k]||
   return`<span class="hi" style="--c:${c}"><svg viewBox="0 0 24 24" width="${sz}" height="${sz}" aria-hidden="true"><path d="${d}"/></svg></span>`}
 const CCN0={is:'Izland',hu:'Magyarország',at:'Ausztria',si:'Szlovénia',sk:'Szlovákia',hr:'Horvátország',ro:'Románia',rs:'Szerbia',ua:'Ukrajna',cz:'Csehország',pl:'Lengyelország',de:'Németország',it:'Olaszország',ch:'Svájc'};
 const ccName=cc=>{const c=PK.idx?.countries?.find?.(x=>x.cc===cc);return c?.name||CCN0[cc]||String(cc||'').toUpperCase()};
-const subOf=x=>x.t==='trail'?x.sub:[PKK[x.t]||'',x.ad||'',x.s&&x.s!==x.nm?x.s:'',x.cc&&x.cc!=='hu'?ccName(x.cc):''].filter(Boolean).join(', ');
-function rowHTML(x,i,o={}){return`<li data-i="${i}"${o.hist?' class="sw"':''}><div class="hrow">${o.hist?`<span class="hi hh">${sico('hist',18)}</span>`:kIcon(x.t)}<span class="ht"><b>${esc(x.nm)}</b>${subOf(x)?` <small>(${esc(subOf(x))})</small>`:''}</span></div>${o.hist?'<span class="hdel" aria-hidden="true">Törlés</span>':''}</li>`}
+const subOf=(x,el)=>x.t==='trail'?x.sub:[PKK[x.t]||'',el&&Number.isFinite(x.e)?Math.round(x.e)+' m':'',x.ad||'',x.s&&x.s!==x.nm?x.s:'',x.cc&&x.cc!=='hu'?ccName(x.cc):''].filter(Boolean).join(', ');
+function rowHTML(x,i,o={}){return`<li data-i="${i}"${o.hist?' class="sw"':''}><div class="hrow">${o.hist?`<span class="hi hh">${sico('hist',18)}</span>`:kIcon(x.t)}<span class="ht"><b>${esc(x.nm)}</b>${subOf(x,1)?` <small>(${esc(subOf(x,1))})</small>`:''}</span></div>${o.hist?'<span class="hdel" aria-hidden="true">Törlés</span>':''}</li>`}
 
 /* --- állapot: a panel bezárása nem töröl, csak nézetet vált --- */
 const H=Object.assign({mode:'search',q:'',place:null,cat:null,ab:null},ls('hub')||{});
@@ -8779,7 +8783,7 @@ async function cpMap(){const my=++CP.n;await PK.loadP;if(!pkReady('names').lengt
 const CPN=new WeakMap();
 async function cpFind(q){const n0=norm(q).trim(),st=n0.replace(/[\s-]*(teto|csucs|orom)$/,''),Qs=st!==n0&&st.length>=3?[n0,st]:[n0];if(n0.length<2)return[];const c=map.getCenter(),C=[c.lat,c.lng],O=[];for(const L of await pkPlaces()){let P=CPN.get(L);if(!P)CPN.set(L,P=L.filter(x=>(x.t==='peak'||x.t==='volcano')&&x.n).map(x=>({x,q:x.k||norm(x.n)})));
     for(const{x,q}of P){let nq='',i=-1;for(const z of Qs)if((i=q.indexOf(z))>=0){nq=z;break}if(i<0)continue;O.push({n:x.n,p:[x.la,x.lo],e:Number.isFinite(+x.ele)&&x.ele!=null?+x.ele:null,ad:x.ad||'',s:q.split('|').includes(nq)?0:i===0||q[i-1]==='|'?1:/[\s-]/.test(q[i-1])?2:3,d:hav(C,[x.la,x.lo])})}}
-  O.sort((a,b)=>a.s-b.s||a.d-b.d);const R=[];for(const x of O){if(!R.some(y=>csSame(x,y)))R.push(x);if(R.length>=30)break}return R}
+  O.sort((a,b)=>a.s-b.s||(a.d>4e4)-(b.d>4e4)||(a.d>4e4?(b.e??0)-(a.e??0):a.d-b.d));const R=[];for(const x of O){if(!R.some(y=>csSame(x,y)))R.push(x);if(R.length>=30)break}return R}
 function cpDraw(){if(H.mode!=='peak')return;const q=$('#cpQ').value.trim();CP.R=[];
   const row=x=>{const i=CP.R.push(x)-1,on=cpSel(x)>=0;x.f=csIsFav(x);return`<li><div class="csr"><label class="csc"><input type="checkbox" id="cp${i}" data-csel="${i}"${on?' checked':''}></label><label class="csn" for="cp${i}"><b>${esc(x.n)}${x.e!=null?` <span class="cse">${csM(x)}</span>`:''}</b>${x.ad?`<small>${esc(x.ad)}</small>`:''}</label>${csStar(x,String(i))}</div></li>`},
     grp=(t,L,nt)=>L.length||nt?`<h4 class="cshd">${t}</h4>${L.length?`<ul class="cslu">${L.map(row).join('')}</ul>`:''}${nt?`<p class="hint">${nt}</p>`:''}`:'';
