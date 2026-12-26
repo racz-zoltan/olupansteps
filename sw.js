@@ -1,8 +1,8 @@
 // Túraterv + Nyomozós séta – közös service worker
 // Az app héját (HTML, ikonok, MapLibre) gyorsítótárazza, így gyenge térerőnél is indul.
 // A térképcsempék és betűk is cache-be kerülnek, amikor egyszer letöltődtek.
-const V = 'turaterv-nyomozas-v422';
-const SHELL = ['./', './index.html', './turaterv.html', './nyomozas.html', './common.js', './shell.js', './shell.css', './anim.css',  './fonts.css','./vendor/argon2.umd.min.js', './fonts/special-elite-latin-400-normal.woff2', './fonts/special-elite-latin-ext-400-normal.woff2', './fonts/inter-latin-400-normal.woff2', './fonts/inter-latin-600-normal.woff2', './fonts/inter-latin-700-normal.woff2', './fonts/inter-latin-ext-400-normal.woff2', './fonts/inter-latin-ext-600-normal.woff2', './fonts/inter-latin-ext-700-normal.woff2', './adatkezeles.html', './jogi-nyilatkozat.html', './manifest.webmanifest',
+const V = 'turaterv-nyomozas-v424';
+const SHELL = ['./', './index.html', './turaterv.html', './nyomozas.html', './common.js', './bemutato.js', ...['rajzolas', 'koppintas', 'lezaras', 'repules', 'nyomozas'].map(k => `./bemutato/${k}.jpg`), './shell.js', './shell.css', './anim.css',  './fonts.css','./vendor/argon2.umd.min.js', './fonts/special-elite-latin-400-normal.woff2', './fonts/special-elite-latin-ext-400-normal.woff2', './fonts/inter-latin-400-normal.woff2', './fonts/inter-latin-600-normal.woff2', './fonts/inter-latin-700-normal.woff2', './fonts/inter-latin-ext-400-normal.woff2', './fonts/inter-latin-ext-600-normal.woff2', './fonts/inter-latin-ext-700-normal.woff2', './adatkezeles.html', './jogi-nyilatkozat.html', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/badge-96.png', './icons/favicon.svg', './icons/apple-touch-icon.png',
   // a térképkönyvtárak, betűk és ikonok az app saját fájljai (nem külső CDN-ről)
   './lib/maplibre-gl.js', './lib/maplibre-gl.css', './lib/pmtiles.js', './lib/basemaps.js', './lib/contour.js', './lib/qrcode.js', './lib/egbolt.json',
@@ -19,7 +19,7 @@ self.addEventListener('fetch', e => {
   const r = e.request; if (r.method !== 'GET') return;
   const u = new URL(r.url);
   // PMTiles: tartománykérések (Range), ezeket nem tesszük cache-be, mennek egyenesen a tárhelyre
-  if (r.headers.has('range') || /\.pmtiles(\?|$)/.test(u.pathname)) return;
+  if (r.headers.has('range') || /\.(pmtiles|mp4)(\?|$)/.test(u.pathname)) return;
   // offline mentett domborzati csempék (saját R2 dem/ mappa): előbb a mentett példány
   if (/\/dem\/\d+\/\d+\/\d+$/.test(u.pathname)) {
     e.respondWith(caches.open('tt-offline').then(c => c.match(r.url)).then(hit => hit || fetch(r)));

@@ -216,19 +216,30 @@ window.Seal={n:0,svg(key,o={}){const got=o.got!==false,gold=!!o.gold,col=!got?'#
   addEventListener('appinstalled',()=>{inst=null;hide()});
   const SH='<svg viewBox="0 0 24 24" width="20" height="20" style="vertical-align:-4px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
   const B=t=>`<b>${t}</b>`;
+  // alkalmazáson belüli böngésző (Messenger, Instagram stb.): innen nem tehető a főképernyőre. Néhány app ablaka viszont pontosan olyan, mint a Safari, ezt nem lehet felismerni.
+  const INAPP=/FBAN|FBAV|FB_IAB|Instagram|Messenger|Line\/|GSA\/|TikTok|musical_ly|LinkedInApp|Snapchat|Pinterest|; wv\)/.test(ua)||(IOS&&!/Safari\//.test(ua));
+  const GAME=()=>document.documentElement.dataset.mode==='nyomozas'||/nyomozas/.test(location.pathname);
+  // külső böngésző: iPhone-on a Safari saját címformája (nem hivatalos, ezért mellette ott a cím másolása), Androidon a rendszer nyitja az alapértelmezett böngészőt
+  const extUrl=()=>{const u=location.href;return IOS?u.replace(/^http/,'x-safari-http'):`intent://${u.replace(/^https?:\/\//,'')}#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end`};
+  async function copyUrl(b){const u=location.href;let ok=false;try{await navigator.clipboard.writeText(u);ok=true}catch(e){try{const t=document.createElement('textarea');t.value=u;t.style.cssText='position:fixed;opacity:0';document.body.appendChild(t);t.select();ok=document.execCommand('copy');t.remove()}catch(x){}}
+    b.textContent=ok?'Cím kimásolva':'seta.olupan.com'}
+  const T=x=>`<span class="gt">${x}</span>`,IC={share:T(SH),dots:T('<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>'),
+    vdots:T('<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>'),
+    add:T('<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.500" y="3.500" width="17" height="17" rx="4"/><path d="M12 8v8M8 12h8"/></svg>'),app:'<img class="gt" src="icons/favicon.svg" alt="">'};
   function how(){
-    if(/FBAN|FBAV|Instagram|Messenger|Line\/|GSA\/|TikTok|; wv\)/.test(ua))return[`Most egy alkalmazáson belüli böngészőben vagy (pl. Instagram). Nyisd meg az oldalt ${IOS?'Safariban':'Chrome-ban'}: koppints a ${B('⋯')} menüre, majd ${B(IOS?'Megnyitás külső böngészőben':'Megnyitás böngészőben')}.`,'Ott tudod a főképernyőre tenni.'];
-    if(IOS)return /CriOS|FxiOS|EdgiOS/.test(ua)?[`Koppints a címsorban a ${B('Megosztás')} ${SH} ikonra.`,`Válaszd: ${B('Hozzáadás a Főképernyőhöz')}.`,`Indítsd el a Séta ikonjáról.`]
-      :[`Koppints alul a ${B('Megosztás')} ${SH} gombra.`,`Görgess le, és válaszd: ${B('Főképernyőhöz adás')}.`,`Koppints a ${B('Hozzáadás')} gombra, majd indítsd el a Séta ikonjáról.`];
-    if(inst)return['Egy koppintással telepítheted:'];
-    if(AND)return /Firefox/.test(ua)?[`Menü (⋮) → ${B('Telepítés')}.`,'Indítsd el a Séta ikonjáról.']:/SamsungBrowser/.test(ua)?[`Menü (☰) → ${B('Oldal hozzáadása')} → ${B('Kezdőképernyő')}.`,'Indítsd el a Séta ikonjáról.']
-      :[`Koppints a böngésző menüjére (⋮).`,`Válaszd: ${B('Alkalmazás telepítése')} vagy ${B('Hozzáadás a kezdőképernyőhöz')}.`,'Indítsd el a Séta ikonjáról.'];
-    return['A böngésző menüjében keresd a telepítés vagy a kezdőképernyőhöz adás lehetőségét.']}
+    const app=[IC.app,'Indítsd el a Séta ikonjáról.'];
+    if(IOS)return /CriOS|FxiOS|EdgiOS/.test(ua)?[[IC.share,`Koppints a címsorban a ${B('Megosztás')} ikonra.`],[IC.add,`Válaszd: ${B('Hozzáadás a Főképernyőhöz')}.`],app]
+      :[[IC.share,`Koppints a ${B('Megosztás')} gombra. Ha nem látod, előbb a ${B('⋯')} gombra.`],[IC.add,`Görgess lejjebb, és válaszd: ${B('Főképernyőhöz adás')}.`],[IC.app,`Koppints a ${B('Hozzáadás')} gombra, majd indítsd el a Séta ikonjáról.`]];
+    if(inst)return[];
+    if(AND)return /Firefox/.test(ua)?[[IC.vdots,`Koppints a menüre, és válaszd: ${B('Telepítés')}.`],app]:/SamsungBrowser/.test(ua)?[[IC.dots,`Koppints a menüre (☰), majd ${B('Oldal hozzáadása')}, ${B('Kezdőképernyő')}.`],app]
+      :[[IC.vdots,'Koppints a böngésző menüjére.'],[IC.add,`Válaszd: ${B('Alkalmazás telepítése')} vagy ${B('Hozzáadás a kezdőképernyőhöz')}.`],app];
+    return[[IC.add,'A böngésző menüjében keresd a telepítés vagy a kezdőképernyőhöz adás lehetőségét.']]}
   function css(){if(document.getElementById('gateCss'))return;const s=document.createElement('style');s.id='gateCss';s.textContent=`
 #gate{position:fixed;inset:0;z-index:9000;background:rgba(10,14,20,.72);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:20px;padding-bottom:calc(20px + env(safe-area-inset-bottom))}
 #gate .gc{width:100%;max-width:460px;max-height:100%;overflow:auto;background:#1B2733;color:#F1EDE4;border:1px solid rgba(241,237,228,.14);border-radius:24px;padding:24px 22px;box-shadow:0 20px 60px rgba(0,0,0,.5);font:16px/1.45 Inter,system-ui,sans-serif}
 #gate h2{margin:6px 0 8px;font:600 24px/1.2 Outfit,Inter,system-ui}#gate p{margin:0 0 12px;color:#C9D1D6}
-#gate ol{margin:6px 0 14px;padding-left:22px}#gate li{margin:6px 0}
+#gate ol{list-style:none;margin:14px 0;padding:0}#gate li{display:flex;align-items:center;gap:14px;margin:10px 0}#gate .gt{flex:none;width:44px;height:44px;border-radius:12px;background:#2C3C4C;display:flex;align-items:center;justify-content:center;box-sizing:border-box}#gate img.gt{background:none}#gate .gt svg{vertical-align:0!important}
+#gate a.b{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 18px;border-radius:14px;border:1px solid rgba(241,237,228,.18);background:#223140;color:#F1EDE4;font:600 16px Inter,system-ui;text-decoration:none}#gate a.b.p{background:#00D285;border-color:#00D285;color:#04271B}#gate .gx{border-top:1px solid rgba(241,237,228,.14);margin-top:16px;padding-top:14px}
 #gate .gi{width:64px;height:64px;border-radius:15px;display:block}
 #gate .qr{width:190px;height:190px;background:#fff;border-radius:14px;padding:8px;margin:10px auto 14px}#gate .qr svg{width:100%;height:100%;display:block}
 #gate .gb{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}#gate button{min-height:48px;padding:0 18px;border-radius:14px;border:1px solid rgba(241,237,228,.18);background:#223140;color:#F1EDE4;font:600 16px Inter,system-ui;cursor:pointer}
@@ -245,18 +256,24 @@ window.Seal={n:0,svg(key,o={}){const got=o.got!==false,gold=!!o.gold,col=!got?'#
         <div class="gb" style="justify-content:center"><button type="button" class="p" id="gateOk">Kipróbálom a gépen</button></div>
         <small style="margin-top:12px">A gép és a telefon adatai nem szinkronizálódnak.</small></div>`;
       document.body.appendChild(d);qr(d.querySelector('#gateQr'));d.querySelector('#gateOk').onclick=()=>{try{localStorage.setItem('gate_desk','1')}catch(e){}hide()};return}
-    const st=how();d.setAttribute('aria-label','Tedd a főképernyőre');
-    d.innerHTML=`<div class="gc"><img class="gi" src="icons/favicon.svg" alt=""><h2>Tedd a főképernyőre</h2>
-      <p>A Séta főképernyőről indítva működik appként: teljes képernyőn, és a letöltött térképpel net nélkül is.</p>
-      <ol>${st.map(x=>`<li>${x}</li>`).join('')}</ol>${inst?'<div class="gb"><button type="button" class="p" id="gateInst">Telepítés</button></div>':''}
-      <small>A térképet az appban töltjük le, miután a főképernyőről elindítottad. ${IOS?'iPhone-on a főképernyőre tett app külön tárhelyet használ, mint a böngésző, ezért az itt letöltött térkép ott nem lenne meg.':'Így biztosan ott lesz, ahol használod.'}</small>
-      <div class="gb" style="justify-content:flex-end;margin-top:10px"><button type="button" class="lnk" id="gateLook">Most csak körülnézek</button></div></div>`;
-    document.body.appendChild(d);d.querySelector('#gateInst')&&(d.querySelector('#gateInst').onclick=async()=>{try{inst.prompt();await inst.userChoice}catch(e){}inst=null;hide()});
-    d.querySelector('#gateLook').onclick=()=>{try{sessionStorage.setItem('gate_look','1')}catch(e){}hide()}}
+    const st=how(),ext=`<a class="b${INAPP?' p':''}" id="gateExt" href="${extUrl()}">${IOS?'Megnyitás Safariban':'Megnyitás külső böngészőben'}</a><button type="button" id="gateCopy">Cím másolása</button>`,ttl=INAPP?'Nyisd meg a böngésződben':'Tedd a főképernyőre';d.setAttribute('aria-label',ttl);
+    // a megosztott túra és a nyomozás böngészőben is megnézhető, ezért ott van továbblépés; üresen a túratervező térkép nélkül nem használható
+    const pass=GAME()?'Folytatom a böngészőben':/[#&?]/.test(location.hash||location.search)&&(location.hash+location.search).length>3?'Csak a megosztott túrát nézem meg':'';
+    d.innerHTML=`<div class="gc"><img class="gi" src="icons/favicon.svg" alt=""><h2>${ttl}</h2>
+      ${INAPP?`<p>Most egy másik alkalmazás ablakában látod a Sétát. A böngésződből tudod a főképernyőre tenni.</p><div class="gb">${ext}</div>
+        <small style="margin-top:12px">Ha a gomb nem működik: koppints a ${B('⋯')} menüre, és válaszd a külső böngészőben megnyitást, vagy másold ki a címet, és illeszd be ${IOS?'a Safariba':'a böngésződbe'}.</small>`
+      :`<p>Onnan indítva appként működik: teljes képernyőn, és a letöltött térképpel térerő nélkül is.</p>${inst?'<div class="gb"><button type="button" class="p" id="gateInst">Telepítés</button></div>':`<ol>${st.map(x=>`<li>${x[0]}<span>${x[1]}</span></li>`).join('')}</ol>`}
+        <small>A térképet az első indításkor választod ki és töltöd le.</small>
+        ${IOS&&!/CriOS|FxiOS|EdgiOS/.test(ua)?`<div class="gx"><small style="margin-bottom:10px">Másik alkalmazásból nyitottad meg, és nincs ilyen gomb? Nyisd meg a böngészőben:</small><div class="gb">${ext}</div></div>`:''}`}
+      <div class="gb" style="justify-content:space-between;margin-top:12px"><button type="button" class="lnk" id="gateTour">Mit tud a Séta?</button>${pass?`<button type="button" class="lnk" id="gateLook">${pass}</button>`:''}</div></div>`;
+    document.body.appendChild(d);const Q=q=>d.querySelector(q);Q('#gateInst')&&(Q('#gateInst').onclick=async()=>{try{inst.prompt();await inst.userChoice}catch(e){}inst=null;show(true)});
+    Q('#gateCopy')&&(Q('#gateCopy').onclick=e=>copyUrl(e.currentTarget));Q('#gateTour').onclick=()=>window.tourOpen({endText:'Felteszem a telefonomra'});
+    Q('#gateLook')&&(Q('#gateLook').onclick=()=>{try{sessionStorage.setItem('gate_look','1')}catch(e){}hide()})}
+  window.tourOpen=async o=>{try{if(!window.Bemutato)await new Promise((ok,no)=>{const s=document.createElement('script');s.src='bemutato.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)});Bemutato.open(o)}catch(e){window.Shell?.toast?.('A bemutatóhoz most nincs net.')}};
   // térképcsomag letölthető-e itt: főképernyős appban, vagy asztali gépen
   window.Gate={standalone,desk,canPack:()=>standalone()||desk(),show:()=>show(true),
     packBlocked(){if(this.canPack())return false;show(true);return true}};
   function auto(){if(standalone())return;if(desk()){if(localStorage.getItem('gate_desk')!=='1')show()}else{let look=false;try{look=sessionStorage.getItem('gate_look')==='1'}catch(e){}if(!look)show()}}
-  const go=()=>setTimeout(auto,1200);if(document.readyState==='complete')go();else addEventListener('load',go);
+  const go=()=>setTimeout(auto,400);if(document.readyState==='complete')go();else addEventListener('load',go);
 })();
 

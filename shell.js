@@ -226,7 +226,7 @@ window.Dev=(()=>{const K={salt:'e51855f2c3327a01ef79f9460a4af68e',hash:'89cc7ad9
   function onOri(e){let h=null;if(e.webkitCompassHeading!=null)h=e.webkitCompassHeading;else if(e.absolute&&e.alpha!=null)h=360-e.alpha;if(h==null)return;
     hd=(h+(screen.orientation?.angle||0)+360)%360;hdAt=Date.now();if(!b0){b0=1;liveUI()}follow()}let b0=0;
   // auto: magától indul (az app megnyitásakor, túra betöltésekor)
-  async function startHead(auto){fz=null;
+  async function startHead(auto){if(auto&&S.locOk&&!await S.locOk())return;fz=null;
     // iOS: az iránytű engedélyét csak koppintásra lehet kérni. Induláskor nem kérjük (zavaró): addig csak a helyzetet követjük, a gomb körvonalas; a gombra koppintva jön az engedélykérés
     if(!auto)try{if(window.DeviceOrientationEvent?.requestPermission){const r=await DeviceOrientationEvent.requestPermission();if(r!=='granted')S.toast('Iránytű nélkül a haladási irányt a GPS-ből számoljuk.')}}catch(e){}
     addEventListener('deviceorientationabsolute',onOri);addEventListener('deviceorientation',onOri);

@@ -11,8 +11,8 @@ if(m||sa){if(m!=='nyomozas')m='turaterv';location.replace(m+'.html'+location.has
 <meta property="og:type" content="website"><meta property="og:locale" content="hu_HU"><meta property="og:site_name" content="Olupan Séta">
 <meta property="og:title" content="Olupan Séta – offline turistatérkép és túratervező">
 <meta property="og:description" content="Jelzett turistautak, útvonaltervezés gyalog, kerékpárral és lóval, navigáció térerő nélkül is. Nyomozós városi séták. Regisztráció és adatgyűjtés nélkül.">
-<meta property="og:url" content="https://seta.olupan.com/"><meta property="og:image" content="https://seta.olupan.com/icons/icon-512.png">
-<meta name="twitter:card" content="summary">
+<meta property="og:url" content="https://seta.olupan.com/"><meta property="og:image" content="https://seta.olupan.com/bemutato/megosztas.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#111923" media="(prefers-color-scheme: dark)"><meta name="theme-color" content="#F5F2EA" media="(prefers-color-scheme: light)">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Olupan Séta","url":"https://seta.olupan.com/","inLanguage":"hu","applicationCategory":"TravelApplication","operatingSystem":"Böngésző (Android, iOS, asztali gép)","offers":{"@type":"Offer","price":"0","priceCurrency":"HUF"},"description":"Offline is működő turistatérkép és túratervező a jelzett turistautakkal, valamint nyomozós városi séták. Regisztráció és adatgyűjtés nélkül."}</script>
@@ -38,6 +38,8 @@ footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--ln);font-size
 <div class="brand"><img src="icons/icon-192.png" alt="" width="48" height="48"><span>Olupan Séta</span></div>
 <h1>Turistatérkép és túratervező, ami térerő nélkül is működik</h1>
 <p class="lead">A Séta a telefonod böngészőjében fut. Letöltöd a térképet, és az erdőben, hegyen, határon túl is tudod, merre jársz. Nem kell regisztrálni, és nem gyűjtünk rólad adatot.</p>
+<div id="bem" style="margin:0 -8px 26px"></div>
+<noscript><p><img src="bemutato/rajzolas.jpg" alt="Rajzolt útvonal a térképen, szintprofillal" width="240"></p></noscript>
 <div class="go"><a class="p" href="turaterv.html">Túratervező megnyitása</a><a class="s" href="nyomozas.html">Nyomozós séták</a></div>
 
 <h2>Túratervező</h2>
@@ -59,4 +61,4 @@ footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--ln);font-size
 <p class="mu">Tipp: a böngésző menüjéből a kezdőképernyőre tehető, és onnan alkalmazásként indul.</p>
 
 <footer>Kapcsolat: <a href="mailto:olupan@proton.me">olupan@proton.me</a> · <a href="https://github.com/racz-zoltan/olupansteps" rel="noopener noreferrer">Forráskód (AGPL)</a><br><a href="adatkezeles.html">Adatkezelési tájékoztató</a> · <a href="jogi-nyilatkozat.html">Jogi nyilatkozat</a><br>Térképadatok: © OpenStreetMap közreműködők · Menetrend: <a href="https://transitous.org/sources/" rel="noopener noreferrer">Transitous és adatforrásai</a></footer>
-</main></body></html>
+</main><script src="bemutato.js"></script><script>Bemutato.mount(document.getElementById('bem'),{end:{t:'Felteszem a telefonomra',href:'turaterv.html'}})</script></body></html>
