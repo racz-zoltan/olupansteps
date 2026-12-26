@@ -24,7 +24,7 @@ window.Dev=(()=>{const K={salt:'e51855f2c3327a01ef79f9460a4af68e',hash:'89cc7ad9
   const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
   const hav=(a,b)=>{const R=6371e3,r=x=>x*Math.PI/180,dl=r(b[0]-a[0]),dn=r(b[1]-a[1]);const h=Math.sin(dl/2)**2+Math.cos(r(a[0]))*Math.cos(r(b[0]))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))};
   const S=window.Shell={cur:'',onOpen:{},onClose:null,map:null,
-    open(k){if(!k){S.close();return}const el=document.getElementById('sh-'+k);if(!el)return;
+    open(k){if(!k){S.close();return}const el=document.getElementById('sh-'+k);if(!el)return;sheetIn(el);
       $$('.sheet.on').forEach(x=>{if(x!==el)leave(x)});leave(el,true);el.classList.add('on');if(S.cur!==k){el.scrollTop=0;el.classList.remove('full');S.grabLbl?.(el)}S.cur=k;$('#sheetBg')?.classList.toggle('on',!el.classList.contains('peek'));
       const keys=$$('#tabbar [data-sh]:not([data-home])').map(b=>b.dataset.sh);
       $$('#tabbar [data-sh]').forEach(b=>b.classList.toggle('on',b.dataset.sh===k||(b.hasAttribute('data-home')&&!keys.includes(k))));
@@ -95,30 +95,23 @@ window.Dev=(()=>{const K={salt:'e51855f2c3327a01ef79f9460a4af68e',hash:'89cc7ad9
   const RO=typeof ResizeObserver==='function'?new ResizeObserver(es=>{for(const e of es){const sh=e.target,h=e.borderBoxSize?.[0]?.blockSize??sh.offsetHeight,prev=sh._h;sh._h=h;
     if(prev==null||!sh.classList.contains('on')||sh._drag||S.kb||performance.now()-(sh._openAt||0)<520||RMq())continue;const dh=h-prev;if(Math.abs(dh)<2)continue;
     if(sh._pk!=null)continue;const y=curY(sh)+dh;sh.style.transition='none';sh.style.transform=`translateY(${y}px)`;if(y<0)skirt(sh,-y);settle(sh,0)}}):null;
-  function watchSheets(){$$('.sheet').forEach(sh=>{RO?.observe(sh);new MutationObserver(()=>{const on=sh.classList.contains('on');if(on&&!sh._wasOn)sh._openAt=performance.now();sh._wasOn=on}).observe(sh,{attributes:true,attributeFilter:['class']})})}
-  function wire(){
-    $$('[data-sh]').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.sh;if(!k){S.close();return}S.toggle(k)}));
-    $$('[data-close]').forEach(b=>b.onclick=()=>S.close('user'));
-    // szerkeszthető mezők: belekoppintva a meglévő szöveg kijelölődik, így gépeléssel azonnal felülírható, törléssel üríthető (nem tér vissza)
-    document.addEventListener('focusin',e=>{const el=e.target;if(!(el instanceof HTMLInputElement)||!/^(text|search|number|url|email|tel|)$/.test(el.type)||el.readOnly||el.disabled||el.dataset.keep!=null||el.value==='')return;
-      setTimeout(()=>{try{if(document.activeElement===el)el.select()}catch(_){}},0)});
-    // az időjárás a keresősáv (felső sáv) jobb szélére kerül
-    {const tb=$('#topbar'),wx=$('#wxChip');if(tb&&wx){wx.classList.remove('fl');tb.appendChild(wx)}}
-    // alsó sáv: csak ikon; a felirat aria-label és title lesz, a szöveg képernyőolvasónak rejtve marad
-    $$('#tabbar>button,#tabbar>a').forEach(b=>{const t=[...b.childNodes].filter(n=>n.nodeType===3&&n.textContent.trim());const tx=t.map(n=>n.textContent.trim()).join(' ');if(!tx)return;t.forEach(n=>{const sp=document.createElement('span');sp.className='sr';sp.textContent=n.textContent;n.replaceWith(sp)});if(!b.getAttribute('aria-label'))b.setAttribute('aria-label',tx);b.title=tx});
-    $('#sheetBg')&&($('#sheetBg').onclick=()=>S.close('user'));
-    addEventListener('keydown',e=>{if(e.key==='Escape')S.close()});
+  function watchSheet(sh){RO?.observe(sh);new MutationObserver(()=>{const on=sh.classList.contains('on');if(on&&!sh._wasOn)sh._openAt=performance.now();sh._wasOn=on}).observe(sh,{attributes:true,attributeFilter:['class']})}
+  // a menet közben létrejövő lapok is ide kerülnek
+  const sheetIn=sh=>{if(sh._in)return;sh._in=true;watchSheet(sh);wireSheet(sh)};
+  function watchSheets(){$$('.sheet').forEach(sheetIn);new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes)if(n.classList?.contains('sheet'))sheetIn(n)}).observe(document.body,{childList:true})}
+  S.grabLbl=sh=>{const g=sh.querySelector('.grab');if(!g||!sh.classList.contains('peek'))return;g.setAttribute('role','button');g.tabIndex=0;const full=sh._goal?sh._goal==='full':sh.classList.contains('full');g.setAttribute('aria-label',full?'Lap kisebbre':'Lap teljes magasságban');g.setAttribute('aria-expanded',String(full))};
+  function wireSheet(sh){
     // Koppintás a húzás helyett (kesztyűben, hidegben is): a fogantyúra vagy a lap fejlécére koppintva a félig nyitott lap teljes magasságúra nyílik, újabb koppintásra visszacsukódik
-    S.grabLbl=sh=>{const g=sh.querySelector('.grab');if(!g)return;const full=sh._goal?sh._goal==='full':sh.classList.contains('full');g.setAttribute('aria-label',full?'Lap kisebbre':'Lap teljes magasságban');g.setAttribute('aria-expanded',String(full))};
-    $$('.sheet').forEach(sh=>{const g=sh.querySelector('.grab');if(!g||!sh.classList.contains('peek'))return;g.setAttribute('role','button');g.tabIndex=0;S.grabLbl(sh);
-      const tog=()=>{if(performance.now()-(sh._dragAt||0)<350)return;if(sh.classList.contains('mini'))return;toggleFull(sh)};
-      g.addEventListener('click',tog);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tog()}});
-      sh.querySelector('.sh-h')?.addEventListener('click',e=>{if(e.target.closest('button,a,input,select,[data-close]'))return;tog()})});
+    const tog=()=>{if(!sh.classList.contains('peek')||sh.classList.contains('mini')||performance.now()-(sh._dragAt||0)<350)return;toggleFull(sh)};
+    const onGrab=e=>e.target.closest('.grab')?.parentNode===sh;
+    sh.addEventListener('click',e=>{if(onGrab(e)){tog();return}const h=e.target.closest('.sh-h');if(!h||h!==sh.querySelector('.sh-h')||e.target.closest('button,a,input,select,[data-close]'))return;tog()});
+    sh.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&onGrab(e)){e.preventDefault();tog()}});
+    S.grabLbl(sh);
     // Lapok húzása a fogantyúról vagy a fejlécről (a tartalom görgetése nem mozgatja a lapot).
     // Húzás közben a lap 1:1 követi az ujjat (átmenet nélkül); elengedéskor a megtett út VAGY a sebesség dönt:
     // lefelé: a teljes magasságú lap félmagasságra csukódik, a félmagas vagy sima lap bezárul; felfelé: a félmagas lap teljes magasságra nyílik.
     // A végállásba a lap onnan indul, ahol az ujj elengedte (a magasságváltást a lenti magasság-figyelő eltolással animálja).
-    $$('.sheet').forEach(sh=>{let d=null;
+    let d=null;
       const vy=q=>{for(let i=q.length-1;i>0;i--)if(q.at(-1).t-q[i-1].t>=60)return(q.at(-1).y-q[i-1].y)/(q.at(-1).t-q[i-1].t);return q.length>1?(q.at(-1).y-q[0].y)/Math.max(1,q.at(-1).t-q[0].t):0};
       let raf=0,ty=0;const paint=()=>{raf=0;place(sh,ty);if(ty<0)skirt(sh,140);const bg=$('#sheetBg');if(bg?.classList.contains('on')){bg.style.transition='none';bg.style.opacity=String(Math.max(0,1-Math.max(0,ty)/Math.max(1,d?.h||1)))}};
       sh.addEventListener('touchstart',e=>{if(d||e.touches.length>1)return;if(!e.target.closest('.grab,.sh-h')||e.target.closest('button,a,input,select,.noswipe'))return;
@@ -141,7 +134,20 @@ window.Dev=(()=>{const K={salt:'e51855f2c3327a01ef79f9460a4af68e',hash:'89cc7ad9
         if(down){if(sh._pk!=null)finish(sh,'peek');void sh.offsetHeight;sh.style.transition='';sh.style.transform='';skirt(sh,0);S.close('user');bgOff();return}
         if(st.from==='peek'&&sh._pk!=null){slide(sh,up?'full':'peek',v);bgOff();return}
         settle(sh,v);bgOff()};
-      sh.addEventListener('touchend',end);sh.addEventListener('touchcancel',end)});
+      sh.addEventListener('touchend',end);sh.addEventListener('touchcancel',end)}
+
+  function wire(){
+    $$('[data-sh]').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.sh;if(!k){S.close();return}S.toggle(k)}));
+    $$('[data-close]').forEach(b=>b.onclick=()=>S.close('user'));
+    // szerkeszthető mezők: belekoppintva a meglévő szöveg kijelölődik, így gépeléssel azonnal felülírható, törléssel üríthető (nem tér vissza)
+    document.addEventListener('focusin',e=>{const el=e.target;if(!(el instanceof HTMLInputElement)||!/^(text|search|number|url|email|tel|)$/.test(el.type)||el.readOnly||el.disabled||el.dataset.keep!=null||el.value==='')return;
+      setTimeout(()=>{try{if(document.activeElement===el)el.select()}catch(_){}},0)});
+    // az időjárás a keresősáv (felső sáv) jobb szélére kerül
+    {const tb=$('#topbar'),wx=$('#wxChip');if(tb&&wx){wx.classList.remove('fl');tb.appendChild(wx)}}
+    // alsó sáv: csak ikon; a felirat aria-label és title lesz, a szöveg képernyőolvasónak rejtve marad
+    $$('#tabbar>button,#tabbar>a').forEach(b=>{const t=[...b.childNodes].filter(n=>n.nodeType===3&&n.textContent.trim());const tx=t.map(n=>n.textContent.trim()).join(' ');if(!tx)return;t.forEach(n=>{const sp=document.createElement('span');sp.className='sr';sp.textContent=n.textContent;n.replaceWith(sp)});if(!b.getAttribute('aria-label'))b.setAttribute('aria-label',tx);b.title=tx});
+    $('#sheetBg')&&($('#sheetBg').onclick=()=>S.close('user'));
+    addEventListener('keydown',e=>{if(e.key==='Escape')S.close()});
     // módváltás a fülsávon: töltésjelző a megnyomott ikonon, amíg a másik mód betölt
     $$('#tabbar a[href],#modeSw').forEach(a=>a.addEventListener('click',()=>a.classList.add('busy')));
     addEventListener('pageshow',()=>$$('#tabbar .busy,#modeSw.busy').forEach(a=>a.classList.remove('busy')));

@@ -123,7 +123,7 @@ body.bare .maplibregl-ctrl-bottom-left,body.bare .maplibregl-ctrl-bottom-right{b
 
 /* koppintásra nyíló lap: nagy, kesztyűvel is eltalálható fogantyú, rajta lefelé/felfelé mutató jel */
 /* a fogantyú görgetéskor is a lap tetején marad (a lapon végig látható és koppintható): teljes szélességű sáv, benne középen a csík */
-.sheet.peek .grab{position:sticky;top:0;z-index:4;cursor:pointer;width:auto;height:24px;margin:0 -16px;border-radius:0;background:var(--t-panel)}
+.sheet.peek .grab{position:sticky;top:0;z-index:4;cursor:pointer;width:auto;max-width:none;height:24px;margin:0 -16px;border-radius:0;background:var(--t-panel)}
 .sheet.peek .grab::before{content:'';position:absolute;left:50%;top:10px;width:46px;height:6px;margin-left:-24px;border-radius:3px;background:var(--t-line)}
 .sheet.peek .grab~.sh-h{top:24px}
 /* a ragadós fejléc és fogantyú a lap teljes szélességét takarja (az oldalsó margóban és a görgetősáv mellett se tűnjön át a tartalom) */
