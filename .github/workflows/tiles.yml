@@ -165,8 +165,11 @@ jobs:
               osmium tags-filter "$C.osm.pbf" wr/boundary=protected_area,national_park wr/leisure=nature_reserve wr/place=locality,region,area,island,islet,archipelago \
                 wr/natural=valley,glacier,plateau,ridge,massif,peninsula,gorge -o "a0-$C.osm.pbf" --overwrite
               osmium tags-filter "a0-$C.osm.pbf" wr/name -o "a1-$C.osm.pbf" --overwrite
-              osmium merge "poi0-$C.osm.pbf" "w1-$C.osm.pbf" "a1-$C.osm.pbf" -o "poi-$C.osm.pbf" --overwrite
-              rm -f "poi0-$C.osm.pbf" "w0-$C.osm.pbf" "w1-$C.osm.pbf" "a0-$C.osm.pbf" "a1-$C.osm.pbf"
+              # nevesített ösvények (pl. Martinsteig): hogy névre kereshetők legyenek
+              osmium tags-filter "$C.osm.pbf" w/highway=path,via_ferrata,footway,track,steps,bridleway -o "s0-$C.osm.pbf" --overwrite
+              osmium tags-filter "s0-$C.osm.pbf" w/name -o "s1-$C.osm.pbf" --overwrite
+              osmium merge "poi0-$C.osm.pbf" "w1-$C.osm.pbf" "a1-$C.osm.pbf" "s1-$C.osm.pbf" -o "poi-$C.osm.pbf" --overwrite
+              rm -f "poi0-$C.osm.pbf" "s0-$C.osm.pbf" "s1-$C.osm.pbf" "w0-$C.osm.pbf" "w1-$C.osm.pbf" "a0-$C.osm.pbf" "a1-$C.osm.pbf"
               python3 tiles/build_places.py "poi-$C.osm.pbf" "places-$C.json.gz" || echo "::warning::$C: a helyjegyzék nem készült el"
               rm -f "poi-$C.osm.pbf"
               rm "$C.osm.pbf"

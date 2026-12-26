@@ -180,6 +180,7 @@ class H(osmium.SimpleHandler):
     def __init__(self):
         super().__init__()
         self.items = []
+        self.paths = defaultdict(list)   # nevesített ösvények darabjai: név → [(hossz, középpont lat, lon, másik név)]
 
     def add(self, t, lat, lon, k=None):
         k = k or kind(t)
@@ -210,6 +211,10 @@ class H(osmium.SimpleHandler):
             self.add(n.tags, n.location.lat, n.location.lon)
 
     def way(self, w):
+        hw = w.tags.get('highway')
+        if hw in ('path', 'via_ferrata', 'footway', 'track', 'steps', 'bridleway'):
+            self.path(w, hw)
+            return
         # területként rajzolt hely (bolt, étterem, szálloda épülete): a pontjai átlaga
         if len(w.tags) == 0 or w.tags.get('highway') or w.tags.get('natural') == 'water':
             return
@@ -217,6 +222,43 @@ class H(osmium.SimpleHandler):
         if len(pts) >= 3:
             self.add(w.tags, sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts))
 
+
+    def path(self, w, hw):
+        t = w.tags
+        nm = (t.get('name:hu') or t.get('name') or '').strip()
+        # városi járdák, parkok sétányai nélkül: ami nem ösvény, annak túraútra utaló jelölése kell
+        if len(nm) < 4 or not re.search(r'[^\W\d]{3}', nm) or t.get('area') == 'yes':
+            return
+        if hw not in ('path', 'via_ferrata') and not (t.get('sac_scale') or t.get('trail_visibility') or t.get('via_ferrata_scale') or t.get('osmc:symbol')):
+            return
+        if t.get('footway') in ('sidewalk', 'crossing') or t.get('access') in ('no', 'private') and not t.get('foot'):
+            return
+        P = [(n.lat, n.lon) for n in w.nodes if n.location.valid()]
+        if len(P) < 2:
+            return
+        k = math.cos(math.radians(P[0][0]))
+        D = [111320 * math.hypot(b[0] - a[0], (b[1] - a[1]) * k) for a, b in zip(P, P[1:])]
+        half, s, i = sum(D) / 2, 0, 0
+        while i < len(D) - 1 and s + D[i] < half:
+            s += D[i]
+            i += 1
+        alt = (t.get('name') or '').strip()
+        self.paths[nm].append((sum(D), P[i][0], P[i][1], alt if alt != nm else (t.get('alt_name') or '').split(';')[0].strip()))
+
+    def flush_paths(self):
+        # az azonos nevű, 3 km-en belüli darabok egy találatot adnak, a leghosszabb darab közepén; 80 méternél rövidebb nem kell
+        for nm, L in self.paths.items():
+            G = []
+            for x in sorted(L, reverse=True):
+                for g in G:
+                    if any(111320 * math.hypot(x[1] - y[1], (x[2] - y[2]) * math.cos(math.radians(x[1]))) < 3000 for y in g):
+                        g.append(x)
+                        break
+                else:
+                    G.append([x])
+            for g in G:
+                if sum(x[0] for x in g) >= 80:
+                    self.items.append([nm, round(g[0][1] * 1e5), round(g[0][2] * 1e5), 'path', '', '', next((x[3] for x in g if x[3]), ''), '', ''] + extras({}, 'path'))
 
     def area(self, a):
         # nevesített tavak (a nagyok többnyire multipoligon-relációk): a külső gyűrű pontjainak átlaga
@@ -248,6 +290,9 @@ def main():
     src, out = sys.argv[1:3]
     h = H()
     h.apply_file(src, locations=True, idx='flex_mem')
+    n0 = len(h.items)
+    h.flush_paths()
+    print(f'{out}: {len(h.items) - n0} nevesített ösvény')
     # a legközelebbi település (rácsos kereséssel)
     towns = [x for x in h.items if x[3] in ('city', 'town', 'village')]
     grid = defaultdict(list)

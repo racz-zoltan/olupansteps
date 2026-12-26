@@ -59,7 +59,7 @@ jobs:
           import json
           J = json.load(open('closures.json'))
           print(f"**{len(J['items'])} érvényes korlátozás**, frissítve {J['at']}, forrás: heyjoe.hu\n")
-          print('| Név | Első nap | Napok | Jelzett út kivétel |\n|---|---|---|---|')
+          print('| Név | Első nap | Időszakok | Jelzett út kivétel |\n|---|---|---|---|')
           for o in J['items'][:60]:
               print(f"| {o['n'].replace('|', '/')} | {o['d'][0][0]} | {len(o['d'])} | {'igen' if o.get('tr') else ''} |")
           PY
