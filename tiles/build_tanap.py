@@ -26,9 +26,10 @@ R, B, G, Y = 'red', 'blue', 'green', 'yellow'
 # tétel, időszak, völgy vagy csúcs, szín, útszám, honnan (felirat), hová (felirat), honnan (keresés), hová (keresés), közbenső pont (keresés)
 # keresés: változatok sorrendben, az első használható dönt; „@2902”: ahol a 2902-es úttal találkozik; „$”: az út vége;
 # „~” előtaggal: csak közelítő hely (völgy, információs tábla), az ilyen szakasz „az eleje bizonytalan” jelzést kap
+# „=szélesség,hosszúság”: ismert hely, ha az OSM-kivonatban nincs neve
 # közbenső pont: változatok listája, vagy több, sorban érintendő pont esetén ilyen listák egy tuple-ben; szín „*”: bármelyik jelzett út
 SEG = [
- (1, 'A', 'Bielovodská dolina', B, '2907', 'horáreň v Bielovodskej doline', 'sedlo Prielom', ['bielovodska dolina.*horaren', 'horaren.*bielov', 'bielovodska horaren', 'bielovodska dolina'], ['(sedlo )?prielom'], None),
+ (1, 'A', 'Bielovodská dolina', B, '2907', 'horáreň v Bielovodskej doline', 'sedlo Prielom', ['bielovodska dolina.*horaren', 'horaren.*bielov.*', 'bielovodska horaren', 'bielovodska polana', '=49.237886,20.100831'], ['(sedlo )?prielom'], None),
  (2, 'A', 'Javorová dolina', G, '5807', 'Pod Muráňom', 'Sedielko', ['(horaren )?pod muranom', '@2911'], ['(sedlo )?sedielko'], None),
  (3, 'A', 'Zadné Meďodoly', B, '2911', 'horáreň pod Muráňom', 'Kopské sedlo', ['(horaren )?pod muranom', '@5807'], ['kopske sedlo', '@0930'], None),
  (4, 'A', 'Monkova dolina', '*', '0930', 'Monkova dolina', 'Kopské sedlo', ['monkova dolina', 'monkova dolina.*', '~monkova dolina.*'], ['kopske sedlo', '@2911'], ['siroke sedlo']),
@@ -43,12 +44,12 @@ SEG = [
  (10, 'A', 'Slavkovský štít', B, '2906', 'Slavkovská vyhliadka', 'Slavkovský štít', ['slavkovska vyhliadka', '(slavkovsky stit )?vyhliadka'], ['slavkovsky stit'], None),
  (11, 'A', 'Velická dolina', G, '5806', 'Velické pleso', 'Zamrznuté pleso', ['velicke pleso', 'sliezsky dom'], ['(nad )?zamrznut.*pleso.*', '@2907'], ['polsky hreben']),
  (11, 'A', 'Východná Vysoká', Y, '8851', 'Poľský hrebeň', 'Východná Vysoká', ['(sedlo )?polsky hreben', '@5806'], ['vychodna vysoka', '$'], None),
- (12, 'A', 'Velická–Mengusovská dolina', R, '0930', 'Sliezsky dom', 'Popradské pleso', ['sliezsky dom'], ['(nad )?popradsk(e|ym) ples(o|om)', '@0933'], ['batizovske pleso']),
+ (12, 'A', 'Velická–Mengusovská dolina', R, '0930', 'Sliezsky dom', 'Popradské pleso fölötti elágazás', ['sliezsky dom'], ['nad popradskym plesom', 'popradske pleso.*'], ['batizovske pleso']),
  (12, 'A', 'Batizovská dolina', Y, '8855', 'Batizovské pleso', 'Vyšné Hágy', ['batizovske pleso', '@0930'], ['odbocka.*hagy', 'vysne hagy.*', '$'], None),
  (13, 'A', 'Mengusovská dolina', B, '2902', 'Nad Žabím potokom', 'Vyšné Kôprovské sedlo', ['nad zabim potokom', '@0933'], ['vysne koprovske sedlo', 'koprovske sedlo', '@0934'], None),
  (13, 'A', 'Kôprovský štít', R, '0934', 'Vyšné Kôprovské sedlo', 'Kôprovský štít', ['vysne koprovske sedlo', 'koprovske sedlo', '@2902'], ['koprovsky stit'], None),
  (13, 'A', 'Rysy', R, '0933', 'Nad Žabím potokom', 'Rysy', ['nad zabim potokom', '@2902'], ['rysy.*'], None),
- (14, 'A', 'Mengusovská dolina', R, '0930', 'Trigan', 'Popradské pleso', ['trigan'], ['(nad )?popradsk(e|ym) ples(o|om)', '@0933'], None),
+ (14, 'A', 'Mengusovská dolina', R, '0930', 'Trigan', 'Popradské pleso fölötti elágazás', ['trigan'], ['nad popradskym plesom', 'popradske pleso.*'], None),
  (15, 'A', 'Mlynická dolina', Y, '8853', 'vodopád Skok', 'Bystrá lávka', ['(vodopad )?skok'], ['(sedlo )?bystra lavka', 'bystre sedlo'], None),
  (16, 'A', 'Furkotská dolina', Y, '8853', 'Pod Furkotskou dolinou', 'Bystrá lávka', ['pod furkotskou doli.*', '@0930'], ['(sedlo )?bystra lavka', 'bystre sedlo'], None),
  (16, 'A', 'Furkotská dolina', B, '2836a', 'Škutnastá poľana', 'Štrbské Pleso', ['skutnasta polana', '@8853'], ['.*cerpacia stanica.*', '@0930', '$'], ['chata pod soliskom']),
@@ -61,14 +62,14 @@ SEG = [
  (19, 'A', 'Tichá dolina', R, '0931', 'Liptovský košiar', 'Hladké sedlo', ['(ticha dolina )?(liptovsky )?kosiar', '@8851'], ['hladke sedlo'], ['(sedlo )?zavory']),
  (20, 'A', 'Kamenistá dolina', B, '2901', 'salašisko', 'Pyšné sedlo', ['.*salasisko.*', '~kamenista dolina.*'], ['pysne sedlo'], None),
  (21, 'A', 'Bystrá dolina', Y, '8622', 'Pod Bystrou', 'Bystrá', ['pod bystrou'], ['bystra'], None),
- (22, 'A', 'Račkova dolina', Y, '8621', 'Prostredné', 'Račkovo sedlo', ['.*prostredn.*', '~@2712', '~@5617'], ['rackovo sedlo'], None),
+ (22, 'A', 'Račkova dolina', Y, '8621', 'Prostredné', 'Račkovo sedlo', ['.*prostredn.*', '=49.171288,19.810723'], ['rackovo sedlo'], None),
  (22, 'A', 'Račkova dolina', B, '2712', 'Pod Klinom', 'Bystrá', ['pod klinom', '@8621'], ['bystra', '@8622'], None),
  (22, 'A', 'Račkova dolina', G, '5617', 'Gáborov zadok', 'Gáborovo sedlo', ['gaborov zadok', '@8621'], ['gaborovo sedlo'], None),
- (23, 'A', 'Otrhance', G, '5610', 'Jamnícka és Račkova dolina torkolata', 'Hrubý vrch', ['.*(jamnicka|rackova).*(jamnicka|rackova).*', 'rackova dolina.*', 'jamnicka dolina.*', '@2711', '~rackova dolina.*'], ['hruby vrch'], None),
+ (23, 'A', 'Otrhance', G, '5610', 'Jamnícka és Račkova dolina torkolata', 'Hrubý vrch', ['.*(jamnick|rackov).*(jamnick|rackov).*', '~rackova dolina.*', '~@2711'], ['hruby vrch'], None),
  (24, 'A', 'Jamnícka dolina', B, '2711', 'Pod Smrekom', 'Jamnícke sedlo', ['(jamnicka dolina )?pod smrekom', '@5610'], ['jamnicke sedlo'], None),
  (24, 'A', 'Jamnícka dolina', G, '5610', 'Pod Hrubým vrchom', 'Hrubý vrch', ['pod hrubym vrchom', '@2711'], ['hruby vrch'], None),
  (24, 'A', 'Jamnícka dolina', G, '5610', 'Pod Smrekom', 'Žiarske sedlo', ['(jamnicka dolina )?pod smrekom', '@2711'], ['ziarske sedlo'], None),
- (25, 'A', 'Baranec', G, '5613', 'Chata Orešnica', 'Baranec', ['(chata )?oresnica'], ['baranec'], None),
+ (25, 'A', 'Baranec', G, '5613', 'Chata Orešnica', 'Baranec', ['(horska )?(chata )?oresnica', 'odbocka nad oresnicou'], ['baranec'], None),
  (26, 'A', 'Holý vrch', B, '2714', 'Pod Holým vrchom', 'Holý vrch', ['pod holym vrchom'], ['holy vrch'], None),
  (27, 'A', 'Žiarska dolina', G, '5610', 'Žiarska chata', 'Baníkov', ['ziarska chata'], ['banikov'], None),
  (27, 'A', 'Žiarska dolina', B, '2707', 'Pod Homôľkou', 'Smutné sedlo', ['pod homolkou'], ['smutne sedlo'], None),
@@ -76,10 +77,10 @@ SEG = [
  (28, 'A', 'Hlboká dolina', G, '5611', 'Pod Lyscom', 'Salatín', ['pod lyscom', '@2710'], ['salatin'], None),
  (28, 'A', 'Bobrovecká dolina', Y, '8617', 'Pod Lyscom', 'sedlo Pálenica', ['pod lyscom', '@2710'], ['(sedlo )?palenica'], None),
  (29, 'A', 'Sivý vrch', G, '5608', 'Predúvratie', 'Sivý vrch', ['(sedlo )?preduvratie'], ['sivy vrch'], None),
- (30, 'A', 'A Nyugati-Tátra főgerince', R, '0862b', 'Hutianske sedlo', 'Pyšné sedlo', ['hutiansk[ey] sedlo'], ['pysne sedlo'], (['sivy vrch'], ['salatin'], ['banikov'], ['volovec'], ['hruby vrch'])),
+ (30, 'A', 'A Nyugati-Tátra főgerince', R, '0862b', 'Hutianske sedlo', 'Pyšné sedlo', ['(vysne )?hutiansk[ey] sedlo', '(biela skala.*horaren|horaren.*biel.*skal.*)'], ['pysne sedlo'], (['sivy vrch'], ['salatin'], ['banikov'], ['volovec'], ['hruby vrch'])),
  (31, 'A', 'Sedlo Pálenica', Y, '8617', 'Pribisko, Zadný Ivanov', 'sedlo Pálenica', ['pribisko.*', 'zadny ivanov.*'], ['(sedlo )?palenica'], None),
  (32, 'A', 'Brestová', B, '2766', 'Roháče-Spálená, völgyállomás', 'Brestová', ['.*spalena.*'], ['brestova'], None),
- (33, 'A', 'Predný Salatín', G, '5564', 'Roháče-Spálená, hegyállomás', 'a 2766-os kék út', ['$'], ['@2766'], None),
+ (33, 'A', 'Predný Salatín', G, '5564', 'Roháče-Spálená, hegyállomás', 'Predný Salatín, a 2766-os kék út', ['salatinska dolina.*lanovka.*', '$'], ['predny salatin.*', '@2766'], None),
  (34, 'A', 'Zelená dolina', B, '2764', 'Roháčsky vodopád', 'Roháčske plesá', ['rohacsky vodopad'], ['rohacske ples(a|o).*', '.*rohacske ples(a|o)', '@5610'], None),
  (34, 'A', 'Zelená dolina', G, '5610', 'Roháčske plesá', 'Baníkov', ['rohacske ples(a|o).*', '.*rohacske ples(a|o)', '@2764'], ['banikov'], None),
  (34, 'A', 'Spálená dolina', Y, '8567', 'Roháčsky vodopád', 'Baníkovské sedlo', ['rohacsky vodopad'], ['banikovske sedlo'], None),
@@ -96,7 +97,7 @@ SEG = [
 ]
 # szám nélküli tanösvények a listán: az OSM-ben nem azonosíthatók biztosan
 # ismert hossz km-ben (tétel, hányadik szakasza): ha az illesztett ennek 75%-ánál rövidebb, a szakasz csak „részben” kész
-EXP = {(4, 1): 5.5, (16, 1): 4.7}
+EXP = {(1, 1): 10.8, (4, 1): 5.5, (16, 1): 4.7, (22, 1): 4.4, (30, 1): 25}
 NONUM = [(3, 'Zadné Meďodoly (tanösvény)'), (14, 'Popradské pleso, Cesta lesom medzi plesami (tanösvény)'), (34, 'Ťatliakova chata – Roháčske plesá (tanösvény)')]
 
 
@@ -219,7 +220,12 @@ class Net:
         for a in alts:
             ap = a.startswith('~')
             a = a.lstrip('~')
-            if a.startswith('@'):
+            if a.startswith('='):
+                q = tuple(float(x) for x in a[1:].split(','))
+                d, n = min(((hav(self.W.P[n], q), n) for n in S), default=(9e9, None))
+                if d <= 300:
+                    return {n}, f'ismert hely ({d:.0f} m)'
+            elif a.startswith('@'):
                 o = rk(a[1:])
                 T = {n for (c, x), v in self.byref.items() if same({x}, o) for n in v} & S
                 if T:
@@ -304,6 +310,8 @@ def main():
             stops = []
             for v in (via if isinstance(via, tuple) else (via,) if via else ()):
                 V, _ = N.find(v, S, col, want)
+                if not V and isinstance(via, tuple):
+                    continue
                 if not V:
                     why = 'nincs meg a közbenső pont: ' + v[0]
                     break
@@ -341,14 +349,14 @@ def main():
         part = ''
         ex = EXP.get((no, cnt[no]))
         if not why and ha.startswith('≈'):
-            part = 'az eleje bizonytalan'
+            part = 'az eleje bizonytalan, lejjebb is zárva lehet'
         if not why and ex and km < .75 * ex:
             part = f'csak részben: {km:.1f} km a kb. {ex:.1f} km-ből'
         if why or part:
             # az ellenőrzéshez: milyen nevű táblák, pontok vannak az út mentén
             near = sorted({(p[2], k) for k, L in W.names.items() for p in L if k and p[2] < 2 and any(abs(W.P[n][0] - p[0]) < .0015 and abs(W.P[n][1] - p[1]) < .0022 for n in N.nodes(col, want))}) if col != '*' else \
                 sorted({(p[2], k) for k, L in W.names.items() for p in L if val.lower().split()[0][:5] in k})
-            diag.append(f"- {no}. {lab}: " + (', '.join(k for _, k in near[:40]) or 'nincs név az út mentén'))
+            diag.append(f"- {no}. {lab}: " + (', '.join(k for _, k in near[:60]) or 'nincs név az út mentén'))
         if part:
             miss.append(f'{lab} ({part})')
         if why:
@@ -365,7 +373,7 @@ def main():
         q = scale(full, 1 / KX, 1, origin=(0, 0))
         q = [x for x in getattr(q, 'geoms', [q])]
         b = scale(full, 1 / KX, 1, origin=(0, 0)).bounds
-        items.append({'id': f'sk{no}-{cnt[no]}', 'n': lab + (' (az eleje bizonytalan)' if part.startswith('az eleje') else ''), 'r': PER[per], 'b': [round(v, 5) for v in b], 'no': no,
+        items.append({'id': f'sk{no}-{cnt[no]}', 'n': lab + (' (' + part + ')' if part.startswith('az eleje') else ''), 'r': PER[per], 'b': [round(v, 5) for v in b], 'no': no,
                       'g': [[[[round(x, 5), round(y, 5)] for x, y in r.coords] for r in (p.exterior, *p.interiors)] for p in q]})
         rows.append((no, lab, km, share, by, ha, hb, 'RÉSZBEN: ' + part if part else 'rendben'))
     J = {'v': 1, 'at': time.strftime('%Y-%m-%dT%H:%MZ', time.gmtime()), 'src': 'TANAP', 'u': URL, 'items': items, 'miss': miss}
