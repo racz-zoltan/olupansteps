@@ -1,0 +1,134 @@
+/* Séta – közös kezelőfelületi réteg (Túraterv és Nyomozás). Az oldalak saját stílusa UTÁN töltődik be.
+   Elvek: vékony, egyforma vonalú ikonok; keret helyett felület; egyetlen zöld; összetartozó sorok egy kártyán;
+   színes csak a fő művelet. A térképhez, a jelölőkhöz és a rajzolás vonalaihoz nem nyúl. */
+
+:root{--ik:1.6;--e-pri:inset 0 .5px 0 rgba(255,255,255,.28),0 1px 2px rgba(0,30,22,.24);
+  /* sötét: kékes, három lépcsőben: lap alapja, kártya, kiemelt elem */
+  --t-line:rgba(190,214,232,.15);--t-ok:#5AD2C2;--accSoft:rgba(67,198,181,.17);--accOn:#5AD2C2;--map-acc:#43C6B5;
+  --gnd:#18232E;--grp:#223140;--fill:rgba(190,214,232,.10);--thumb:#3A4D5F;--e-thumb:inset 0 .5px 0 rgba(255,255,255,.14),0 1px 3px rgba(0,0,0,.35);--e-grp:none;
+  --mat:rgba(27,39,51,.80);--matS:#1B2733;--e-mat:inset 0 0 0 .5px rgba(255,255,255,.10),inset 0 1px 0 rgba(255,255,255,.12),0 0 0 .5px rgba(0,0,0,.45),0 1px 2px rgba(0,0,0,.30),0 8px 22px rgba(0,0,0,.38);
+  --e-sheet:inset 0 .5px 0 rgba(255,255,255,.14),0 -10px 40px rgba(0,0,0,.45)}
+:root[data-theme="light"]{--t-text:#17211D;--t-muted:#5B6661;--t-acc:#00805A;--t-accText:#FFFFFF;--t-ok:#00805A;--t-line:rgba(23,33,29,.12);--accSoft:rgba(0,128,90,.11);--accOn:#00694A;--map-acc:#00A86B;
+  --gnd:#F1F2EF;--grp:#FFFFFF;--fill:rgba(23,33,29,.06);--thumb:#FFFFFF;--e-thumb:0 0 0 .5px rgba(23,33,29,.06),0 1px 3px rgba(23,33,29,.16);--e-grp:0 .5px 1px rgba(23,33,29,.06);
+  --mat:rgba(252,252,250,.82);--matS:#FCFCFA;--e-mat:inset 0 0 0 .5px rgba(255,255,255,.75),inset 0 1px 0 rgba(255,255,255,.85),0 0 0 .5px rgba(23,33,29,.13),0 1px 2px rgba(23,33,29,.10),0 6px 18px rgba(23,33,29,.14);
+  --e-sheet:0 -.5px 0 rgba(23,33,29,.10),0 -10px 40px rgba(23,33,29,.16)}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--t-text:#17211D;--t-muted:#5B6661;--t-acc:#00805A;--t-accText:#FFFFFF;--t-ok:#00805A;--t-line:rgba(23,33,29,.12);--accSoft:rgba(0,128,90,.11);--accOn:#00694A;--map-acc:#00A86B;
+  --gnd:#F1F2EF;--grp:#FFFFFF;--fill:rgba(23,33,29,.06);--thumb:#FFFFFF;--e-thumb:0 0 0 .5px rgba(23,33,29,.06),0 1px 3px rgba(23,33,29,.16);--e-grp:0 .5px 1px rgba(23,33,29,.06);
+  --mat:rgba(252,252,250,.82);--matS:#FCFCFA;--e-mat:inset 0 0 0 .5px rgba(255,255,255,.75),inset 0 1px 0 rgba(255,255,255,.85),0 0 0 .5px rgba(23,33,29,.13),0 1px 2px rgba(23,33,29,.10),0 6px 18px rgba(23,33,29,.14);
+  --e-sheet:0 -.5px 0 rgba(23,33,29,.10),0 -10px 40px rgba(23,33,29,.16)}}
+/* akinél a telefonon az áttetszőség csökkentve vagy a kontraszt növelve van: tömör felület */
+@media (prefers-reduced-transparency:reduce),(prefers-contrast:more){html:root{--mat:var(--matS)}}
+@media (prefers-contrast:more){html:root{--t-line:color-mix(in srgb,var(--t-text) 45%,transparent)}}
+
+/* ---- ikonok: csak a 24-es rácsú ikonok, a rajzok és szintprofilok nem ---- */
+:is(#rcol,#dock,#drawDock,#mpDock,#tabbar,.sheet,dialog,.popm,#go,#fly,#drawBar,#topbar,#undoT,#locBtn,#pills) svg[viewBox="0 0 24 24"]{stroke-width:var(--ik)}
+:is(.sheet,dialog) svg.chev[viewBox="0 0 24 24"],.nfo svg[viewBox="0 0 24 24"]{stroke-width:1.8}
+#hMoreB .ri path{stroke-width:2.6}
+
+/* ---- a térkép fölött lebegő elemek anyaga ---- */
+.fab,#zoomPair,.cap,.dset,#mpDock,#drawDock,.rgrp{background:var(--mat)!important;-webkit-backdrop-filter:blur(18px) saturate(170%)!important;backdrop-filter:blur(18px) saturate(170%)!important;border:0!important;box-shadow:var(--e-mat)!important}
+/* jobb oldali oszlop: az összetartozó gombok közös kapszulában */
+#rcol{gap:10px;right:12px}
+.rgrp{display:flex;flex-direction:column;border-radius:23px;width:46px}
+.rgrp .fab{background:none!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+#rcol .rb,#rcol #locBtn,#zoomPair .rb{width:46px;height:46px}
+#zoomPair{width:46px!important;padding:0!important;border-radius:23px!important}#zoomPair .rb+.rb{border-top:0!important}
+.rgrp .rb+.rb::before,#zoomPair .rb+.rb::before{content:"";position:absolute;top:0;left:12px;right:12px;height:1px;background:var(--t-line)}
+#d3Btn b{font-weight:600;font-size:calc(14.5px*var(--fs,1));letter-spacing:-.01em}
+.fab.on{color:var(--t-acc)}
+/* alsó sávok */
+.cap[data-st=base] .capt b{font-weight:400}.capb{background:var(--fill)}.capb.rec{height:40px;border-radius:20px;margin-right:3px}
+#mpDock .mpfind,.dd.pen{background:var(--fill)}#mpDock .dd:not(.ok),#mpDock .mppl{font-weight:400}#mpDock .mpsum{font-weight:600!important;font-variant-numeric:tabular-nums}
+#mpDock .mppl[aria-pressed=true]{background:var(--accSoft);color:var(--accOn)}
+.pill{border:0;box-shadow:var(--e-mat)}
+
+/* ---- fő művelet: az egyetlen színes gomb ---- */
+.dd.ok,.b.p,.btn.p,.capb.go,.offbox .b.p,.pkrow .b.p,.btns.sm .b.p,.ib.play,#json:not(:placeholder-shown)~.btns #loadBtn{background:var(--t-acc);color:var(--t-accText);border-color:transparent;box-shadow:var(--e-pri);font-weight:600}
+.dd.ok{padding:0 18px}.b:disabled,.btn:disabled{box-shadow:none}
+
+/* ---- lapok ---- */
+.sheet{--t-panel:var(--gnd);--t-panel2:var(--grp);--panel:var(--grp);--panel2:var(--grp);--card:var(--grp);--bg:var(--grp);--line:var(--t-line);background:var(--gnd);border-top:0;box-shadow:var(--e-sheet);--r-sheet:28px}
+@supports (corner-shape:squircle){.sheet{--r-sheet:40px}}
+@media (min-width:640px){.sheet{border:0}}
+.sheet .grab{background:color-mix(in srgb,var(--t-text) 20%,transparent)}
+.sheet.peek .grab{background:var(--gnd);border-radius:var(--r-sheet) var(--r-sheet) 0 0}.sheet.peek .grab::before{width:36px;height:5px;margin-left:-18px;background:color-mix(in srgb,var(--t-text) 22%,transparent)}
+.sheet .sh-h h2,#hTtl,.sht{font-weight:700;letter-spacing:-.018em}
+.sheet .sh-h h2:not(.rttl),#hTtl,.sht{font-size:calc(21px*var(--fs,1))}
+.sheet h3,.sheet .sech{font-weight:600;letter-spacing:-.012em}
+/* lezárógomb: halk kör, a koppintható felület 44 képpont marad */
+.sheet .sh-h .rb[data-close]{color:var(--t-muted);isolation:isolate}.sheet .sh-h .rb[data-close]::before{content:"";position:absolute;inset:6px;border-radius:50%;background:var(--fill);z-index:-1}.sheet .sh-h .rb[data-close] svg{width:18px;height:18px;stroke-width:2}
+/* mezők */
+.sheet :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select),dialog :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select){border-color:transparent;background-color:var(--grp)}
+.sheet .editIn{border:1.5px solid var(--t-line)}
+dialog :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select),.sheet :is(.ctl,.setg,.card,.offbox,.sgl,.stcard,.mptr) :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select){background-color:var(--fill)}
+.sheet .vrow>select,.sheet :is(.ctl,.setg,.card,.offbox,.sgl,.stcard,.mptr) .vrow>select,dialog .vrow>select{background-color:transparent!important}
+.sheet :is(input,textarea,select):focus-visible{outline:2px solid var(--t-acc);outline-offset:0}
+.sheet label{letter-spacing:-.003em}.sheet .abf>label,.sheet .row label,#sh-mp #mpB label,.mpq{font-weight:400;color:var(--t-muted)}
+.hq{background:var(--fill);border-color:transparent;border-radius:14px}.sheet .hq input{background:none!important;outline:0}
+/* gombok */
+.sheet .b:not(.p):not(.armed),dialog .b:not(.p):not(.armed),.sheet .btn:not(.p):not(.armed),dialog .btn:not(.p):not(.armed){border-color:transparent;background:var(--fill)}
+.sheet .cst .b:not(.p),.sheet .b.lnk{background:none}
+.sheet .ib:not(.play):not(.armed),.sheet .sv,.sheet .modes button,.sheet .altbtn:not(.on),#libList .act button,#fly button,#go .gbtns button{border-color:transparent;background:var(--fill)}
+#libList .nmr .x{border-color:transparent}
+#abGo,#abMGo,#ldGo,#stGo{width:100%;min-height:50px;justify-content:center}
+.mpok .b{min-height:52px;font-size:calc(17px*var(--fs,1));letter-spacing:-.01em}
+/* választósáv: süllyesztett tálca, kiemelt elem */
+.seg,.csseg{border:0;background:var(--fill);padding:2px;overflow:visible}.seg button,.csseg button{background:none;border:0!important;font-weight:400;min-height:40px;border-radius:calc(var(--r-in) - 2px)}
+.seg button.on,.csseg button.on{background:var(--thumb);color:var(--t-text);box-shadow:var(--e-thumb);font-weight:600}
+.sheet .modes button.on{background:var(--accSoft);color:var(--accOn);box-shadow:inset 0 0 0 1.5px var(--t-acc)}
+.rtabs{border-bottom-width:1px}.rtabs button{font-weight:400}.rtabs button.on{font-weight:600}
+.ltabs{background:var(--fill);border:0;padding:2px}.ltabs button{font-weight:400}.ltabs button.on{background:var(--thumb);box-shadow:var(--e-thumb);font-weight:600}
+/* csempék */
+.mpb,.mpask{border-color:transparent;background:var(--grp);border-radius:16px;box-shadow:var(--e-grp)}.mpb{font-weight:400}.mpb svg{width:22px;height:22px;color:var(--t-muted)}
+.mpb.on{background:var(--accSoft);border-color:var(--t-acc);box-shadow:inset 0 0 0 .5px var(--t-acc)}.mpb.on svg{color:var(--t-acc)}
+/* napválasztó, idővonal */
+.sheet .tfzc button{font-weight:400}.sheet .tfzc button.on{background:var(--t-acc);color:var(--t-accText);font-weight:600}
+.sheet .tlc,.sheet .tdc{border-color:transparent;background:var(--grp);box-shadow:var(--e-grp)}
+/* kártyák, csoportos listák */
+.sheet :is(.sgl,.setg,.ctl,.card,.offbox,.stcard,.trpb,.tnit,.tfzc button:not(.on),.mptr,.insl,.abtour,.scr:not(.on):not(.op),#logList,.pkbar){border-color:transparent;background:var(--grp);box-shadow:var(--e-grp)}
+.sheet .sgl,.sheet .setg,.sheet .ctl,.sheet .card{border-radius:18px}
+.sheet .ctl{padding-left:14px;padding-right:14px}#sh-set .ctl,#sh-print .ctl:empty{background:none;box-shadow:none;padding-left:0;padding-right:0}
+.sheet .ctl .ctl,.sheet .offbox .offbox{background:none;box-shadow:none}
+.sheet .setrow{border-color:transparent;background:var(--grp);font-weight:400}.setrow .si,.sheet .tgrow .ri{background:none;color:var(--t-acc)}.setrow svg{width:22px;height:22px}.setrow .chev{width:18px;height:18px;opacity:.75}
+.sheet .tgrow .ri{width:26px}.sheet .tgrow .ri svg{width:22px;height:22px}.sheet .tgrow .chev{width:18px;height:18px;opacity:.75}
+#hHome .tgrow{padding:0 14px;min-height:54px;border-bottom:0;position:relative}#hHome .tgrow b{font-weight:400;letter-spacing:-.006em}
+#hHome .sgl .tgrow:not(:first-child)::before,#hMoreL .tgrow::before{content:"";position:absolute;top:0;left:50px;right:0;height:1px;background:var(--t-line)}
+#hLast:not(:has(.tgrow)){background:none;box-shadow:none}#hHome .lnk{font-weight:400;color:var(--t-acc)}#hLast .tgrow:not(.ic):not(:first-child)::before{left:14px}
+.rttl.saved,:root[data-theme="light"] .rttl.saved{background:var(--accSoft)}
+.sheet .sgrid>div,.sheet .wxh div{background:var(--grp);border-color:transparent;box-shadow:var(--e-grp)}
+.sheet .inf{background:var(--grp)}.sheet :is(.ctl,.setg,.card) .inf{background:var(--fill)}
+.vrow>select,.sheet .vrow>select{color:var(--t-muted);font-weight:400}
+.abres,.sheet .abres{border-color:transparent;background:var(--grp);box-shadow:var(--t-shadow)}
+/* kapcsolók */
+.ctl label>input[type=checkbox],.stc>input[type=checkbox],.hpane label.tgl>input[type=checkbox]{width:46px!important;height:28px!important;border-radius:14px;background:color-mix(in srgb,var(--t-text) 17%,transparent)!important}
+.ctl label>input[type=checkbox]::before,.stc>input[type=checkbox]::before,.hpane label.tgl>input[type=checkbox]::before{top:2px;left:2px;width:24px;height:24px;box-shadow:0 1px 1px rgba(0,0,0,.08),0 2px 6px rgba(0,0,0,.18)}
+.ctl label>input[type=checkbox]:checked,.stc>input[type=checkbox]:checked,.hpane label.tgl>input[type=checkbox]:checked{background:var(--t-acc)!important}
+.ctl label>input[type=checkbox]:checked::before,.stc>input[type=checkbox]:checked::before,.hpane label.tgl>input[type=checkbox]:checked::before{transform:translateX(18px)}
+
+/* ---- a menü és a hely lapjának gyorsgombjai: kerek ikon, alatta felirat ---- */
+#pickB .pill,#sh-hub.home #pickB .pill{background:none!important;-webkit-backdrop-filter:none;backdrop-filter:none;gap:7px;padding:4px 2px;font-weight:400}
+#sh-hub.home #pickB .pill{font-size:calc(12.5px*var(--fs,1))}
+#pickB .pill>i{width:50px;height:50px;background:var(--grp);color:var(--t-text);box-shadow:var(--e-thumb)}#pickB .pill i svg{width:22px;height:22px}
+#pickB .pill[data-pk="to"]>i{background:var(--t-acc);color:var(--t-accText);box-shadow:var(--e-pri)}
+#pickB .pill.on{background:none!important;box-shadow:none!important}#pickB .pill.on>i{background:var(--accSoft);color:var(--t-acc);box-shadow:inset 0 0 0 1.5px var(--t-acc)}
+
+/* ---- párbeszédablakok, felugró menü, követés ---- */
+dialog.ntdlg,#swap,#dlg{border-color:transparent;border-radius:24px}
+dialog .mpask{background:var(--fill);box-shadow:none}
+.popm{border-color:transparent;border-radius:18px;box-shadow:var(--e-mat)}.popm button{font-weight:400;border-radius:12px}
+#undoT,#mvBar,#drawBar,#fly,#qRes{border-color:transparent;box-shadow:var(--e-mat)}
+
+/* ---- Nyomozás ---- */
+#tabbar>*{font-weight:400}#tabbar .sr{font-weight:400}#tabbar .on,#tabbar .on .sr{font-weight:600}
+.sheet .card .btn:not(.p):not(.armed),.sheet .card .ltabs{background:var(--fill)}.sheet .card :is(.scr,.pfn div){background:var(--fill);box-shadow:none}.sheet .pfn div{border-color:transparent}
+.sheet .scr.on,.sheet .scr.op{border:1.5px solid var(--t-acc);background:var(--accSoft)}
+#curIco button{border-color:transparent;background:var(--grp);box-shadow:var(--e-grp);font-weight:400}
+.sheet .legal a{color:var(--t-muted)}
+#goArr .ga svg{stroke-width:1.6}
+#sh-pk .offbox{background:none;box-shadow:none}
+#go{background:var(--mat)!important;-webkit-backdrop-filter:blur(18px) saturate(170%)!important;backdrop-filter:blur(18px) saturate(170%)!important;border-top:0!important;box-shadow:var(--e-sheet)!important}
+html #tabbar .on{color:var(--accOn)!important}
+/* a futó játék alsó gombjai */
+.sheet .cock{background:var(--gnd)}.sheet .cock button:not(.armed){border-color:transparent;background:var(--grp);box-shadow:var(--e-grp)}.sheet .cock .rec[aria-pressed=true]{background:color-mix(in srgb,var(--t-danger) 14%,var(--grp))}
+.sheet .backPlay{border-color:transparent;background:var(--accSoft);color:var(--accOn)}
+#topbar,#tst{border-color:transparent;box-shadow:var(--e-mat)}
