@@ -1040,7 +1040,7 @@ details>summary{transition:color .15s var(--ease)}
     <label><input type="checkbox" id="optPoi" checked><span>Túra és közlekedés<small>Megállók, parkolók, útjelző táblák, források, menedékházak, kilátók, csúcsok</small></span></label>
     <label><input type="checkbox" id="optPoi2"><span>Egyéb helyek távolabbról is<small>Szállás, múzeum, templom, bolt, étterem; közelről mindig látszanak</small></span></label>
     <label><input type="checkbox" id="optProt"><span>Védett területek határa és területe</span></label>
-    <label><input type="checkbox" id="optCls"><span>Lezárások és korlátozások<small>Magyarország: vadászat, fakitermelés (heyjoe.hu). Szlovákia: a Tátra téli lezárásai (TANAP). Piros, ami ma érvényes; halvány, ami a következő 14 napban lesz. Izland: a hegyi utak állapota (Vegagerðin): piros a lezárt vagy járhatatlan, sárga szaggatott a nehezen járható, kék a járható, szürke pontozott, amiről nincs adat</small></span></label>
+    <label><input type="checkbox" id="optCls"><span>Lezárások és korlátozások<small>Magyarország: vadászat, fakitermelés (heyjoe.hu). Szlovákia: a Tátra téli lezárásai (TANAP). Telt piros, ami ma érvényes; pirosan csíkozott, ami a következő 14 napban lesz. Izland: a hegyi utak állapota (Vegagerðin): piros a lezárt vagy járhatatlan, sárga szaggatott a nehezen járható, kék a járható, szürke pontozott, amiről nincs adat</small></span></label>
 
     <label class="nohp"><input type="checkbox" id="optBk"><span>Kerékpárutak</span></label>
     <label><input type="checkbox" id="optTent"><span>Sátorhelyek és a köztük lévő napi utak</span></label>
@@ -2156,11 +2156,12 @@ function buildStyle(){
   layers.push(
     // védett természeti területek (kapcsolható): halvány, osztály szerinti zöld kitöltés és szaggatott határ; a fokozottan védett és az erdőrezervátum erősebb
     ...(TRVT?[{id:'prot-fill',type:'fill',source:'trails','source-layer':'prot',layout:vis(!!opt.prot),paint:{'fill-color':PCOLF(N),'fill-opacity':['match',['get','c'],'np',.07,'tvk',.09,'fv',.2,'er',.18,.13]}},
-      {id:'prot-line',type:'line',source:'trails','source-layer':'prot',layout:Object.assign(vis(!!opt.prot),{'line-join':'round'}),paint:{'line-color':PCOLF(N),'line-width':['interpolate',['linear'],['zoom'],8,1,14,2.4],'line-dasharray':[3,1.6],'line-opacity':.9}}]:[]),
-    // erdőlátogatási korlátozások (kapcsolható): ma érvényes = telt piros, a következő 14 napban = halvány, szaggatott; clssel: a kiválasztott terület
-    {id:'cls-fill',type:'fill',source:'cls',layout:vis(!!opt.cls),paint:{'fill-color':N?'#FF6B6B':'#C62828','fill-opacity':['match',['get','s'],0,.26,.09]}},
+      {id:'prot-line',type:'line',source:'trails','source-layer':'prot',layout:Object.assign(vis(!!opt.prot),{'line-join':'round'}),paint:{'line-color':PCOLF(N),'line-width':['interpolate',['linear'],['zoom'],8,1,14,2],'line-opacity':.75}}]:[]),
+    // erdőlátogatási korlátozások (kapcsolható): ma érvényes = telt piros, a következő 14 napban = halvány, ferdén csíkozott; a határ sosem szaggatott, mert az utat jelent; clssel: a kiválasztott terület
+    {id:'cls-fill',type:'fill',source:'cls',layout:vis(!!opt.cls),paint:{'fill-color':N?'#FF6B6B':'#C62828','fill-opacity':['match',['get','s'],0,.26,.07]}},
+    {id:'cls-hat',type:'fill',source:'cls',filter:['==',['get','s'],1],layout:vis(!!opt.cls),paint:{'fill-pattern':N?'cls-hat-n':'cls-hat','fill-opacity':.8}},
     {id:'cls-line',type:'line',source:'cls',filter:['==',['get','s'],0],layout:Object.assign(vis(!!opt.cls),{'line-join':'round'}),paint:{'line-color':N?'#FF8A80':'#B71C1C','line-width':['interpolate',['linear'],['zoom'],7,.8,14,2.6]}},
-    {id:'cls-line2',type:'line',source:'cls',filter:['==',['get','s'],1],layout:Object.assign(vis(!!opt.cls),{'line-join':'round'}),paint:{'line-color':N?'#FF8A80':'#B71C1C','line-width':['interpolate',['linear'],['zoom'],7,.6,14,2],'line-dasharray':[3,2],'line-opacity':.7}},
+    {id:'cls-line2',type:'line',source:'cls',filter:['==',['get','s'],1],layout:Object.assign(vis(!!opt.cls),{'line-join':'round'}),paint:{'line-color':N?'#FF8A80':'#B71C1C','line-width':['interpolate',['linear'],['zoom'],7,.6,14,1.6],'line-opacity':.75}},
     ...[[3,'','#B71C1C','#FF8A80',0],[1,'1','#0072B2','#7CC4F0',0],[2,'2','#C77700','#FFC04D',[2.2,1.4]],[0,'0','#5F6368','#B8BDC2',[.2,1.8]]].map(([c,k,a,b,da])=>({id:'rdis'+k,type:'line',source:'rdis',filter:['==',['get','c'],c],layout:Object.assign(vis(!!opt.cls),{'line-join':'round','line-cap':c===0?'round':'butt'}),paint:Object.assign({'line-color':N?b:a,'line-width':['interpolate',['linear'],['zoom'],5,1.4,9,3,14,5],'line-opacity':.9},da?{'line-dasharray':da}:{})})),
     {id:'clssel-fill',type:'fill',source:'clssel',filter:['==',['geometry-type'],'Polygon'],paint:{'fill-color':N?'#FF6B6B':'#C62828','fill-opacity':.2}},
     {id:'clssel-line',type:'line',source:'clssel',layout:{'line-join':'round'},paint:{'line-color':N?'#FFB3AB':'#8E0000','line-width':['interpolate',['linear'],['zoom'],7,1.6,14,3.6]}},
@@ -2591,29 +2592,138 @@ function snapTrail(p,F,prevMk,maxD=150){const kx=Math.cos(p[0]*Math.PI/180)*1113
     const rank=+(f.properties?.rank||0);d-=rank*6; if(prevMk&&mk===prevMk)d-=40; // ugyanazon a jelzésen maradunk, ha lehet; a magasabb rangú út előnyben
     if(!best||d<best.d)best={d,pt:[p[0]+y/ky,p[1]+x/kx],mk,raw:Math.hypot(x,y),f}}}
   return best&&best.raw<=maxD?best:null}
+// Oda-vissza kitérők a rajzolt túra útvonalában: megmarad, amit tényleg ki is és vissza is rajzoltál; ami csak azért keletkezett, mert az ujjad
+// egy keresztező út végpontját érintette, kimarad. sk: a rajz vonala, R: a rajz pontossága (m). Visszaad: {c, h, tips: a megtartott kitérők csúcsa}
+function drSpurs(c,h,sk,R){c=c.slice();h=h.slice();const tips=new Set(),K=q=>q.join(),same=(a,b)=>hav(a,b)<1.5;const D=[],DL=[];for(let i=0;i<sk.length;i++){if(i){const n=Math.max(1,Math.ceil(hav(sk[i-1],sk[i])/20));for(let k=1;k<n;k++)D.push([sk[i-1][0]+(sk[i][0]-sk[i-1][0])*k/n,sk[i-1][1]+(sk[i][1]-sk[i-1][1])*k/n])}D.push(sk[i])}
+  D.forEach((q,i)=>DL.push(i?DL[i-1]+hav(D[i-1],q):0));
+  const meant=P=>{const L=[0];for(let i=1;i<P.length;i++)L.push(L[i-1]+hav(P[i-1],P[i]));const T=L.at(-1);if(T<60)return false;const thr=Math.min(R*1.2,T*.35),tip=P.at(-1);
+    const at=f=>{let i=1;while(i<P.length-1&&L[i]<T*f)i++;const u=(T*f-L[i-1])/((L[i]-L[i-1])||1);return[P[i-1][0]+(P[i][0]-P[i-1][0])*u,P[i-1][1]+(P[i][1]-P[i-1][1])*u]},X=[at(.3),at(.55)];
+    // a rajz a csúcsig megy, és a kitérő közepét kifelé és visszafelé is érinti
+    for(let t=0;t<D.length;t++){const d=hav(D[t],tip);if(d>thr||t&&hav(D[t-1],tip)<d||t<D.length-1&&hav(D[t+1],tip)<d)continue;const win=T*2.5+R;
+      const near=(p,dir)=>{for(let i=t;i>=0&&i<D.length&&Math.abs(DL[i]-DL[t])<=win;i+=dir)if(hav(D[i],p)<=thr)return true;return false};if(X.every(p=>near(p,-1)&&near(p,1)))return true}return false};
+  for(let go=true;go;){go=false;for(let i=1;i<c.length-1;i++){if(!same(c[i-1],c[i+1])||tips.has(K(c[i])))continue;let m=1;while(i-m-1>=0&&i+m+1<c.length&&same(c[i-m-1],c[i+m+1]))m++;
+      if(meant(c.slice(i-m,i+1))){tips.add(K(c[i]));continue}c.splice(i-m+1,2*m);h.splice(i-m+1,2*m);go=true;break}}
+  return{c,h,tips}}
+/* ===== KÖZÖS RAJZOLÓ: új rajzolt túra, a térképes terv rajzolt szakasza, pihenőnapi kirándulás és szakasz átrajzolása =====
+   drFit: a rajz pontjai → köztes pontok (jelzett út 220 m-en belül; pontosan végighúzott jelzetlen út a sajátján marad; különben a legközelebbi út)
+   drNet: a köztes pontokon át az útvonaltervezővel, a fölösleges kitérők nélkül
+   drOff: hol nincs út a rajz mentén; drAsk: maradjon ott a rajz, vagy vezessen úton
+   drLeg: az egész egy szakasszá összerakva */
+// az úthálózat élei rácsban; q(p): a legközelebbi út és a legközelebbi jelzett út távolsága
+function drGrid(G,at){const kx=Math.cos(at[0]*Math.PI/180)*111320,ky=110540,C=200,E=[],g=new Map(),K=(x,y)=>Math.floor(x/C)+'_'+Math.floor(y/C),X=p=>[p[1]*kx,p[0]*ky],seen=new Set();
+  for(const[u,L]of G.A)for(const e of L){const v=e[0];if(G.ferry?.has(e[4]))continue;const k=(u<v?u+'_'+v:v+'_'+u);if(seen.has(k+e[4]))continue;seen.add(k+e[4]);const t=G.WT?.get(e[4])||[],A=X(G.N.get(u)),B=X(G.N.get(v)),i=E.length;E.push({u,v,k,A,B,w:e[4],mk:!!t[4],um:!t[4]&&/^(path|track|bridleway)$/.test(t[0]||'')});
+    const n=Math.max(1,Math.ceil(Math.hypot(B[0]-A[0],B[1]-A[1])/120)),cs=new Set();for(let q=0;q<=n;q++)cs.add(K(A[0]+(B[0]-A[0])*q/n,A[1]+(B[1]-A[1])*q/n));for(const c of cs)(g.get(c)||g.set(c,[]).get(c)).push(i)}
+  const prj=(x,e)=>{const dx=e.B[0]-e.A[0],dy=e.B[1]-e.A[1],l=dx*dx+dy*dy,t=l?Math.max(0,Math.min(1,((x[0]-e.A[0])*dx+(x[1]-e.A[1])*dy)/l)):0;return[t,Math.hypot(e.A[0]+dx*t-x[0],e.A[1]+dy*t-x[1])]};
+  const cand=x=>{const S=new Set(),cx=Math.floor(x[0]/C),cy=Math.floor(x[1]/C);for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(const k of g.get((cx+i)+'_'+(cy+j))||[])S.add(k);return S};
+  const pt=(e,t)=>{const a=G.N.get(e.u),b=G.N.get(e.v);return[+(a[0]+(b[0]-a[0])*t).toFixed(6),+(a[1]+(b[1]-a[1])*t).toFixed(6)]};
+  return{E,X,cand,prj,q:p=>{const x=X(p);let b=null,m=null;for(const k of cand(x)){const e=E[k],[t,d]=prj(x,e);if(!b||d<b.d)b={e,t,d};if(e.mk&&(!m||d<m.d))m={e,t,d}}return b?{d:b.d,e:b.e,t:b.t,mk:m?m.d:Infinity,mp:m?pt(m.e,m.t):null,p:pt(b.e,b.t)}:{d:Infinity,mk:Infinity}}}}
+// a rajz 25 m-enként, minden ponthoz a legközelebbi út; prec: itt pontosan egy jelzetlen úton húztad, a jelzett út érezhetően messzebb van
+function drScan(gr,sk,R){const D=[sk[0]];for(let i=1;i<sk.length;i++){const n=Math.max(1,Math.ceil(hav(sk[i-1],sk[i])/25));for(let k=1;k<=n;k++)D.push([sk[i-1][0]+(sk[i][0]-sk[i-1][0])*k/n,sk[i-1][1]+(sk[i][1]-sk[i-1][1])*k/n])}
+  const N=D.map(gr.q),prec=N.map(x=>x.d<=Math.max(12,R*.2)&&x.e?.um&&x.mk>=Math.max(x.d*4,R*.35,30));
+  // legalább 125 m egyben, a 75 m-nél rövidebb kihagyás nem számít
+  const fl=(v,n)=>{for(let i=0;i<prec.length;){let j=i;while(j<prec.length&&prec[j]===prec[i])j++;if(prec[i]===v&&j-i<n&&(v||i>0&&j<prec.length))for(let k=i;k<j;k++)prec[k]=!v;i=j}};fl(false,3);fl(true,5);return{D,N,prec}}
+// a pontosan végighúzott jelzetlen utak élei: ezeken a tervező ne kerüljön vissza a jelzett útra
+function drPen(gr,sc,R){const M=new Map(),lim=Math.max(20,R*.5);if(!sc.prec.some(Boolean))return undefined;const near=new Map();sc.D.forEach((p,i)=>{if(!sc.prec[i])return;const x=gr.X(p);for(const k of gr.cand(x))if(gr.E[k].um)(near.get(k)||near.set(k,[]).get(k)).push(x)});
+  for(const[k,P]of near){const e=gr.E[k],L=Math.hypot(e.B[0]-e.A[0],e.B[1]-e.A[1]),n=Math.max(2,Math.ceil(L/40));let ok=true;for(let q=0;q<=n&&ok;q++){const x=e.A[0]+(e.B[0]-e.A[0])*q/n,y=e.A[1]+(e.B[1]-e.A[1])*q/n;ok=P.some(z=>Math.hypot(z[0]-x,z[1]-y)<=lim+13)}if(ok)M.set(e.k,.07)}return M.size?M:undefined}
+// a rajz → köztes pontok. o: {F: a térkép jelzett vonalai, R, step, skN: úthoz igazítás határa (m)}
+function drFit(S,G,o){const F=o.F||[],R=o.R,step=o.step,rs=[S[0]];let acc=0;for(let i=1;i<S.length;i++){acc+=hav(S[i-1],S[i]);if(acc>=step){rs.push(S[i]);acc=0}}if(hav(rs.at(-1),S.at(-1))>step/3)rs.push(S.at(-1));else rs[rs.length-1]=S.at(-1);
+  const gr=G?.main?.length?drGrid(G,S[0]):null,sc=gr?drScan(gr,S,R):null,pAt=p=>{let b=0,bd=Infinity;sc.D.forEach((q,i)=>{const d=hav(p,q);if(d<bd){bd=d;b=i}});return sc.prec[b]?sc.N[b]:null};
+  let prev=null,hit=0;const cnt={};const sn=rs.map(p=>{const f6=q=>q.map(v=>+v.toFixed(6)),u=sc&&pAt(p);
+    if(u){const a=G.N.get(u.e.u),b=G.N.get(u.e.v),z=hav(p,a)<hav(p,b)?a:b;if(hav(p,z)<=150)return{p:f6(z),ok:true,path:true}}
+    const b=F.length?snapTrail(p,F,prev,220):null;if(b){prev=b.mk;hit++;cnt[b.mk]=(cnt[b.mk]||0)+1;return{p:f6(b.pt),ok:true}}
+    // ha a térkép jelzésrétege itt nincs betöltve, a letöltött úthálózat jelzett útjaihoz igazítunk
+    if(o.mk&&!F.length&&gr){const z=gr.q(p);if(z.mk<=200){hit++;return{p:z.mp,ok:true}}}
+    if(G?.main?.length){const[id,d]=snap(G,p);if(id!=null&&d<=60)return{p:f6(G.N.get(id)),ok:true,path:true}}return{p:f6(p),ok:false}});
+  // az úthoz nem illeszthető köztes pontok kimaradnak (ezek vitték a tervet a bozótba): a tervező a két szomszédos pont között maga választ utat.
+  // Ha a rajz nagyrészt jelzetlen terepen halad, a köztes pontok fele megmarad, hogy a rajz iránya ne vesszen el.
+  const few=hit<rs.length*.3;return{pts:sn.filter((x,i)=>i===0||i===sn.length-1||x.ok||(few&&i%2===0)).map(x=>x.p),hit,cnt,n:rs.length}}
+// hol nincs út a rajz mentén: [{i, j}] a sűrített rajz pontjai között; egy út puszta keresztezése nem számít útnak
+function drOff(sc,R){const{D,N}=sc,th=Math.max(50,Math.min(170,R*1.15)),off=N.map(x=>x.d>th),W=[];for(let i=0;i<off.length;){let j=i;while(j<off.length&&off[j]===off[i])j++;W.push({o:off[i],i,j:j-1});i=j}
+  for(let k=1;k<W.length-1;k++){const w=W[k];if(w.o||!W[k-1].o||!W[k+1].o)continue;const L=(w.j-w.i)*25;if(L<100||L<th*4&&hav(N[w.i].p,N[w.j].p)<L*.5)w.o=true}
+  const O=[];for(const w of W)if(w.o){const z=O.at(-1);if(z&&z.j===w.i-1)z.j=w.j;else O.push({i:w.i,j:w.j})}
+  // a széleit odáig húzzuk, ahol a rajz a legközelebb jár az úthoz
+  const n=Math.ceil(th*2/25);return O.filter(z=>(z.j-z.i)*25>=Math.max(150,R*1.5)).map(z=>{let a=z.i,b=z.j;for(let k=z.i-1;k>=Math.max(0,z.i-n);k--)if(N[k].d<N[a].d)a=k;for(let k=z.j+1;k<=Math.min(D.length-1,z.j+n);k++)if(N[k].d<N[b].d)b=k;return{i:a,j:b}}).filter((z,k,A)=>!k||z.i>A[k-1].j)}
+const drOffLen=(sc,O)=>O.reduce((a,z)=>{for(let k=z.i+1;k<=z.j;k++)a+=hav(sc.D[k-1],sc.D[k]);return a},0);
+// a döntés a tiéd: '' = mégse, 'keep' = marad a rajz, 'drop' = úton vezet
+const drAsk=d=>new Promise(res=>{const D=$('#segDlg');$('#segDlgT').textContent='A rajz egy része nem úton megy';$('#segDlgP').textContent=`${fmtD(d)} hosszan nincs út a rajzod mentén. Ha marad a rajzod, ott jelöletlen terepen mész, saját felelősségre. Ha úton vezessen, a legközelebbi utakon megyünk tovább.`;
+  D.querySelector('[data-a=keep]').textContent='Maradjon a rajzom';D.querySelector('[data-a=drop]').textContent='Vezessen úton';let v='';D.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{v=b.dataset.a;D.close()});D.onclose=()=>res(v);D.showModal()});
+// a gyalogos hálózatból hiányzó jelzett utak a rajz mellett (txAdd): bekerülnek, de csak ott, ahol a rajz tényleg arra jár
+async function drTx(G,sk,m){if(m!=='hike'&&m!=='walk')return;const la=sk.map(q=>q[0]),lo=sk.map(q=>q[1]);if(!txAdd(G,[Math.min(...la)-.004,Math.min(...lo)-.006,Math.max(...la)+.004,Math.max(...lo)+.006]))return;
+  const st=Math.max(1,Math.floor(sk.length/400)),K=sk.filter((_,i)=>i%st===0||i===sk.length-1),near=p=>{for(let i=1;i<K.length;i++)if(segDist(p,K[i-1],K[i])<=160)return true;return false},ok=new Map(),is=u=>{let v=ok.get(u);if(v===undefined)ok.set(u,v=near(G.N.get(u)));return v},T=new Set();
+  for(const[u,L]of G.A){const Z=L.filter(e=>e[4]!==TXW||is(u)&&is(e[0]));if(Z.length!==L.length)G.A.set(u,Z);if(Z.some(e=>e[4]===TXW))T.add(u)}
+  const M=new Set(G.main);for(const u of T){if(!M.has(u)&&/^t/.test(String(u))){G.main.push(u);G.comp?.set(u,G.comp.get(G.main[0]))}if(!G.Z.has(u)&&G.Z.size){const z=await demAt(G.N.get(u));if(z!=null)G.Z.set(u,z)}}
+  // amelyik pontról nincs magasság, azt a szomszédai közt arányosan becsüljük (egy vonal mentén ez egyenletes emelkedő)
+  if(G.Z?.size){const U=[...T].filter(u=>!G.Z.has(u)),nb=u=>(G.A.get(u)||[]).map(e=>[e[0],1/Math.max(1,hav(G.N.get(u),G.N.get(e[0])))]),V=new Map(),NB=new Map(U.map(u=>[u,nb(u)]));if(U.length&&U.some(u=>NB.get(u).some(([v])=>G.Z.has(v)))){const k=U.flatMap(u=>NB.get(u).map(([v])=>G.Z.get(v)).filter(z=>z!=null)),m=k.reduce((x,y)=>x+y,0)/k.length;for(const u of U)V.set(u,m);
+      for(let it=0;it<3000;it++){let mx=0;for(const u of U){let q=0,w=0;for(const[v,g]of NB.get(u)){const z=G.Z.get(v)??V.get(v);if(z!=null){q+=z*g;w+=g}}if(w){const z=q/w;mx=Math.max(mx,Math.abs(z-V.get(u)));V.set(u,z)}}if(mx<.05)break}for(const[u,z]of V)G.Z.set(u,Math.round(z))}}
+  G.tx=T.size>0}
+function drCx(G,c){if(!G.tx)return[];const K=p=>(+p[0]).toFixed(5)+','+(+p[1]).toFixed(5),T=new Set();for(const[u,L]of G.A)for(const e of L)if(e[4]===TXW)T.add(K(G.N.get(u))+'|'+K(G.N.get(e[0])));const O=[];let cur=null;for(let i=1;i<c.length;i++){if(T.has(K(c[i-1])+'|'+K(c[i]))){if(!cur)O.push(cur=[c[i-1]]);cur.push(c[i])}else cur=null}return O}
+async function drNet(G,P,T0,pen){const out0={};
+      // a sűrű rajzpontok párhuzamos ösvényekre is ráugranak, ebből lesznek a fölösleges ki-be kitérők: ritkítjuk (~200 m) őket
+      const Q=[P[0]];for(const v of T0.vias)if(hav(Q[Q.length-1],v)>=(T0.gap||200))Q.push(v);if(Q.length>1&&hav(Q[Q.length-1],P[1])<(T0.gap||200)/2)Q.pop();Q.push(P[1]);
+      let sq,cur;const snapQ=()=>{const MN=new Set();if(T0.mode==='hike'||T0.mode==='walk')for(const[u,L]of G.A)if(L.some(e=>G.WT?.get(e[4])?.[4]))MN.add(u);const snM=(p,i)=>{const b=snap(G,p);if(!i||i===Q.length-1||b[0]==null||b[1]<=3||MN.has(b[0]))return b;let q=null,qd=b[1]+40;for(const id of G.main){if(!MN.has(id))continue;const d=hav(p,G.N.get(id));if(d<qd){qd=d;q=id}}return q!=null?[q,qd]:b};const X=Q.map((p,i)=>[...snM(p,i),i]);return X.filter(([id,dd,i])=>id!=null&&(i===0||i===Q.length-1||dd<=150)).map(x=>x[0])}; // úttól (pl. a folyó közepén) messze eső rajzpont nem ránt a legközelebbi partra
+      sq=snapQ();cur=sq[0];const cuts=[];let fGuess=null;
+      if(ro('ferry')&&sq.some((x,i)=>i&&x!==sq[i-1]&&!astar(G,sq[i-1],x))){G=T0.ferry();sq=snapQ();cur=sq[0];Shell.toast('A rajz vízen megy át, ezért itt kompot is használunk, pedig a kompátkelés kerülése be van kapcsolva.',6000)}
+      const mkA=[];let hzA=null,hzlA=[];let c=[],h=[],d=0,tr=0,steps=false,fer=false,mil=false,sfA={},ssA=[],hsA=[],shA=0,estA=0,dpA=[];
+      for(let i=1;i<sq.length;i++){if(sq[i]===cur)continue;let r=astar(G,cur,sq[i],pen);
+        if(!r){if(i<sq.length-1&&[1,2].some(k=>sq[i+k]!=null&&sq[i+k]!==cur&&astar(G,cur,sq[i+k],pen)))continue; // a rajzpont egy elszigetelt útdarabra esett: kihagyjuk
+          const g=await ferryGuess(G,cur,sq[i],Q);if(g){fGuess=g;r=astar(G,cur,sq[i],pen)}}
+        // két szomszédos rajzpont közt nincs értelme sok kilométeres kerülőnek (pl. a hegy másik oldalán): ott a vonal megszakad, és kiírjuk az okát
+        let det=0;if(r&&!G.clN){const w=hav(G.N.get(cur),G.N.get(sq[i]));let far=0;if(r.d>2*w+2000){const T=[P[0],...T0.vias,P[1]],st=Math.max(1,Math.floor(r.c.length/60));for(let u=0;u<r.c.length;u+=st){let bd=Infinity;for(let k=1;k<T.length&&bd>far;k++)bd=Math.min(bd,segDist(r.c[u],T[k-1],T[k]));far=Math.max(far,bd)}}if(r.d>6*w+2500||far>1500){det=Math.round(r.d);r=null}}
+        if(!r){const a=G.N.get(cur).map(x=>+x.toFixed(5)),z=G.N.get(sq[i]).map(x=>+x.toFixed(5));if(!c.length){c=[a];h=[G.Z?.get(cur)??null]}c.push(z);h.push(G.Z?.get(sq[i])??null);cuts.push([a,z,det]);cur=sq[i];continue} // nincs átkelés: nem rajzolunk rá útvonalat
+        cur=sq[i];if(r.hz){hzA=hzA||{mt:0,mtf:0,df:0};for(const k in r.hz)hzA[k]+=r.hz[k];hzlA=hzlA.concat(r.hzl||[])}const rh=r.h||r.c.map(()=>null);
+        if(c.length){c=c.concat(r.c.slice(1));h=h.concat(rh.slice(1))}else{c=r.c;h=rh}d+=r.d;tr+=r.trail*r.d;steps||=r.steps;fer||=!!r.ferry;mil||=!!r.mil;for(const k in r.sf||{})sfA[k]=(sfA[k]||0)+r.sf[k];for(const[k,v]of r.ss||[])ssAdd(ssA,k,v);for(const[k,v]of r.hs||[])ssAdd(hsA,k,v);shA+=r.shade||0;estA+=r.sfEst||0;dpA.push(...(r.dp||[]));if(r.marks)mkA.push(...r.marks)}
+      // oda-vissza kitérők lenyesése: ha az út ugyanabba a csomópontba ér vissza (nem csak 20 m-re, mert az a hajtűkanyarokat is levágta), és közben legfeljebb 1,5 km-t tett meg, a kört kivágjuk
+      {const L=[0];for(let i=1;i<c.length;i++)L.push(L[i-1]+hav(c[i-1],c[i]));const out=[],OL=[],OH=[],SP=T0.sk?.length>1&&T0.vias.length?drSpurs(c,h,T0.sk,T0.skR||60):null,c0=c;if(SP){c=SP.c;h=SP.h;L.length=1;for(let i=1;i<c.length;i++)L.push(L[i-1]+hav(c[i-1],c[i]))}
+        for(let i=0;i<c.length;i++){let k=-1;for(let j=out.length-1;j>=0&&L[i]-OL[j]<=1500;j--)if(L[i]-OL[j]>60&&hav(out[j],c[i])<1.5){k=j}
+          // szándékosan rajzolt kitérőt (pl. kilátóhoz oda-vissza) meghagyunk: ha mély, és a rajz a csúcsáig ér
+          if(k>=0){let far=out[k],fd=0;for(let j=k+1;j<out.length;j++){const x=hav(out[k],out[j]);if(x>fd){fd=x;far=out[j]}}
+            if(SP?.tips.size&&out.slice(k+1).some(q=>SP.tips.has(q.join())))k=-1;else if(fd>120&&T0.vias.some(v=>hav(v,far)<40))k=-1}
+          if(k>=0){out.length=k+1;OL.length=k+1;OH.length=k+1}else{out.push(c[i]);OL.push(L[i]);OH.push(h[i])}}
+        if(out.length>1&&out.length<c0.length){let nd=0;for(let i=1;i<out.length;i++)nd+=hav(out[i-1],out[i]);if(d){tr*=nd/d;const f=nd/d;for(const k in sfA)sfA[k]*=f;shA*=f;estA*=f}d=nd;c=out;h=OH;
+          const keep=new Set(out.map(p=>p.join()));dpA=dpA.filter(x=>keep.has(x.p.join()))}}
+      if(!(c.length>1))return null;const te=trimEnds(G,c,h,P[0],P[1]),loopT=hav(P[0],P[1])<5;
+        // a rajzolt túra kezdő- és végpontja az útra kerül (nem légvonalas összekötés)
+        if(te.a){out0.a=te.a.pt;if(loopT)out0.b=te.a.pt}else{c.unshift(P[0]);h.unshift(h[0])}
+        if(te.b&&!loopT){out0.b=te.b.pt}else if(te.b&&loopT){c[c.length-1]=c[0]}else{c.push(P[1]);h.push(h.at(-1))}
+        if(loopT&&te.a&&hav(c.at(-1),c[0])>1){c.push(c[0]);h.push(h[0])}const hasH=h.every(v=>v!=null);
+        // ahol nincs átkelés, az útvonal vonala megszakad, a hiányt piros szaggatás jelzi
+        const cp=[],cm=[];if(cuts.length){let part=[c[0]];for(let i=1;i<c.length;i++){const kz=cuts.find(([a,z])=>hav(c[i-1],a)<1.5&&hav(c[i],z)<1.5);if(kz){if(part.length>1)cp.push(part);cm.push({c:[c[i-1],c[i]],d:Math.round(hav(c[i-1],c[i])),stop:null,beeline:true,cut:true,...(kz[2]?{det:kz[2]}:{})});part=[c[i]]}else part.push(c[i])}if(part.length>1)cp.push(part)}
+        const leg={c,d,steps,...(cm.length?{parts:cp,miss:cm}:{}),...(fGuess?{fguess:fGuess}:{}),...(fer?{ferry:true}:{}),...(mil?{mil:true}:{}),...(hzA?{hz:hzA,hzl:hzlA}:{}),trail:d?+(tr/d).toFixed(2):0,...(hasH?{h}:{}),sf:sfA,ss:ssA,...(hsA.length?{hs:hsA}:{}),shade:Math.round(shA),sfEst:Math.round(estA),dp:dpA,...(T0.mk&&mkA.length?{marks:mkA}:{}),...(G.shOk?{shOk:1}:{})};
+        return{leg:alSet(G,leg),...out0,G};
+}
+// T0: {vias, sk, skR, mode, own, ferry(), gap, mk, S: nevek}. Visszaad: {leg, a, b} vagy null
+async function drLeg(G,P,T0){if(!(T0.sk?.length>1))return drNet(G,P,T0);
+  await drTx(G,T0.sk,T0.mode);const R=T0.skR||60,gr=drGrid(G,T0.sk[0]),sc=drScan(gr,T0.sk,R),pen=T0.mode==='hike'||T0.mode==='walk'?drPen(gr,sc,R):undefined,O=T0.own?drOff(sc,R):[],lenC=c=>{let d=0;for(let i=1;i<c.length;i++)d+=hav(c[i-1],c[i]);return d};
+  const fin=x=>{if(!x)return null;const cx=drCx(G,x.leg.c);if(cx.length)x.leg.cx=cx;return x};
+  if(!O.length)return fin(await drNet(G,P,T0,pen));
+  // a rajz úttalan részei a helyükön maradnak, köztük a szokásos módon az utakon megyünk
+  const ix=[];{let from=0;for(const v of T0.vias){let b=from,bd=Infinity;for(let k=from;k<sc.D.length;k++){const d=hav(v,sc.D[k]);if(d<bd-1){bd=d;b=k}}ix.push(b);from=b}}
+  const L=[],own=async c=>{const C=[];for(const q of c)if(!C.length||hav(C.at(-1),q)>=20||q===c.at(-1))C.push(q.map(v=>+v.toFixed(6)));if(C.length<2)return;const h=[];for(const q of C)h.push(await demAt(q));const d=lenC(C);L.push({c:C,d,...(h.every(v=>v!=null)?{h}:{}),trail:0,steps:false,dp:[],miss:[],sf:{},ss:[['',Math.round(d)]],own:[C],ownD:Math.round(d),parts:[]})};
+  const res={};let at=0,pt=P[0];const net=async(i,j,A,B)=>{if(hav(A,B)<15&&(j-i)*25<60){if(hav(A,B)>1)L.push({c:[A,B],d:hav(A,B),trail:0,steps:false,dp:[],miss:[],sf:{},ss:[]});return}
+    const x=await drNet(G,[A,B],{...T0,vias:T0.vias.filter((_,k)=>ix[k]>i&&ix[k]<j),sk:sc.D.slice(i,j+1)},pen);if(x?.leg&&!x.leg.miss?.length&&x.leg.d<=(j-i)*25*3+1000){const c=x.leg.c,e=x.leg.h;for(const[q,f]of[[A,0],[B,1]])if(hav(f?c.at(-1):c[0],q)>1){if(f){c.push(q);e?.push(e.at(-1))}else{c.unshift(q);e?.unshift(e[0])}}else if(f)c[c.length-1]=q;else c[0]=q;L.push(x.leg)}else await own([A,...sc.D.slice(i+1,j),B])};
+  for(const z of O){const a=z.i===0?P[0]:sc.N[z.i].d<=R*1.2?sc.N[z.i].p:sc.D[z.i],b=z.j===sc.D.length-1?P[1]:sc.N[z.j].d<=R*1.2?sc.N[z.j].p:sc.D[z.j];if(z.i>at)await net(at,z.i,pt,a);await own([a,...sc.D.slice(z.i+1,z.j),b]);at=z.j;pt=b}
+  if(at<sc.D.length-1)await net(at,sc.D.length-1,pt,P[1]);
+  const J=mpJoin(L);if(!J)return null;if(L.some(l=>l.mil))J.mil=true;const mk=L.flatMap(l=>l.marks||[]);if(T0.mk&&mk.length)J.marks=mk;const hz=L.filter(l=>l.hz);if(hz.length){J.hz={mt:0,mtf:0,df:0};for(const l of hz)for(const k in l.hz)J.hz[k]+=l.hz[k];J.hzl=hz.flatMap(l=>l.hzl||[])}if(L.some(l=>l.shOk))J.shOk=1;
+  return fin({leg:J,...res})}
 let INSDRAW=null; // beszúrt nap saját nyomvonala: a rajz nem új túra lesz
 async function sketchToTour(S){const cb=INSDRAW;INSDRAW=null;drawExit?.(true);if(cb){setOV('sketch',FC());cb(S);return}
   let tot=0;for(let i=1;i<S.length;i++)tot+=hav(S[i-1],S[i]);if(tot<200){Shell.toast('Ez túl rövid: húzz hosszabb vonalat.');setOV('sketch',FC());return}
-  const step=Math.max(150,Math.min(600,tot/25)),rs=[S[0]];let acc=0;
-  for(let i=1;i<S.length;i++){acc+=hav(S[i-1],S[i]);if(acc>=step){rs.push(S[i]);acc=0}}if(hav(rs.at(-1),S.at(-1))>step/3)rs.push(S.at(-1));else rs[rs.length-1]=S.at(-1);
-  const F=trailFeats();let prev=null,hit=0;const cnt={};
-  const sn=rs.map(p=>{const b=F.length?snapTrail(p,F,prev,220):null;if(b){prev=b.mk;hit++;cnt[b.mk]=(cnt[b.mk]||0)+1;return{p:b.pt.map(v=>+v.toFixed(6)),ok:true}}return{p:p.map(v=>+v.toFixed(6)),ok:false}});
-  // a jelzett úthoz nem illeszthető köztes pontok kimaradnak (ezek vitték a tervet a bozótba): a BRouter a két szomszédos jelzett pont között maga választ utat.
-  // Ha a rajz nagyrészt jelzetlen terepen halad, a köztes pontok fele megmarad, hogy a rajz iránya ne vesszen el.
-  if(sn.some(x=>!x.ok))try{let b=[90,180,-90,-180];for(const q of rs)b=[Math.min(b[0],q[0]),Math.min(b[1],q[1]),Math.max(b[2],q[0]),Math.max(b[3],q[1])];
-    const j=await pkGraphEls([b[0]-.004,b[1]-.006,b[2]+.004,b[3]+.006]);const G=j&&buildGraph(j.elements,opt.horseP?'horse':opt.drawMode==='bike'?'bike':'hike',false);
-    if(G?.main?.length)for(const x of sn)if(!x.ok){const[id,d]=snap(G,x.p);if(id!=null&&d<=60){x.p=G.N.get(id).map(v=>+v.toFixed(6));x.ok=true;x.path=true}}}catch(e){}
-  const few=hit<rs.length*.3,snapped=sn.filter((x,i)=>i===0||i===sn.length-1||x.ok||(few&&i%2===0)).map(x=>x.p);
+  const skR0=Math.round(Math.max(40,Math.min(150,40075016*Math.cos(S[0][0]*Math.PI/180)/(512*2**map.getZoom())*24)));const F=trailFeats();let G=null;
+  try{let b=[90,180,-90,-180];for(const q of S)b=[Math.min(b[0],q[0]),Math.min(b[1],q[1]),Math.max(b[2],q[0]),Math.max(b[3],q[1])];
+    const j=await pkGraphEls([b[0]-.004,b[1]-.006,b[2]+.004,b[3]+.006]);G=j&&buildGraph(j.elements,opt.horseP?'horse':opt.drawMode==='bike'?'bike':'hike',false)}catch(e){}
+  const{pts:snapped,hit,cnt,n:rsN}=drFit(S,G,{F,mk:!opt.horseP&&opt.drawMode!=='bike',R:skR0,step:Math.max(150,Math.min(600,tot/25))});
+  // ahol nincs út a rajz mentén, te döntesz: maradjon a rajz, vagy vezessen úton
+  let drOwn=false;if(G?.main?.length){await drTx(G,S,opt.horseP?'horse':opt.drawMode==='bike'?'bike':'hike');const sc=drScan(drGrid(G,S[0]),S,skR0),O=drOff(sc,skR0);if(O.length){setOV('sketch',FC([{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:S.map(ll)}}]));const v=await drAsk(drOffLen(sc,O));if(!v){setOV('sketch',FC());return}drOwn=v==='keep'}}
   const loop=hav(S[0],S.at(-1))<Math.max(300,tot*.08);if(loop)snapped[snapped.length-1]=snapped[0];
   setOV('sketch',FC([{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:S.map(ll)}},...snapped.map(p=>({type:'Feature',properties:{},geometry:{type:'Point',coordinates:ll(p)}}))]));
   const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0]?.[0]||'',[col,...sh]=top.split('_'),tn=top?`${TCW[col]||col} ${TSHW[sh.join('_')]||''}`.trim():'';
   const A=snapped[0],B=snapped.at(-1),vias=snapped.slice(1,-1);
-  tour={title:loop?`Rajzolt körtúra${tn?' a '+tn+' jelzésen':''}`:`Rajzolt túra${tn?' a '+tn+' jelzésen':''}`,area:'',mode:opt.def.mode,drawn:true,vias,
+  tour={title:loop?`Rajzolt körtúra${tn?' a '+tn+' jelzésen':''}`:`Rajzolt túra${tn?' a '+tn+' jelzésen':''}`,area:'',mode:opt.def.mode,drawn:true,vias,sk:simplify(S,8).map(q=>[+q[0].toFixed(5),+q[1].toFixed(5)]),skR:skR0,...(drOwn?{drOwn:true}:{}),
     stops:[{name:'Kiindulás',category:'kiindulás',description:'A rajz kezdőpontja.',ai:A,ver:A,vst:'ok',stayMinutes:0},
            {name:loop?'Vissza a kiindulásba':'Cél',category:loop?'kiindulás':'cél',description:loop?'Körtúra: visszaérkezés a kezdőpontra.':'A rajz végpontja.',ai:B,ver:B,vst:'ok',stayMinutes:0}]};
   setDraw(false);setOV('sketch',FC([{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:S.map(ll)}}]));
   if(!F.length)Shell.toast('A turistajelzések még nem töltődtek be ide: a vázlatot így is a legközelebbi utakra tervezzük, a jelzett utakat előnyben részesítve.',6000);
-  else if(hit<rs.length*.6)Shell.toast(`A rajz egy része nem jelzett út közelében halad (${rs.length-hit} pont): ott a legközelebbi létező utat keressük.`,6000);
+  else if(hit<rsN*.6&&!drOwn)Shell.toast(`A rajz egy része nem jelzett út közelében halad (${rsN-hit} pont): ott a legközelebbi létező utat keressük.`,6000);
   save();render();await computeRoute();setOV('sketch',FC());if(tour.route)openSheet('route');
   // a kezdőpont neve: a legközelebbi település a letöltött helyjegyzékből
   try{const nm=(await pkNearestPlace(A))?.n;
@@ -2663,6 +2773,7 @@ let pinC=null;function pinImg(sx=1,sy=1,sh=1,shs=1){const P=2,W=64,H=76,TX=W/2,T
   x.fillStyle=window.Shell?.cvd?.()?(window.CVD?.pick||'#A3122A'):'#D7263D';x.fill();x.lineWidth=3;x.strokeStyle='#fff';x.stroke();x.beginPath();x.arc(w/2,21,7,0,Math.PI*2);x.fillStyle='#fff';x.fill();x.restore();
   return x.getImageData(0,0,W,H)}
 map.on('styleimagemissing',e=>{const m=/^bdg-(\d+)$/.exec(e.id);if(!m||map.hasImage(e.id))return;const q=+m[1],S=Math.ceil((q+2)*2)*2,c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d');x.scale(2,2);x.beginPath();x.arc(S/4,S/4,q+1.5,0,7);x.fillStyle='#ffffff';x.fill();x.beginPath();x.arc(S/4,S/4,q,0,7);x.fillStyle='#13202a';x.fill();map.addImage(e.id,x.getImageData(0,0,S,S),{pixelRatio:2})});
+map.on('styleimagemissing',e=>{if(!/^cls-hat(-n)?$/.test(e.id)||map.hasImage(e.id))return;const S=24,c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d');x.strokeStyle=e.id==='cls-hat'?'#B71C1C':'#FF8A80';x.lineWidth=2.4;x.globalAlpha=.75;for(const o of[-S,0,S]){x.beginPath();x.moveTo(o-4,S+4);x.lineTo(o+S+4,-4);x.stroke()}map.addImage(e.id,x.getImageData(0,0,S,S),{pixelRatio:2})});
 map.on('styleimagemissing',e=>{if(e.id!=='av-flake'||map.hasImage('av-flake'))return;const S=64,c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d');x.translate(32,32);x.beginPath();x.arc(0,0,28,0,7);x.fillStyle='#fff';x.fill();x.strokeStyle='#1B2A36';x.lineWidth=3;x.stroke();x.lineCap='round';x.lineWidth=3;for(let i=0;i<6;i++){x.beginPath();x.moveTo(0,0);x.lineTo(0,-19);x.moveTo(-5.5,-16.5);x.lineTo(0,-11);x.lineTo(5.5,-16.5);x.stroke();x.rotate(Math.PI/3)}map.addImage('av-flake',x.getImageData(0,0,S,S),{pixelRatio:2})});
 map.on('styleimagemissing',e=>{if(e.id!=='cs-star'||map.hasImage('cs-star'))return;const S=56,c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d');x.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,q=i%2?9.5:21;x[i?'lineTo':'moveTo'](S/2+q*Math.cos(a),S/2+1.5+q*Math.sin(a))}x.closePath();x.lineJoin='round';x.lineWidth=9;x.strokeStyle='#ffffff';x.stroke();x.lineWidth=4;x.strokeStyle='#5c4300';x.stroke();x.fillStyle='#F2B632';x.fill();map.addImage('cs-star',x.getImageData(0,0,S,S),{pixelRatio:2})});
 map.on('styleimagemissing',e=>{if(e.id!=='pick-pin'||map.hasImage('pick-pin'))return;map.addImage('pick-pin',pinImg(),{pixelRatio:2})});
@@ -3145,7 +3256,7 @@ function buildGraph(els,mode,noSteps,ferryOk){
   const hmin=mode==='horse'?0.25:Math.min(cost('cycleway',mode),mode==='bike'?1:0.42);
   // csak a jelzett utak megtartása miatt a hálózat szétszakadhat: minden 30 pontnál nagyobb darab jöhet (az apró, elszigetelt járdadarabok nem)
   let shOk=false;for(const t of WT.values())if(t[3]){shOk=true;break}
-  return{N,A,Z,hmin,wayRel,ferry,mil,WT,shOk,mode,bkW,prW,comp,rdn:RDN,main:[...A.keys()].filter(k=>comp.get(k)===best||size.get(comp.get(k))>=30)}}
+  return{N,A,Z,hmin,wayRel,wayF,ferry,mil,WT,shOk,mode,bkW,prW,comp,rdn:RDN,main:[...A.keys()].filter(k=>comp.get(k)===best||size.get(comp.get(k))>=30)}}
 function snap(G,p){let b=null,bd=Infinity;for(const id of G.main){const d=hav(p,G.N.get(id));if(d<bd){bd=d;b=id}}return[b,bd]}
 // városi séta: a megállót „útba ejtjük”. A közeli (≤75 m) átmenő utcapontok közül azt választjuk, amelyik az előző és a következő megálló között a legkevésbé kerülő,
 // zsákutcát (egy szomszédú pont, pl. udvarba vezető járda vége) csak akkor, ha más nincs. Így nem megyünk be és jövünk vissza ugyanazon az úton minden megállónál.
@@ -3433,43 +3544,13 @@ async function computeRoute(part=null){
     if(j.cover<1)logL('warn',`Az útvonal területének csak ${Math.round(j.cover*100)}%-a esik a letöltött úthálózatba`);
     $('#verMsg').textContent='Útvonal számítása…';await sleep(20);
     let G=clMark(buildGraph(j.elements,tour.mode,ro('steps')));if(!G.main.length)throw new Error('Nincs használható úthálózat a területen.');
-    // rajzolt túra net nélkül: a rajz köztes pontjain át, egyetlen szakaszként (a BRouter helyett)
+    // rajzolt túra: a rajz köztes pontjain át, egyetlen szakaszként (közös rajzoló: drLeg)
     if(viaPack&&tour.vias?.length&&P.length===2){
-      // a sűrű rajzpontok párhuzamos ösvényekre is ráugranak, ebből lesznek a fölösleges ki-be kitérők: ritkítjuk (~200 m) őket
-      const Q=[P[0]];for(const v of tour.vias)if(hav(Q[Q.length-1],v)>=200)Q.push(v);if(Q.length>1&&hav(Q[Q.length-1],P[1])<100)Q.pop();Q.push(P[1]);
-      let sq,cur;const snapQ=()=>{const X=Q.map((p,i)=>[...snap(G,p),i]);return X.filter(([id,dd,i])=>id!=null&&(i===0||i===Q.length-1||dd<=150)).map(x=>x[0])}; // úttól (pl. a folyó közepén) messze eső rajzpont nem ránt a legközelebbi partra
-      sq=snapQ();cur=sq[0];const cuts=[];let fGuess=null;
-      if(ro('ferry')&&sq.some((x,i)=>i&&x!==sq[i-1]&&!astar(G,sq[i-1],x))){G=clMark(buildGraph(j.elements,tour.mode,ro('steps'),true));sq=snapQ();cur=sq[0];Shell.toast('A rajz vízen megy át, ezért itt kompot is használunk, pedig a kompátkelés kerülése be van kapcsolva.',6000)}
-      let hzA=null,hzlA=[];let c=[],h=[],d=0,tr=0,steps=false,fer=false,mil=false,sfA={},ssA=[],hsA=[],shA=0,estA=0,dpA=[];
-      for(let i=1;i<sq.length;i++){if(sq[i]===cur)continue;let r=astar(G,cur,sq[i]);
-        if(!r){if(i<sq.length-1&&[1,2].some(k=>sq[i+k]!=null&&sq[i+k]!==cur&&astar(G,cur,sq[i+k])))continue; // a rajzpont egy elszigetelt útdarabra esett: kihagyjuk
-          const g=await ferryGuess(G,cur,sq[i],Q);if(g){fGuess=g;r=astar(G,cur,sq[i])}}
-        // két szomszédos rajzpont közt nincs értelme sok kilométeres kerülőnek (pl. a hegy másik oldalán): ott a vonal megszakad, és kiírjuk az okát
-        let det=0;if(r&&!G.clN){const w=hav(G.N.get(cur),G.N.get(sq[i]));let far=0;if(r.d>2*w+2000){const T=[P[0],...tour.vias,P[1]],st=Math.max(1,Math.floor(r.c.length/60));for(let u=0;u<r.c.length;u+=st){let bd=Infinity;for(let k=1;k<T.length&&bd>far;k++)bd=Math.min(bd,segDist(r.c[u],T[k-1],T[k]));far=Math.max(far,bd)}}if(r.d>6*w+2500||far>1500){det=Math.round(r.d);r=null}}
-        if(!r){const a=G.N.get(cur).map(x=>+x.toFixed(5)),z=G.N.get(sq[i]).map(x=>+x.toFixed(5));if(!c.length){c=[a];h=[G.Z?.get(cur)??null]}c.push(z);h.push(G.Z?.get(sq[i])??null);cuts.push([a,z,det]);cur=sq[i];continue} // nincs átkelés: nem rajzolunk rá útvonalat
-        cur=sq[i];if(r.hz){hzA=hzA||{mt:0,mtf:0,df:0};for(const k in r.hz)hzA[k]+=r.hz[k];hzlA=hzlA.concat(r.hzl||[])}const rh=r.h||r.c.map(()=>null);
-        if(c.length){c=c.concat(r.c.slice(1));h=h.concat(rh.slice(1))}else{c=r.c;h=rh}d+=r.d;tr+=r.trail*r.d;steps||=r.steps;fer||=!!r.ferry;mil||=!!r.mil;for(const k in r.sf||{})sfA[k]=(sfA[k]||0)+r.sf[k];for(const[k,v]of r.ss||[])ssAdd(ssA,k,v);for(const[k,v]of r.hs||[])ssAdd(hsA,k,v);shA+=r.shade||0;estA+=r.sfEst||0;dpA.push(...(r.dp||[]))}
-      // oda-vissza kitérők lenyesése: ha az út ugyanabba a csomópontba ér vissza (nem csak 20 m-re, mert az a hajtűkanyarokat is levágta), és közben legfeljebb 1,5 km-t tett meg, a kört kivágjuk
-      {const L=[0];for(let i=1;i<c.length;i++)L.push(L[i-1]+hav(c[i-1],c[i]));const out=[],OL=[],OH=[];
-        for(let i=0;i<c.length;i++){let k=-1;for(let j=out.length-1;j>=0&&L[i]-OL[j]<=1500;j--)if(L[i]-OL[j]>60&&hav(out[j],c[i])<1.5){k=j}
-          // szándékosan rajzolt kitérőt (pl. kilátóhoz oda-vissza) meghagyunk: ha mély, és a rajz a csúcsáig ér
-          if(k>=0){let far=out[k],fd=0;for(let j=k+1;j<out.length;j++){const x=hav(out[k],out[j]);if(x>fd){fd=x;far=out[j]}}
-            if(fd>120&&tour.vias.some(v=>hav(v,far)<40))k=-1}
-          if(k>=0){out.length=k+1;OL.length=k+1;OH.length=k+1}else{out.push(c[i]);OL.push(L[i]);OH.push(h[i])}}
-        if(out.length>1&&out.length<c.length){let nd=0;for(let i=1;i<out.length;i++)nd+=hav(out[i-1],out[i]);if(d){tr*=nd/d;const f=nd/d;for(const k in sfA)sfA[k]*=f;shA*=f;estA*=f}d=nd;c=out;h=OH;
-          const keep=new Set(out.map(p=>p.join()));dpA=dpA.filter(x=>keep.has(x.p.join()))}}
-      if(c.length>1){const te=trimEnds(G,c,h,P[0],P[1]),loopT=hav(P[0],P[1])<5;
-        // a rajzolt túra kezdő- és végpontja az útra kerül (nem légvonalas összekötés)
-        if(te.a){const q=te.a.pt;Object.assign(tour.stops[0],{ai:q,ver:q});if(loopT)Object.assign(tour.stops[1],{ai:q,ver:q})}else{c.unshift(P[0]);h.unshift(h[0])}
-        if(te.b&&!loopT){const q=te.b.pt;Object.assign(tour.stops[1],{ai:q,ver:q})}else if(te.b&&loopT){c[c.length-1]=c[0]}else{c.push(P[1]);h.push(h.at(-1))}
-        if(loopT&&te.a&&hav(c.at(-1),c[0])>1){c.push(c[0]);h.push(h[0])}const hasH=h.every(v=>v!=null);
-        // ahol nincs átkelés, az útvonal vonala megszakad, a hiányt piros szaggatás jelzi
-        const cp=[],cm=[];if(cuts.length){let part=[c[0]];for(let i=1;i<c.length;i++){const kz=cuts.find(([a,z])=>hav(c[i-1],a)<1.5&&hav(c[i],z)<1.5);if(kz){if(part.length>1)cp.push(part);cm.push({c:[c[i-1],c[i]],d:Math.round(hav(c[i-1],c[i])),stop:null,beeline:true,cut:true,...(kz[2]?{det:kz[2]}:{})});part=[c[i]]}else part.push(c[i])}if(part.length>1)cp.push(part)}
-        const leg={c,d,steps,...(cm.length?{parts:cp,miss:cm}:{}),...(fGuess?{fguess:fGuess}:{}),...(fer?{ferry:true}:{}),...(mil?{mil:true}:{}),...(hzA?{hz:hzA,hzl:hzlA}:{}),trail:d?+(tr/d).toFixed(2):0,name:`${S[0].name} → ${S[1].name}`,...(hasH?{h}:{}),sf:sfA,ss:ssA,...(hsA.length?{hs:hsA}:{}),shade:Math.round(shA),sfEst:Math.round(estA),dp:dpA,...(G.shOk?{shOk:1}:{})};
-        alSet(G,leg);
+      const DR=await drLeg(G,P,{vias:tour.vias,sk:tour.sk,skR:tour.skR,mode:tour.mode,own:!!tour.drOwn,ferry:()=>G=clMark(buildGraph(j.elements,tour.mode,ro('steps'),true))});
+      if(DR){const leg=DR.leg,c=leg.c,h=leg.h||[],hasH=!!leg.h,cm=leg.miss||[];if(DR.a)Object.assign(tour.stops[0],{ai:DR.a,ver:DR.a});if(DR.b)Object.assign(tour.stops[1],{ai:DR.b,ver:DR.b});leg.name=`${S[0].name} → ${S[1].name}`;
         // a rajz azon része, amelyhez 150 m-en belül nincs út: ott a legközelebbi úton megy tovább
         {const T=[P[0],...tour.vias,P[1]];let u=0,m=0;for(let i=0;i<T.length;i++){const q=T[i];let bd=Infinity;for(let k=1;k<c.length&&bd>150;k++)bd=Math.min(bd,segDist(q,c[k-1],c[k]));if(bd>150){u+=i?hav(T[i-1],q):0;m=Math.max(m,bd)}}if(u>=300)leg.offS=[Math.round(u),Math.round(m)]}
-        {const a5=alLen([leg],5)+alLen([leg],6)+alLen([leg],7),X=[cm.length?`${cm.length===1?'Egy helyen':cm.length+' helyen'} megszakad a vonal, mert ott nincs a rajzot követő út`:'',a5>=20?`${fmtD(a5)} nagyon nehéz, alpesi terepen megy`:'',leg.offS?`${fmtD(leg.offS[0])} hosszan nem tudja követni a rajzot`:''].filter(Boolean);if(X.length)setTimeout(()=>Shell.toast(X.join('. ')+'. A részletek a Figyelmeztetésekben.',9000),600)}
+        {const a5=alLen([leg],5)+alLen([leg],6)+alLen([leg],7),X=[cm.length?`${cm.length===1?'Egy helyen':cm.length+' helyen'} megszakad a vonal, mert ott nincs a rajzot követő út`:'',a5>=20?`${fmtD(a5)} nagyon nehéz, alpesi terepen megy`:'',leg.offS?`${fmtD(leg.offS[0])} hosszan nem tudja követni a rajzot`:'',leg.ownD>50?`${fmtD(leg.ownD)} hosszan úton kívül megy, a rajzod szerint`:'',leg.cx?`${cxTxt([leg])} is van benne`:''].filter(Boolean);if(X.length)setTimeout(()=>Shell.toast(X.join('. ')+'. A részletek a Figyelmeztetésekben.',9000),600)}
         tour.route={legs:[leg],at:Date.now(),src:'pack'};tour.routeAlts=null;let em=' A szintprofilhoz frissítsd az országcsomagot (a régi úthálózatban még nincs magasság).';
         if(hasH)try{await elevation(tour.route);em=''}catch(e){}
         save();render();
@@ -4391,7 +4472,7 @@ function clLoad(){if(CL.ld)return CL.ld;return CL.ld=(async()=>{
 setTimeout(()=>{clLoad();clNeed()},1500);addEventListener('online',()=>{clLoad();clNeed()});document.addEventListener('visibilitychange',()=>{if(!document.hidden){clLoad();clNeed()}});map.on('moveend',()=>{if(opt.cls)clNeed()});
 const clFe=(o,s)=>({type:'Feature',properties:{s,i:o.id},geometry:{type:'MultiPolygon',coordinates:o.g}});
 function clDraw(){const t=CL.day=clIso();setOV('cls',FC((CL.L||[]).map(o=>clOn(o,t)?clFe(o,0):clSoon(o)?clFe(o,1):null).filter(Boolean)))}
-function clLayer(on){opt.cls=on;ls('opt',opt);$('#optCls').checked=on;vis(['cls-fill','cls-line','cls-line2','rdis','rdis1','rdis2','rdis0'],on);if(on)clNeed();if(on)clLoad().then(()=>{if(!CL.hu)Shell.toast('A magyar korlátozások listája még nem töltődött le. Próbáld meg később, internettel.',5000)})}
+function clLayer(on){opt.cls=on;ls('opt',opt);$('#optCls').checked=on;vis(['cls-fill','cls-hat','cls-line','cls-line2','rdis','rdis1','rdis2','rdis0'],on);if(on)clNeed();if(on)clLoad().then(()=>{if(!CL.hu)Shell.toast('A magyar korlátozások listája még nem töltődött le. Próbáld meg később, internettel.',5000)})}
 const clIn=(o,p)=>p[1]>=o.b[0]&&p[1]<=o.b[2]&&p[0]>=o.b[1]&&p[0]<=o.b[3]&&o.g.some(P=>pkInPoly([p[1],p[0]],P[0])&&!P.slice(1).some(h=>pkInPoly([p[1],p[0]],h)));
 // a lezárt turistaút vékony vonal: ott a koppintás környékén kirajzolt vonal számít
 const clPx=(pt,L)=>{try{return map.queryRenderedFeatures([[pt.x-11,pt.y-11],[pt.x+11,pt.y+11]],{layers:L.filter(l=>map.getLayer(l))}).map(f=>f.properties.i)}catch(e){return[]}};
@@ -4714,7 +4795,7 @@ function prStyle(D){const keep={},set={hs:true,ct:true,tr:true,poi:true,poi2:fal
   st.sources['pr-r']=GJ(D.seg.map(x=>ln(x.Q,{g:x.gap?1:0})));st.sources['pr-c']=GJ(D.cls.map(h=>clFe(h.o,0)));
   let at=st.layers.findIndex(l=>l.id==='tr-badge');if(at<0)at=st.layers.findIndex((l,i)=>l.type==='symbol'&&!st.layers.slice(i).some(x=>x.type==='line'));if(at<0)at=st.layers.length;
   const J={'line-cap':'round','line-join':'round'};
-  st.layers.splice(at,0,{id:'pr-cf',type:'fill',source:'pr-c',paint:{'fill-color':'#B71C1C','fill-opacity':.13}},{id:'pr-cl',type:'line',source:'pr-c',layout:J,paint:{'line-color':'#8E0000','line-width':2,'line-dasharray':[3,2]}},
+  st.layers.splice(at,0,{id:'pr-cf',type:'fill',source:'pr-c',paint:{'fill-color':'#B71C1C','fill-opacity':.13}},{id:'pr-cl',type:'line',source:'pr-c',layout:J,paint:{'line-color':'#8E0000','line-width':2}},
     {id:'pr-case',type:'line',source:'pr-r',filter:['==',['get','g'],0],layout:J,paint:{'line-color':'#fff','line-width':8.5,'line-opacity':.95}},{id:'pr-line',type:'line',source:'pr-r',filter:['==',['get','g'],0],layout:J,paint:{'line-color':'#1A1766','line-width':4.6}},
     {id:'pr-gap',type:'line',source:'pr-r',filter:['==',['get','g'],1],paint:{'line-color':'#8E0000','line-width':2.4,'line-dasharray':[2,2]}});return st}
 // a hiányzó ikonok a fő térkép rajzolóitól jönnek; a jelzés mellé betű is kerül (fekete-fehérben is olvasható)
@@ -5958,7 +6039,7 @@ function reverseTour(){if(tour.mp){mpReverse();return}const S=tour.stops;
   if(tour.multiDay&&!S[0].day&&!S[0].overnight)S[0].day=1; // a kiindulópontból cél lesz: az utolsó naphoz kell tartoznia
   if(tour.multiDay){const N=tour.multiDay;for(const s of S){if(!s.day)continue;if(s.overnight){if(s.day<N)s.day=N-s.day;else{s.day=1;s.overnight=false}}else s.day=N+1-s.day}}
   if(S.at(-1)?.kind==='back'&&S.length>3)tour.stops=[S[0],...S.slice(1,-1).reverse(),S.at(-1)];else S.reverse();
-  tour.vias?.reverse();tour.routeAlts=null;stEdRender();changed()}
+  tour.vias?.reverse();tour.sk?.reverse();tour.routeAlts=null;stEdRender();changed()}
 // köztes cél: oda soroljuk be, ahol a legkisebb kerülőt jelenti (légvonalban)
 function bestIns(p){const S=tour.stops,P=S.map(s=>pos(s));let bi=S.length-(S.at(-1)?.kind==='back'?1:0),bd=Infinity;
   const last=S.at(-1)?.kind==='back'?S.length-1:S.length;
@@ -7978,7 +8059,12 @@ if(tour?.mode==='horse'&&!opt.horseP)setHorseP(true,{keepMode:true});
 
 /* ===== Szakasz átrajzolása: két pont az útvonalon, közte új szakasz ujjal; az útvonal a köztes útpontokból újra számolódik ===== */
 const SE={on:false,step:0,A:null,B:null,pts:null,stroke:[],drawing:false,prev:null};
-function seIdx(){const out=[];(tour?.route?.legs||[]).forEach((l,li)=>{if(l.gap||tour.mp&&(l.veh||l.rest||l.c.length<2))return;l.c.forEach((p,k)=>out.push({li,k,p}))});return out}
+// oda-vissza kitérőnél csak az odaút pontjai kellenek (a vissza ugyanaz megfordítva)
+const seEndK=li=>{const n=tour.route.legs[li].c.length;if(!tour.mp)return n-1;const w=mpWalk(tour.mp).W[li+1],x=w&&tour.mp[w.k];return x&&!w.stay&&mpX2(x)===2?(n-1)>>1:n-1};
+function seIdx(){const out=[];(tour?.route?.legs||[]).forEach((l,li)=>{if(l.gap||tour.mp&&(l.veh||l.rest||l.c.length<2))return;const e=seEndK(li);l.c.forEach((p,k)=>{if(k<=e)out.push({li,k,p})})});return out}
+// az útvonal minden áthaladása a koppintott helyen: ahol a túra többször jár ugyanott, a két pont közti legrövidebb rész számít
+function seHits(q,tol=3){const D=SE.pts.map(x=>{const s=map.project(ll(x.p));return Math.hypot(s.x-q.x,s.y-q.y)}),bd=D.reduce((a,b)=>Math.min(a,b),Infinity);if(!(bd<=40))return[];const out=[];let g=null;
+  D.forEach((d,i)=>{if(d>bd+tol){g=null;return}if(g&&SE.pts[g.i].li===SE.pts[i].li){if(d<g.d){g.d=d;g.i=i}}else out.push(g={d,i})});return out.sort((a,b)=>a.d-b.d).map(z=>SE.pts[z.i])}
 function seMsg(){const t=['','Koppints az útvonalra oda, ahol a módosítás kezdődik.','Koppints oda, ahol a módosítás véget ér.','Húzd be ujjal az új szakaszt a két jelölt pont között. Az új vonal az utakhoz igazodik.'][SE.step]||'';
   $('#segTxt').textContent=t;$('#segOk').disabled=!(SE.step===3&&SE.stroke.length>1);$('#segBack').disabled=SE.step===1}
 function seDraw(){const F=[];if(SE.A)F.push({type:'Feature',properties:{},geometry:{type:'Point',coordinates:ll(SE.A.p)}});if(SE.B)F.push({type:'Feature',properties:{},geometry:{type:'Point',coordinates:ll(SE.B.p)}});
@@ -7990,9 +8076,9 @@ function seStart(){if(!tour?.route?.legs?.length){Shell.toast('Előbb tervezz ú
   Shell.close();if(tour.mp){MP.sel=null;setOV('pick',FC())}Shell.stopFollow?.();Object.assign(SE,{on:true,mp:!!tour.mp,step:1,A:null,B:null,stroke:[],pts:seIdx(),prev:null});document.body.classList.add('segedit');$('#segBar').hidden=false;
   $('#segNo').textContent='Mégse';$('#segBack').textContent='Vissza';$('#segOk').textContent='Kész';seMsg();seDraw()}
 function seEnd(){SE.on=false;SE.step=0;SE.drawing=false;document.body.classList.remove('segedit');$('#segBar').hidden=true;setOV('segm',FC());setOV('sketch',FC());try{map.dragPan.enable()}catch(e){}}
-map.on('click',e=>{if(!SE.on||SE.step>2)return;const q=e.point;let best=null,bd=Infinity;for(const x of SE.pts){const s=map.project(ll(x.p)),d=Math.hypot(s.x-q.x,s.y-q.y);if(d<bd){bd=d;best=x}}
-  if(!best||bd>40){Shell.toast('Az útvonal vonalára koppints (nagyíts rá, ha kell).',2500);return}
-  if(SE.step===1){SE.A=best;SE.step=2}else{if(best===SE.A){Shell.toast('Válassz egy másik pontot az útvonalon.',2000);return}let a=SE.A,b=best;if(SE.pts.indexOf(b)<SE.pts.indexOf(a))[a,b]=[b,a];if(SE.mp&&!seMpOk(a,b)){Shell.toast('A két pont között járműves rész vagy oda-vissza kitérő van. Jelölj ki rövidebb szakaszt.',4500);return}SE.A=a;SE.B=b;SE.step=3;map.dragPan.disable();seMsg();if(!(SE.mp&&[a,b].every(x=>{const s=map.project(ll(x.p)),c=map.getContainer();return s.x>8&&s.y>40&&s.x<c.clientWidth-8&&s.y<c.clientHeight-($('#segBar').offsetHeight||110)-20}))){const Q=SE.pts.slice(SE.pts.indexOf(a),SE.pts.indexOf(b)+1).map(x=>x.p),la=Q.map(q=>q[0]),lo=Q.map(q=>q[1]),h=$('#segBar').offsetHeight||110;map.fitBounds([[Math.min(...lo),Math.min(...la)],[Math.max(...lo),Math.max(...la)]],{padding:{top:90,bottom:h+60,left:60,right:60},maxZoom:16,duration:400})}}
+map.on('click',e=>{if(!SE.on||SE.step>2)return;const q=e.point;const HT=seHits(q);let best=HT[0];
+  if(!best){Shell.toast('Az útvonal vonalára koppints (nagyíts rá, ha kell).',2500);return}
+  if(SE.step===1){SE.A=best;SE.CA=HT;SE.step=2}else{if(HT.includes(SE.A)){Shell.toast('Válassz egy másik pontot az útvonalon.',2000);return}let a=SE.A,b=best;{const C=[];for(const x of SE.CA||[a])for(const y of HT){const i=SE.pts.indexOf(x),j=SE.pts.indexOf(y);if(i!==j)C.push({a:i<j?x:y,b:i<j?y:x,n:Math.abs(i-j),no:SE.mp?seMpNo(i<j?x:y,i<j?y:x):''})}C.sort((x,y)=>!!x.no-!!y.no||x.n-y.n||SE.pts.indexOf(x.a)-SE.pts.indexOf(y.a));const z=C[0];if(!z)return;if(z.no){Shell.toast(z.no,7000);return}a=z.a;b=z.b}SE.A=a;SE.B=b;SE.step=3;map.dragPan.disable();seMsg();if(!(SE.mp&&[a,b].every(x=>{const s=map.project(ll(x.p)),c=map.getContainer();return s.x>8&&s.y>40&&s.x<c.clientWidth-8&&s.y<c.clientHeight-($('#segBar').offsetHeight||110)-20}))){const Q=SE.pts.slice(SE.pts.indexOf(a),SE.pts.indexOf(b)+1).map(x=>x.p),la=Q.map(q=>q[0]),lo=Q.map(q=>q[1]),h=$('#segBar').offsetHeight||110;map.fitBounds([[Math.min(...lo),Math.min(...la)],[Math.max(...lo),Math.max(...la)]],{padding:{top:90,bottom:h+60,left:60,right:60},maxZoom:16,duration:400})}}
   seMsg();seDraw()});
 {const cv=map.getCanvasContainer();
   const sp=new Set();
@@ -8012,7 +8098,7 @@ $('#segOk').onclick=async()=>{if(SE.step===4){SE.prev=null;seEnd();return}if(SE.
   const nv=[...sample(before),A.p,...S,B.p,...thin(after,250).slice(0,-1)];
   // a két pont közötti megállók kimaradnak (a szakasz helyett az új vonal van)
   const drop=B.li-A.li,removed=tour.stops.slice(A.li+1,B.li+1).map(x=>x.name);
-  if(tour.drawn&&tour.stops.length===2&&tour.vias){const all=[...legs.slice(0,A.li).flatMap(l=>l.c),...nv,...legs.slice(B.li+1).flatMap(l=>l.c)];tour.vias=thin(all,120).slice(1,-1)}
+  if(tour.drawn&&tour.stops.length===2&&tour.vias){const all=[...legs.slice(0,A.li).flatMap(l=>l.c),...nv,...legs.slice(B.li+1).flatMap(l=>l.c)];tour.vias=thin(all,120).slice(1,-1);if(tour.sk){tour.sk=simplify(thin(all,10),8);tour.skR=40}}
   else{if(drop)tour.stops.splice(A.li+1,drop);LV.splice(A.li,drop+1,nv);tour.legVias=LV}
   SE.prev=prev;SE.step=4;$('#segTxt').textContent='Útvonal számítása az új szakasszal…';$('#segOk').disabled=true;$('#segBack').disabled=true;setOV('segm',FC());
   tour.route=null;tour.routeAlts=null;save();render();await computeRoute();
@@ -8023,24 +8109,27 @@ $('#segOk').onclick=async()=>{if(SE.step===4){SE.prev=null;seEnd();return}if(SE.
   $('#segNo').textContent='Visszavonás';$('#segOk').textContent='Rendben';$('#segOk').disabled=false;$('#segBack').disabled=true};
 $('#segBtn').onclick=seStart;$('#mpRd').onclick=seStart;
 /* a térképes tervben: a két kijelölt pont közti rész cserélődik, a szakasz többi része és a pontok megmaradnak; az új vonal a pontnál tárolódik (rajz) */
-function seMpOk(a,b){const W=mpWalk(tour.mp).W,V=tour.route.legs;if(W.length!==V.length+1)return false;for(let i=a.li;i<=b.li;i++)if(V[i].veh||V[i].rest||V[i].gap||tour.mp[W[i+1].k].role==='side')return false;return true}
+// miért nem rajzolható át a két pont közti rész ('' = átrajzolható). Egy szakaszon belül mindig lehet, kitérőn is
+function seMpNo(a,b){const W=mpWalk(tour.mp).W,V=tour.route?.legs||[],L=tour.mp;if(W.length!==V.length+1)return'Az útvonal még számolódik. Várj egy pillanatot, és koppints újra.';if(a.li===b.li)return'';
+  for(let i=a.li;i<=b.li;i++){const x=L[W[i+1].k],f=L[W[i+1].from];if(V[i].veh)return`A két pont között járművel mész (${f.n} → ${x.n}), ezt nem lehet átrajzolni. Mindkét pontot a járműves rész elé, vagy mindkettőt mögé tedd.`;
+    if(V[i].rest)return`A két pont között pihenőnap van (${x.n}). Mindkét pontot elé, vagy mindkettőt mögé tedd.`;if(x.role==='side'&&(i===a.li||i===b.li))return`Az egyik pont egy kitérőn van (${x.n}), a másik a túra fő útvonalán. Mindkettőt a kitérőre, vagy mindkettőt a fő útvonalra tedd.`}return''}
 const seAsk=n=>new Promise(res=>{const D=$('#segDlg'),one=n.length===1;$('#segDlgT').textContent=one?'Megálló a kijelölt részen':'Megállók a kijelölt részen';$('#segDlgP').textContent=`A két pont között ${one?'ez van':'ezek vannak'}: ${n.join(', ')}. Ha ${one?'marad':'maradnak'}, az új vonal ${one?'azon':'azokon'} is átmegy.`;D.querySelector('[data-a=keep]').textContent=one?'Maradjon a tervben':'Maradjanak a tervben';D.querySelector('[data-a=drop]').textContent=one?'Kimarad':'Kimaradnak';
   let v='';D.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{v=b.dataset.a;D.close()});D.onclose=()=>res(v);D.showModal()});
-async function seMpDone(){const T=tour,L=T.mp,W=mpWalk(L).W,V=T.route.legs,A=SE.A,B=SE.B,m=T.mode,MID=W.slice(A.li+1,B.li+1).map(w=>L[w.k]);let keep=true;
-  if(MID.length){const a=await seAsk(MID.map(x=>x.n));if(!a||tour!==T||!SE.on)return;keep=a==='keep'}
+async function seMpDone(){const T=tour,L=T.mp,W=mpWalk(L).W,V=T.route.legs,A=SE.A,B=SE.B,m=T.mode,MIDA=W.slice(A.li+1,B.li+1).map(w=>L[w.k]),MID=MIDA.filter(x=>x.role!=='side'),lp=A.li===B.li&&L[W[A.li+1].k].role==='side'&&mpX2(L[W[A.li+1].k])===1;let keep=true;
+  if(MIDA.length){const a=await seAsk(MIDA.map(x=>x.n));if(!a||tour!==T||!SE.on)return;keep=a==='keep'}
   let S=SE.stroke.slice();if(hav(S[0],B.p)+hav(S.at(-1),A.p)<hav(S[0],A.p)+hav(S.at(-1),B.p))S.reverse();
   $('#segTxt').textContent='A rajz illesztése az utakhoz…';$('#segOk').disabled=true;$('#segBack').disabled=true;
   const cut=(l,i,j)=>{const c=l.c.slice(i,j+1);if(c.length<2)return null;let d=0;for(let k=1;k<c.length;k++)d+=hav(c[k-1],c[k]);const K=new Set(c.map(v=>v.join())),pc=G=>(G||[]).map(g=>g.filter(v=>K.has(v.join()))).filter(g=>g.length>1),ow=pc(l.own),cx=pc(l.cx);
     return{c,d,...(cx.length?{cx}:{}),...(Array.isArray(l.h)&&l.h.length===l.c.length?{h:l.h.slice(i,j+1)}:{}),trail:l.trail||0,steps:!!l.steps,dp:(l.dp||[]).filter(z=>c.some(v=>hav(v,z.p)<3)),miss:[],...(ow.length?{own:ow,ownD:Math.round(ow.reduce((n,g)=>{for(let q=1;q<g.length;q++)n+=hav(g[q-1],g[q]);return n},0)),parts:pc(l.parts)}:{})}};
-  const mpp=40075016*Math.cos(A.p[0]*Math.PI/180)/(512*2**map.getZoom()),R=Math.max(40,Math.min(150,mpp*24)),PT=[A.p,...(keep?MID.map(x=>x.p):[]),B.p],N=[];let from=0;
+  const mpp=40075016*Math.cos(A.p[0]*Math.PI/180)/(512*2**map.getZoom()),R=Math.max(40,Math.min(150,mpp*24)),PT=[A.p,...(keep?MID.map(x=>x.p):[]),B.p],N=[],dcx={};let from=0;
   try{for(let i=1;i<PT.length;i++){let to=S.length-1;if(i<PT.length-1){let bd=Infinity;for(let k=from;k<S.length;k++){const d=hav(S[k],PT[i]);if(d<bd){bd=d;to=k}}}
-      const D=S.slice(from,to+1);from=to;let l=D.length>1?await mpDrawLeg({p:PT[i-1]},{p:PT[i]},D,m,R):null;if(!l){l=await mpLeg({p:PT[i-1]},{p:PT[i]},m);if(l.gap)l=null}if(!l)throw 0;N.push(l)}}
+      const D=S.slice(from,to+1);from=to;let l=D.length>1?await mpDrawLeg({p:PT[i-1]},{p:PT[i]},D,m,R,dcx):null;if(dcx.cancel){if(SE.on){SE.stroke=[];seDraw();seMsg()}return}if(!l){l=await mpLeg({p:PT[i-1]},{p:PT[i]},m);if(l.gap)l=null}if(!l)throw 0;N.push(l)}}
   catch(e){if(e)console.error(e);if(SE.on){SE.stroke=[];seDraw();seMsg()}Shell.toast('Az új részt nem sikerült megrajzolni, az eredeti útvonal maradt. Próbáld újra.',4500);return}
   if(tour!==T||!SE.on||T.mp!==L)return;
-  const Z=keep?[...MID,L[W[B.li+1].k]]:[L[W[B.li+1].k]],F=[L[W[A.li+1].from],...(keep?MID:[])],J=Z.map((_,i)=>mpJoin([i===0?cut(V[A.li],0,A.k):null,N[i],i===Z.length-1?cut(V[B.li],B.k,V[B.li].c.length-1):null]));
+  const Z=keep?[...MID,L[W[B.li+1].k]]:[L[W[B.li+1].k]],F=[L[W[A.li+1].from],...(keep?MID:[])],J=Z.map((_,i)=>mpJoin([i===0?cut(V[A.li],0,A.k):null,N[i],i===Z.length-1?cut(V[B.li],B.k,seEndK(B.li)):null]));
   SE.step=4;setOV('segm',FC());setOV('sketch',FC());const own=N.reduce((a,l)=>a+(l.ownD||0),0),cxT=cxTxt(N);
-  await mpDo(l=>{if(!keep)for(const x of MID)l.splice(l.indexOf(x),1);Z.forEach((y,i)=>{y.by='draw';y.dr={a:F[i].p.join(),l:J[i]};delete y.skip})});
-  if(!SE.on||SE.step!==4)return;$('#segTxt').textContent=`Kész: az útvonal az új részen megy${own>50?`, ebből ${fmtD(own)} úton kívül, a rajzod szerint`:''}.${cxT?` Ebből ${cxT}. Indulás előtt kérdezz rá.`:''}${!keep?` Kimaradt: ${MID.map(x=>x.n).join(', ')}.`:''}`;
+  await mpDo(l=>{if(!keep)for(const x of MIDA)l.splice(l.indexOf(x),1);Z.forEach((y,i)=>{y.by='draw';y.dr={a:F[i].p.join(),l:J[i],...(lp?{loop:true}:{})};if(lp&&!J[i].c.some(q=>hav(q,y.p)<60)){let f=J[i].c[0],fd=0;for(const q of J[i].c){const d=hav(q,F[i].p);if(d>fd){fd=d;f=q}}y.p=[+f[0].toFixed(6),+f[1].toFixed(6)]}delete y.skip})});
+  if(!SE.on||SE.step!==4)return;$('#segTxt').textContent=`Kész: az útvonal az új részen megy${own>50?`, ebből ${fmtD(own)} úton kívül, a rajzod szerint`:''}.${cxT?` Ebből ${cxT}. Indulás előtt kérdezz rá.`:''}${!keep?` Kimaradt: ${MIDA.map(x=>x.n).join(', ')}.`:''}`;
   $('#segNo').textContent='Visszavonás';$('#segOk').textContent='Rendben';$('#segOk').disabled=false}
 
 /* --- lovas réteg: ha a letöltött jelzésrétegben még nincs lovas adat, szólunk --- */
@@ -8079,7 +8168,7 @@ function mpDraw(a,b,done,back){if(!pkReady('graph').length)Shell.toast('Ehhez a 
   if(b&&hav(a.p,b.p)>60)map.fitBounds([[Math.min(a.p[1],b.p[1]),Math.min(a.p[0],b.p[0])],[Math.max(a.p[1],b.p[1]),Math.max(a.p[0],b.p[0])]],{padding:{top:110,bottom:150,left:60,right:60},maxZoom:15,duration:500});else map.easeTo({center:ll(a.p),zoom:Math.max(12,Math.min(map.getZoom(),14)),duration:500});
   setDraw(true);Shell.toast(b?`Húzd végig az ujjad az úton: ${a.n} → ${b.n}. Több vonással is rajzolhatsz, a végén: Kész. A térkép mozgatásához kapcsold ki a ceruzát.`:`Rajzold meg a kirándulást: ${a.n} a kezdete és a vége. Több vonással is rajzolhatsz, a végén: Kész.`,8000);
   INSDRAW=async D=>{const mpp=40075016*Math.cos(a.p[0]*Math.PI/180)/(512*2**map.getZoom()),R=Math.max(40,Math.min(150,mpp*24));DM.on=false;setOV('pick',FC());
-    if(!D||D.length<2){back?.();return}W.open('A rajz illesztése az utakhoz');W.step('Ahol van út a rajz mellett, arra húzzuk');let l=null;try{l=await mpDrawLeg(a,b||a,D,tour?.mode||'hike',R)}catch(e){console.error(e)}W.close();
+    if(!D||D.length<2){back?.();return}W.open('A rajz illesztése az utakhoz');W.step('Ahol van út a rajz mellett, arra húzzuk');let l=null;const cx={};try{l=await mpDrawLeg(a,b||a,D,tour?.mode||'hike',R,cx)}catch(e){console.error(e)}W.close();if(cx.cancel){back?.();return}
     if(!l){Shell.toast('A rajzot nem sikerült feldolgozni. Próbáld újra.',4000);back?.();return}{const t=cxTxt([l]);if(t)Shell.toast(`A rajzodból ${t}. Indulás előtt kérdezz rá.`,7000)}done({a:a.p.join(),l,...(b?{}:{loop:true})})}}
 /* A térképen látszó, de a gyalogos úthálózatból hiányzó jelzett utak (az OSM-ben lezárt, gyalog tiltott, vagy a csomagból kimaradt). A tervező magától nem visz arra,
    de ha a rajz rajtuk megy, ezekhez is illesztünk, és kiírjuk. A gráfba 'tx' azonosítójú élként kerülnek. Visszaad: a hozzáadott hossz (m). */
@@ -8102,58 +8191,27 @@ function txAdd(G,b){let F=[];try{F=trailFeats()}catch(e){}if(!F.length||!G)retur
 const cxLen=L=>L.reduce((a,l)=>a+(l.cx||[]).reduce((n,g)=>{for(let i=1;i<g.length;i++)n+=hav(g[i-1],g[i]);return n},0),0);
 const cxTxt=L=>{const d=cxLen(L);return d>=50?`${fmtD(d)} olyan jelzett úton, amely a gyalogos úthálózatból hiányzik (lezárt, tiltott vagy hiányos adat)`:''},rtTxt=L=>[alTxt(L),secTxt(L),cxTxt(L)].filter(Boolean).join('; ');
 function mpDrawStop(){if(!DM.on)return;DM.on=false;setOV('pick',FC());const f=DM.back;DM.back=null;f?.()}
-async function mpDrawLeg(a,b,D,m,R){const len=c=>{let d=0;for(let i=1;i<c.length;i++)d+=hav(c[i-1],c[i]);return d};D=D.map(q=>[+q[0].toFixed(6),+q[1].toFixed(6)]);
+// ctx: egy művelet közös válasza az úttalan részre ({v:'keep'|'drop'}, off: hány méter), ctx.cancel: mégse
+async function mpDrawLeg(a,b,D,m,R,ctx={}){const len=c=>{let d=0;for(let i=1;i<c.length;i++)d+=hav(c[i-1],c[i]);return d};D=D.map(q=>[+q[0].toFixed(6),+q[1].toFixed(6)]);
   if(hav(D[0],a.p)+hav(D.at(-1),b.p)>hav(D[0],b.p)+hav(D.at(-1),a.p))D=D.slice().reverse();
   // ha nem a ponttól kezdted a rajzot, a hiányzó részt az app keresi meg
   const con=async(p,q)=>{if(hav(p,q)<=250)return null;const l=await mpLeg({p},{p:q},m);return l.gap||mpOff(l)>0?null:l},pre=await con(a.p,D[0]),post=await con(D.at(-1),b.p);
-  const P=[...(pre?[]:[a.p]),...D,...(post?[]:[b.p])],T=[P[0]];for(const q of P.slice(1,-1))if(hav(T.at(-1),q)>=8)T.push(q);T.push(P.at(-1));
-  const Q=[T[0]];for(let i=1;i<T.length;i++){const n=Math.max(1,Math.ceil(hav(T[i-1],T[i])/25));for(let k=1;k<=n;k++)Q.push([T[i-1][0]+(T[i][0]-T[i-1][0])*k/n,T[i-1][1]+(T[i][1]-T[i-1][1])*k/n])}
-  let G=null;try{const la=Q.map(q=>q[0]),lo=Q.map(q=>q[1]),j=await pkGraphEls([Math.min(...la)-.004,Math.min(...lo)-.006,Math.max(...la)+.004,Math.max(...lo)+.006]);if(j)G=buildGraph(j.elements,m,false);if(G&&(m==='hike'||m==='walk')&&txAdd(G,[Math.min(...la)-.004,Math.min(...lo)-.006,Math.max(...la)+.004,Math.max(...lo)+.006]))for(const[k,p]of G.N)if(String(k)[0]==='t'&&!G.Z.has(k)){const z=await demAt(p);if(z!=null)G.Z.set(k,z)}}catch(e){console.error(e)}
-  const kx=Math.cos(Q[0][0]*Math.PI/180)*111320,ky=110540,X=p=>[p[1]*kx,p[0]*ky],E=[],gr=new Map(),gk=(x,y)=>Math.floor(x/200)+'_'+Math.floor(y/200);
-  if(G){const seen=new Set();for(const[u,L]of G.A)for(const e of L){const v=e[0];if(G.ferry?.has(e[4])||String(e[4]).startsWith('f'))continue;const k=u<v?u+'_'+v:v+'_'+u;if(seen.has(k))continue;seen.add(k);const A=X(G.N.get(u)),B=X(G.N.get(v)),n=Math.max(1,Math.ceil(Math.hypot(B[0]-A[0],B[1]-A[1])/120)),i=E.length;E.push({u,v,A,B,w:e[4],tr:e[3],L:hav(G.N.get(u),G.N.get(v))});
-      const cs=new Set();for(let q=0;q<=n;q++)cs.add(gk(A[0]+(B[0]-A[0])*q/n,A[1]+(B[1]-A[1])*q/n));for(const c of cs)(gr.get(c)||gr.set(c,[]).get(c)).push(i)}}
-  const prj=(q,e)=>{const dx=e.B[0]-e.A[0],dy=e.B[1]-e.A[1],l2=dx*dx+dy*dy,t=l2?Math.max(0,Math.min(1,((q[0]-e.A[0])*dx+(q[1]-e.A[1])*dy)/l2)):0;return[t,Math.hypot(e.A[0]+dx*t-q[0],e.A[1]+dy*t-q[1])]};
-  const near=q=>{const x=X(q),cx=Math.floor(x[0]/200),cy=Math.floor(x[1]/200);let b=null;const S=new Set();for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(const k of gr.get((cx+i)+'_'+(cy+j))||[])S.add(k);for(const k of S){const[t,d]=prj(x,E[k]);if(d<=R&&(!b||d<b.d))b={e:E[k],t,d}}return b};
-  // a rajzpont közelében lévő összes út egy-egy pontja, közelség szerint: több párhuzamos út közül a teljes rajz alapján választunk
-  const nearAll=q=>{const x=X(q),cx=Math.floor(x[0]/200),cy=Math.floor(x[1]/200),S=new Set(),C=[],o=[];for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(const k of gr.get((cx+i)+'_'+(cy+j))||[])S.add(k);for(const k of S){const[t,d]=prj(x,E[k]);if(d<=R)C.push({e:E[k],t,d})}C.sort((a,b)=>a.d-b.d);
-    const nt=new Set();for(const c of C){const p=c.t<1e-6?c.e.u:c.t>1-1e-6?c.e.v:null;if(p!=null){if(nt.has(p))continue;nt.add(p)}
-      // ugyanannak az útnak egy közeli másik darabja nem új választás
-      if(o.filter(z=>z.e.w===c.e.w).length>=2)continue;o.push(c);if(o.length>=12)break}return o};
-  const N=Q.map(near),on=N.map(x=>!!x),flip=(val,min)=>{for(let i=0;i<on.length;){let j=i;while(j<on.length&&on[j]===on[i])j++;if(on[i]===val&&(j-i)*25<min&&(i>0||j<on.length)&&!(val&&j-i===on.length))for(let k=i;k<j;k++)on[k]=!val;i=j}};
-  flip(false,Math.max(100,R*1.5));flip(true,Math.max(120,R*2)); // rövid kihagyás az úton belül; egy út puszta keresztezése nem számít
-  const pt=x=>{const a=G.N.get(x.e.u),b=G.N.get(x.e.v);return[a[0]+(b[0]-a[0])*x.t,a[1]+(b[1]-a[1])*x.t]},zt=x=>{const a=G.Z?.get(x.e.u),b=G.Z?.get(x.e.v);return a!=null&&b!=null?a+(b-a)*x.t:null};
-  // egy rövid darab útja a gráfban, csak a rajzhoz közeli éleken
-  const corr=(i0,i1)=>{const K=Q.slice(Math.max(0,i0-8),i1+9).map(X),dK=p=>{let m=Infinity;for(let i=1;i<K.length;i++){const A=K[i-1],B=K[i],dx=B[0]-A[0],dy=B[1]-A[1],l2=dx*dx+dy*dy,t=l2?Math.max(0,Math.min(1,((p[0]-A[0])*dx+(p[1]-A[1])*dy)/l2)):0;m=Math.min(m,Math.hypot(A[0]+dx*t-p[0],A[1]+dy*t-p[1]))}return m},wc=new Map();
-    const wt=(u,v)=>{const k=u<v?u+'_'+v:v+'_'+u;let w=wc.get(k);if(w!==undefined)return w;const A=X(G.N.get(u)),B=X(G.N.get(v)),L=Math.hypot(B[0]-A[0],B[1]-A[1]),n=Math.max(1,Math.ceil(L/40));let s=0,mx=0;for(let q=0;q<=n;q++){const d=dK([A[0]+(B[0]-A[0])*q/n,A[1]+(B[1]-A[1])*q/n]);s+=d;mx=Math.max(mx,d)}w=mx>R*1.8+20?null:L*(1+2*s/(n+1)/R);wc.set(k,w);return w};return wt};
-  const routes=(x,Y,wt)=>{const g=new Map(),pv=new Map(),H=new Heap(),Lx=x.e.L,add=(n,d,p)=>{if(d<(g.get(n)??Infinity)){g.set(n,d);pv.set(n,p);H.push([d,n])}};add(x.e.u,x.t*Lx,null);add(x.e.v,(1-x.t)*Lx,null);const done=new Set();
-    while(H.size){const[,u]=H.pop();if(done.has(u))continue;done.add(u);for(const e of G.A.get(u)||[]){const w=wt(u,e[0]);if(w!=null)add(e[0],g.get(u)+w,[u,e[4],e[3]])}}
-    return Y.map(y=>{if(x.e===y.e){const L=Math.abs(x.t-y.t)*x.e.L;return{w:L*(1+(x.d+y.d)/R),c:[pt(x),pt(y)],h:[zt(x),zt(y)],ew:[[x.e.w,L,x.e.tr]]}}const Ly=y.e.L,c1=(g.get(y.e.u)??Infinity)+y.t*Ly,c2=(g.get(y.e.v)??Infinity)+(1-y.t)*Ly,z=c1<=c2?y.e.u:y.e.v;if(!isFinite(Math.min(c1,c2)))return null;const ids=[z],ew=[];for(let k=z;pv.get(k);){const[p,w,tr]=pv.get(k);ew.push([w,hav(G.N.get(p),G.N.get(k)),tr]);ids.push(p);k=p}ids.reverse();ew.reverse();
-    const s=ids[0]===x.e.u?x.t*Lx:(1-x.t)*Lx,t=z===y.e.u?y.t*Ly:(1-y.t)*Ly;return{w:Math.min(c1,c2),c:[pt(x),...ids.map(i=>G.N.get(i)),pt(y)],h:[zt(x),...ids.map(i=>G.Z?.get(i)??null),zt(y)],ew:[[x.e.w,s,x.e.tr],...ew,[y.e.w,t,y.e.tr]]}})};
-  // darabok: út melletti rész 250–400 m-enként rögzített pontokkal, a többi a rajz maga
-  const S=[],own=(i,j)=>{const c=Q.slice(i,j+1);if(S.at(-1)?.o)S.at(-1).c.push(...c.slice(1));else S.push({o:true,c})},stp=Math.max(8,Math.round(R*3/25));
-  for(let i=0;i<on.length;){let j=i;while(j+1<on.length&&on[j+1]===on[i])j++;if(!on[i]){own(Math.max(0,i-1),Math.min(on.length-1,j+1));i=j+1;continue}
-    const A=[];for(let k=i;k<=j;k+=stp){let b=null;for(let q=k===i?i:Math.max(i,k-3);q<=Math.min(j,k===i?i+2:k+3);q++)if(N[q]&&(!b||N[q].d<N[b].d||b==null))b=q;if(b!=null&&(!A.length||b>A.at(-1)))A.push(b)}
-    let e=j;while(e>i&&!N[e])e--;if(e>A.at(-1)){if(e-A.at(-1)<stp/2&&A.length>1)A.pop();A.push(e)}
-    // a rögzített pontoknál az a lánc nyer, amelyik végig összefüggő úton a legközelebb jár a rajzhoz; saját nyomvonal csak ott marad, ahol egyik út sem visz tovább
-    const CA=A.map(k=>nearAll(Q[k])),DP=[CA[0].map(c=>({s:c.d*2,b:-1,r:null}))],RT=[];for(let k=1;k<A.length;k++){const want=(A[k]-A[k-1])*25,wt=corr(A[k-1],A[k]),cur=CA[k].map(()=>({s:Infinity,b:-1,r:null}));
-      CA[k-1].forEach((x,i)=>{const s0=DP[k-1][i].s;routes(x,CA[k],wt).forEach((q,j)=>{const ok=q&&len(q.c)<=want*2+R*3,s=s0+(ok?q.w:want*8+300)+CA[k][j].d*2;if(s<cur[j].s)cur[j]={s,b:i,r:ok?q:null}})});DP.push(cur)}
-    {let j=0;DP.at(-1).forEach((z,q)=>{if(z.s<DP.at(-1)[j].s)j=q});for(let k=A.length-1;k>0;k--){RT[k]=DP[k][j].r;j=DP[k][j].b}}
-    for(let k=1;k<A.length;k++){const r=RT[k];if(!r){own(A[k-1],A[k]);continue}const l=S.at(-1);if(l&&!l.o){l.c.push(...r.c.slice(1));l.h.push(...r.h.slice(1));l.ew.push(...r.ew)}else S.push({c:r.c,h:r.h,ew:r.ew})}
-    i=j+1}
-  // a rossz mellékútra tett rövid oda-vissza szakaszok lenyesése (a szándékos, hosszabb kitérő marad)
-  for(const s of S)if(!s.o)for(let i=1;i<s.c.length-1;i++){let k=0,L=0;while(i-k-1>=0&&i+k+1<s.c.length&&hav(s.c[i-k-1],s.c[i+k+1])<1.5){L+=hav(s.c[i-k],s.c[i-k-1]);k++}if(k&&L<=R*1.5){s.c.splice(i-k,2*k);s.h.splice(i-k,2*k);i=Math.max(0,i-k-1)}}
-  let c=[],h=[],ew=[],oD=0,tr=0;const ow=[],pa=[];
-  if(pre){c=pre.c.slice();h=(pre.h||pre.c.map(()=>null)).slice();pa.push(pre.c);tr+=(pre.trail||0)*pre.d}
-  for(let i=0;i<S.length;i++){const s=S[i];if(s.o){const d=[];for(const q of s.c)if(!d.length||hav(d.at(-1),q)>=20)d.push(q);if(hav(d.at(-1),s.c.at(-1))>1)d.push(s.c.at(-1));const nx=S[i+1]?.c[0];if(c.length&&hav(c.at(-1),d[0])>1)d.unshift(c.at(-1));if(nx&&hav(d.at(-1),nx)>1)d.push(nx);s.c=d.map(q=>[+q[0].toFixed(6),+q[1].toFixed(6)]);s.h=[];for(const q of s.c)s.h.push(await demAt(q));
-      // a pont és az út közti pár méter nem számít jelöletlen terepnek
-      const L=len(s.c);if((i===0||i===S.length-1)&&S.length>1?L>150:L>60){ow.push(s.c);oD+=L}else pa.push(s.c)}
-    else{s.c=s.c.map(q=>[+q[0].toFixed(6),+q[1].toFixed(6)]);pa.push(s.c);ew.push(...s.ew);for(const e of s.ew)if(e[2])tr+=e[1]}
-    if(c.length&&hav(c.at(-1),s.c[0])<1){c.push(...s.c.slice(1));h.push(...s.h.slice(1))}else{c.push(...s.c);h.push(...s.h)}}
-  if(post){c.push(...post.c.slice(1));h.push(...(post.h||post.c.map(()=>null)).slice(1));pa.push(post.c);tr+=(post.trail||0)*post.d}
-  if(hav(c[0],a.p)>1){c.unshift(a.p);h.unshift(h[0])}if(hav(c.at(-1),b.p)>1){c.push(b.p);h.push(h.at(-1))}
-  if(h.some(v=>v!=null)){let k=h.findIndex(v=>v!=null);for(let j=0;j<k;j++)h[j]=h[k];for(let j=k+1;j<h.length;j++)if(h[j]==null){let e=j;while(e<h.length&&h[e]==null)e++;const a0=h[j-1];for(let q=j;q<e;q++)h[q]=e<h.length?a0+(h[e]-a0)*(q-j+1)/(e-j+1):a0;j=e}}else h=null;
-  const cx=[],TE=E.filter(e=>e.w===TXW);if(TE.length){let cur=null;for(let i=1;i<c.length;i++){const q=X([(c[i-1][0]+c[i][0])/2,(c[i-1][1]+c[i][1])/2]);if(hav(c[i-1],c[i])>.5&&TE.some(e=>prj(q,e)[1]<1.5)){if(!cur)cx.push(cur=[c[i-1]]);cur.push(c[i])}else if(hav(c[i-1],c[i])>.5)cur=null}}
-  const d=len(c);if(c.length<2||d<20)return null;return alSet(G,{c,d,...(cx.length?{cx}:{}),...(h?{h}:{}),steps:false,trail:d?+(Math.min(1,tr/d)).toFixed(2):0,miss:[],dp:[],...(ew.length?{marks:legMarks(G,ew)||[],...terrainOf(G,ew)}:{}),...(ow.length?{own:ow,ownD:Math.round(oD),parts:pa}:{})})}
+  const P=[...(pre?[]:[a.p]),...D,...(post?[]:[b.p])],T=[P[0]];for(const q of P.slice(1,-1))if(hav(T.at(-1),q)>=8)T.push(q);T.push(P.at(-1));const tot=len(T);if(tot<20&&!pre&&!post)return null;
+  let G=null,el=null;try{const la=T.map(q=>q[0]),lo=T.map(q=>q[1]),j=await pkGraphEls([Math.min(...la)-.012,Math.min(...lo)-.018,Math.max(...la)+.012,Math.max(...lo)+.018]);if(j){el=j.elements;G=buildGraph(el,m,false)}}catch(e){console.error(e)}
+  let x=null;if(G?.main?.length&&tot>=20){await drTx(G,T,m);const gr=drGrid(G,T[0]),sc=drScan(gr,T,R),O=drOff(sc,R);if(O.length&&!ctx.v){const v=ctx.ask===false?'keep':await drAsk(drOffLen(sc,O));if(!v){ctx.cancel=true;return null}ctx.v=v}
+    const step=Math.max(60,R*.6,Math.min(600,tot/25)),f=drFit(T,G,{mk:m==='hike'||m==='walk',F:m==='hike'||m==='walk'?trailFeats():[],R,step});
+    x=await drLeg(G,[T[0],T.at(-1)],{vias:f.pts.slice(1,-1),sk:T,skR:R,mode:m,own:ctx.v==='keep',gap:step*.8,mk:true,ferry:()=>buildGraph(el,m,false,true)})}
+  // nincs letöltött úthálózat, vagy nem vezet arra út: a rajz marad, ahogy húztad
+  const own=async c=>{const C=[];for(const q of c)if(!C.length||hav(C.at(-1),q)>=20||q===c.at(-1))C.push([+q[0].toFixed(6),+q[1].toFixed(6)]);if(C.length<2)return null;const h=[];for(const q of C)h.push(await demAt(q));const d=len(C);return{c:C,d,...(h.every(v=>v!=null)?{h}:{}),trail:0,steps:false,dp:[],miss:[],sf:{},ss:[],own:[C],ownD:Math.round(d),parts:[]}};
+  let l=x?.leg||null;
+  if(l?.miss?.some(z=>z.cut)){// ahol két pont között nincs összeköttetés, ott a rajz szerint
+    l.own=[...(l.own||[]),...l.miss.filter(z=>z.cut).map(z=>z.c)];l.ownD=Math.round((l.ownD||0)+l.miss.filter(z=>z.cut).reduce((n,z)=>n+z.d,0));l.d=len(l.c);l.miss=[]}
+  if(!l&&tot>=20)l=await own(T);
+  if(l){// a szakasz pontosan a két pontnál kezdődik és végződik
+    const e=[[pre?null:a.p,0],[post?null:b.p,1]];for(const[q,z]of e){if(!q)continue;const c=l.c,g=hav(z?c.at(-1):c[0],q);if(g<=1)continue;if(z){c.push(q);l.h?.push(l.h.at(-1))}else{c.unshift(q);l.h?.unshift(l.h[0])}l.d+=g;if(g>150){(l.own||(l.own=[])).push(z?c.slice(-2):c.slice(0,2));l.ownD=Math.round((l.ownD||0)+g);l.parts=l.parts||[c.slice(z?0:1,z?-1:undefined)]}}}
+  const J=[pre,l,post].filter(Boolean);if(!J.length)return null;const mk=J.flatMap(q=>q.marks||[]);if(J.length>1){for(let i=1;i<J.length;i++)if(hav(J[i-1].c.at(-1),J[i].c[0])>1){J[i].c=[J[i-1].c.at(-1),...J[i].c];if(J[i].h)J[i].h=[J[i].h[0],...J[i].h]}l=mpJoin(J);if(mk.length)l.marks=mk;const o=J.find(q=>q===pre)&&pre.d||0;void o}
+  if(!l||l.c.length<2||l.d<20)return null;l.d=len(l.c);if(l.h&&(l.h.length!==l.c.length||l.h.some(v=>v==null)))delete l.h;if(!l.h&&G){const h=[];for(const q of l.c)h.push(await demAt(q));if(h.some(v=>v!=null)){let k=h.findIndex(v=>v!=null);for(let i=0;i<k;i++)h[i]=h[k];for(let i=k+1;i<h.length;i++)if(h[i]==null)h[i]=h[i-1];l.h=h}}
+  delete l.offS;return G?alSet(G,l):l}
 // egész napos kirándulás rajzolása egy több éjszakás szállásról: kör, a szállás a kezdete és a vége
 function mpTrip(k,j){const go=()=>{const a=tour.mp[k];if(!a)return;mpDraw(a,null,async dr=>{let f=dr.l.c[0],fd=0;for(const q of dr.l.c){const d=hav(q,a.p);if(d>fd){fd=d;f=q}}let nm='';try{const L=(await pkNamesNear(f,350)||[]).filter(x=>x.n&&TP_SIGHT.test(x.k)).sort((p,q)=>p.d-q.d)[0];nm=L?.n||''}catch(e){}
       const x={n:nm?`Kirándulás: ${nm}`:'Kirándulás',p:[+f[0].toFixed(6),+f[1].toFixed(6)],c:'kirándulás',role:'side',by:'draw',sd:j,dr};mpDo(l=>{l.splice(mpSlot(l.indexOf(a))+1,0,x)});Shell.toast(`${fmtD(dr.l.d)} kirándulás bekerült a tervbe.`,3000);mpOpen(tour.mp.indexOf(x))},()=>{$('#mpSum').click()})};
