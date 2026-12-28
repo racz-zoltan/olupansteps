@@ -1085,7 +1085,6 @@ details>summary{transition:color .15s var(--ease)}
     <label><input type="checkbox" id="optHP" role="switch"><span id="hpT">Lovas profil</span></label>
     <p class="hint" data-inf="#hpT">Bekapcsolva a tervező lovas módban indul, látszik a lovas réteg és a beállításokban a lovas beállítások; a turistajelzések halványabbak, a kerékpáros réteg rejtve. Lovas túra betöltésekor vagy megnyitásakor magától bekapcsol.</p>
     <button class="lrow" type="button" id="stepsRow"><b>Lépések napi bontásban</b><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
-    <button class="lrow" type="button" id="replanBtn"><b>Helyek újraellenőrzése</b></button>
     </div></div>
   </div>
   <a class="setgame" id="toGame" href="nyomozas.html"><span class="si"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.300-4.300"/></svg></span><span><b>Nyomozós játék</b><small>Városi rejtélyek a helyszíneken</small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a>
@@ -2305,7 +2304,7 @@ function buildStyle(){
     {id:'route-steep',type:'line',source:'steep',layout:Object.assign(vis(opt.rSteep!==false),{'line-cap':'round','line-join':'round'}),paint:{'line-color':['step',['get','g'],'#FFC21A',22,'#FF7A1A',30,'#FF2D2D'],'line-width':['interpolate',['linear'],['zoom'],8,16,10,18,13,26,16,34],'line-blur':['interpolate',['linear'],['zoom'],8,6,13,9,16,12],'line-opacity':N?.75:.95}},
     {id:'alp-glow',type:'line',source:'alprt',filter:['!=',['geometry-type'],'Point'],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':N?'#7B5CFF':'#1E1560','line-width':['interpolate',['linear'],['zoom'],8,17,10,20,13,30,16,40],'line-blur':['interpolate',['linear'],['zoom'],8,5,13,7,16,9],'line-opacity':.95}},
     {id:'sec-glow',type:'line',source:'secrt',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':N?'#ffffff':'#000000','line-width':['interpolate',['linear'],['zoom'],8,14,13,24,16,34],'line-blur':['interpolate',['linear'],['zoom'],8,6,13,9,16,12],'line-opacity':N?.5:.55}},
-    {id:'route-glow',type:'line',source:'rglow',filter:['==',['get','dash'],0],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':N?'#3DF0FF':'#2F6BFF','line-width':['interpolate',['linear'],['zoom'],8,10,10,11,13,14,16,18],'line-blur':['interpolate',['linear'],['zoom'],8,5,10,5,16,9],'line-opacity':N?.38:.45}},
+    {id:'route-glow',type:'line',source:'rglow',filter:['==',['get','dash'],0],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':N?'#3DF0FF':'#2F6BFF','line-width':['interpolate',['linear'],['zoom'],8,10,10,11,13,14,16,18],'line-blur':['interpolate',['linear'],['zoom'],8,5,10,5,16,9],'line-opacity':['interpolate',['linear'],['zoom'],17,N?.38:.45,18.2,0]}},
     {id:'route-out',type:'line',source:'route',filter:['==',['get','dash'],0],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':N?'#3DF0FF':'#0B3BE0','line-width':RW,'line-opacity':N?.96:1,'line-dasharray':[1.3,1.8]}},
     {id:'route-in',type:'line',source:'route',filter:['==',['get','dash'],0],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':N?'#0E6470':'#3D7BFF','line-width':RI,'line-opacity':N?.55:.9,'line-dasharray':[2.03,2.81]}},
     // drótköteles rész, létra, mászóút: keresztcsíkok az úton (mint a létrafokok)
@@ -3330,7 +3329,7 @@ let MPSG=null; // a térképes terv éppen számolt szakaszának választott jel
 function buildGraph(els,mode,noSteps,ferryOk){
   // SZABÁLY: gyalog autóúton (elsőrendű, másodrendű, gyorsforgalmi) csak ott megyünk, ahol jelzett turistaút is arra visz, vagy lakott helyen belül.
   // Lakott hely: a közelben (kb. 130–250 m) lakóutca vagy sétálóutca van. A kézzel rajzolt túra a rajzot követi, ott nem büntetjük.
-  const RDG=(mode==='hike'||mode==='walk')&&!tour?.drawn?new Set():null,rk=(a,o)=>Math.floor(a/.0012)*1e6+Math.floor(o/.0018);let RDN=0;
+  const RDG=(mode==='hike'||mode==='walk')&&!tour?.drawn?new Set():null,rk=(a,o)=>Math.floor(a/.0012)*1e6+Math.floor(o/.0018);let RDN=0,RDA=0;
   const N=new Map(),A=new Map(),marked=new Set(),wayRel=new Map(),wayF=new Map(),Z=new Map(),ferry=new Set(),mil=new Set(),WT=new Map(),bkW=new Set(),prW=new Set(),PRS=mode!=='car'&&MPSG?new Set([MPSG]):mode!=='car'&&tour?.trailPref?.ids?.length?new Set(tour.trailPref.ids):null,[cu0,cd0]=CLIMB[mode]||CLIMB.walk,
     // „Kevés emelkedő” (Útvonal beállításai): az emelkedő méterei 3,5-szer, a meredek lejtőé 1,8-szor drágábbak
     cu=ro('climb')==='low'?cu0*3.5:cu0,cd=ro('climb')==='low'?Math.max(cd0*1.8,cd0+2):cd0;
@@ -3348,10 +3347,10 @@ function buildGraph(els,mode,noSteps,ferryOk){
     // jelöletlen ösvény/földút: csak végszükségben (hatszoros költség); úttalan terepen soha nem vezetünk
     const fm=mode==='horse'?horseFm(e.tags,marked.has(e.id)):mode!=='bike'?(marked.has(e.id)?wayF.get(e.id):/^(path|track|bridleway)$/.test(hw)?6:1):1;
     const big=RDG&&!marked.has(e.id)?/^(trunk|primary|secondary|motorway)/.test(hw)?2:/^tertiary/.test(hw)?1:0:0;
-    for(let i=1;i<e.nodes.length;i++){const a=e.nodes[i-1],b=e.nodes[i];if(!N.has(a)||!N.has(b))continue;const rd=big&&rural(N.get(a),N.get(b))?big:0;if(rd===2)RDN++;const d=hav(N.get(a),N.get(b)),st=hw==='steps',tr=fm<1||/^(path|track|bridleway)$/.test(hw);
+    for(let i=1;i<e.nodes.length;i++){const a=e.nodes[i-1],b=e.nodes[i];if(!N.has(a)||!N.has(b))continue;const rd=big&&rural(N.get(a),N.get(b))?big:0;if(rd===2)RDN++;if(rd)RDA++;const d=hav(N.get(a),N.get(b)),st=hw==='steps',tr=fm<1||/^(path|track|bridleway)$/.test(hw);
       // irányfüggő költség: a→b irányban az emelkedés up[i], visszafelé ugyanez lejtés
       const u=cl?cl[0][i]:0,v=cl?cl[1][i]:0,fw=isF&&i===1?FERRY_WAIT:0,rf=rd===2?5:rd?2.5:1,wf=(d+cu*u+cd*v)*f*fm*rf+fw,wb=(d+cu*v+cd*u)*f*fm*rf+fw;
-      (A.get(a)||A.set(a,[]).get(a)).push([b,wf,st,tr,e.id,rd===2]);(A.get(b)||A.set(b,[]).get(b)).push([a,wb,st,tr,e.id,rd===2])}}
+      (A.get(a)||A.set(a,[]).get(a)).push([b,wf,st,tr,e.id,rd===2,rf]);(A.get(b)||A.set(b,[]).get(b)).push([a,wb,st,tr,e.id,rd===2,rf])}}
   ferryLink(N,A,ferry);
   // legnagyobb összefüggő komponens, hogy ne ragadjunk le egy elszigetelt járdadarabon
   const comp=new Map(),size=new Map();let best=null,bestN=0;
@@ -3362,7 +3361,7 @@ function buildGraph(els,mode,noSteps,ferryOk){
   const hmin=mode==='horse'?0.25:Math.min(cost('cycleway',mode),mode==='bike'?1:0.42);
   // csak a jelzett utak megtartása miatt a hálózat szétszakadhat: minden 30 pontnál nagyobb darab jöhet (az apró, elszigetelt járdadarabok nem)
   let shOk=false;for(const t of WT.values())if(t[3]){shOk=true;break}
-  return{N,A,Z,hmin,wayRel,wayF,ferry,mil,WT,shOk,mode,bkW,prW,comp,rdn:RDN,main:[...A.keys()].filter(k=>comp.get(k)===best||size.get(comp.get(k))>=30)}}
+  return{N,A,Z,hmin,wayRel,wayF,ferry,mil,WT,shOk,mode,bkW,prW,comp,rdn:RDN,rda:RDA,main:[...A.keys()].filter(k=>comp.get(k)===best||size.get(comp.get(k))>=30)}}
 function snap(G,p){let b=null,bd=Infinity;for(const id of G.main){const d=hav(p,G.N.get(id));if(d<bd){bd=d;b=id}}return[b,bd]}
 // városi séta: a megállót „útba ejtjük”. A közeli (≤75 m) átmenő utcapontok közül azt választjuk, amelyik az előző és a következő megálló között a legkevésbé kerülő,
 // zsákutcát (egy szomszédú pont, pl. udvarba vezető járda vége) csak akkor, ha más nincs. Így nem megyünk be és jövünk vissza ugyanazon az úton minden megállónál.
@@ -3378,6 +3377,12 @@ function snapEdge(G,p,maxD=80){const cl=Math.cos(p[0]*Math.PI/180),X=q=>[(q[1]-p
     for(const[v]of G.A.get(u)||[]){const b=G.N.get(v);if(!b)continue;const B=X(b),dx=B[0]-A[0],dy=B[1]-A[1],l2=dx*dx+dy*dy;let t=l2?-(A[0]*dx+A[1]*dy)/l2:0;t=Math.max(0,Math.min(1,t));
       const x=A[0]+t*dx,y=A[1]+t*dy,d=Math.hypot(x,y);if(!best||d<best.d)best={d,u,v,pt:[+(a[0]+t*(b[0]-a[0])).toFixed(6),+(a[1]+t*(b[1]-a[1])).toFixed(6)]}}}
   return best&&best.d<=maxD?best:null}
+// a pont helye az úthálózaton: ha az alatta futó út közelebb van, mint a legközelebbi csomópont, a szakaszt ott kettévágjuk. Így a kilátó, megálló melletti
+// egyenes útról nem kanyarodunk rá egy másik, apró ösvény pontjára
+let SPN=0;function snapX(G,p){const b=snap(G,p);if(b[0]==null||b[1]<2)return b;const e=snapEdge(G,p,Math.min(80,b[1]-1.5));if(!e)return b;const U=G.N.get(e.u),V=G.N.get(e.v),L=hav(U,V);if(!(L>1))return b;
+  const id=-(9e12+ ++SPN),f=Math.max(0,Math.min(1,hav(U,e.pt)/L)),A=[];G.N.set(id,e.pt);const zu=G.Z?.get(e.u),zv=G.Z?.get(e.v);if(zu!=null&&zv!=null)G.Z.set(id,zu+(zv-zu)*f);if(G.comp)G.comp.set(id,G.comp.get(e.u));
+  for(const[x,y,q]of[[e.u,e.v,f],[e.v,e.u,1-f]])for(const g of (G.A.get(x)||[]).filter(g=>g[0]===y)){const rest=g.slice(2);G.A.get(x).push([id,g[1]*q,...rest]);A.push([y,g[1]*(1-q),...rest])}
+  G.A.set(id,A);if(G.clN?.has(e.u)&&G.clN.has(e.v))G.clN.add(id);G.main.push(id);return[id,e.d]}
 // az útvonal két végét a valódi útra igazítja: ha az első/utolsó szakasz azon az úton megy, amelyre a pont vetül, levágjuk a fölösleget;
 // ha a vonal a szakasz végpontjából indul, a vetületet elé tesszük. Visszaadja, melyik vég sikerült (és hova).
 function trimEnds(G,c,h,pA,pB){const K=q=>(+q[0]).toFixed(5)+','+(+q[1]).toFixed(5),out={};
@@ -3400,22 +3405,27 @@ function astarVia(G,s,t,vias,pen){const ids=[s];for(const v of vias){const[id,dd
 const BIKE_K=[3,2,1.5],BIKE_MAX=2,BKST={d:0,bk:0};
 // választott jelzés: a jelzésen maradunk (a többi út 25-ször drágább: csak a felvezetéshez, áthidaláshoz)
 // ha a talált út 300 m-nél többet megy jelöletlen autóúton, az autóutat még nyolcszor drágábban is megpróbáljuk: inkább hosszabb kerülő, de ne a főúton
-function astar(G,s,t,pen){const r=astar1(G,s,t,pen);if(!G.rdn||!r||!(r.rd>300))return r;const q=G.prW?.size?null:astar0(G,s,t,pen,1,null,8);return q&&(q.rd||0)<r.rd-150&&q.d<=r.d*6+2000?q:r}
+// a kerülő legyen arányos: rövid darabon (legfeljebb 250 m) inkább az autóút mellett, mint hogy a megspórolt táv kétszeresénél többet kelljen kerülni
+const RD_SHORT=250,RD_K=2;
+function astar(G,s,t,pen){let r=astar1(G,s,t,pen);if(!r||!G.rda||G.prW?.size)return r;
+  if(G.rdn&&r.rd>300){const q=astar0(G,s,t,pen,1,null,8),sv=q?r.rd-(q.rd||0):0;if(q&&sv>150&&q.d<=r.d*6+2000&&(sv>RD_SHORT||q.d-r.d<=RD_K*sv))r=q}
+  if(r.d-hav(G.N.get(s),G.N.get(t))>100){const q=astar0(G,s,t,pen,1,null,1,true),ex=q?(q.ra||0)-(r.ra||0):0;if(q&&ex>0&&ex<=RD_SHORT&&r.d-q.d>RD_K*ex)r=q}
+  return r}
 function astar1(G,s,t,pen){if(G.prW?.size)return astar0(G,s,t,pen,25,G.prW);if(G.mode!=='bike'||!G.bkW?.size)return astar0(G,s,t,pen,1);
   const r1=astar0(G,s,t,pen,1);if(!r1)return null;let best=r1;
   if(r1.d>150)for(const k of BIKE_K){const r=astar0(G,s,t,pen,k);if(r&&r.d<=r1.d*BIKE_MAX){if(r.bkd>=r1.bkd)best=r;break}}
   BKST.d+=best.d;BKST.bk+=best.bkd||0;return best}
-function astar0(G,s,t,pen,k=1,set=null,rk=1){const bk=k>1?(set||G.bkW):null,cl=G.clN;
+function astar0(G,s,t,pen,k=1,set=null,rk=1,soft=false){const bk=k>1?(set||G.bkW):null,cl=G.clN;
   const g=new Map([[s,0]]),prev=new Map(),done=new Set(),T=G.N.get(t),H=new Heap(),hm=G.hmin||1;H.push([hav(G.N.get(s),T)*hm,s]);
   while(H.size){const[,u]=H.pop();if(u===t)break;if(done.has(u))continue;done.add(u);
-    for(const[v,w1,st,tr,wid,rdE]of G.A.get(u)){const w0=(rdE?w1*rk:w1)*(cl&&cl.has(u)&&cl.has(v)?10:1),w=bk&&!bk.has(wid)?w0*k:w0,ng=g.get(u)+(pen?w*(pen.get(u<v?u+'_'+v:v+'_'+u)||1):w);if(ng<(g.get(v)??Infinity)){g.set(v,ng);prev.set(v,[u,st,tr,wid,rdE]);H.push([ng+hav(G.N.get(v),T)*hm,v])}}}
+    for(const[v,w1,st,tr,wid,rdE,rf]of G.A.get(u)){const w0=(soft&&rf>1?w1/rf*1.3:rdE?w1*rk:w1)*(cl&&cl.has(u)&&cl.has(v)?10:1),w=bk&&!bk.has(wid)?w0*k:w0,ng=g.get(u)+(pen?w*(pen.get(u<v?u+'_'+v:v+'_'+u)||1):w);if(ng<(g.get(v)??Infinity)){g.set(v,ng);prev.set(v,[u,st,tr,wid,rdE,rf]);H.push([ng+hav(G.N.get(v),T)*hm,v])}}}
   if(!g.has(t))return null;
-  const ids=[t],ew=[],ek=[];let steps=false,ferry=false,mil=false,trD=0,rd=0;for(let c=t;prev.has(c);){const[p,st,tr,wid,rdE]=prev.get(c);steps||=st;ferry||=!!G.ferry?.has(wid);mil||=!!G.mil?.has(wid);const dd=hav(G.N.get(p),G.N.get(c));if(tr)trD+=dd;if(rdE)rd+=dd;ew.push([wid,dd]);ek.push([p<c?p+'_'+c:c+'_'+p,dd]);ids.push(p);c=p}
+  const ids=[t],ew=[],ek=[];let steps=false,ferry=false,mil=false,trD=0,rd=0,ra=0;for(let c=t;prev.has(c);){const[p,st,tr,wid,rdE,rf]=prev.get(c);steps||=st;ferry||=!!G.ferry?.has(wid);mil||=!!G.mil?.has(wid);const dd=hav(G.N.get(p),G.N.get(c));if(tr)trD+=dd;if(rdE)rd+=dd;if(rf>1)ra+=dd;ew.push([wid,dd]);ek.push([p<c?p+'_'+c:c+'_'+p,dd]);ids.push(p);c=p}
   ew.reverse();let bkd=0,prd=0;if(G.bkW?.size)for(const[wid,dd]of ew)if(G.bkW.has(wid))bkd+=dd;if(G.prW?.size)for(const[wid,dd]of ew)if(G.prW.has(wid))prd+=dd;
   ids.reverse();const c=ids.map(i=>G.N.get(i).map(x=>+x.toFixed(5)));let d=0;for(let i=1;i<c.length;i++)d+=hav(c[i-1],c[i]);
   // a letöltött úthálózatban csomópontonként van magasság: ebből szintprofil is készülhet net nélkül
   const h=G.Z?.size&&ids.every(i=>G.Z.has(i))?ids.map(i=>G.Z.get(i)):null;
-  return{c,d,h,steps,...(ferry?{ferry:true}:{}),...(mil?{mil:true}:{}),...(rd>1?{rd:Math.round(rd)}:{}),trail:d?+(trD/d).toFixed(2):0,...(G.mode==='bike'?{bkd}:{}),...(G.prW?.size?{prd}:{}),marks:legMarks(G,ew),ek,...terrainOf(G,ew),dp:decisionPts(G,ids,c,ew),...(G.mode==='horse'?horseLeg(G,ew,c):{})}}
+  return{c,d,h,steps,...(ferry?{ferry:true}:{}),...(mil?{mil:true}:{}),...(rd>1?{rd:Math.round(rd)}:{}),...(ra>1?{ra:Math.round(ra)}:{}),trail:d?+(trD/d).toFixed(2):0,...(G.mode==='bike'?{bkd}:{}),...(G.prW?.size?{prd}:{}),marks:legMarks(G,ew),ek,...terrainOf(G,ew),dp:decisionPts(G,ids,c,ew),...(G.mode==='horse'?horseLeg(G,ew,c):{})}}
 // lovas kockázat egy úton: 1 = jelzett turistaút lovas engedély nélkül (erdőben: 3), 2 = lónak nehéz terep, 0 = nincs
 function horseRisk(G,wid){const t=G.WT?.get(wid);if(!t)return 0;const[hw,sf,,sh,mk,h,hs,sc,hrt,vi]=t;
   if(hs==='difficult'||sc==='mountain_hiking'||vi==='bad'||vi==='horrible')return 2;
@@ -3496,7 +3506,6 @@ function decisionPts(G,ids,c,ew){const out=[],L=[0];for(let i=1;i<c.length;i++)L
   return out.map(({L,...x})=>x)}
 const turnTxt=a=>{const b=Math.abs(a),s=a<0?'bal':'jobb';return b>=120?`éles ${s} kanyar`:b>=45?(a<0?'fordulj balra':'fordulj jobbra'):b>=30?(a<0?'enyhén balra':'enyhén jobbra'):(a<0?'tarts balra':'tarts jobbra')};
 let lastNet=null; // az utoljára letöltött úthálózat: sorrendváltáskor nem töltjük le újra
-$('#replanBtn').onclick=()=>{if(tour)prepare()};
 /* ===== BRouter: kész útvonal egy kérésre (vonal + szint + jelzett utak rangja + alternatívák) =====
    A saját profil (lent) a mi szabályainkat írja le: terepen csak jelzett turistaút, rang szerinti elsőbbség, városban utca. */
 const BR_PROFILE_V=4;const BR_PROFILE="# T\u00faraterv \u2013 gyalogos \u00e9s t\u00fara profil BRouterhez\n# Szab\u00e1lyok:\n#  - terepen (\u00f6sv\u00e9ny, f\u00f6ld\u00fat, lovagl\u00f3\u00fat) jelzett turista\u00faton (OSM hiking/foot \u00fatvonal-rel\u00e1ci\u00f3 tagja)\n#  - jel\u00f6letlen f\u00f6ld\u00fat/\u00f6sv\u00e9ny csak v\u00e9gsz\u00fcks\u00e9gben (hatszoros k\u00f6lts\u00e9g), pl. ha a meg\u00e1ll\u00f3 csak azon \u00e9rhet\u0151 el\n#  - \u00fattalan terepen SOHA: a tervez\u0151 csak t\u00e9rk\u00e9pen l\u00e9tez\u0151 \u00faton vezet\n#  - v\u00e1rosban, faluban utc\u00e1n, j\u00e1rd\u00e1n, gyalogos utc\u00e1n, l\u00e9pcs\u0151n\n#  - a jelzett utak rangja szerint el\u0151nyben: orsz\u00e1gos/nemzetk\u00f6zi > region\u00e1lis > helyi > egy\u00e9b jelzett > jel\u00f6letlen utca\n#  - aut\u00f3p\u00e1lya, aut\u00f3\u00fat tilos; nagy forgalm\u00fa utak ker\u00fclend\u0151k\n#  - komp (route=ferry) haszn\u00e1lhat\u00f3: a besz\u00e1ll\u00e1s v\u00e1rakoz\u00e1si k\u00f6lts\u00e9ge kb. 600 m gyalogl\u00e1snak felel meg\n# A k\u00f6lts\u00e9g (costfactor) legal\u00e1bb 1; 10000 = tilos.\n\n---context:global\nassign validForFoot        1\nassign processUnusedTags   0\nassign turnInstructionMode 0\n\n# szintk\u00fcl\u00f6nbs\u00e9g k\u00f6lts\u00e9ge (a szint is sz\u00e1m\u00edt, de ne vigyen \u00f3r\u00e1s ker\u00fcl\u0151re miatta)\nassign downhillcost   40\nassign downhillcutoff 1.5\nassign uphillcost     60\nassign uphillcutoff   1.5\n\n---context:way\n\n# a jelzett \u00fat rangja: 4 = orsz\u00e1gos/nemzetk\u00f6zi, 3 = region\u00e1lis, 2 = helyi, 1 = egy\u00e9b jelzett, 0 = jel\u00f6letlen\nassign hikingrank\n       if or route_hiking_iwn=yes route_hiking_nwn=yes then 4\n  else if or route_hiking_rwn=yes route_foot_rwn=yes   then 3\n  else if or route_hiking_lwn=yes route_foot_lwn=yes   then 2\n  else if or route_hiking_=yes or route_foot_=yes route_foot_nwn=yes then 1\n  else 0\n\nassign ismarked  greater hikingrank 0\nassign isterrain highway=path|track|bridleway\n\n# gyalogos behajt\u00e1s: ha kifejezetten enged\u00e9lyezett, mehet; ha tiltott vagy mag\u00e1n\u00fat, nem\nassign footallowed  foot=yes|designated|permissive\nassign footdenied   and not footallowed or foot=no|private access=no|private\n\n# az \u00fat t\u00edpusa szerinti alapk\u00f6lts\u00e9g\nassign isferry route=ferry\n\nassign basecost\n       if isferry                                          then 1.5\n  else if highway=motorway|motorway_link|trunk|trunk_link  then 10000\n  else if highway=primary|primary_link                     then 3.0\n  else if highway=secondary|secondary_link                 then 2.0\n  else if highway=tertiary|tertiary_link                   then 1.4\n  else if highway=service|unclassified|road                then 1.15\n  else if highway=steps                                    then 1.3\n  else if highway=footway|pedestrian|living_street|residential|path|track|bridleway|cycleway|corridor|platform then 1.0\n  else 10000\n\n# rang szerinti szorz\u00f3 (a legolcs\u00f3bb az orsz\u00e1gos jelz\u00e9s)\nassign rankfactor\n       if equal hikingrank 4 then 1.0\n  else if equal hikingrank 3 then 1.3\n  else if equal hikingrank 2 then 1.6\n  else if equal hikingrank 1 then 1.8\n  else 2.4\n\n# komp: besz\u00e1ll\u00e1si (v\u00e1rakoz\u00e1si) k\u00f6lts\u00e9g egyszer, a haj\u00f3\u00fatra l\u00e9p\u00e9skor\nassign initialcost if isferry then 600 else 0\n\nassign costfactor\n       if isferry                       then basecost\n  else if footdenied                    then 10000\n  else if and isterrain not ismarked    then multiply basecost 6\n  else if greater basecost 9999         then 10000\n  else multiply basecost rankfactor\n\n---context:node\nassign initialcost 0\n";
@@ -3630,7 +3639,7 @@ async function computeRoute(part=null){
   const S=tour.stops.filter(pos),P=S.map(pos);if(P.length<2)return;
   if(S.length!==tour.stops.length){$('#verMsg').textContent='Néhány megállónak nincs pozíciója. Előbb futtasd az OSM-ellenőrzést, vagy töröld őket.';return}
   BKST.d=BKST.bk=0;if(tour.mode==='bike'&&!opt.bk){opt.bk=true;ls('opt',opt);const cb=$('#optBk');if(cb)cb.checked=true;try{vis(['bike-line','bike-lab'],true)}catch(e){}} // kerékpáros tervezésnél a kerékpárút-réteg magától bekapcsol
-  const b=$('#replanBtn');b.disabled=true;busy='Útvonal számítása…';render();W.open(tour.mode==='horse'?'Lovastúra tervezése':'Útvonaltervezés',tour.mode==='horse'?'deer':undefined);let failed=false;logRun(`Útvonaltervezés indul: ${P.length} megálló, mód: ${MODES[tour.mode]?.n||tour.mode}, a letöltött úthálózatból`);
+  busy='Útvonal számítása…';render();W.open(tour.mode==='horse'?'Lovastúra tervezése':'Útvonaltervezés',tour.mode==='horse'?'deer':undefined);let failed=false;logRun(`Útvonaltervezés indul: ${P.length} megálló, mód: ${MODES[tour.mode]?.n||tour.mode}, a letöltött úthálózatból`);
   const pad=(tour.mode==='hike'||tour.mode==='horse'?.015:.006)+(clAvoid().length?.03:0),XP=[...P,...(tour.vias||[]),...(tour.legVias||[]).flat()],la=XP.map(p=>p[0]),lo=XP.map(p=>p[1]); // a köztes útpontok is a keretbe tartoznak (a kör messze kanyarodhat a megállóktól); túra módban szélesebb sáv: a jelzett út kanyarodhat a megállókon kívül is
   const bA=[Math.min(...la)-pad,Math.min(...lo)-pad,Math.max(...la)+pad,Math.max(...lo)+pad];
   // választott jelzés: a keret a jelzés környékbeli kanyarulataira is kiterjed (különben a megállók köré szabott keretből kilógó jelzett szakasz hiányzik, és a tervező kénytelen levágni)
@@ -3638,7 +3647,7 @@ async function computeRoute(part=null){
     if(c[0]<c[2]&&c[1]<c[3]){bA[0]=Math.min(bA[0],c[0]-.005);bA[1]=Math.min(bA[1],c[1]-.007);bA[2]=Math.max(bA[2],c[2]+.005);bA[3]=Math.max(bA[3],c[3]+.007)}}}
   const bb=bA.map(x=>x.toFixed(5)).join(',');
   // túl nagy terület: egyben nem tervezhető (a teljes téglalap úthálózatát kellene felépíteni), napi szakaszokra kell bontani
-  {const span=hav([Math.min(...la),Math.min(...lo)],[Math.max(...la),Math.max(...lo)]);if(span>ROUTE_MAX){W.fail(`Ez az útvonal légvonalban kb. ${Math.round(span/1000)} km-es területet fog át. Egyben legfeljebb ${ROUTE_MAX/1000} km-t tudunk megtervezni: bontsd napi szakaszokra, és mentsd őket külön túraként.`,null);logRun(`Az útvonal túl nagy területet fog át (${Math.round(span/1000)} km), nem tervezzük`);busy='';b.disabled=false;render();return}}
+  {const span=hav([Math.min(...la),Math.min(...lo)],[Math.max(...la),Math.max(...lo)]);if(span>ROUTE_MAX){W.fail(`Ez az útvonal légvonalban kb. ${Math.round(span/1000)} km-es területet fog át. Egyben legfeljebb ${ROUTE_MAX/1000} km-t tudunk megtervezni: bontsd napi szakaszokra, és mentsd őket külön túraként.`,null);logRun(`Az útvonal túl nagy területet fog át (${Math.round(span/1000)} km), nem tervezzük`);busy='';render();return}}
   // Saját tervező a letöltött országcsomag úthálózatán (neten és net nélkül ugyanígy): nincs külső útvonaltervező, nincs Overpass
   const viaPack=true,offNet=navigator.onLine===false;
   try{
@@ -3661,7 +3670,7 @@ async function computeRoute(part=null){
         if(hasH)try{await elevation(tour.route);em=''}catch(e){}
         save();render();
         $('#verMsg').textContent=em.trim();throw 'done'}}
-    const walkPass=tour.mode==='walk'&&!tour.drawn,sn=P.map((p,i)=>walkPass&&i>0&&i<P.length-1&&!S[i].kind&&!S[i].via?snapPass(G,p,P[i-1],P[i+1]):snap(G,p)),legs=[],warn=[];
+    const walkPass=tour.mode==='walk'&&!tour.drawn,sn=P.map((p,i)=>walkPass&&i>0&&i<P.length-1&&!S[i].kind&&!S[i].via?snapPass(G,p,P[i-1],P[i+1]):snapX(G,p)),legs=[],warn=[];
     const NW=tour.mode==='horse'?'lóval járható út':'jelzett turistaút vagy utca';
     sn.forEach((x,i)=>{if(x[1]>150)warn.push(`${S[i].name} ${fmtD(x[1])}-re esik a legközelebbi ${tour.mode==='horse'?'lóval járható úttól':'jelzett úttól vagy utcától'}`)});
     const gaps=[];
@@ -3722,7 +3731,7 @@ async function computeRoute(part=null){
     $('#verMsg').textContent=`${em}${warn.length?' Figyelem: '+warn.join(', ')+'.':''}`.trim();
   }catch(e){if(e!=='done'){failed=true;W.fail('Most nem sikerült kiszámolni az útvonalat: '+((e?.message||e)||e),()=>computeRoute(part));$('#verMsg').textContent='Útvonal hiba: '+((e?.message||e)||e);
     busy='Az útvonalat nem sikerült kiszámolni; addig a megállók légvonalban látszanak.'}}
-  if(busy==='Útvonal számítása…')busy='';b.disabled=false;render();if(!failed)W.close(routeSummary())}
+  if(busy==='Útvonal számítása…')busy='';render();if(!failed)W.close(routeSummary())}
 
 /* --- szintprofil: Open-Meteo Elevation (Copernicus DEM 90 m) + Tobler --- */
 const tobler=s=>Math.exp(-3.5*Math.abs(s+0.05))/Math.exp(-0.175); // 1 = sík terep sebessége
@@ -4253,12 +4262,12 @@ function closeLoop(d){if(!d||d.loopClosed||d.mode==='car'||d.multiDay)return;
   if(g<120)return;if(g>LOOPMAX){d.loopGap=Math.round(g);return}
   S.push({name:`Vissza: ${S[0].name}`,kind:'back',category:'visszaérkezés',stayMinutes:0,description:'Vissza a kiindulóponthoz, hogy kör legyen a túra.',ai:a.slice(),ver:null,vst:'unk'});d.loopClosed=true}
 async function verifyAll(){
-  if(!tour)return;closeLoop(tour);const b=$('#replanBtn');b.disabled=true;tour.route=null;busy='Helyek ellenőrzése…';W.open('Helyek keresése');logRun(`Helyek ellenőrzése indul: ${tour.stops.length} megálló`);
+  if(!tour)return;closeLoop(tour);tour.route=null;busy='Helyek ellenőrzése…';W.open('Helyek keresése');logRun(`Helyek ellenőrzése indul: ${tour.stops.length} megálló`);
   for(let i=0;i<tour.stops.length;i++){const s=tour.stops[i];
     $('#verMsg').textContent=`Ellenőrzés: ${i+1}/${tour.stops.length} – ${s.name}`;
     try{await verifyOne(s)}catch(e){s.vst='unk';s.err=(e?.message||e)}
     render();await sleep(0)}
-  save();b.disabled=false;busy='';W.close(`Kész: ${tour.stops.filter(s=>s.vst==='ok'||s.vst==='warn').length}/${tour.stops.length} helyet megtaláltunk.`);
+  save();busy='';W.close(`Kész: ${tour.stops.filter(s=>s.vst==='ok'||s.vst==='warn').length}/${tour.stops.length} helyet megtaláltunk.`);
   const errN=tour.stops.filter(s=>s.vst==='unk'&&s.err).length;
   const bad=tour.stops.filter(s=>s.vst==='bad').length,w=tour.stops.filter(s=>s.vst==='warn').length;
   $('#verMsg').textContent=`${bad?`${bad} helyet nem találtunk meg: a Figyelem panelen egyben kérhetsz rájuk javítást.`:errN?'':'Minden megállót megtaláltunk.'}${errN?` ${errN} helyet nem sikerült ellenőrizni (${tour.stops.find(s=>s.vst==='unk'&&s.err)?.err}).`:''}`;
@@ -6228,7 +6237,7 @@ $('#roAlt').onchange=e=>{opt.rAlt=e.target.checked;ls('opt',opt);applyRL()};
 $('#roStops').onchange=e=>{opt.rStops=e.target.checked;ls('opt',opt);applyRL()};
 
 $('#roSteep').onchange=e=>{opt.rSteep=e.target.checked;ls('opt',opt);try{map.setLayoutProperty('route-steep','visibility',opt.rSteep?'visible':'none')}catch(_){}};
-$('#rcBtn').onclick=()=>{if(!tour){Shell.toast('Nincs betöltött túra.');return}if(tour.fixed){computeRoute();return}tour.route=null;save();render();recalc()};
+$('#rcBtn').onclick=()=>{if(!tour){Shell.toast('Nincs betöltött túra.');return}if(tour.fixed){computeRoute();return}if(tour.mp)MP.cache.clear();tour.route=null;save();render();recalc()};
 // útvonalhoz tartozó rétegek láthatósága (stílusváltás után is)
 function applyRL(){const set=(ids,on)=>ids.forEach(id=>{if(!map.getLayer(id))return;const v=on?'visible':'none';if((map.getLayoutProperty(id,'visibility')||'visible')!==v)map.setLayoutProperty(id,'visibility',v)});
   set(['alt-line','alt-lab','alt-hit'],opt.rAlt!==false);set(['stops-pin','stops-badge','stops-t','stops-lab'],opt.rStops!==false)}
@@ -6359,7 +6368,7 @@ try{const t=JSON.parse(localStorage.getItem('turaterv'));if(t&&t.stops){tour=t;i
 try{const lr=JSON.parse(localStorage.getItem('tt_lastReq')||'null');
   if(tour&&tour.start&&tour.startSrc!=='json'&&lr&&lr.start&&tour.start===lr.start&&tour.stops.some(s=>s.kind==='start')){
     tour.stops=tour.stops.filter(s=>s.kind!=='start');delete tour.start;delete tour.returnToStart;tour.route=null;tour.routeAlts=null;save();render();
-    $('#verMsg').textContent=`A korábbi kérésből tévesen hozzáadott kiindulópontot (${lr.start}) és a körtúrát kivettük. Az újraszámoláshoz nyomd meg az „Újratervezés” gombot a Beállításokban.`}
+    $('#verMsg').textContent=`A korábbi kérésből tévesen hozzáadott kiindulópontot (${lr.start}) és a körtúrát kivettük. Az újraszámoláshoz nyomd meg az „Útvonal újraszámítása” gombot a túra beállításaiban.`}
   localStorage.removeItem('tt_lastReq')}catch(e){}
 if(tour?.fix?.asked&&tour.fix.items?.some(x=>!x.skip)){tab('mapv');openPanel('warn');setTimeout(()=>$('#fixBox')?.scrollIntoView({block:'start'}),500)}
 try{localStorage.removeItem('tt_handoff')}catch(e){}
@@ -8416,7 +8425,7 @@ async function mpLeg(a,b,m){const key=mpKey(a,b,m);if(MP.cache.has(key))return M
     // a jelzés a két pont közti kereten kívül is kanyaroghat
     if(b.sg?.bb){const t=b.sg.bb,X=.12,c=[Math.max(t[0],bA[0]-X),Math.max(t[1],bA[1]-X*1.5),Math.min(t[2],bA[2]+X),Math.min(t[3],bA[3]+X*1.5)];if(c[0]<c[2]&&c[1]<c[3]){bA[0]=Math.min(bA[0],c[0]-.005);bA[1]=Math.min(bA[1],c[1]-.007);bA[2]=Math.max(bA[2],c[2]+.005);bA[3]=Math.max(bA[3],c[3]+.007)}}
     let j=null;try{j=await pkGraphEls(bA)}catch(e){}if(!j){no=true;break}
-    let G;MPSG=b.sg?.id??null;try{G=clMark(buildGraph(j.elements,m,ro('steps')))}finally{MPSG=null}if(!G.main.length)continue;const s=snap(G,a.p),t=snap(G,b.p);if(s[0]==null||t[0]==null)continue;if(s[0]===t[0]&&hav(a.p,b.p)<=300){r={c:[a.p,b.p],d:hav(a.p,b.p),trail:0,steps:false};break} // messzebbről ez nem útvonal
+    let G;MPSG=b.sg?.id??null;try{G=clMark(buildGraph(j.elements,m,ro('steps')))}finally{MPSG=null}if(!G.main.length)continue;const s=snapX(G,a.p),t=snapX(G,b.p);if(s[0]==null||t[0]==null)continue;if(s[0]===t[0]&&hav(a.p,b.p)<=300){r={c:[a.p,b.p],d:hav(a.p,b.p),trail:0,steps:false};break} // messzebbről ez nem útvonal
     r=s[0]===t[0]?null:astar(G,s[0],t[0]);let isl=false;if(!r&&!fb&&pad>=.045){const z=compSnap(G,a.p,b.p);if(z){r=astar(G,z[0],z[1]);isl=!!r}}if(r){if(b.sg&&!r.prd){delete r.prd;r.prw0=true}r.miss=[];const d0=hav(a.p,r.c[0]),d1=hav(b.p,r.c.at(-1));
       if(d0<=150){r.c.unshift(a.p);r.h?.unshift(r.h[0]);r.d+=d0}else r.miss.push({c:[a.p,r.c[0]],d:d0,stop:null,beeline:true});
       if(d1<=150){r.c.push(b.p);r.h?.push(r.h.at(-1))}else r.miss.push({c:[r.c.at(-1),b.p],d:d1,stop:null,beeline:true});
