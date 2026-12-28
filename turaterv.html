@@ -1491,12 +1491,12 @@ const FULLMSG='A telefon tárhelye megtelt, ezért az app nem tud írni (a képe
 let pkDBc=null,pkDBrT=0;function pkDBReset(why){const n=Date.now();if(n-pkDBrT<8000)return;pkDBrT=n;try{PKERR.clear()}catch(e){}logL?.('warn','Offline tár: új adatbázis-kapcsolat ('+why+')');try{pkDBc?.close()}catch(e){}pkDBc=null;pkDBp=null}
 function pkTx1(store,mode,fn,ms){return new Promise(async(res,rej)=>{let done=false;const to=setTimeout(()=>{if(!done){done=true;const e=new Error('IndexedDB: nem válaszol');e.hang=true;rej(e)}},ms);
   try{const d=await pkDB();if(done)return;const tx=d.transaction(store,mode),st=tx.objectStore(store);let out;const r=fn(st);if(r&&'onsuccess' in r)r.onsuccess=()=>{out=r.result};
-    tx.oncomplete=()=>{if(done)return;done=true;clearTimeout(to);res(out)};tx.onerror=()=>{if(done)return;done=true;clearTimeout(to);rej(tx.error||new Error('IndexedDB: írási/olvasási hiba'))};tx.onabort=()=>{if(done)return;done=true;clearTimeout(to);rej(tx.error||new Error('IndexedDB: megszakítva'))}}
+    tx.oncomplete=()=>{if(done)return;done=true;clearTimeout(to);res(out)};tx.onerror=ev=>{if(done)return;done=true;clearTimeout(to);rej(ev?.target?.error||tx.error||new Error('IndexedDB: írási/olvasási hiba'))};tx.onabort=()=>{if(done)return;done=true;clearTimeout(to);rej(tx.error||new Error('IndexedDB: megszakítva'))}}
   catch(e){if(done)return;done=true;clearTimeout(to);rej(e||new Error('IndexedDB: ismeretlen hiba'))}})}
 async function pkTx(store,mode,fn,lim){const ms=lim||(mode==='readwrite'?30000:15000);
   try{return await pkTx1(store,mode,fn,ms)}catch(e){if(e?.name==='QuotaExceededError'||e?.name==='ConstraintError')throw e;pkDBReset(e?.message||e?.name||'hiba');return pkTx1(store,mode,fn,ms)}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&pkDBp)pkTx1('meta','readonly',st=>st.count(),4000).catch(()=>pkDBReset('visszatérés után nem válaszolt'))});
-const pkGet=k=>pkTx('chunks','readonly',st=>st.get(k)),pkPut=(k,b)=>pkTx('chunks','readwrite',st=>{st.put(b,k)});
+const pkGet=async k=>{const b=await pkTx('chunks','readonly',st=>st.get(k));return b instanceof ArrayBuffer?new Blob([b]):b},pkPut=(k,b)=>pkTx('chunks','readwrite',st=>{st.put(b,k)});
 const pkSaveMeta=m=>{const r=PK.run.get(m.cc);if(r?.dead)return Promise.resolve();PK.meta.set(m.id,m);return pkTx('meta','readwrite',st=>{st.put(m)})};
 async function pkLoad(){try{const all=await pkTx('meta','readonly',st=>st.getAll());PK.meta=new Map((all||[]).map(m=>[m.id,m]));PK.dbErr=null}catch(e){PK.dbErr=pkErr(e);logL?.('bad','Offline tár: '+(e?.message||e))}}
 // a csomag fájljának olvasása a PMTiles könyvtár számára (a darabokból vágja ki a kért bájtokat)
@@ -1614,7 +1614,7 @@ async function pkIndex(){const B=pkBase();if(B&&navigator.onLine!==false){try{co
   if(!PK.idx){try{PK.idx=JSON.parse(ls('pkIndex')||'null')}catch(e){}}return PK.idx}
 const PKINDS=['basemap','trails','graph','places','names','dem'];PK.noCell=PK.noCell||new Set();
 function pkState(c){const ks=PKINDS.filter(k=>c.files[k]),ms=ks.map(k=>PK.meta.get(c.cc+'|'+k)),have=ms.filter(Boolean),pend=ks.map(k=>PK.meta.get(c.cc+'|'+k+'|new')).filter(Boolean);
-  const complete=have.length===ks.length&&have.every(m=>m.complete),old=have.some(m=>m.complete&&c.files[m.kind]&&c.files[m.kind].modified!==m.modified&&!m.imported)||(!complete&&have.some(m=>m.complete));
+  const complete=have.length===ks.length&&have.every(m=>m.complete),old=have.some(m=>m.complete&&c.files[m.kind]&&c.files[m.kind].modified!==m.modified)||(!complete&&have.some(m=>m.complete));
   // haladás: a most letöltendő (új vagy frissülő) fájlok bájtjai
   const todo=[...ks.filter(k=>!PK.meta.get(c.cc+'|'+k)?.complete||c.files[k].modified!==PK.meta.get(c.cc+'|'+k).modified).map(k=>PK.meta.get(c.cc+'|'+k+'|new')||{size:c.files[k].size,done:[]})];
   const all=todo.reduce((a,m)=>a+(m.size||0),0),done=todo.reduce((a,m)=>a+(m.complete?m.size:m.cp!=null?(m.size||0)*m.cp:Math.min(m.size||0,(m.done||[]).filter(Boolean).length*PK.C)),0);
@@ -1636,7 +1636,7 @@ async function pkRender(){const el=$('#pkList');if(!el)return;await pkLoad();con
     return`<div class="pkrow"><div class="pkhd"><b>${esc(c.name)}</b> <span class="hint">${fmtMB(c.total)} · ${st}</span></div>${PK.full===c.cc&&!run?`<p class="hint">Megtelt a tárhely. A Folytatás most helytakarékosan megy: a régi térképréteg előbb törlődik, így nem kell kétszer annyi hely.</p>`:''}
       ${run||s.started&&!s.complete?`<div class="pkbar" role="progressbar" aria-valuenow="${s.pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${s.pct}%"></i></div>`:''}${run&&s.rp?.cur?`<p class="hint" style="margin:4px 0 0">Most: ${PKLAB[s.rp.cur]||s.rp.cur} (${s.rp.curPct}%), utána még ${s.rp.n-s.rp.fin-1} réteg érkezik.</p>`:''}
       <div class="btns sm">${main}${s.complete?`<button class="b" data-pk="chk" data-cc="${c.cc}">Ellenőrzés</button><button class="b" data-pk="exp" data-cc="${c.cc}">Mentés fájlba</button>`:''}${s.started?(()=>{const A=PK.delArm?.cc===c.cc&&Date.now()-PK.delArm.t<3000;return`<button class="b${A?' armed':''}" data-pk="del" data-cc="${c.cc}"${A?` style="--armd:-${((Date.now()-PK.delArm.t)/1000).toFixed(2)}s"`:''}>${A?'Biztos?':'Törlés'}</button>`})():''}</div>${PK.chk?.[c.cc]?`<p class="hint">${esc(PK.chk[c.cc])}</p>`:''}</div>`}).join('');
-  let est='';try{const e=await navigator.storage?.estimate?.();if(e)est=`Tárhely: ${fmtMB(e.usage)} foglalt, ${fmtMB(Math.max(0,e.quota-e.usage))} szabad. `}catch(e){}
+  let est='';try{const e=await navigator.storage?.estimate?.();const pk=[...PK.meta.values()].reduce((a,m)=>a+(m.complete?m.size||0:(m.done||[]).filter(Boolean).length*PK.C),0),us=Math.max(e?.usage||0,pk);if(e)est=`Tárhely: ${fmtMB(us)} foglalt${pk?` (ebből térképcsomag: ${fmtMB(pk)})`:''}, ${fmtMB(Math.max(0,e.quota-us))} szabad. `}catch(e){}
   let per='',pb='';try{if(navigator.storage?.persisted){if(await navigator.storage.persisted())per='A tárolás tartós: a böngésző helyhiány miatt sem törli a letöltött csomagokat. ';else{per='A tárolás nem tartós: helyhiánykor a böngésző törölheti a letöltött csomagokat. ';pb='<div class="btns sm"><button class="b" type="button" data-persist>Tartós tárolás kérése</button></div>'}}}catch(e){}
   const px=Object.entries(PKX.info).map(([cc,x])=>`${(PK.idx?.countries||[]).find(c=>c.cc===cc)?.name||cc}: ${x.n} lezárt út (${(x.built||'').replace('T',' ').replace('Z',' UTC')})`).join('; ');
   $('#pkInfo').innerHTML=esc(est+per+(px?' Napi lezárási adatok: '+px+'.':''))+pb+'<p class="hint" data-inf="#pkImp" data-inf-after>A <b>Mentés fájlba</b> a teljes országcsomagot (térkép, turistautak, domborzat, úthálózat, kereső) egyetlen .zip fájlba menti (benne a .ttpack). Tedd a Fájlok appba a „Saját iPhone” mappába (az iCloud a ritkán használt fájlokat a felhőbe teheti), és ha a csomag elveszne, a <b>Visszatöltés fájlból</b> net nélkül is visszaállítja.</p>';infScan($('#pkInfo'))}
@@ -1808,7 +1808,7 @@ async function pkExport(cc,btn){const c=PK.idx?.countries?.find(x=>x.cc===cc),ms
   const lbl=btn?.textContent,busy=t=>{if(btn){btn.disabled=!!t;btn.textContent=t||lbl}};busy('Fájl készítése…');try{
   const files={};let off=0;for(const m of ms){files[m.kind]={size:m.size,modified:m.modified,ver:m.ver,off,bounds:m.bounds,maxzoom:m.maxzoom};off+=m.size}
   const head=new TextEncoder().encode(JSON.stringify({v:1,cc,name:c?.name||cc,files})),pre=new Uint8Array(8);pre.set(new TextEncoder().encode('TTP1'));new DataView(pre.buffer).setUint32(4,head.length,true);
-  const parts=[pre,head],N=ms.reduce((a,m)=>a+m.n,0);let k=0;for(const m of ms)for(let i=0;i<m.n;i++){const b=await pkGet((m.key||m.id)+'|'+i);if(!b){Shell.toast('A csomag hiányos: futtasd az Ellenőrzést, vagy töltsd le újra.',6000);return}parts.push(b);if(++k%6===0)busy(`Fájl készítése… ${Math.round(k/N*100)}%`)}
+  const parts=[pre,head],N=ms.reduce((a,m)=>a+m.n,0);let k=0;for(const m of ms)for(let i=0;i<m.n;i++){const b=await pkGet((m.key||m.id)+'|'+i);if(!b||b.size!==(i<m.n-1?PK.C:m.size-(m.n-1)*PK.C)){Shell.toast('A csomag hiányos, ezért nem készült mentés: futtasd az Ellenőrzést, vagy töltsd le újra.',6000);return}parts.push(b);if(++k%6===0)busy(`Fájl készítése… ${Math.round(k/N*100)}%`)}
   // tömörítés nélküli .zip a .ttpack körül: a zip-et az iPhone ismeri, így a „Mentés a Fájlokba” fájlként menti (nem szövegként), és kicsomagolva is visszatölthető
   const base=`seta-${cc}-${(ms[0].modified||'').slice(0,10)}`,inner=base+'.ttpack';busy('Ellenőrzőösszeg…');let crc=-1,len=0,q=0;
   for(const x of parts){const u=x instanceof Uint8Array?x:new Uint8Array(await x.arrayBuffer());for(let i=0;i<u.length;i++)crc=CRCT[(crc^u[i])&255]^(crc>>>8);len+=u.length;if(++q%6===0)busy(`Ellenőrzőösszeg… ${Math.round(q/parts.length*100)}%`)}
@@ -1825,19 +1825,45 @@ async function pkExport(cc,btn){const c=PK.idx?.countries?.find(x=>x.cc===cc),ms
   try{const fl=new File([blob],name,{type:blob.type});if(navigator.canShare?.({files:[fl]})){await navigator.share({files:[fl]});done();return}}catch(e){if(e?.name==='AbortError')return}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},60000);done()}
   catch(e){Shell.toast('A mentés nem sikerült: '+pkErr(e),7000)}finally{if(btn&&btn.disabled)busy('')}}
-async function pkImport(file){try{let pre=new Uint8Array(await file.slice(0,8).arrayBuffer());
-    if(pre[0]===0x50&&pre[1]===0x4B&&pre[2]===3&&pre[3]===4){const h=new DataView(await file.slice(0,30).arrayBuffer());if(h.getUint16(8,true)!==0)throw new Error('ez a zip tömörített: a Séta által mentett, tömörítés nélküli zip-et vagy a benne lévő .ttpack fájlt válaszd');
-      const st=30+h.getUint16(26,true)+h.getUint16(28,true);file=file.slice(st,st+h.getUint32(18,true));pre=new Uint8Array(await file.slice(0,8).arrayBuffer())}
-    if(new TextDecoder().decode(pre.slice(0,4))!=='TTP1'){let what='';try{if(file.size<4096){const t=(await file.text()).trim();if(t&&!/[\u0000-\u0008]/.test(t))what=` Ez egy ${file.size} bájtos szöveges fájl („${t.slice(0,40)}${t.length>40?'…':''}”): a mentéskor valószínűleg csak a fájl neve került bele. Mentsd újra a csomagot.`}}catch(e){}
-      throw new Error('ez nem Séta-térképcsomag.'+what)}
-    const hl=new DataView(pre.buffer).getUint32(4,true),H=JSON.parse(await file.slice(8,8+hl).text()),base=8+hl;
-    await storePersist('pack');
-    for(const[kind,f]of Object.entries(H.files)){const id=H.cc+'|'+kind,n=Math.ceil(f.size/PK.C);const old=PK.meta.get(id);if(old)await pkDrop(id,old);
-      const m={id,cc:H.cc,kind,size:f.size,modified:f.modified,ver:f.ver||'',key:id+'@imp'+Date.now(),n,done:[],complete:false,bounds:f.bounds,maxzoom:f.maxzoom,imported:true};
-      for(let i=0;i<n;i++){const a=base+f.off+i*PK.C;await pkPut(m.key+'|'+i,file.slice(a,Math.min(base+f.off+f.size,a+PK.C)));m.done[i]=1;if(i%8===0){$('#pkInfo').textContent=`Visszatöltés: ${H.name} – ${kind} ${Math.round(i/n*100)}%`}}
-      m.complete=true;await pkSaveMeta(m)}
-    logL('ok','Offline csomag visszatöltve fájlból: '+H.name);Shell.toast(`${H.name} csomag visszatöltve.`);restyle()}
-  catch(e){Shell.toast('A visszatöltés nem sikerült: '+(e?.message||e),7000)}pkRender()}
+// Visszatöltés: 1) a fájl végigolvasása (teljes-e, stimmel-e az ellenőrzőösszeg), eddig semmihez nem nyúlunk; 2) rétegenként beírás új kulccsal, ellenőrzés, és csak utána csere.
+// A darabokat előbb a memóriába olvassuk: a kiválasztott fájlra csak hivatkozó darabot az iPhone nem írja be az adatbázisba.
+let pkImpOn=false;
+async function pkOrphans(cc){const keep=[...PK.meta.values()].filter(m=>m.cc===cc).map(m=>(m.key||m.id)+'|'),K=await pkTx('chunks','readonly',st=>st.getAllKeys(IDBKeyRange.bound(cc+'|',cc+'|\uffff')),60000)||[],D=K.filter(k=>!keep.some(q=>String(k).startsWith(q)));
+  for(let i=0;i<D.length;i+=20)await pkTx('chunks','readwrite',st=>{for(const k of D.slice(i,i+20))st.delete(k)},120000);return D.length}
+async function pkPutBuf(k,buf){try{await pkPut(k,new Blob([buf]))}catch(e){if(e?.name==='QuotaExceededError'||e?.hang)throw e;logL?.('warn','Visszatöltés: a darab más formában íródik be ('+(e?.message||e?.name||e)+')');await pkPut(k,buf)}}
+async function pkImport(file){if(pkImpOn){Shell.toast('Egy visszatöltés már fut.');return}pkImpOn=true;let wl=null,nw=null,okK=0;const say=t=>{const e=$('#pkInfo');if(e)e.textContent=t},bad=(m)=>{const e=new Error(m);e.own=true;return e};
+  const rd=async(a,z)=>{let b;try{b=await file.slice(a,z).arrayBuffer()}catch(e){throw bad('a fájl nem olvasható ('+(e?.message||e?.name||e)+'). Ha a Fájlok app felhőikont mutat mellette, előbb töltsd le a telefonra')}if(b.byteLength!==z-a)throw bad('a fájl csonka');return b};
+  try{try{wl=await navigator.wakeLock?.request('screen')}catch(e){}
+    if(file.size<16)throw bad('a fájl üres');let pre=new Uint8Array(await rd(0,8)),crc0=null;
+    if(pre[0]===0x50&&pre[1]===0x4B&&pre[2]===3&&pre[3]===4){const h=new DataView(await rd(0,Math.min(30,file.size)));if(h.getUint16(8,true)!==0)throw bad('ez a zip tömörített: a Séta által mentett, tömörítés nélküli zip-et vagy a benne lévő .ttpack fájlt válaszd');
+      const st=30+h.getUint16(26,true)+h.getUint16(28,true),len=h.getUint32(18,true);if(!(h.getUint16(6,true)&8))crc0=h.getUint32(14,true);
+      if(len&&st+len>file.size)throw bad(`a fájl csonka: ${fmtMB(st+len)} helyett csak ${fmtMB(file.size)}. Mentsd újra a csomagot`);file=file.slice(st,len?st+len:file.size);pre=new Uint8Array(await rd(0,8))}
+    if(new TextDecoder().decode(pre.slice(0,4))!=='TTP1'){let what='';try{if(pre[0]===0x7B){const t=await file.slice(0,300).text();if(/"kind":\s*"seta-mentes"|"app":\s*"turaterv"/.test(t))what=' Ez túrák mentése: a Mentések lapon, a ⋯ menüben az Importálás fájlból tölti vissza.'}
+        if(!what&&file.size<4096){const t=(await file.text()).trim();if(t&&!/[\u0000-\u0008]/.test(t))what=` Ez egy ${file.size} bájtos szöveges fájl („${t.slice(0,40)}${t.length>40?'…':''}”): a mentéskor valószínűleg csak a fájl neve került bele. Mentsd újra a csomagot.`}}catch(e){}
+      throw bad('ez nem Séta-térképcsomag.'+what)}
+    const hl=new DataView(pre.buffer).getUint32(4,true);if(!hl||8+hl>file.size)throw bad('a fájl fejléce sérült');let H;try{H=JSON.parse(new TextDecoder().decode(await rd(8,8+hl)))}catch(e){throw e?.own?e:bad('a fájl fejléce sérült')}
+    const base=8+hl,F=Object.entries(H.files||{}).filter(([k,f])=>PKINDS.includes(k)&&f?.size>0&&f.off>=0).sort((a,b)=>a[1].off-b[1].off);if(!H.cc||!F.length)throw bad('a fájlban nincs térképréteg');
+    const end=base+Math.max(...F.map(([,f])=>f.off+f.size));if(end>file.size)throw bad(`a fájl csonka: ${fmtMB(end)} helyett csak ${fmtMB(file.size)}. Mentsd újra a csomagot`);
+    if(PK.run.get(H.cc))throw bad('ennek az országnak éppen fut a letöltése. Előbb állítsd meg');
+    // 1) végigolvasás
+    let crc=-1;for(let a=0;a<file.size;a+=PK.C){const u=new Uint8Array(await rd(a,Math.min(file.size,a+PK.C)));if(crc0!=null)for(let i=0;i<u.length;i++)crc=CRCT[(crc^u[i])&255]^(crc>>>8);if(a/PK.C%4===0){say(`${H.name}: a fájl ellenőrzése ${Math.round(a/file.size*100)}%`);await new Promise(f=>setTimeout(f,0))}}
+    if(crc0!=null&&((crc^-1)>>>0)!==crc0)throw bad('a fájl sérült (az ellenőrzőösszeg nem egyezik). Mentsd újra a csomagot');
+    // 2) beírás
+    await storePersist('pack');await pkLoad();if(PK.dbErr)throw new Error(PK.dbErr);try{const n=await pkOrphans(H.cc);if(n)logL('info',`${H.name}: ${n} gazdátlan darab törölve egy korábbi, félbemaradt visszatöltésből`)}catch(e){}
+    const tot=F.reduce((a,[,f])=>a+f.size,0);let dn=0;
+    for(const[kind,f]of F){const id=H.cc+'|'+kind,n=Math.ceil(f.size/PK.C),old=PK.meta.get(id);
+      const m={id,cc:H.cc,kind,size:f.size,modified:f.modified,ver:f.ver||'',key:id+'@imp'+Date.now().toString(36),n,done:[],complete:false,bounds:f.bounds,maxzoom:f.maxzoom,imported:true};nw=m;
+      const src=PK.idx?.countries?.find(x=>x.cc===H.cc)?.files?.[kind];if(src&&src.modified===f.modified)m.file=src.file;
+      const forget=()=>{PK.pm.delete(id);PKG.delete(id);PKP.delete(id);PKN.clear();PKERR.delete(id);PKBAD.delete(id)};
+      for(let i=0;i<n;i++){const a=base+f.off+i*PK.C,z=Math.min(base+f.off+f.size,a+PK.C);await pkPutBuf(m.key+'|'+i,await rd(a,z));m.done[i]=1;dn+=z-a;if(i%4===0||i===n-1)say(`${H.name}: visszatöltés ${Math.round(dn/tot*100)}% (${PKLAB[kind]||kind})`)}
+      forget();for(let i=0;i<n;i++){const b=await pkGet(m.key+'|'+i);if(!b||b.size!==(i<n-1?PK.C:f.size-(n-1)*PK.C))throw bad('a telefon nem tárolta el a teljes csomagot')}
+      try{await pkVerify(m)}catch(e){forget();throw bad(`a visszatöltött ${PKLAB[kind]||kind} réteg nem olvasható (${e?.message||e})`)}
+      forget();m.complete=true;await pkSaveMeta(m);nw=null;okK++;if(kind==='dem'&&f.maxzoom!=null)ls('demMZ',f.maxzoom);if(PK.leanR.delete(id))pkLeanSave();
+      const T=PK.meta.get(id+'|new');try{if(T){await pkDropChunks(T.key,T.n);await pkDelMeta(T.id)}if(old&&(old.key||old.id)!==m.key)await pkDropChunks(old.key||old.id,old.n)}catch(e){logL('warn','A régi darabok törlése: '+(e?.message||e))}}
+    if(PK.chk)delete PK.chk[H.cc];if(PK.full===H.cc)PK.full=null;const lk=['basemap','trails','graph','places','names','dem'].filter(k=>!PK.meta.get(H.cc+'|'+k)?.complete&&PK.idx?.countries?.find(x=>x.cc===H.cc)?.files?.[k]);
+    logL('ok',`Offline csomag visszatöltve és ellenőrizve: ${H.name} (${okK} réteg, ${fmtMB(tot)})`);Shell.toast(lk.length?`${H.name}: a fájl tartalma visszakerült, de nincs benne: ${lk.map(k=>PKLAB[k]).join(', ')}.`:`${H.name}: visszatöltve és ellenőrizve, net nélkül is működik.`,6000);restyle()}
+  catch(e){if(nw)try{await pkDropChunks(nw.key,nw.n)}catch(x){}const em=e?.own?e.message:pkErr(e);logL('bad','Visszatöltés: '+em+' ('+(e?.name||'')+' '+(e?.message||e)+')');Shell.toast('A visszatöltés nem sikerült: '+em.replace(/\.$/,'')+'.'+(okK?` ${okK} réteg már visszakerült.`:''),12000);if(okK)restyle()}
+  finally{pkImpOn=false;try{wl?.release()}catch(e){}pkRender()}}
 // ===== Napi javítócsomag: a heti úthálózat óta lezárt / törölt utak és a visszatérő korlátozások =====
 // Összesített (nem láncolt): mindig a heti alap óta történt összes változás, így napokig tartó szünet után is elég az egy fájl.
 const PKX={blocked:new Map(),restr:[],info:{}};
@@ -2003,12 +2029,18 @@ async function vgRoad(a,b){const d0=hav(a,b);if(d0<60||d0>30000)return null;for(
 async function vgSide(x,c,e){const L=((await pkNamesNear(x.p,150))||[]).filter(y=>y.n&&TP_BUS.test(y.k)).sort((p,q)=>p.d-q.d);if(!L.length)return null;const gen=!x.n||/^buszmeg/i.test(x.n),nm=gen?(L[0].d<=80?L[0].n:''):x.n;if(!nm)return null;const C=L.filter(y=>norm(y.n)===norm(nm));if(!C.length)return null;
   const P=e?c.slice().reverse():c,F=[P[0]];let d=0;for(let i=1;i<P.length&&d<220;i++){d+=hav(P[i-1],P[i]);F.push(P[i])}const kx=Math.cos(x.p[0]*Math.PI/180),side=p=>{let bd=Infinity,s=0;for(let i=1;i<F.length;i++){if(hav(F[i-1],F[i])<2)continue;const w=segDist(p,F[i-1],F[i]);if(w<bd){const[u,v]=e?[F[i],F[i-1]]:[F[i-1],F[i]],dx=(v[1]-u[1])*kx,dy=v[0]-u[0],vx=(p[1]-u[1])*kx,vy=p[0]-u[0];bd=w;s=(dy*vx-dx*vy)/Math.hypot(dx,dy)*111320}}return s};
   const cur=side(x.p),best=C.map(y=>({y,s:side(y.p)})).filter(z=>z.s>1.5&&z.s<45).sort((p,q)=>p.y.d-q.y.d)[0],nn=gen?nm:x.n;if(best&&cur<=1.5&&hav(best.y.p,x.p)>4)return{p:[+best.y.p[0].toFixed(6),+best.y.p[1].toFixed(6)],n:nn};return gen?{p:x.p,n:nn}:null}
-const VSD=new Set();let vgBusy=false;
+const VSD=new Set();let vgBusy=false,vgAgain=false,vgWait=null;
 // minden járműves szakaszhoz: ami már ismert, azonnal; a többi a háttérben
 function vehSet(){const T=tour,V=T?.route?.legs;if(!V?.some(l=>l.veh))return;const need=[];V.forEach((l,i)=>{if(!l.veh)return;const x=T.mp?.[T.stops[i+1]?.mi]||null,s0=T.stops[i],a=T.mp?.find(y=>hav(y.p,l.veh[0])<1)||(s0?{n:s0.name,c:s0.category||'',p:l.veh[0]}:null),y=x||{n:T.stops[i+1]?.name||'',c:T.stops[i+1]?.category||''},fk=l.veh.map(p=>p.join()).join('|'),key=fk+'|'+(LF.on?1:0)+(pkReady('graph').length?1:0)+'|'+(x?.tr?.in?.f===fk?mpIts(x.tr.in)[0]?.startTime+(mpIts(x.tr.in)[0]?.legs.some(q=>q.g)?'g':''):'')+'|'+(a?.c||'')+'|'+(y.c||'');
     if(VGC.has(key)){l.vg=VGC.get(key);l.vk=key}else if(l.vk!==key)need.push({l,x,a,y,fk,key})});
-  if(!need.length||vgBusy)return;vgBusy=true;(async()=>{let ch=false,mv=false;try{for(const q of need){const[a,b]=q.l.veh;let g=vgTrip(q.x,q.fk)||vgLift(a,b);if(!g){const rail=vRail(q.a)&&vRail(q.y);if(rail)g={k:'train',n:'',c:null};else{const bus=vStop(q.a)||vStop(q.y),c=await vgRoad(a,b);g={k:bus?'bus':'car',n:'',c:c?vgThin([a,...c,b],10):null};if(bus&&c&&q.x&&tour===T&&await vehSides(T,q,c))mv=true}}
-        if(tour!==T)return;VGC.set(q.key,g);if(VGC.size>300)VGC.delete(VGC.keys().next().value);q.l.vg=g;q.l.vk=q.key;ch=true}}catch(e){console.error(e)}finally{vgBusy=false}
+  if(!need.length)return;if(vgBusy){vgAgain=true;return} // közben más túra nyílt meg: utána újra
+  vgBusy=true;vgWait=(async()=>{let ch=false,mv=false;try{
+      // induláskor a felvonók és fogaskerekűk adata később érkezik, mint a túra: megvárjuk, különben egyenes szaggatott vonal lenne
+      if(!LF.on)await Promise.race([lfLoad(),new Promise(f=>setTimeout(f,6000))]).catch(()=>{});if(tour!==T)return;
+      for(const q of need){const[a,b]=q.l.veh;let g=vgTrip(q.x,q.fk)||vgLift(a,b);if(!g){const rail=vRail(q.a)&&vRail(q.y);if(rail)g={k:'train',n:'',c:null};else{const bus=vStop(q.a)||vStop(q.y),c=await vgRoad(a,b);g={k:bus?'bus':'car',n:'',c:c?vgThin([a,...c,b],10):null};if(bus&&c&&q.x&&tour===T&&await vehSides(T,q,c))mv=true}}
+        if(tour!==T)return;
+        // ismert nyomvonalat nem cserélünk egyenesre (pl. ha most nincs letöltve az adata)
+        if(!g?.c&&q.l.vg?.c&&String(q.l.vk||'').startsWith(q.fk+'|'))g=q.l.vg;VGC.set(q.key,g);if(VGC.size>300)VGC.delete(VGC.keys().next().value);q.l.vg=g;q.l.vk=q.key;ch=true}}catch(e){console.error(e)}finally{vgBusy=false;if(vgAgain){vgAgain=false;setTimeout(vehSet,0)}}
     if(tour!==T)return;if(mv){await mpCompute();return}if(ch){save();render()}})()}
 // a megállópár jó oldala; rajzolt gyaloglás végpontját és a kiválasztott járatú szakaszt nem mozdítjuk
 async function vehSides(T,q,c){const L=T.mp,b=q.x,a=q.a;if(VSD.has(q.fk)||SE.on||DM.on||b.tr?.in?.its?.length||!L.includes(a))return false;VSD.add(q.fk);const nb=mpWalk(L).W.find(w=>L[w.from]===b&&L[w.k].by==='draw');let mv=false;
@@ -2933,7 +2965,7 @@ $('#pkInfo').addEventListener('click',async e=>{const b=e.target.closest('[data-
   Shell.toast(r?'A tárolás most már tartós.':r===null?'Ez a böngésző nem támogatja a tartós tárolást.':'A böngésző most nem adta meg. A Chrome általában a telepített appnak és gyakori használat után adja meg; az app később magától újra kéri.',8000);pkRender()});
 $('#pkList').addEventListener('click',e=>{const b=e.target.closest('[data-pk]');if(!b)return;const cc=b.dataset.cc,a=b.dataset.pk;
   if(a==='get'){if(PK.full===cc)PK.full=null;pkDownload(cc)}else if(a==='pause'){const r=PK.run.get(cc);if(r)r.stop=true}else if(a==='del'){if(PK.delArm?.cc===cc&&Date.now()-PK.delArm.t<3000){PK.delArm=null;pkDelete(cc).then(()=>pkRender())}else{PK.delArm={cc,t:Date.now()};navigator.vibrate?.(10);pkRender();setTimeout(()=>{if(PK.delArm?.cc===cc&&Date.now()-PK.delArm.t>=2900){PK.delArm=null;pkRender()}},3050)}}else if(a==='exp')pkExport(cc,b);else if(a==='chk')pkCheck(cc);else if(a==='repair')pkRepairDB()});
-$('#pkImp').onclick=()=>$('#pkFile').click();$('#pkFile').onchange=e=>{const f=e.target.files?.[0];e.target.value='';if(f)pkImport(f)};
+$('#pkImp').onclick=()=>$('#pkFile').click();$('#pkFile').onchange=async e=>{const el=e.target,f=el.files?.[0];if(f)try{await pkImport(f)}finally{el.value=''}};
 pkIndex().then(pkRender);},0);
 // Saját térképszerver (R2): egy alapcímből jön az alaptérkép, a turistajelzések és a domborzat (ugyanaz a fájlnév, mint a munkafolyamatban)
 const R2B=(opt.trUrl||opt.pmUrl||'').replace(/\/(trails-hu|basemap-hu)\.pmtiles$/,'');
@@ -4385,7 +4417,9 @@ const flyAt=(A,x)=>{const i=Math.max(0,Math.min(A.length-2,Math.floor(x))),f=x-i
 // a mozgó pötty rétege minden képkockában újratölt, az nem számít
 const flyLoaded=()=>{try{for(const[k,m]of Object.entries(map.style.tileManagers||{}))if(k!=='hover'&&!m.areTilesLoaded())return false}catch(e){}return true};
 const flyReady=ms=>new Promise(r=>{const t0=performance.now();let ok=0;const f=()=>{ok=flyLoaded()?ok+1:0;if(ok>1||performance.now()-t0>ms)return r();map.triggerRepaint();requestAnimationFrame(f)};requestAnimationFrame(f)});
-async function flyStart(d){if(!tour?.route||D3.fly||!pkReady('dem').length)return;const D0=prDay(d||0);if(!D0||D0.P.length<2||D0.L<100)return;const dur0=Math.max(30,Math.min(100,40+D0.L/500)),v0=D0.L/dur0;
+async function flyStart(d){if(!tour?.route||D3.fly||!pkReady('dem').length)return;
+  if(tour.route.legs.some(l=>l.veh)){const T=tour;vehSet();if(vgBusy)await Promise.race([vgWait,new Promise(f=>setTimeout(f,7000))]).catch(()=>{});if(tour!==T||D3.fly)return}
+  const D0=prDay(d||0);if(!D0||D0.P.length<2||D0.L<100)return;const dur0=Math.max(30,Math.min(100,40+D0.L/500)),v0=D0.L/dur0;
   // járműves szakaszok: négyszeres tempó, de szakaszonként legfeljebb 8 másodperc
   const VH=new Map();for(const[i,l]of tour.route.legs.entries()){if(!l.veh||d&&(dayOf(i+1)||1)!==d)continue;let c=l.vg?.c||l.veh;if(tour.mp?.[tour.stops[i+1]?.mi]?.role==='side')c=[...c,...c.slice(0,-1).reverse()];const len=vgLen(c);if(len<120)continue;const n=Math.max(2,Math.min(160,Math.round(len/60))),X=[c[0]];{const cu=[0];for(let k=1;k<c.length;k++)cu.push(cu[k-1]+hav(c[k-1],c[k]));let k=0;for(let q=1;q<=n;q++){const t=len*q/n;while(k<c.length-2&&cu[k+1]<t)k++;const f=(t-cu[k])/(cu[k+1]-cu[k]||1);X.push([c[k][0]+(c[k+1][0]-c[k][0])*f,c[k][1]+(c[k+1][1]-c[k][1])*f])}}
     const h=[];for(const q of X)h.push(await demAt(q));VH.set(l,{c:X,h:h.every(v=>v!=null)?h:null,L:Math.min(len/4,8*v0),n:vehNm(l),k:vehIc(l)})}
@@ -6194,8 +6228,11 @@ const CS={}; // csúcsok a mentésekben, kedvencek (a működése a fájl végé
 const LIBN={dirty:true,n:0,last:null}; // a kezdőlista legutóbbi mentése; csak változás után olvassuk újra
 const LIB={db:null,
   open(){return this.db?Promise.resolve(this.db):new Promise((ok,no)=>{const r=indexedDB.open('turaterv',1);
-    r.onupgradeneeded=()=>r.result.createObjectStore('tours',{keyPath:'id'});r.onsuccess=()=>ok(this.db=r.result);r.onerror=()=>no(r.error)})},
-  async tx(mode,fn){const db=await this.open();return new Promise((ok,no)=>{const t=db.transaction('tours',mode),st=t.objectStore('tours'),r=fn(st);t.oncomplete=()=>ok(r?.result);t.onerror=()=>no(t.error)})},
+    r.onupgradeneeded=()=>r.result.createObjectStore('tours',{keyPath:'id'});r.onsuccess=()=>{const d=r.result,off=()=>{if(this.db===d)this.db=null};d.onclose=off;d.onversionchange=()=>{try{d.close()}catch(e){}off()};ok(this.db=d)};r.onerror=()=>no(r.error||new Error('a mentések tára nem nyitható meg'))})},
+  async tx1(mode,fn){const db=await this.open();return new Promise((ok,no)=>{let done=false;const end=(f,v)=>{if(!done){done=true;clearTimeout(to);f(v)}},to=setTimeout(()=>end(no,new Error('a mentések tára nem válaszol')),12000);
+    const t=db.transaction('tours',mode),st=t.objectStore('tours'),r=fn(st);t.oncomplete=()=>end(ok,r?.result);t.onerror=e=>end(no,e?.target?.error||t.error||new Error('írási/olvasási hiba'));t.onabort=()=>end(no,t.error||new Error('a művelet megszakadt'))})},
+  // az iPhone a háttérben elveszítheti a kapcsolatot: új kapcsolattal egyszer újrapróbáljuk
+  async tx(mode,fn){try{return await this.tx1(mode,fn)}catch(e){if(/^(QuotaExceededError|DataError|DataCloneError)$/.test(e?.name))throw e;try{this.db?.close()}catch(x){}this.db=null;return this.tx1(mode,fn)}},
   all(){return this.tx('readonly',st=>st.getAll())},put(o){LIBN.dirty=true;return this.tx('readwrite',st=>st.put(o))},del(id){LIBN.dirty=true;return this.tx('readwrite',st=>st.delete(id))}};
 function facts(t){
   const m=MODES[t.mode]||MODES.walk,R=t.route,stay=(t.stops||[]).reduce((a,s)=>a+(s.stayMinutes||0),0);
@@ -6249,11 +6286,15 @@ async function exportTours(arr,fname,more={}){
   try{if(navigator.canShare?.({files:[file]})){await navigator.share({files:[file],title:fname});return}}catch(e){if(e.name==='AbortError')return}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fname;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
 $('#libExp').onclick=async()=>{const all=await LIB.all(),fv=CS.favs?.()||[];if(!all.length&&!fv.length){libMsg('Nincs mit exportálni.');return}exportTours(all,`turaim-${new Date().toISOString().slice(0,10)}.json`,fv.length?{csucsok:fv}:{})};
-$('#libImp').onchange=async e=>{const f=e.target.files[0];if(!f)return;
-  try{const j=JSON.parse(await f.text()),arr=Array.isArray(j.tours)?j.tours:(j.stops?[j]:[]);let n=0;
-    for(const t of arr){if(!t||!Array.isArray(t.stops)||!t.stops.length)continue;if(!t.id)t.id='t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);t.savedAt=t.savedAt||new Date().toISOString();await LIB.put(t);n++}
-    const nf=Array.isArray(j.csucsok)?CS.addFavs?.(j.csucsok)||0:0;libMsg(n||nf?`${[n?n+' túra':'',nf?nf+' kedvenc csúcs':''].filter(Boolean).join(' és ')} importálva.`:'A fájlban nem találtam túrát.');renderLib()}
-  catch(err){libMsg('Az importálás nem sikerült: '+err.message)}e.target.value=''};
+$('#libImp').onchange=async e=>{const el=e.target,f=el.files[0];if(!f)return;
+  try{let j;const tx=(await f.text()).replace(/^\uFEFF/,'');try{j=JSON.parse(tx)}catch(x){throw new Error(/^(PK\x03|TTP1)/.test(tx)?'ez térképcsomag. Az Országcsomagok lapon a Visszatöltés fájlból gombbal tölthető vissza.':'a fájl sérült vagy nem túramentés.')}
+    const arr=Array.isArray(j?.tours)?j.tours:(j?.stops?[j]:[]),have=new Map((await LIB.all()).map(t=>[t.id,t]));let n=0,old=0,bad=0;
+    for(const t of arr){if(!t||!Array.isArray(t.stops)||!t.stops.length){bad++;continue}if(!t.id)t.id='t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);t.savedAt=t.savedAt||new Date().toISOString();
+      const h=have.get(t.id);if(h&&(h.savedAt||'')>t.savedAt){old++;continue}await LIB.put(t);n++} // a telefonon lévő újabb változatot régi mentés nem írja felül
+    let fv=j?.csucsok;if(!Array.isArray(fv)&&j?.ls?.tt_csFav)try{fv=JSON.parse(j.ls.tt_csFav)}catch(x){}
+    const nf=Array.isArray(fv)?CS.addFavs?.(fv)||0:0,X=[n?n+' túra':'',nf?nf+' kedvenc csúcs':''].filter(Boolean).join(' és ');
+    libMsg([X?X+' importálva.':old?'':'A fájlban nem találtam túrát.',old?`${old} túrából a telefonon újabb változat van, az maradt meg.`:'',bad?`${bad} túra hibás volt a fájlban, kimaradt.`:'',j?.kind==='seta-mentes'&&Object.keys(j.ls||{}).some(k=>/^(nyomozas_|ny_|lepes_)/.test(k))?'Ez teljes mentés: a nyomozások állását és a lépésnaplót a Nyomozás, Teljesítmények lapján az Importálás fájlból tölti vissza.':''].filter(Boolean).join(' '));renderLib()}
+  catch(err){libMsg('Az importálás nem sikerült: '+(err?.message||err))}finally{el.value=''}};
 try{const t=JSON.parse(localStorage.getItem('turaterv'));if(t&&t.stops){tour=t;if(recToFixed(tour))save();render()}}catch(e){}
 // Nyomozós pálya átvétele: a pontok koordinátái ellenőrzöttek, csak útvonal, szint és idő kell
 // régi hiba takarítása: a korábbi kérésből pótolt kiindulópont (és körtúra) kivétele a betöltött túrából
@@ -8003,8 +8044,8 @@ async function importTracks(X,file){
   const noH=!legs.every(l=>l.gap||l.h);
   $('#verMsg').textContent=`Betöltve (${X.fmt}): ${fmtD(legs.reduce((a,l)=>a+l.d,0))}${notes.length?`, ${notes.length} jegyzet`:''}.${noH?' A fájlban nincs magasság, és ehhez a területhez nincs letöltött domborzat: az időt szint nélkül becsültük.':''}`;
   ldMsg('')}
-$('#ldFile').onchange=async e=>{const f=e.target.files?.[0];e.target.value='';if(!f)return;ldMsg('Fájl olvasása…');
-  try{const txt=await f.text();
+$('#ldFile').onchange=async e=>{const el=e.target,f=el.files?.[0];if(!f)return;ldMsg('Fájl olvasása…');
+  try{let txt;try{txt=await f.text()}finally{el.value=''}
     // a kiterjesztés (vagy a tartalom) szerint: Séta-túra → a teljes többnapos túra, különben nyomvonal
     if(/\.seta$/i.test(f.name)||/^\s*\{\s*"format"\s*:\s*"seta"/.test(txt)){await setaLoad(txt,f.name);ldMsg('');return}
     const X=parseTrackFile(f.name,txt);
@@ -8924,13 +8965,15 @@ $('#optTent').checked=!!opt.tent;$('#optTent').onchange=e=>stLay(e.target.checke
 $('#stGo').onclick=()=>stSearch();$$('#stK button').forEach(b=>b.onclick=()=>{$$('#stK button').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-checked',String(on))});stStale()});
 for(const q of['#stN','#stBus','#stSure','#stDf','#stAlp','#stLift'])$(q).addEventListener('change',stStale);$('#stSure').addEventListener('change',e=>{ST.sure=e.target.checked});
 /* --- felvonók és fogaskerekűk (R2: lifts/index.json, tiles/build_lifts.py). Vonal: [név, fajta, nyár, web, nyitva, [[állomás, lat, lon, magasság], … alulról felfelé], [vonal, …]] --- */
-async function lfLoad(){if(LF.on||LF.busy)return;LF.busy=true;try{let J=await stGet('lifts');
-    if(navigator.onLine!==false&&(!J||Date.now()-(J.at||0)>6e5))try{const q=await fetch((pkBase()||DEF_R2)+'/lifts/index.json',{cache:'no-cache'});if(q.ok){const X=await q.json();if(X?.v===1){J={...X,at:Date.now()};stPut('lifts',J)}}}catch(e){}
+function lfLoad(){if(LF.on)return Promise.resolve();return LF.busy||(LF.busy=lfLoad1().finally(()=>{LF.busy=null}))}
+async function lfLoad1(){{let J=await stGet('lifts').catch(()=>null);
+    const get=async()=>{try{const q=await fetch((pkBase()||DEF_R2)+'/lifts/index.json',{cache:'no-cache'});if(q.ok){const X=await q.json();if(X?.v===1){const Y={...X,at:Date.now()};stPut('lifts',Y);return Y}}}catch(e){}return null};
+    if(navigator.onLine!==false){if(!J)J=await get();else if(Date.now()-(J.at||0)>6e5)get()}
     if(!J?.l)return;LF.L=J.l;LF.N=J.l.flatMap((l,i)=>l[5].map((t,j)=>({i,j,p:[t[1],t[2]],z:t[3]})));LF.on=true;const F=[],P=[],G=new Map(),V=l=>lfSure(l)?1:0;
     for(const l of J.l)for(const g of l[6])F.push({type:'Feature',properties:{k:l[1],v:V(l)},geometry:{type:'LineString',coordinates:stDec(g).map(ll)}});
     // egymás mellett álló állomásokból egy pont: a biztosabb és a beszédesebb nevű vonalé
     for(const x of LF.N.slice().sort((a,b)=>V(J.l[b.i])-V(J.l[a.i])||!!J.l[b.i][5][b.j][0]-!!J.l[a.i][5][a.j][0]||J.l[a.i][1]-J.l[b.i][1])){const a=Math.round(x.p[0]*500),b=Math.round(x.p[1]*350);let dup=false;for(let u=-1;u<2;u++)for(let w=-1;w<2;w++)if((G.get((a+u)+'_'+(b+w))||[]).some(q=>hav(q,x.p)<60))dup=true;if(dup)continue;const k=a+'_'+b;G.has(k)?G.get(k).push(x.p):G.set(k,[x.p]);P.push({type:'Feature',properties:{n:lfNm(x),k:J.l[x.i][1],v:V(J.l[x.i])},geometry:{type:'Point',coordinates:ll(x.p)}})}
-    setOV('lifts',FC([...F,...P]));if(Shell.cur==='mp')mpShow()}finally{LF.busy=false}}
+    setOV('lifts',FC([...F,...P]));if(Shell.cur==='mp')mpShow();if(tour?.route?.legs?.some(l=>l.veh))setTimeout(vehSet,0)}}
 $('#optLift').checked=opt.lift!==false;$('#optLift').addEventListener('change',e=>{opt.lift=e.target.checked;ls('opt',opt);vis(['lift','lift-in','lift-pt','lift-lab'],opt.lift);if(opt.lift)lfLoad()});if(opt.lift!==false)setTimeout(lfLoad,900);
 /* --- híres hosszú túraútvonalak: önálló térképréteg (R2: fam/routes.json, tiles/build_fam.py); közelről a jelzésréteg pontos vonala veszi át --- */
 const FAML_=['fam-c','fams-c','fam','fams','fam-lab','fams-lab'],FM_={};
