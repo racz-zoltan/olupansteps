@@ -192,7 +192,7 @@ window.Seal={n:0,svg(key,o={}){const got=o.got!==false,gold=!!o.gold,col=!got?'#
     dlg.querySelector('#strideOk').onclick=()=>{Steps.setStride(dlg.querySelector('#strideIn').value);renderDlg()};
     dlg.querySelector('#stepClose').onclick=()=>dlg.close();
     dlg.querySelector('#stepExp').onclick=async()=>{const txt=Steps.exportJSON(),f=new File([txt],'lepesek.json',{type:'application/json'});
-      try{if(navigator.canShare?.({files:[f]})){await navigator.share({files:[f],title:'Lépések'});return}}catch(e){}
+      try{if(navigator.canShare?.({files:[f]})){await navigator.share({files:[f]});return}}catch(e){}
       const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download='lepesek.json';a.click()}}
   function ui(){const c=document.getElementById('stepChip');if(!c)return;c.innerHTML=(window.icoSvg?icoSvg('footprints',15):'')+' '+Steps.todaySteps().toLocaleString('hu-HU');c.classList.toggle('live',Steps.active())}
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount);else mount();
@@ -280,3 +280,41 @@ window.Seal={n:0,svg(key,o={}){const got=o.got!==false,gold=!!o.gold,col=!got?'#
 window.mapRail=L=>{for(const l of L){
   if(l.id==='roads_rail'){l.filter=['all',['==',['get','kind'],'rail'],['!',['all',['has','is_tunnel'],['==',['get','kind_detail'],'subway']]]];l.paint=Object.assign({},l.paint,{'line-opacity':['case',['has','is_tunnel'],.2,.5]})}
   if(/^roads_tunnels_other/.test(l.id))l.paint=Object.assign({},l.paint,{'line-opacity':.45})}return L};
+/* Biztonsági mentés: túrák, kedvenc csúcsok, a térképen lévő terv, nyomozások, matricák, lépések, beállítások egyetlen fájlban (kind:'seta-mentes').
+   A letöltött térképek nincsenek benne. A fejlesztői mód kulcsa és a félbehagyott felvétel nem kerül bele. */
+window.Bak=(()=>{const DAT=/^(nyomozas_|ny_runs$|lepes_|tt_csFav$|turaterv$)/,SET=/^(tt_opt|app_theme|map_[a-z]+|ny_snd|ny_tts|ny_keep)$/,STK='nyomozas_matricak';
+  const J=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},P=v=>{try{return JSON.parse(v)}catch(e){return null}};
+  const db=()=>new Promise((ok,no)=>{const r=indexedDB.open('turaterv',1);r.onupgradeneeded=()=>r.result.createObjectStore('tours',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error||new Error('a mentések tára nem nyitható meg'))});
+  const all=async()=>{const d=await db();return new Promise((ok,no)=>{const q=d.transaction('tours').objectStore('tours').getAll();q.onsuccess=()=>{d.close();ok(q.result||[])};q.onerror=()=>{d.close();no(q.error||new Error('olvasási hiba'))}})};
+  const near=(a,b)=>Math.hypot((a[0]-b[0])*111320,(a[1]-b[1])*111320*Math.cos(a[0]*Math.PI/180))<250,nr=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  // mi van a mentésben, a felhasználó nyelvén
+  const sum=o=>{const L=o.ls||{},t=o.tours?.length||0,cs=(P(L.tt_csFav)||[]).length,ny=Object.keys(L).filter(k=>/^nyomozas_.+-v\d+$/.test(k)&&(P(L[k])||[]).length).length,le=Object.keys(P(L.lepes_nap)||{}).length;
+    return[t?t+' túra':'',cs?cs+' kedvenc csúcs':'',ny?ny+' nyomozás':'',le?'lépések':'',Object.keys(o.set||{}).length?'beállítások':''].filter(Boolean)};
+  async function make(){const ls={},set={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(DAT.test(k))ls[k]=localStorage.getItem(k);else if(SET.test(k))set[k]=localStorage.getItem(k)}
+    const o={kind:'seta-mentes',v:2,at:new Date().toISOString(),ls,set,tours:await all()};return{o,file:new File([JSON.stringify(o)],`seta-mentes-${o.at.slice(0,10)}.json`,{type:'application/json'})}}
+  // true: elmentve, false: a felhasználó mégsem mentette
+  async function out(f){try{if(navigator.canShare?.({files:[f]})){await navigator.share({files:[f]});return true}}catch(e){if(e?.name==='AbortError')return false}
+    const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);return true}
+  async function parse(file){const tx=(await file.text()).replace(/^\uFEFF/,'');let o=P(tx);
+    if(/^(PK\x03|TTP)/.test(tx))throw new Error('Ez térképcsomag: az Országcsomagok lapon tölthető vissza.');
+    if(!o&&/^\s*[\p{L}\d._-]+\.json\s*$/u.test(tx))throw new Error('Ebben csak egy fájlnév van. A mellette lévő .json fájlt válaszd.');
+    if(o?.app==='turaterv'&&Array.isArray(o.tours))o={kind:'seta-mentes',ls:Array.isArray(o.csucsok)?{tt_csFav:JSON.stringify(o.csucsok)}:{},tours:o.tours};
+    else if(o&&o.kind!=='seta-mentes'&&Array.isArray(o.stops)&&o.stops.length)o={kind:'seta-mentes',ls:{},tours:[o]};
+    if(o?.kind!=='seta-mentes')throw new Error('Ez nem Séta-mentés, vagy sérült a fájl.');
+    o.tours=(o.tours||[]).filter(t=>t&&Array.isArray(t.stops)&&t.stops.length);for(const t of o.tours){t.id=t.id||'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);t.savedAt=t.savedAt||new Date().toISOString()}return o}
+  async function restore(o,{set=false}={}){const R={n:0,t:0,old:0,full:0,plan:false,set:0},put=(k,v)=>{try{localStorage.setItem(k,typeof v==='string'?v:JSON.stringify(v));R.n++;return true}catch(e){R.full++;return false}};
+    // előbb a túrák: ha azok nem írhatók be, semmi más nem változik
+    const have=new Map((await all()).map(a=>[a.id,a.savedAt||''])),d=await db();
+    await new Promise((ok,no)=>{const tx=d.transaction('tours','readwrite'),st=tx.objectStore('tours');for(const x of o.tours||[]){if((have.get(x.id)||'')>(x.savedAt||'')){R.old++;continue}st.put(x);R.t++}
+      const bad=e=>{try{d.close()}catch(x){}no(e||new Error('írási hiba'))};tx.oncomplete=()=>{d.close();ok()};tx.onerror=e=>bad(e?.target?.error||tx.error);tx.onabort=()=>bad(tx.error)});
+    for(const[k,v]of Object.entries(o.ls||{})){if(!DAT.test(k)||k==='nyomozas_cur')continue;const x=P(v);if(x==null)continue;
+      if(k==='ny_runs'){const A=J(k)||[],h=new Set(A.map(r=>r.key));for(const r of x||[])if(!h.has(r.key))A.push(r);A.sort((a,b)=>a.at-b.at);put(k,A.slice(-200))}
+      else if(k===STK){const M=J(k)||{};for(const[id,m]of Object.entries(x))if(!M[id]||m.hints<M[id].hints)M[id]=m;put(k,M)}
+      else if(/^lepes_(nap|kulcs|ossz)$/.test(k)){const A=J(k)||{};for(const[q,m]of Object.entries(x)){if(typeof m==='number')A[q]=Math.max(A[q]||0,m);else if(!A[q]||(m.m||0)>(A[q].m||0))A[q]=m}put(k,A)}
+      else if(/^nyomozas_.+-v\d+$/.test(k)){if((x||[]).length>(J(k)||[]).length)put(k,x)}
+      else if(k==='tt_csFav'){const F=J(k)||[];let n=0;for(const y of Array.isArray(x)?x:[])if(y?.n&&Array.isArray(y.p)&&!F.some(z=>nr(z.n)===nr(y.n)&&near(z.p,y.p))){F.push(y);n++}if(n)put(k,F)}
+      else if(k==='turaterv'){if(x?.stops&&!J(k)?.stops)R.plan=put(k,x)} // a térképen lévő terv csak akkor, ha most nincs másik
+      else if(localStorage.getItem(k)==null)put(k,x)}
+    if(set)for(const[k,v]of Object.entries(o.set||{}))if(SET.test(k)&&typeof v==='string')try{localStorage.setItem(k,v);R.set++}catch(e){R.full++}
+    return R}
+  return{make,out,parse,restore,sum}})();

@@ -298,21 +298,27 @@ class Ways(osmium.SimpleHandler):
         # és a hidas / alagutas utak (ezeken nincs gázló)
         self.ford_nodes = set()
         self.ford_ways = []     # [(lat, lon)] – a gázlóként jelölt út középpontja
-        self.water = []         # (id, [(nid, lat, lon), …]) – patak, folyó (a föld alatti / átereszben futó szakaszok nélkül)
+        self.water = []         # (fajta, időszakos, név, föld alatt, [(nid, lat, lon), …]) – folyó, patak, árok, csatorna
+        self.ford_tag = {}      # gázlópont: (ford értéke, időszakos-e)
+        self.probe = []         # próbahely a naplóhoz: a Klapka György utca (Dunakeszi) pontjai
         self.over = set()       # hídon / alagútban haladó utak azonosítói
 
     def node(self, n):
         if n.tags.get('ford') in FORD_V and n.location.valid():
             self.ford_nodes.add(n.id)
+            self.ford_tag[n.id] = (n.tags.get('ford'), seasonal(n.tags))
 
     def way(self, w):
         t0 = w.tags
         ww = t0.get('waterway')
-        if ww in ('river', 'stream') and t0.get('tunnel') in (None, 'no') and t0.get('location') not in ('underground', 'underwater'):
+        if ww in WATER_V:
             pts = [(n.ref, n.lat, n.lon) for n in w.nodes if n.location.valid()]
             if len(pts) >= 2:
-                self.water.append((w.id, pts))
+                under = t0.get('tunnel') not in (None, 'no') or t0.get('location') in ('underground', 'underwater')
+                self.water.append((ww, seasonal(t0), t0.get('name') or '', under, pts))
             return
+        if t0.get('name') == 'Klapka György utca':
+            self.probe += [(n.lat, n.lon) for n in w.nodes if n.location.valid() and 47.59 < n.lat < 47.67 and 19.08 < n.lon < 19.19]
         hw = walkable(w.tags)
         if not hw and w.id in self.hw_rt:
             # a lovas útvonal tagja (gyakran erdészeti út access=no-val, lovas engedély címke nélkül): a jelzett lovas útvonal
@@ -331,7 +337,7 @@ class Ways(osmium.SimpleHandler):
             self.over.add(w.id)
         if w.tags.get('ford') in FORD_V:
             m = pts[len(pts) // 2]
-            self.ford_ways.append((m[1], m[2]))
+            self.ford_ways.append((m[1], m[2], w.tags.get('ford'), seasonal(w.tags)))
         for i, p in enumerate(pts):
             # a végpontok és a közös pontok csomópontok
             self.use[p[0]] += 2 if i in (0, len(pts) - 1) else 1
@@ -339,53 +345,168 @@ class Ways(osmium.SimpleHandler):
 
 MIL_BIT = 1 << 11
 FORD_V = {'yes', 'stepping_stones', 'boat', 'intermittent'}
+WATER_V = {'river', 'stream', 'canal', 'drain', 'ditch'}
+# híd nélküli patakátkelés: csak akkora pataknál, amelynek a forrásáig legalább ennyi a víz útja (km)
+FORD_KM = {'is': 2.5}
+FORD_KM0 = 6
+FORD_TRACK_KM = 12      # földút alatt a kisebb pataknak jellemzően átereszt építenek (Izlandon nem)
 
 
-def find_fords(W):
-    """Gázlópontok [(lat, lon, jelölt)]. Jelölt (1): az OSM-ben ford=* pont vagy út. Számított (0): burkolatlan ösvény vagy földút
-    híd nélkül, lakott területen kívül keresztez patakot / folyót. Járdát, kerékpárutat, burkolt utat és a lakóutcák 120 m-es
-    környezetét nem nézzük: ott a patak jellemzően átereszben megy az út alatt, csak ezt az OSM-ben gyakran nem jelölik."""
-    out = {}
+def seasonal(t):
+    """Csak időnként van benne víz."""
+    return t.get('intermittent') == 'yes' or t.get('seasonal') not in (None, 'no') or t.get('ephemeral') == 'yes' or t.get('ford') == 'intermittent'
 
-    def put(la, lo, tagged):
-        k = (round(float(la), 5), round(float(lo), 5))
-        out[k] = max(out.get(k, 0), tagged)
-    FIELD = {'path', 'track', 'bridleway'}
-    field = [w for w in W.ways if w[1] in FIELD and (w[3] >> 6 & 7) != 1 and w[0] not in W.over]
-    wnodes = {i for _, pts in W.water for i, _, _ in pts}
+
+def upstream(water):
+    """Minden folyó- és patakszakaszhoz: [(a pont sorszáma a szakaszon, a leghosszabb út hossza a forrástól odáig méterben), …].
+    A vízfolyásokat az OSM-ben a folyás irányában rajzolják; az átereszek is beleszámítanak, hogy a lánc ne szakadjon meg."""
+    flow = [k for k, w in enumerate(water) if w[0] in ('river', 'stream')]
+    use = defaultdict(int)
+    for k in flow:
+        for a, _, _ in water[k][4]:
+            use[a] += 1
+    out, indeg, cuts = defaultdict(list), defaultdict(int), {}
+    for k in flow:
+        pts, acc, prev, c = water[k][4], 0.0, None, []
+        for i, p in enumerate(pts):
+            if i:
+                acc += hav(pts[i - 1][1:], p[1:])
+            if i in (0, len(pts) - 1) or use[p[0]] > 1:
+                if prev is not None and prev[0] != p[0]:
+                    out[prev[0]].append((p[0], acc - prev[1]))
+                    indeg[p[0]] += 1
+                prev = (p[0], acc)
+                c.append(i)
+        cuts[k] = c
+    up, todo = defaultdict(float), [a for a in list(out) if not indeg[a]]
+    while todo:
+        a = todo.pop()
+        for b, d in out[a]:
+            up[b] = max(up[b], up[a] + d)
+            indeg[b] -= 1
+            if not indeg[b]:
+                todo.append(b)
+    return {k: [(i, up[water[k][4][i][0]]) for i in c] for k, c in cuts.items()}
+
+
+def find_fords(W, cc=''):
+    """Gázlópontok [(lat, lon, 2)]: ahol tényleg vízbe kell lépni.
+    Jelölt (ford=* az OSM-ben): marad, kivéve ha a víz időszakos, csak árok vagy csatorna, név nélküli forráság, vagy lakott területen lévő kis patak.
+    Jelöletlen: burkolatlan ösvény vagy földút híd nélkül keresztez folyót, vagy akkora patakot, amelyet nem lehet egyszerűen átlépni
+    (a forrásától mért hossza alapján). Lakóutcák 120 m-es környezetében a jelöletlen patak kimarad: ott jellemzően áteresz van."""
+    import numpy as np
+    import shapely
+    from shapely import STRtree, LineString
+    cc = (cc or '').lower()
+    lim = FORD_KM.get(cc, FORD_KM0) * 1000
+    lim_track = lim if cc in FORD_KM else FORD_TRACK_KM * 1000
+    src = 300 if cc in FORD_KM else 1000
+    water, out, why = W.water, {}, defaultdict(int)
+    UP = upstream(water)
+    kx = 0.68   # a hosszúsági fok zsugorítása (~47°): a távolság így minden irányban nagyjából azonos léptékű
+
+    def lines(L):
+        o = np.empty(len(L), dtype=object)
+        for i, pts in enumerate(L):
+            o[i] = LineString([(lo * kx, la) for _, la, lo in pts])
+        return o
+
+    def size(k, la, lo):
+        """A patak hossza a forrásától a keresztezésig (m)."""
+        pts, best, bi = water[k][4], 1e18, 0
+        for i in range(1, len(pts)):
+            ax, ay, bx, by = (pts[i-1][2] - lo) * kx, pts[i-1][1] - la, (pts[i][2] - lo) * kx, pts[i][1] - la
+            dx, dy = bx - ax, by - ay
+            l2 = dx * dx + dy * dy
+            t = max(0, min(1, -(ax * dx + ay * dy) / l2)) if l2 else 0
+            d = (ax + t * dx) ** 2 + (ay + t * dy) ** 2
+            if d < best:
+                best, bi = d, i
+        c = [q for q in UP.get(k, []) if q[0] <= bi - 1]
+        i0, u = c[-1] if c else (0, 0)
+        return u + sum(hav(pts[i-1][1:], pts[i][1:]) for i in range(i0 + 1, bi)) + hav(pts[bi-1][1:], (la, lo))
+
+    town = lines([w[2] for w in W.ways if w[1] in ('residential', 'living_street')])
+    towns = STRtree(town) if len(town) else None
+    in_town = lambda la, lo: towns is not None and len(towns.query(shapely.Point(lo * kx, la), predicate='dwithin', distance=120 / 111320)) > 0
+    put = lambda la, lo: out.__setitem__((round(float(la), 5), round(float(lo), 5)), 2)
+    wl = lines([w[4] for w in water])
+    tree = STRtree(wl) if len(wl) else None
+    at_node = defaultdict(list)
+    for k, w in enumerate(water):
+        for a, _, _ in w[4]:
+            if a in W.ford_nodes:
+                at_node[a].append(k)
+
+    # 1) az OSM-ben jelölt gázlók
+    def tagged(la, lo, val, dry, ks):
+        if not ks and tree is not None:
+            ks = tree.query(shapely.Point(lo * kx, la), predicate='dwithin', distance=15 / 111320).tolist()
+        if dry:
+            return 'időszakos víz'
+        if any(water[k][0] == 'river' and not water[k][1] for k in ks):
+            return None
+        if ks and all(water[k][1] for k in ks):
+            return 'időszakos víz'
+        st = [k for k in ks if water[k][0] == 'stream' and not water[k][1]]
+        if ks and not st:
+            return 'árok, csatorna'
+        big = max((size(k, la, lo) for k in st), default=0)
+        if big < 10000 and in_town(la, lo):
+            return 'lakott terület'
+        if st and big < src and val != 'stepping_stones' and not any(water[k][2] for k in st):
+            return 'forráság'
+        return None
+    seen, drop = set(), []
     for wid, hw, pts, at in W.ways:
         if wid in W.over:
             continue
         for i, la, lo in pts:
-            if i in W.ford_nodes:
-                put(la, lo, 1)
-    for la, lo in W.ford_ways:
-        put(la, lo, 1)
-    calc = [(la, lo) for _, _, pts, _ in field for i, la, lo in pts if i in wnodes]
-    try:
-        import numpy as np
-        import shapely
-        from shapely import STRtree, LineString
-        kx = 0.68   # a hosszúsági fok zsugorítása (~47°): a 120 m így minden irányban nagyjából 120 m
+            if i in W.ford_nodes and i not in seen:
+                seen.add(i)
+                x = tagged(la, lo, *W.ford_tag[i], at_node.get(i, []))
+                why[x or 'jelölt gázló marad'] += 1
+                drop.append((la, lo, x)) if x else put(la, lo)
+    for la, lo, val, dry in W.ford_ways:
+        x = tagged(la, lo, val, dry, [])
+        why[x or 'jelölt gázló marad'] += 1
+        drop.append((la, lo, x)) if x else put(la, lo)
 
-        def lines(L):
-            out_ = np.empty(len(L), dtype=object)
-            for i, pts in enumerate(L):
-                out_[i] = LineString([(lo * kx, la) for _, la, lo in pts])
-            return out_
-        wl, hl = lines([pts for _, pts in W.water]), lines([w[2] for w in field])
-        if len(wl) and len(hl):
-            a, b = STRtree(wl).query(hl, predicate='intersects')
-            calc += [(y, x / kx) for x, y in shapely.get_coordinates(shapely.intersection(hl[a], wl[b]))]
-        town = lines([w[2] for w in W.ways if w[1] in ('residential', 'living_street')])
-        if len(calc) and len(town):
-            pt = shapely.points([(lo * kx, la) for la, lo in calc])
-            bad = set(STRtree(town).query(pt, predicate='dwithin', distance=120 / 111320)[0].tolist())
-            calc = [q for i, q in enumerate(calc) if i not in bad]
-        for la, lo in calc:
-            put(la, lo, 0)
+    # 2) jelöletlen átkelések
+    FIELD = {'path', 'track', 'bridleway'}
+    field = [w for w in W.ways if w[1] in FIELD and (w[3] >> 6 & 7) != 1 and w[0] not in W.over]
+    gaja = 0
+    try:
+        hl = lines([w[2] for w in field])
+        ok = [k for k, w in enumerate(water) if w[0] in ('river', 'stream') and not w[1] and not w[3]]
+        if ok and len(hl):
+            a, b = STRtree(wl[ok]).query(hl, predicate='intersects')
+            for h, g, k in zip(a, shapely.intersection(hl[a], wl[ok][b]), b):
+                k = ok[k]
+                river, name = water[k][0] == 'river', water[k][2]
+                for x, y in shapely.get_coordinates(g):
+                    la, lo = y, x / kx
+                    if not river:
+                        if size(k, la, lo) < (lim_track if field[h][1] == 'track' else lim):
+                            why['kis patak'] += 1
+                            continue
+                        if in_town(la, lo):
+                            why['lakott terület'] += 1
+                            continue
+                    why['folyó híd nélkül' if river else 'nagyobb patak híd nélkül'] += 1
+                    gaja += name == 'Gaja-patak'
+                    put(la, lo)
     except Exception as e:
         print(f'::warning::számított gázlók kimaradtak: {e}', flush=True)
+    print(f'{cc}: gázlók – ' + ', '.join(f'{k}: {v}' for k, v in sorted(why.items())), flush=True)
+    # próbahelyek (Zoltán két példája): a Gaja-patak maradjon, a Klapka György utca tűnjön el
+    if cc == 'hu':
+        G = [w[4] for w in water if w[2] == 'Gaja-patak']
+        gl = shapely.union_all(lines(G)) if G else None
+        near = [q for q in out if gl is not None and gl.distance(shapely.Point(q[1] * kx, q[0])) < 15 / 111320]
+        print(f'Próba, Gaja-patak: {len(near)} gázló marad (ebből jelöletlen: {gaja}); szakaszok: {sorted({w[0] for w in water if w[2] == "Gaja-patak"})}', flush=True)
+        K = lambda la, lo: any(hav((la, lo), p) < 80 for p in W.probe)
+        print(f'Próba, Klapka György utca (Dunakeszi): {sum(K(*q) for q in out)} gázló marad; kikerült: {[x for la, lo, x in drop if K(la, lo)]}', flush=True)
     return [(la, lo, t) for (la, lo), t in out.items()]
 
 
@@ -598,7 +719,7 @@ def main():
     if links:
         print(f'{cc}: {links} kompvég összekötve az úthálózattal', flush=True)
     # gázlók: még a teljes úthálózatból (utána W.ways felszabadul a memóriaspórolás miatt)
-    fords = find_fords(W)
+    fords = find_fords(W, cc)
     W.ways = None
     W.water = None
     if mil:
@@ -665,7 +786,7 @@ def main():
     for la, lo, tagged in fords:
         k = (math.floor(lo / CELL), math.floor(la / CELL))
         if k in cells:
-            cells[k].setdefault('f', []).append([int(round(la * 1e5)), int(round(lo * 1e5))] + ([1] if tagged else []))
+            cells[k].setdefault('f', []).append([int(round(la * 1e5)), int(round(lo * 1e5))] + [tagged])
     print(f'{cc}: {len(fords)} gázló', flush=True)
     blobs, index, off = [], {}, 0
     for (x, y), c in sorted(cells.items()):

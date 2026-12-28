@@ -136,7 +136,7 @@ jobs:
               # védett természeti területek (nemzeti park, tájvédelmi körzet, természetvédelmi terület, erdőrezervátum) a hivatkozott vonalakkal
               osmium tags-filter "$C.osm.pbf" wr/boundary=protected_area,national_park wr/leisure=nature_reserve -o "osmcache/pr-$C.osm.pbf" --overwrite
               # az offline útvonaltervezéshez: minden út (a járhatóságot a build_graph.py szűri) és a patakok, folyók (a gázlókhoz); nem kerül a gyorsítótárba, csak ehhez a futáshoz kell
-              osmium tags-filter "$C.osm.pbf" w/highway w/route=ferry w/waterway=river,stream -o "hw-$C.osm.pbf" --overwrite
+              osmium tags-filter "$C.osm.pbf" w/highway w/route=ferry w/waterway=river,stream,canal,drain,ditch -o "hw-$C.osm.pbf" --overwrite
               # a kivonat replikációs sorszáma: a napi javítócsomag innen kezdve olvassa a Geofabrik napi változásait
               osmium fileinfo -g header.option.osmosis_replication_sequence_number "$C.osm.pbf" > "seq-$C.txt" 2>/dev/null || echo "::warning::$C: nincs replikációs sorszám"
               # más forrás sorszáma mást jelent: akkor a napi javítás a következő heti frissítésig kimarad

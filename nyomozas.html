@@ -1818,7 +1818,7 @@ function renderPerf(){if(!window.Steps)return;const T=Steps.totals(),B=Steps.bad
   <div class="sgrid">${keys.map(k=>{const sc=SCENS[k],m=M[sc.id];return `<button type="button" class="sl ${m?'':'no'}" ${m?`data-stk="${k}"`:'disabled'} title="${esc((sc.city||'')+': '+sc.title)}">${Seal.svg(k,{city:sc.city,got:!!m,gold:m?.hints===0,year:m?.d?.slice(0,4)})}<small>${esc(sc.city||'')}</small></button>`}).join('')}</div>
   ${H('download','Mentés és visszatöltés')}
   <p class="mut" style="margin:2px 0 8px">Egy fájlba menti az összes nyomozás állását, a teljesítéseket, a matricákat, a lépésnaplót, a Túraterv összes mentett túráját, a kedvenc csúcsokat és a térképen lévő tervet. A letöltött térképek külön menthetők (Beállítások, Országcsomagok). Új telefonon, vagy ha a böngésző törölte az adatokat, ebből visszaállíthatod.</p>
-  <div class="row"><button class="btn" id="bkExp">Minden nyomozás és túra exportálása</button><label class="btn" for="bkFile" role="button">Importálás fájlból</label><input type="file" id="bkFile" accept=".json,application/json" hidden></div><p class="fb" id="bkFb"></p>
+  <div class="row"><button class="btn" id="bkExp">Biztonsági mentés</button><label class="btn" for="bkFile" role="button">Visszatöltés fájlból</label><input type="file" id="bkFile" accept=".json,application/json" hidden></div><p class="fb" id="bkFb"></p>
   ${H('scroll','Teljesített nyomozások',` <small class="mut">${runs().length}</small>`)}${runsHTML()}`;
   $('#perf').querySelectorAll('[data-stk]').forEach(b=>b.onclick=()=>stkOpen(b.dataset.stk));
   $('#bkExp').onclick=bkExport;$('#bkFile').onchange=async e=>{const el=e.target,fl=el.files?.[0];if(fl)try{await bkImport(fl)}finally{el.value=''}}}
@@ -1841,28 +1841,11 @@ async function stkOpen(k){const sc=SCENS[k],m=stickers()[sc.id];let sh=$('#sh-st
       stops:sc.stations.map((x,i)=>({name:x.name,category:i?'állomás':'kiindulás',ai:x.pos,ver:x.pos,vst:'ok',stayMinutes:0,user:true})),route:{legs:[{c:P,d,up:0,t:Math.round((t1-t0)/6e4)}]},recTrack:pts,recT0:t0,recT1:t1,stationsOnly:true};
     try{await libPut(T);location.href=postUrl(T.id,k)}catch(e){Shell.toast('Nem sikerült elkészíteni: '+e.message)}})}
 /* --- minden nyomozás és túra egy fájlban --- */
-async function bkExport(){const ls={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^(nyomozas_|ny_runs$|lepes_|tt_csFav$|turaterv$)/.test(k))ls[k]=localStorage.getItem(k)}
-  let tours=[];try{tours=await libAll()}catch(e){$('#bkFb').className='fb bad';$('#bkFb').textContent='Nem készült mentés, mert a túrák most nem olvashatók ('+(e?.message||e)+'). Zárd be és nyisd meg újra az appot, és próbáld újra.';return}
-  const o={kind:'seta-mentes',v:1,at:new Date().toISOString(),ls,tours},fn=`seta-mentes-${new Date().toISOString().slice(0,10)}.json`,blob=new Blob([JSON.stringify(o)],{type:'application/json'}),fl=new File([blob],fn,{type:'application/json'});
-  try{if(navigator.canShare?.({files:[fl]})){await navigator.share({files:[fl]});$('#bkFb').textContent=`Elmentve: ${Object.keys(ls).length} bejegyzés, ${tours.length} túra.`;return}}catch(e){if(e.name==='AbortError')return}
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);$('#bkFb').textContent=`Letöltve: ${Object.keys(ls).length} bejegyzés, ${tours.length} túra.`}
-async function bkImport(fl){const fb=$('#bkFb');fb.className='fb';const no=t=>{fb.className='fb bad';fb.textContent=t};let o,tx='';try{tx=(await fl.text()).replace(/^\uFEFF/,'');o=JSON.parse(tx)}catch(e){no(/^(PK\x03|TTP1)/.test(tx)?'Ez térképcsomag. A térképen a Beállítások, Országcsomagok lapon a Visszatöltés fájlból gombbal tölthető vissza.':'Ez nem Séta-mentés, vagy sérült a fájl.');return}
-  if(o?.app==='turaterv'&&Array.isArray(o.tours))o={kind:'seta-mentes',ls:Array.isArray(o.csucsok)?{tt_csFav:JSON.stringify(o.csucsok)}:{},tours:o.tours}; // a Mentések lapról exportált túrák is jók ide
-  if(o?.kind!=='seta-mentes'){no('Ez nem Séta-mentés.');return}
-  let full=0;const J=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},put=(k,v)=>{try{localStorage.setItem(k,typeof v==='string'?v:JSON.stringify(v));n++}catch(e){full++}};let n=0;
-  for(const[k,v]of Object.entries(o.ls||{})){let x;if(!/^(nyomozas_|ny_runs$|lepes_|tt_csFav$|turaterv$)/.test(k)||k==='nyomozas_cur')continue;try{x=JSON.parse(v)}catch(e){continue}
-    if(k==='ny_runs'){const R=J(k)||[],have=new Set(R.map(r=>r.key));for(const r of x||[])if(!have.has(r.key))R.push(r);R.sort((a,b)=>a.at-b.at);put(k,R.slice(-200))}
-    else if(k===STK){const M=J(k)||{};for(const[id,m]of Object.entries(x||{}))if(!M[id]||m.hints<M[id].hints)M[id]=m;put(k,M)}
-    else if(k==='lepes_nap'||k==='lepes_kulcs'||k==='lepes_ossz'){const A=J(k)||{};for(const[d,m]of Object.entries(x||{})){if(typeof m==='number')A[d]=Math.max(A[d]||0,m);else if(!A[d]||(m.m||0)>(A[d].m||0))A[d]=m}put(k,A)}
-    else if(/^nyomozas_.+-v\d+$/.test(k)){const E=J(k)||[];if((x||[]).length>E.length)put(k,x)}
-    else if(k==='tt_csFav'){const F=J(k)||[],nr=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();let c=0;for(const y of Array.isArray(x)?x:[])if(y?.n&&Array.isArray(y.p)&&!F.some(z=>nr(z.n)===nr(y.n)&&hav(z.p,y.p)<250)){F.push(y);c++}if(c)put(k,F)}
-    else if(k==='turaterv'){if(x?.stops&&!J(k)?.stops)put(k,x)} // a térképen lévő terv csak akkor, ha most nincs másik
-    else if(localStorage.getItem(k)==null)put(k,x)}
-  let t=0,old=0;try{const have=new Map((await libAll()).map(a=>[a.id,a.savedAt||'']));
-    const db=await new Promise((ok,no)=>{const r=indexedDB.open('turaterv',1);r.onupgradeneeded=()=>r.result.createObjectStore('tours',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error||new Error('a mentések tára nem nyitható meg'))});
-    await new Promise((ok,no)=>{const tx=db.transaction('tours','readwrite'),st=tx.objectStore('tours');for(const x of o.tours||[])if(x?.id&&Array.isArray(x.stops)){if((have.get(x.id)||'')>(x.savedAt||'')){old++;continue}st.put(x);t++}
-      const bad=e=>{try{db.close()}catch(x){}no(e||new Error('írási hiba'))};tx.oncomplete=()=>{db.close();ok()};tx.onerror=e=>bad(e?.target?.error||tx.error);tx.onabort=()=>bad(tx.error)})}catch(e){no('A túrák visszatöltése nem sikerült: '+(e?.message||e));return}
-  const msg=`Visszatöltve: ${n} bejegyzés és ${t} túra.${old?` ${old} túrából a telefonon újabb változat van, az maradt meg.`:''}`;if(full){no(msg+` ${full} bejegyzés nem fért el a telefon tárában.`);return}
+async function bkExport(){const fb=$('#bkFb');fb.className='fb';let M;try{M=await Bak.make()}catch(e){fb.className='fb bad';fb.textContent='Nem készült mentés, mert a túrák most nem olvashatók ('+(e?.message||e)+'). Zárd be és nyisd meg újra az appot, és próbáld újra.';return}
+  if(await Bak.out(M.file))fb.textContent='Elmentve: '+(Bak.sum(M.o).join(', ')||'még üres')+'.'}
+async function bkImport(fl){const fb=$('#bkFb');fb.className='fb';const no=t=>{fb.className='fb bad';fb.textContent=t};let o,R;try{o=await Bak.parse(fl)}catch(e){no(e.message);return}
+  try{R=await Bak.restore(o)}catch(e){no('A visszatöltés nem sikerült: '+(e?.message||e));return}
+  const L=Bak.sum({...o,set:null}),msg=`Visszatöltve: ${L.join(', ')||'nem volt benne adat'}.${R.old?` ${R.old} túrából a telefonon újabb változat van, az maradt meg.`:''}`;if(R.full){no(msg+` ${R.full} bejegyzés nem fért el a telefon tárában.`);return}
   fb.textContent=msg;navigator.vibrate?.(15);setTimeout(()=>{renderPerf();const f=$('#bkFb');if(f)f.textContent=msg},600)}
 addEventListener('lepes',()=>{if(!$('#perf').closest('.lpane').hidden)renderPerf()});
 const themeLbl=()=>{const t=window.AppTheme?.get?.()||'auto';$('#themeRow').textContent='Téma: '+({auto:'automatikus',light:'világos',dark:'sötét'}[t]||t)};
