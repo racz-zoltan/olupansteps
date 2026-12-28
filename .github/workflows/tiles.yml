@@ -120,6 +120,12 @@ jobs:
             # a Geofabrik letöltőszervere időnként elutasítja a felhős gépeket: türelmes újrapróbálkozás, országok között szünettel
             if bash tiles/fetch_osm.sh "$C" "$C.osm.pbf"; then
               osmium tags-filter "$C.osm.pbf" r/route=hiking,foot,bicycle,mtb,horse -o "osmcache/r-$C.osm.pbf" --overwrite
+              # hiányos útvonal-relációk: a kimaradt, az útvonallal azonos nevű útdarabok pótlása (pl. Laugavegur)
+              osmium tags-filter "$C.osm.pbf" w/highway=path,footway,track,steps,bridleway -o fx0.osm.pbf --overwrite
+              osmium tags-filter fx0.osm.pbf w/name -o fx1.osm.pbf --overwrite; rm -f fx0.osm.pbf
+              if python3 tiles/fix_routes.py "osmcache/r-$C.osm.pbf" fx1.osm.pbf fx2.osm.pbf "$C" | tee -a "$GITHUB_STEP_SUMMARY"; then mv fx2.osm.pbf "osmcache/r-$C.osm.pbf"
+              else echo "::warning::$C: a hiányos turistautak kiegészítése nem futott le, az eredeti relációkkal megyünk tovább"; fi
+              rm -f fx1.osm.pbf fx2.osm.pbf
               # pontszerű helyek: megállók, látnivalók, szállások, kempingek, közkutak, források
               osmium tags-filter "$C.osm.pbf" n/highway=bus_stop nw/public_transport=platform n/railway=station,halt,tram_stop \
                 nw/amenity=ferry_terminal,drinking_water w/route=ferry nwr/tourism=museum,attraction,viewpoint,hostel,guest_house,chalet,hotel,motel,apartment,alpine_hut,wilderness_hut,camp_site \

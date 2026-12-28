@@ -39,7 +39,14 @@ jobs:
           for X in hungary:hu austria:at slovakia:sk slovenia:si czech-republic:cz iceland:is; do
             C=${X%%:*}; CC=${X#*:}
             bash tiles/fetch_osm.sh "$C" c.osm.pbf
-            osmium tags-filter c.osm.pbf r/route=hiking,foot -o r.osm.pbf --overwrite; rm -f c.osm.pbf
+            osmium tags-filter c.osm.pbf r/route=hiking,foot -o r.osm.pbf --overwrite
+            # hiányos útvonal-relációk: a kimaradt, az útvonallal azonos nevű útdarabok pótlása (pl. Laugavegur)
+            osmium tags-filter c.osm.pbf w/highway=path,footway,track,steps,bridleway -o fx0.osm.pbf --overwrite
+            osmium tags-filter fx0.osm.pbf w/name -o fx1.osm.pbf --overwrite; rm -f fx0.osm.pbf
+            if python3 tiles/fix_routes.py "r.osm.pbf" fx1.osm.pbf fx2.osm.pbf "$C" | tee -a "$GITHUB_STEP_SUMMARY"; then mv fx2.osm.pbf "r.osm.pbf"
+            else echo "::warning::$C: a hiányos turistautak kiegészítése nem futott le, az eredeti relációkkal megyünk tovább"; fi
+            rm -f fx1.osm.pbf fx2.osm.pbf
+            rm -f c.osm.pbf
             python3 tiles/build_fam.py country r.osm.pbf "$CC" "out/$CC.json" | tee -a "$GITHUB_STEP_SUMMARY"
           done
       - name: Feltöltés

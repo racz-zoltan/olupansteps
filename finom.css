@@ -85,7 +85,7 @@ dialog :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),textar
 .sheet .tfzc button{font-weight:400}.sheet .tfzc button.on{background:var(--t-acc);color:var(--t-accText);font-weight:600}
 .sheet .tlc,.sheet .tdc{border-color:transparent;background:var(--grp);box-shadow:var(--e-grp)}
 /* kártyák, csoportos listák */
-.sheet :is(.sgl,.setg,.ctl,.card,.offbox,.stcard,.trpb,.tnit,.tfzc button:not(.on),.mptr,.insl,.abtour,.scr:not(.on):not(.op),#logList,.pkbar){border-color:transparent;background:var(--grp);box-shadow:var(--e-grp)}
+.sheet :is(.sgl,.setg,.ctl,.card,.offbox,.stcard,.trpb:not(.on),.tnit,.tfzc button:not(.on),.mptr,.insl,.abtour,.scr:not(.on):not(.op),#logList,.pkbar){border-color:transparent;background:var(--grp);box-shadow:var(--e-grp)}
 .sheet .sgl,.sheet .setg,.sheet .ctl,.sheet .card{border-radius:18px}
 .sheet .ctl{padding-left:14px;padding-right:14px}#sh-set .ctl,#sh-print .ctl:empty{background:none;box-shadow:none;padding-left:0;padding-right:0}
 .sheet .ctl .ctl,.sheet .offbox .offbox{background:none;box-shadow:none}
@@ -132,3 +132,7 @@ html #tabbar .on{color:var(--accOn)!important}
 .sheet .cock{background:var(--gnd)}.sheet .cock button:not(.armed){border-color:transparent;background:var(--grp);box-shadow:var(--e-grp)}.sheet .cock .rec[aria-pressed=true]{background:color-mix(in srgb,var(--t-danger) 14%,var(--grp))}
 .sheet .backPlay{border-color:transparent;background:var(--accSoft);color:var(--accOn)}
 #topbar,#tst{border-color:transparent;box-shadow:var(--e-mat)}
+.sheet .trpb.on{border:0;background:var(--accSoft);box-shadow:inset 0 0 0 1.5px var(--t-acc)}.sheet .trdir .b{display:inline-flex;align-items:center;gap:6px}
+/* „Része ennek a hosszú útnak” sorok */
+.sheet .tralr{min-height:48px;border-color:transparent;background:var(--grp);box-shadow:var(--e-grp)}.sheet .tralr.on{background:var(--accSoft);box-shadow:inset 0 0 0 1.5px var(--t-acc)}.sheet .tralr .tran{font-weight:400}.sheet .tralr small{flex:none;color:var(--t-muted)}.sheet .tralr .chev{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;opacity:.7}
+.sheet .trlg .tran{white-space:normal;text-overflow:clip}
