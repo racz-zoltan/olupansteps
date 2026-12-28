@@ -276,4 +276,7 @@ window.Seal={n:0,svg(key,o={}){const got=o.got!==false,gold=!!o.gold,col=!got?'#
   function auto(){if(standalone())return;if(desk()){if(localStorage.getItem('gate_desk')!=='1')show()}else{let look=false;try{look=sessionStorage.getItem('gate_look')==='1'}catch(e){}if(!look)show()}}
   const go=()=>setTimeout(auto,400);if(document.readyState==='complete')go();else addEventListener('load',go);
 })();
-
+/* Alaptérkép: a föld alatti metró nem látszik (a felszínen nincs nyoma), a vasúti alagút és az aluljáró halványabb; a felszíni vasút, HÉV, villamos változatlan */
+window.mapRail=L=>{for(const l of L){
+  if(l.id==='roads_rail'){l.filter=['all',['==',['get','kind'],'rail'],['!',['all',['has','is_tunnel'],['==',['get','kind_detail'],'subway']]]];l.paint=Object.assign({},l.paint,{'line-opacity':['case',['has','is_tunnel'],.2,.5]})}
+  if(/^roads_tunnels_other/.test(l.id))l.paint=Object.assign({},l.paint,{'line-opacity':.45})}return L};

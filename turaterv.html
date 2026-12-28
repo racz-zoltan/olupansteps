@@ -1105,7 +1105,7 @@ details>summary{transition:color .15s var(--ease)}
 <section class="sheet" id="sh-pk"><div class="grab"></div><div class="sh-h"><b class="sht">Országcsomagok</b><button class="rb" data-close aria-label="Bezárás"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>
   <p class="hint" data-inf="#sh-pk .sht">A részletes térkép, a turistautak, a keresés, a tippek és az útvonaltervezés az országcsomagból működik, net nélkül is. Az első letöltés nagyobb (wifin érdemes); a heti frissítés után csak a változások jönnek le, a térkép havonta frissül. A lezárt utakról naponta kis javítás érkezik.</p>
   <div class="offbox"><div id="pkList"></div>
-    <div class="btns sm"><button class="b" id="pkImp">Visszatöltés fájlból</button></div><input type="file" id="pkFile" hidden>
+    <div class="btns sm"><button class="b" id="pkImp">Visszatöltés fájlból</button></div><input type="file" id="pkFile" multiple hidden>
     <div id="pkInfo" class="hint"></div></div>
   <div class="full offbox" id="offBox" hidden><b>Régi offline mentés</b> <span class="hint">a korábbi „Környék mentése” csempéi; az országcsomag mindent tartalmaz, ezek törölhetők</span>
       <div class="btns sm"><button class="b" id="offClear">Törlés</button></div>
@@ -1137,6 +1137,7 @@ details>summary{transition:color .15s var(--ease)}
   <div class="btns"><button class="b p" id="ntDlgOk" type="button">Mentés</button><button class="b" id="ntDlgNo" type="button">Mégse</button><button class="b" id="ntDlgDel" type="button" hidden>Törlés</button></div>
 </form></dialog>
 <dialog id="segDlg" class="ntdlg" aria-labelledby="segDlgT"><h3 id="segDlgT">Megálló a kijelölt részen</h3><p id="segDlgP"></p><div class="btns"><button class="b" type="button" data-a="keep">Maradjon a tervben</button><button class="b" type="button" data-a="drop">Kimarad</button><button class="b" type="button" data-a="">Mégse</button></div></dialog>
+<dialog id="pkpDlg" class="ntdlg" aria-labelledby="pkpT"><h3 id="pkpT"></h3><p id="pkpP"></p><div class="pkbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="pkpBar"><i></i></div><p class="hint" id="pkpS" role="status" style="margin:8px 0 0"></p><div class="btns"><button class="b p" id="pkpGo" type="button"></button><button class="b" id="pkpNext" type="button" hidden>Elmentettem, tovább</button><button class="b" id="pkpBack" type="button" hidden>Előző újra</button><button class="b" id="pkpNo" type="button">Bezárás</button></div></dialog>
 <dialog id="mpcDlg" class="ntdlg" aria-labelledby="mpcT"><h3 id="mpcT"></h3><p id="mpcP"></p><div class="btns" id="mpcB"></div></dialog>
 <dialog id="csDlg" class="ntdlg" aria-labelledby="csDlgT"><h3 id="csDlgT">Terv a kijelölt csúcsokból</h3><div id="csDlgB"></div><div class="btns"><button class="b p" id="csGo" type="button">Tervezés</button><button class="b" id="csNo" type="button">Mégse</button></div></dialog>
 <dialog id="pcDlg" class="ntdlg pkdlg" aria-label="Válassz a koppintás közelében lévők közül"><ul id="pcList" class="pklist"></ul><div class="btns"><button class="b" id="pcNo" type="button">Mégse</button></div></dialog>
@@ -1625,7 +1626,7 @@ function pkState(c){const ks=PKINDS.filter(k=>c.files[k]),ms=ks.map(k=>PK.meta.g
     rp={pct:tot?Math.min(100,Math.floor(dn/tot*100)):100,fin,n:run.ks.length,cur,curPct:cur?Math.floor(part(cur)*100):100}}
   return{complete,old,started:have.length>0||pend.length>0,pct:rp?rp.pct:all?Math.min(100,Math.round(done/all*100)):100,rp,local:have.filter(m=>m.complete).reduce((s,m)=>s+m.size,0)}}
 const PKLAB={basemap:'alaptérkép',trails:'turistautak',graph:'úthálózat',places:'helyek',names:'nevek',dem:'domborzat'};
-async function pkRender(){const el=$('#pkList');if(!el)return;await pkLoad();const idx=PK.idx||await pkIndex();
+async function pkRender(){const el=$('#pkList');if(!el)return;if(!PK.run.size||PK.dbErr)await pkLoad();const idx=PK.idx||await pkIndex();
   if(!idx||!idx.countries?.length){el.innerHTML=(PK.dbErr?`<div class="hint" style="margin-bottom:10px"><b>Az offline tár nem nyitható meg</b> (${esc(PK.dbErr)}). <div class="btns sm" style="margin-top:6px"><button class="b p" data-pk="repair">Offline tár helyreállítása</button></div></div>`:'')+`<div class="hint">${pkBase()?'Az országcsomagok listája most nem érhető el (net nélkül csak a már letöltött csomagok működnek).':'Ehhez add meg lent a saját térképszervert (R2).'}</div>`;return}
   const gateNote=window.Gate&&!Gate.canPack()?`<div class="hint" style="margin-bottom:10px"><b>Előbb tedd a főképernyőre a Sétát,</b> és onnan indítva töltsd le a térképet. <button class="b" type="button" onclick="Gate.show()">Hogyan?</button></div>`:'';
   const rep=PK.dbErr?`<div class="hint" style="margin-bottom:10px"><b>Az offline tár nem nyitható meg</b> (${esc(PK.dbErr)}). Ha a tárhely megtelt, előbb szabadíts fel helyet a telefonon. <div class="btns sm" style="margin-top:6px"><button class="b p" data-pk="repair">Offline tár helyreállítása</button></div></div>`:'';
@@ -1639,7 +1640,7 @@ async function pkRender(){const el=$('#pkList');if(!el)return;await pkLoad();con
   let est='';try{const e=await navigator.storage?.estimate?.();const pk=[...PK.meta.values()].reduce((a,m)=>a+(m.complete?m.size||0:(m.done||[]).filter(Boolean).length*PK.C),0),us=Math.max(e?.usage||0,pk);if(e)est=`Tárhely: ${fmtMB(us)} foglalt${pk?` (ebből térképcsomag: ${fmtMB(pk)})`:''}, ${fmtMB(Math.max(0,e.quota-us))} szabad. `}catch(e){}
   let per='',pb='';try{if(navigator.storage?.persisted){if(await navigator.storage.persisted())per='A tárolás tartós: a böngésző helyhiány miatt sem törli a letöltött csomagokat. ';else{per='A tárolás nem tartós: helyhiánykor a böngésző törölheti a letöltött csomagokat. ';pb='<div class="btns sm"><button class="b" type="button" data-persist>Tartós tárolás kérése</button></div>'}}}catch(e){}
   const px=Object.entries(PKX.info).map(([cc,x])=>`${(PK.idx?.countries||[]).find(c=>c.cc===cc)?.name||cc}: ${x.n} lezárt út (${(x.built||'').replace('T',' ').replace('Z',' UTC')})`).join('; ');
-  $('#pkInfo').innerHTML=esc(est+per+(px?' Napi lezárási adatok: '+px+'.':''))+pb+'<p class="hint" data-inf="#pkImp" data-inf-after>A <b>Mentés fájlba</b> a teljes országcsomagot (térkép, turistautak, domborzat, úthálózat, kereső) egyetlen .zip fájlba menti (benne a .ttpack). Tedd a Fájlok appba a „Saját iPhone” mappába (az iCloud a ritkán használt fájlokat a felhőbe teheti), és ha a csomag elveszne, a <b>Visszatöltés fájlból</b> net nélkül is visszaállítja.</p>';infScan($('#pkInfo'))}
+  $('#pkInfo').innerHTML=esc(est+per+(px?' Napi lezárási adatok: '+px+'.':''))+pb+'<p class="hint" data-inf="#pkImp" data-inf-after>A <b>Mentés fájlba</b> a teljes országcsomagot (térkép, turistautak, domborzat, úthálózat, kereső) egyetlen .zip fájlba menti (benne a .ttpack). Tedd a Fájlok appba a „Saját iPhone” mappába (az iCloud a ritkán használt fájlokat a felhőbe teheti), és ha a csomag elveszne, a <b>Visszatöltés fájlból</b> net nélkül is visszaállítja. iPhone-on a nagy csomag több részben menthető; visszatöltéskor mindet egyszerre jelöld ki.</p>';infScan($('#pkInfo'))}
 // Tartós tárolás: a letöltött csomagokat (több GB) a böngésző helyhiánykor ne törölhesse. Nem csak egyszer kérjük:
 // induláskor (telepített appként minden indításkor, böngészőfülben legfeljebb hetente), telepítéskor, amikor az app önálló ablakban nyílik meg,
 // letöltés és visszatöltés előtt, visszatéréskor (hetente), és kézzel a Beállításokból. A Chrome csendben, használat és telepítettség alapján dönt.
@@ -1654,12 +1655,21 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 // Letöltés és frissítés. Minden fájl új változata a régi mellé töltődik (külön kulccsal), és csak ha kész, akkor cseréljük:
 // a frissítés közben is működik a térkép és a tervezés, és megszakítás után onnan folytatódik, ahol abbamaradt.
 // Az úthálózatnál és a névjegyzéknél csak a megváltozott cellák jönnek le (a cellák ujjlenyomata a fájl fejlécében).
-async function pkRange(url,a,z,ctl,tot){for(let t=0;;t++){const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),90000);try{const r=await fetch(url,{headers:{Range:`bytes=${a}-${z}`},signal:ac.signal});
+async function pkRange(url,a,z,ctl,tot){for(let t=0;;t++){const ac=new AbortController();let tm=0;const live=()=>{clearTimeout(tm);tm=setTimeout(()=>ac.abort(),45000)};live();try{const r=await fetch(url,{headers:{Range:`bytes=${a}-${z}`},signal:ac.signal,cache:'no-store'});live(); // a böngésző saját gyorsítótára sorba állítaná a kéréseket, és kétszer tárolná a fájlt
     if(r.status!==206)throw new Error('HTTP '+r.status);
     // ha a szerveren közben kicserélték a fájlt (más a teljes mérete), nem keverünk régi és új darabokat
     const cr=r.headers.get('Content-Range'),T=cr&&+cr.split('/')[1];if(tot&&T&&T!==tot){const e=new Error('a fájl közben megváltozott a szerveren');e.fatal=true;throw e}
-    const b=await r.blob();clearTimeout(tm);if(b.size!==z-a+1)throw new Error('rövid válasz');return b}
+    let b;if(r.body?.getReader){const rd=r.body.getReader(),P=[];for(;;){const x=await rd.read();if(x.done)break;P.push(x.value);live()}b=new Blob(P)}else b=await r.blob();clearTimeout(tm);if(ctl)ctl.cf=r.headers.get('cf-cache-status')||ctl.cf;if(b.size!==z-a+1)throw new Error('rövid válasz');return b}
   catch(e){clearTimeout(tm);if(e.name==='AbortError'&&!ctl?.stop)e=new Error('a szerver nem válaszolt időben');if(e.fatal||t>=4||ctl?.stop)throw e;await sleep(1500*(t+1))}}}
+// Letöltési helyek: a rétegek közösen osztoznak rajtuk (a korábbi réteg elsőbbséget kap). 6 szállal indul, és csak addig nő (legfeljebb 8-ig), amíg ettől tényleg gyorsabb.
+function pkSlots(){const S={lim:6,act:0,q:[],best:0,n:0,by:0,t0:0,wr:0,top:0};
+  const pump=()=>{while(S.act<S.lim&&S.q.length){S.act++;S.q.shift().f()}};
+  S.take=p=>new Promise(f=>{let i=S.q.length;while(i&&S.q[i-1].p>p)i--;S.q.splice(i,0,{p,f});pump()});
+  S.done=(bytes,ms)=>{S.act--;const now=performance.now();if(!S.t0)S.t0=now-ms;S.n++;S.by+=bytes;
+    if(ms>40000&&S.lim>2){S.lim--;S.n=S.by=0;S.t0=now}
+    else if(S.n>=S.lim){const v=S.by/(now-S.t0);if(v>S.best*1.1){S.best=v;S.lim=Math.min(8,S.lim+2)}else if(v<S.best*.6){S.best=v;S.lim=Math.max(3,S.lim-1)}S.n=S.by=0;S.t0=now}
+    S.top=Math.max(S.top,S.lim);pump()};
+  S.fail=()=>{S.act--;S.lim=Math.max(2,S.lim-1);pump()};return S}
 // letöltött csomag ellenőrzése a csere előtt: ha hibás, a régi, működő példány marad meg
 async function pkVerify(M){const k=M.kind;
   if(k==='places'){const j=await pkGunzip((await new PkSource(M).getBytes(0,M.size)).data);if(!Array.isArray(j?.p))throw new Error('üres helyjegyzék');return}
@@ -1710,9 +1720,9 @@ async function pkDownload(cc,o={}){if(window.Gate?.packBlocked())return;const id
       if(free<need*1.1+50e6){Shell.toast(`Ehhez kb. ${fmtMB(need*1.1)} szabad hely kell, most ${fmtMB(Math.max(0,free))} van. Törölj egy nem használt országcsomagot, vagy szabadíts fel helyet a telefonon.`,10000);logL('warn',`Kevés a hely: ${fmtMB(need)} kellene`);return}
       if(!lean&&dup&&free<need+dup*1.2+100e6){lean=true;logL('info','Kevés a hely a régi és az új változat együttes tárolásához: helytakarékos frissítés')}}}catch(e){}
   if(lean)logL('info',`${cc}: helytakarékos frissítés (a régi térképrétegek előbb törlődnek)`);
-  const B=pkBase(),ctl={stop:false,ks:PKINDS.filter(k=>c.files[k]&&!(PK.meta.get(cc+'|'+k)?.complete&&PK.meta.get(cc+'|'+k).modified===c.files[k].modified))};let finR;ctl.fin=new Promise(r=>finR=r);PK.run.set(cc,ctl);pkRender();let wl=null,dl=0;try{wl=await navigator.wakeLock?.request('screen')}catch(e){}
-  try{for(const kind of PKINDS){const f=c.files[kind];if(!f)continue;const id=cc+'|'+kind;let cur=PK.meta.get(id);
-      if(cur?.complete&&cur.modified===f.modified)continue;
+  const B=pkBase(),ctl={stop:false,ks:PKINDS.filter(k=>c.files[k]&&!(PK.meta.get(cc+'|'+k)?.complete&&PK.meta.get(cc+'|'+k).modified===c.files[k].modified))};let finR;ctl.fin=new Promise(r=>finR=r);PK.run.set(cc,ctl);pkRender();let wl=null,dl=0;const S=pkSlots(),T0=performance.now();try{wl=await navigator.wakeLock?.request('screen')}catch(e){}
+  const layer=async kind=>{const f=c.files[kind],pr=PKINDS.indexOf(kind);if(!f)return;const id=cc+'|'+kind;let cur=PK.meta.get(id);
+      if(cur?.complete&&cur.modified===f.modified)return;const first=!cur?.complete;
       const tid=id+'|new',url=B+'/'+f.file+(f.file.includes('?')?'&':'?')+'s='+f.size+'-'+encodeURIComponent(f.modified||f.ver||'');let T=PK.meta.get(tid);
       if(T&&T.modified!==f.modified){if(!cur||(cur.key||cur.id)!==T.key)await pkDropChunks(T.key,T.n);await pkDelMeta(tid);T=null}
       if(!T){T={id:tid,cc,kind:'pending',real:kind,size:f.size,modified:f.modified,ver:f.ver||'',file:f.file,key:id+'@'+(f.ver||f.modified)+'~'+Date.now().toString(36),n:Math.ceil(f.size/PK.C),done:[],complete:false};await pkSaveMeta(T)} // egyedi jelölés: a frissítés soha nem írhatja felül vagy törölheti a használt csomag darabjait, akkor sem, ha a verziója azonos
@@ -1722,10 +1732,11 @@ async function pkDownload(cc,o={}){if(window.Gate?.packBlocked())return;const id
         PK.leanR.set(id,{id:id+'|lean',cc,kind,bounds:cur.bounds,maxzoom:cur.maxzoom});pkLeanSave();
         await pkDropChunks(cur.key||cur.id,cur.n);await pkDelMeta(id);PK.pm.delete(id);PKG.delete(id);PKP.delete(id);cur=null;logL('info',`${f.file}: a régi változat törölve, az új töltődik (addig a réteg az internetről jön)`)}
       if(!ok&&!ctl.stop){let i=0,last=Date.now();
-        const one=async k=>{const a=k*PK.C,z=Math.min(f.size,a+PK.C)-1;const b=await pkRange(url,a,z,ctl,f.size);if(ctl.dead)return;await pkPut(T.key+'|'+k,b);T.done[k]=1;dl+=b.size};
-        await Promise.all(Array.from({length:3},async()=>{while(i<T.n&&!ctl.stop){const k=i++;if(T.done[k])continue;await one(k);if(Date.now()-last>1500){last=Date.now();await pkSaveMeta(T);pkRender()}}}));
+        const one=async k=>{const a=k*PK.C,z=Math.min(f.size,a+PK.C)-1;await S.take(pr);if(ctl.stop){S.act--;return}const t=performance.now();let b;try{b=await pkRange(url,a,z,ctl,f.size)}catch(e){S.fail();throw e}S.done(b.size,performance.now()-t);if(ctl.dead)return;
+          const w=performance.now();await pkPut(T.key+'|'+k,b);S.wr+=performance.now()-w;T.done[k]=1;dl+=b.size}; // az írás már nem foglal letöltési helyet
+        await Promise.all(Array.from({length:12},async()=>{while(i<T.n&&!ctl.stop){const k=i++;if(T.done[k])continue;await one(k);if(Date.now()-last>1500){last=Date.now();await pkSaveMeta(T);pkRender()}}}));
         T.complete=T.done.filter(Boolean).length===T.n;await pkSaveMeta(T)}
-      if(ctl.stop)break;if(!T.complete)throw new Error('hiányos letöltés');
+      if(ctl.stop)return;if(!T.complete)throw new Error('hiányos letöltés');
       // csere: az új változat lesz az érvényes, a régi darabjai törlődnek
       const M=Object.assign({},T,{id,kind,complete:true,imported:false});delete M.real;PK.pm.delete(id);PKG.delete(id);PKP.delete(id);PKN.clear();
       try{if(kind==='basemap'||kind==='trails'||kind==='dem'){const h=await pkPM(M).getHeader();M.bounds=[h.minLon,h.minLat,h.maxLon,h.maxLat];M.maxzoom=h.maxZoom;if(kind==='dem')ls('demMZ',h.maxZoom)}
@@ -1736,7 +1747,11 @@ async function pkDownload(cc,o={}){if(window.Gate?.packBlocked())return;const id
         if(PK.leanR.has(id)){logL('bad',`${f.file}: a frissítés hibás (${(e?.message||e)}); a régi változat a helytakarékos frissítésnél már törlődött, ez a réteg addig az internetről jön`);throw new Error(`a frissített ${kind} fájl hibás. A régi változat már törlődött, ezért ez a réteg most csak net mellett látszik; a Folytatás gombbal újra letöltődik`)}
         logL('bad',`${f.file}: a frissítés hibás (${(e?.message||e)}), a korábbi csomag marad`);throw new Error(`a frissített ${kind} fájl hibás, a korábbi, működő változat maradt meg`)}
       PK.pm.delete(id);PKG.delete(id);await pkSaveMeta(M);await pkDelMeta(tid);if(PK.leanR.delete(id))pkLeanSave();
-      if(cur&&(cur.key||cur.id)!==M.key)await pkDropChunks(cur.key||cur.id,cur.n);pkRender()}
+      if(cur&&(cur.key||cur.id)!==M.key)await pkDropChunks(cur.key||cur.id,cur.n);pkRender();
+      if(first&&(kind==='basemap'||kind==='trails'))restyle()}; // az első letöltésnél az alaptérkép és a turistautak már a többi réteg előtt látszanak
+  try{const Q=PKINDS.filter(k=>c.files[k]);let err=null;
+    await Promise.all(Array.from({length:lean?1:2},async()=>{while(Q.length&&!ctl.stop)try{await layer(Q.shift())}catch(e){if(!err)err=e;ctl.stop=true}}));if(err)throw err;
+    if(dl){const t=(performance.now()-T0)/1000;logL('info',`${cc}: ${fmtMB(dl)} ${Math.round(t)} mp alatt, ${(dl/1e6/t).toFixed(1).replace('.',',')} MB/s; legfeljebb ${S.top||S.lim} szál; írás összesen ${Math.round(S.wr/1000)} mp${ctl.cf?'; Cloudflare: '+ctl.cf:''}`)}
     if(!ctl.stop){PK.reNew.delete(cc);if(lean&&!o.lean&&ls('pkLean'))logL('info','A helytakarékos frissítés be marad kapcsolva');logL('ok',`Országcsomag kész: ${c.name}`);Shell.toast(`${c.name}: a térkép, a keresés és a tervezés kész, net nélkül is működik.`,6000);restyle();pkPatchCheck(true)}}
   catch(e){if(e?.retryFull){setTimeout(()=>pkDownload(cc),300);return}
     // letöltés közben a szerveren új változat jelent meg, a régit pedig törölték: friss jegyzékkel az új változatot töltjük (egyszer próbáljuk újra, nem ismételjük végtelenül)
@@ -1804,11 +1819,12 @@ async function pkDelete(cc){const c=PK.idx?.countries?.find(x=>x.cc===cc),nm=c?.
 // mentés fájlba: 'TTP1' | uint32 fejléchossz | fejléc JSON | a fájlok egymás után (a darabokból, memóriába töltés nélkül)
 // Mentés fájlba: a teljes országcsomag (alaptérkép, turistautak, domborzat, úthálózat, kereső, helyek adatai) egyetlen .ttpack fájlba, net nélkül visszatölthető
 const CRCT=(()=>{const t=new Int32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c}return t})();
-async function pkExport(cc,btn){const c=PK.idx?.countries?.find(x=>x.cc===cc),ms=[...PK.meta.values()].filter(m=>m.cc===cc&&m.complete&&m.kind!=='pending');if(!ms.length)return;
+async function pkExport(cc,btn){const c=PK.idx?.countries?.find(x=>x.cc===cc),ms=[...PK.meta.values()].filter(m=>m.cc===cc&&m.complete&&m.kind!=='pending').sort((a,b)=>PKINDS.indexOf(a.kind)-PKINDS.indexOf(b.kind));if(!ms.length)return;
   const lbl=btn?.textContent,busy=t=>{if(btn){btn.disabled=!!t;btn.textContent=t||lbl}};busy('Fájl készítése…');try{
   const files={};let off=0;for(const m of ms){files[m.kind]={size:m.size,modified:m.modified,ver:m.ver,off,bounds:m.bounds,maxzoom:m.maxzoom};off+=m.size}
   const head=new TextEncoder().encode(JSON.stringify({v:1,cc,name:c?.name||cc,files})),pre=new Uint8Array(8);pre.set(new TextEncoder().encode('TTP1'));new DataView(pre.buffer).setUint32(4,head.length,true);
   const parts=[pre,head],N=ms.reduce((a,m)=>a+m.n,0);let k=0;for(const m of ms)for(let i=0;i<m.n;i++){const b=await pkGet((m.key||m.id)+'|'+i);if(!b||b.size!==(i<m.n-1?PK.C:m.size-(m.n-1)*PK.C)){Shell.toast('A csomag hiányos, ezért nem készült mentés: futtasd az Ellenőrzést, vagy töltsd le újra.',6000);return}parts.push(b);if(++k%6===0)busy(`Fájl készítése… ${Math.round(k/N*100)}%`)}
+  if(IOS&&off>PKPART*1.2){busy('');await pkExpParts(cc,c?.name||cc,`seta-${cc}-${(ms[0].modified||'').slice(0,10)}`,parts);return}
   // tömörítés nélküli .zip a .ttpack körül: a zip-et az iPhone ismeri, így a „Mentés a Fájlokba” fájlként menti (nem szövegként), és kicsomagolva is visszatölthető
   const base=`seta-${cc}-${(ms[0].modified||'').slice(0,10)}`,inner=base+'.ttpack';busy('Ellenőrzőösszeg…');let crc=-1,len=0,q=0;
   for(const x of parts){const u=x instanceof Uint8Array?x:new Uint8Array(await x.arrayBuffer());for(let i=0;i<u.length;i++)crc=CRCT[(crc^u[i])&255]^(crc>>>8);len+=u.length;if(++q%6===0)busy(`Ellenőrzőösszeg… ${Math.round(q/parts.length*100)}%`)}
@@ -1822,9 +1838,51 @@ async function pkExport(cc,btn){const c=PK.idx?.countries?.find(x=>x.cc===cc),ms
   const done=()=>{logL('ok',`Országcsomag fájlba mentve: ${name} (${fmtMB(blob.size)})`);if(btn){busy('');btn.textContent='✓ Elmentve';setTimeout(()=>{btn.textContent=lbl},2200)}navigator.vibrate?.(15)};
   busy('Megosztás…');
   // cím és szöveg nélkül: ha mellettük van, az iPhone a fájl helyett könnyen csak a szöveget menti el (.txt)
-  try{const fl=new File([blob],name,{type:blob.type});if(navigator.canShare?.({files:[fl]})){await navigator.share({files:[fl]});done();return}}catch(e){if(e?.name==='AbortError')return}
+  try{const fl=new File([blob],name,{type:blob.type});if(navigator.canShare?.({files:[fl]})){await navigator.share({files:[fl]});done();return}}catch(e){if(e?.name==='AbortError')return;if(IOS){Shell.toast('Az iPhone most nem nyitotta meg a megosztást. Koppints újra a Mentés fájlba gombra; ha így sem megy, zárd be és nyisd meg újra az appot.',9000);return}}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},60000);done()}
   catch(e){Shell.toast('A mentés nem sikerült: '+pkErr(e),7000)}finally{if(btn&&btn.disabled)busy('')}}
+// Mentés részekben (iPhone): a rendszer a megosztott fájlt egészben a memóriába olvassa, több száz MB-nál üresen marad a megosztóablak.
+// Ezért kisebb, magukban is ellenőrizhető részek készülnek, részenként egy koppintással. Egy rész: zip-ben 'TTPP' | uint32 fejléchossz | fejléc JSON | a .ttpack egy darabja.
+const PKPART=176*1024*1024;let pkpTok=0;
+async function pkCrc(src,a,z,tick){let crc=-1;for(let p=a;p<z;p+=PK.C){const u=new Uint8Array(await src.slice(p,Math.min(z,p+PK.C)).arrayBuffer());if(u.length!==Math.min(z,p+PK.C)-p)throw new Error('a fájl csonka');for(let i=0;i<u.length;i++)crc=CRCT[(crc^u[i])&255]^(crc>>>8);await tick?.((p+u.length-a)/(z-a))}return(crc^-1)>>>0}
+function pkZip1(inner,body,len,crc){const nm=new TextEncoder().encode(inner),lh=new Uint8Array(30+nm.length),dv=new DataView(lh.buffer);
+  dv.setUint32(0,0x04034b50,true);dv.setUint16(4,10,true);dv.setUint32(14,crc,true);dv.setUint32(18,len,true);dv.setUint32(22,len,true);dv.setUint16(26,nm.length,true);lh.set(nm,30);
+  const cd=new Uint8Array(46+nm.length),dc=new DataView(cd.buffer);dc.setUint32(0,0x02014b50,true);dc.setUint16(4,20,true);dc.setUint16(6,10,true);dc.setUint32(16,crc,true);dc.setUint32(20,len,true);dc.setUint32(24,len,true);dc.setUint16(28,nm.length,true);cd.set(nm,46);
+  const ed=new Uint8Array(22),de=new DataView(ed.buffer);de.setUint32(0,0x06054b50,true);de.setUint16(8,1,true);de.setUint16(10,1,true);de.setUint32(12,cd.length,true);de.setUint32(16,lh.length+len,true);return new Blob([lh,...body,cd,ed],{type:'application/zip'})}
+async function pkExpParts(cc,name,base,parts){const tok=++pkpTok,src=new Blob(parts),tot=src.size,N=Math.ceil(tot/PKPART),D=$('#pkpDlg'),go=$('#pkpGo'),nx=$('#pkpNext'),bk=$('#pkpBack'),S=$('#pkpS'),live=()=>tok===pkpTok&&D.open;
+  const id=(await pkCrc(src,0,Math.min(tot,parts[0].length+parts[1].length))).toString(36)+'-'+tot+'-'+N,sv=ls('pkPart');let i=sv?.id===id&&sv.i>0&&sv.i<N?sv.i:0,F=null,wait=0;
+  $('#pkpT').textContent=`${name}: mentés ${N} fájlba`;$('#pkpP').textContent='Mindet ugyanabba a mappába mentsd.';
+  const bar=p=>{const b=$('#pkpBar');b.setAttribute('aria-valuenow',Math.round(p*100));b.firstElementChild.style.width=p*100+'%'};
+  const done=()=>{ls('pkPart',null);bar(1);S.textContent=`Mind a ${N} fájl elkészült.`;go.textContent='Kész';go.disabled=false;go.onclick=()=>D.close();nx.hidden=true;bk.hidden=false;$('#pkpNo').hidden=true;logL('ok',`Országcsomag mentve ${N} részben: ${name} (${fmtMB(tot)})`)};
+  const next=()=>{clearTimeout(wait);i++;ls('pkPart',{id,i});i<N?prep():done()};
+  const prep=async()=>{const me=i;F=null;clearTimeout(wait);nx.hidden=true;bk.hidden=i===0;bk.disabled=true;$('#pkpNo').hidden=false;go.disabled=true;go.textContent=`${i+1}/${N}. fájl készül…`;bar(i/N);S.textContent='';
+    try{const a=i*PKPART,z=Math.min(tot,a+PKPART),crc=await pkCrc(src,a,z,async p=>{if(!live())throw 0;go.textContent=`${me+1}/${N}. fájl készül… ${Math.round(p*100)}%`;await new Promise(f=>setTimeout(f,0))}),h=new TextEncoder().encode(JSON.stringify({v:1,id,cc,name,i,n:N,total:tot,off:a,len:z-a,crc})),pre=new Uint8Array(8+h.length);
+      pre.set(new TextEncoder().encode('TTPP'));new DataView(pre.buffer).setUint32(4,h.length,true);pre.set(h,8);const body=[pre,src.slice(a,z)],len=pre.length+z-a,zc=await pkCrc(new Blob(body),0,len);if(!live())return;
+      const nm=`${base}-${String(i+1).padStart(2,'0')}-${String(N).padStart(2,'0')}`;F=new File([pkZip1(nm+'.ttpart',body,len,zc)],nm+'.zip',{type:'application/zip'});go.disabled=false;bk.disabled=false;go.textContent=`${i+1}/${N}. fájl mentése (${fmtMB(F.size)})`}
+    catch(e){if(!live())return;S.textContent='Ez a fájl nem készült el: '+pkErr(e)+'.';go.textContent='Újra';go.disabled=false;go.onclick=()=>{go.onclick=share;prep()}}};
+  const share=async()=>{if(!F)return;const f=F,me=i;go.disabled=true;go.textContent='Megosztás…';clearTimeout(wait);
+    // előfordul, hogy az iPhone a mentés után nem szól vissza: ilyenkor kézzel lehet továbblépni
+    wait=setTimeout(()=>{if(live()&&i===me){nx.hidden=false;go.disabled=false;go.textContent=`${me+1}/${N}. fájl újra`}},8000);
+    try{await navigator.share({files:[f]});if(live()&&i===me)next()}
+    catch(e){if(!live()||i!==me)return;clearTimeout(wait);nx.hidden=true;go.disabled=false;go.textContent=`${me+1}/${N}. fájl mentése (${fmtMB(f.size)})`;
+      S.textContent=e?.name==='AbortError'?'Ez a fájl még nincs elmentve.':e?.name==='InvalidStateError'?'Az iPhone megosztója beragadt. Zárd be és nyisd meg újra az appot, majd a Mentés fájlba innen folytatja.':'Az iPhone nem nyitotta meg a megosztást, koppints újra.';if(e?.name!=='AbortError')logL('warn','Mentés részekben: '+(e?.name||'')+' '+(e?.message||e))}};
+  go.onclick=share;nx.onclick=next;bk.onclick=()=>{i=Math.max(0,i-1);go.onclick=share;prep()};$('#pkpNo').onclick=()=>D.close();D.onclose=()=>{clearTimeout(wait);if(tok===pkpTok)pkpTok++;F=null};
+  if(!D.open)D.showModal();prep()}
+// több részből egyetlen, folyamatosan olvasható fájl; a részek sorrendje és neve mindegy, a fejlécük számít
+class PkJoin{constructor(P){this.P=P;this.size=P.reduce((a,x)=>a+x.len,0);this.joined=true}
+  slice(a=0,z=this.size){const T=this;return{async arrayBuffer(){const o=new Uint8Array(Math.max(0,z-a));let q=0;for(const x of T.P){const s=Math.max(a,x.off),e=Math.min(z,x.off+x.len);if(e<=s)continue;const b=new Uint8Array(await x.f.slice(x.at+s-x.off,x.at+e-x.off).arrayBuffer());o.set(b,s-a);q+=b.length}return q===o.length?o.buffer:o.buffer.slice(0,q)},async text(){return new TextDecoder().decode(await this.arrayBuffer())}}}}
+async function pkPartHead(f){const u=new Uint8Array(await f.slice(0,4096).arrayBuffer()),d=new DataView(u.buffer);let st=0;if(u.length<16)return null;if(d.getUint32(0,true)===0x04034b50){if(d.getUint16(8,true)!==0)return null;st=30+d.getUint16(26,true)+d.getUint16(28,true)}
+  if(st+8>u.length||new TextDecoder().decode(u.slice(st,st+4))!=='TTPP')return null;const hl=d.getUint32(st+4,true);if(st+8+hl>u.length)return null;try{const H=JSON.parse(new TextDecoder().decode(u.slice(st+8,st+8+hl)));return{...H,f,at:st+8+hl}}catch(e){return null}}
+// a kiválasztott fájlok: egy teljes mentés, vagy egy mentés összes része (akár több országé együtt)
+async function pkImportFiles(L){const G=new Map(),W=[];const no=m=>{logL('bad','Visszatöltés: '+m);Shell.toast('A visszatöltés nem sikerült: '+m,12000)};
+  for(const f of L){let h=null;try{h=await pkPartHead(f)}catch(e){}if(h){if(!G.has(h.id))G.set(h.id,new Map());G.get(h.id).set(h.i,h)}else W.push(f)}
+  for(const M of G.values()){const P=[...M.values()].sort((a,b)=>a.i-b.i),h=P[0],ms=[];for(let i=0;i<h.n;i++)if(!M.has(i))ms.push(i+1);
+    if(ms.length){no(`${h.name}: ${h.n} részből ${ms.length===1?`hiányzik ${azN(ms[0])} ${ms[0]}. rész`:`hiányzik ${ms.length} rész (${ms.join(', ')})`}. A fájlválasztóban mind a ${h.n} részt egyszerre jelöld ki.`);continue}
+    const cut=P.find(x=>x.f.size<x.at+x.len);if(cut){no(`${h.name}: ${azN(cut.i+1)} ${cut.i+1}. rész csonka. Mentsd újra ezt a részt.`);continue}
+    let bad=null;try{for(const x of P){bad=x;const say=p=>{const e=$('#pkInfo');if(e)e.textContent=`${h.name}: a részek ellenőrzése ${Math.round((x.i+p)/h.n*100)}%`;return new Promise(f=>setTimeout(f,0))};if(await pkCrc(x.f,x.at,x.at+x.len,say)!==x.crc)throw new Error('az ellenőrzőösszeg nem egyezik');bad=null}}
+    catch(e){no(`${h.name}: ${azN((bad?.i??0)+1)} ${(bad?.i??0)+1}. rész sérült vagy nem olvasható (${e?.message||e}). Mentsd újra ezt a részt.`);pkRender();continue}
+    await pkImport(new PkJoin(P))}
+  for(const f of W)await pkImport(f)}
 // Visszatöltés: 1) a fájl végigolvasása (teljes-e, stimmel-e az ellenőrzőösszeg), eddig semmihez nem nyúlunk; 2) rétegenként beírás új kulccsal, ellenőrzés, és csak utána csere.
 // A darabokat előbb a memóriába olvassuk: a kiválasztott fájlra csak hivatkozó darabot az iPhone nem írja be az adatbázisba.
 let pkImpOn=false;
@@ -1846,7 +1904,7 @@ async function pkImport(file){if(pkImpOn){Shell.toast('Egy visszatöltés már f
     const end=base+Math.max(...F.map(([,f])=>f.off+f.size));if(end>file.size)throw bad(`a fájl csonka: ${fmtMB(end)} helyett csak ${fmtMB(file.size)}. Mentsd újra a csomagot`);
     if(PK.run.get(H.cc))throw bad('ennek az országnak éppen fut a letöltése. Előbb állítsd meg');
     // 1) végigolvasás
-    let crc=-1;for(let a=0;a<file.size;a+=PK.C){const u=new Uint8Array(await rd(a,Math.min(file.size,a+PK.C)));if(crc0!=null)for(let i=0;i<u.length;i++)crc=CRCT[(crc^u[i])&255]^(crc>>>8);if(a/PK.C%4===0){say(`${H.name}: a fájl ellenőrzése ${Math.round(a/file.size*100)}%`);await new Promise(f=>setTimeout(f,0))}}
+    let crc=-1;if(!file.joined)for(let a=0;a<file.size;a+=PK.C){const u=new Uint8Array(await rd(a,Math.min(file.size,a+PK.C)));if(crc0!=null)for(let i=0;i<u.length;i++)crc=CRCT[(crc^u[i])&255]^(crc>>>8);if(a/PK.C%4===0){say(`${H.name}: a fájl ellenőrzése ${Math.round(a/file.size*100)}%`);await new Promise(f=>setTimeout(f,0))}}
     if(crc0!=null&&((crc^-1)>>>0)!==crc0)throw bad('a fájl sérült (az ellenőrzőösszeg nem egyezik). Mentsd újra a csomagot');
     // 2) beírás
     await storePersist('pack');await pkLoad();if(PK.dbErr)throw new Error(PK.dbErr);try{const n=await pkOrphans(H.cc);if(n)logL('info',`${H.name}: ${n} gazdátlan darab törölve egy korábbi, félbemaradt visszatöltésből`)}catch(e){}
@@ -2141,7 +2199,7 @@ function tourLayers(){
         {...b,id:'ferry-line',layout:{'line-join':'round'},paint:{'line-color':NIGHT?'#A9D3FF':'#12336B','line-width':fw,'line-dasharray':[3,2]}});
       if(sy)L.push({id:'ferry-lab',type:'symbol',source:ref.source,'source-layer':'roads',minzoom:13,filter:fi,layout:{'symbol-placement':'line','symbol-spacing':260,'text-field':['case',['all',['has','name'],['!=',['get','name'],'']],['get','name'],'Komp'],'text-font':sy.layout['text-font'],'text-size':12,'text-offset':[0,-.9]},paint:{'text-color':NIGHT?'#CFE6FF':'#12336B','text-halo-color':NIGHT?'#0B1B2A':'#ffffff','text-halo-width':1.8}})}}
   // az utcanevek a turistajelzések fölött: ütközésnél ezek maradnak (belterületen a tájékozódáshoz fontosabbak)
-  return L}
+  return window.mapRail?mapRail(L):L}
 const PUNCH=(l,d)=>Shell.punch(l,d);
 function baseLayersAndSources(){
   if((opt.base==='pm'||cartoFail||navigator.onLine===false)&&pmSrc)return{sources:{pm:{type:'vector',url:pmSrc,attribution:OSM_ATTR}},layers:tourLayers()};
@@ -2965,7 +3023,7 @@ $('#pkInfo').addEventListener('click',async e=>{const b=e.target.closest('[data-
   Shell.toast(r?'A tárolás most már tartós.':r===null?'Ez a böngésző nem támogatja a tartós tárolást.':'A böngésző most nem adta meg. A Chrome általában a telepített appnak és gyakori használat után adja meg; az app később magától újra kéri.',8000);pkRender()});
 $('#pkList').addEventListener('click',e=>{const b=e.target.closest('[data-pk]');if(!b)return;const cc=b.dataset.cc,a=b.dataset.pk;
   if(a==='get'){if(PK.full===cc)PK.full=null;pkDownload(cc)}else if(a==='pause'){const r=PK.run.get(cc);if(r)r.stop=true}else if(a==='del'){if(PK.delArm?.cc===cc&&Date.now()-PK.delArm.t<3000){PK.delArm=null;pkDelete(cc).then(()=>pkRender())}else{PK.delArm={cc,t:Date.now()};navigator.vibrate?.(10);pkRender();setTimeout(()=>{if(PK.delArm?.cc===cc&&Date.now()-PK.delArm.t>=2900){PK.delArm=null;pkRender()}},3050)}}else if(a==='exp')pkExport(cc,b);else if(a==='chk')pkCheck(cc);else if(a==='repair')pkRepairDB()});
-$('#pkImp').onclick=()=>$('#pkFile').click();$('#pkFile').onchange=async e=>{const el=e.target,f=el.files?.[0];if(f)try{await pkImport(f)}finally{el.value=''}};
+$('#pkImp').onclick=()=>$('#pkFile').click();$('#pkFile').onchange=async e=>{const el=e.target,L=[...(el.files||[])];if(L.length)try{await pkImportFiles(L)}finally{el.value=''}};
 pkIndex().then(pkRender);},0);
 // Saját térképszerver (R2): egy alapcímből jön az alaptérkép, a turistajelzések és a domborzat (ugyanaz a fájlnév, mint a munkafolyamatban)
 const R2B=(opt.trUrl||opt.pmUrl||'').replace(/\/(trails-hu|basemap-hu)\.pmtiles$/,'');

@@ -880,7 +880,7 @@ function mapStyle(){const dk=window.AppTheme?(AppTheme.mapDark?AppTheme.mapDark(
   if(npkBase().length&&window.pmtiles&&window.basemaps){npkProto();
     return{version:8,glyphs:G,sprite:new URL('assets/sprites/v4/',location.href).href+fl,
       sources:{pm:{type:'vector',url:'ttpack://basemap',attribution:'<a href="https://openstreetmap.org/copyright">© OpenStreetMap</a> · Protomaps'}},
-      layers:basemaps.layers('pm',(()=>{const b=basemaps.namedFlavor(fl);return window.AppTheme?.isCvd?.()&&window.cvdFlavor?cvdFlavor(b,dk):b})(),{lang:'hu'})}}
+      layers:(window.mapRail||(L=>L))(basemaps.layers('pm',(()=>{const b=basemaps.namedFlavor(fl);return window.AppTheme?.isCvd?.()&&window.cvdFlavor?cvdFlavor(b,dk):b})(),{lang:'hu'}))}}
   if(!NPK.bad?.length)setTimeout(()=>{try{Shell.toast('A részletes térképhez töltsd le az országcsomagot a Túratervben (Beállítások → Országcsomagok). A játék térkép nélkül is végigjátszható.',8000)}catch(e){}},1500);
   return{version:8,glyphs:G,sources:{},layers:[{id:'bg',type:'background',paint:{'background-color':dk?'#1b2027':'#e9e4d8'}}]}}
 const map=new maplibregl.Map({container:'map',center:[19.0565,47.4982],zoom:15.6,attributionControl:false});
