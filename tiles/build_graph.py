@@ -35,6 +35,7 @@ egyszerűsített pontsorával), így a cellahatáron átmenő élek mindkét old
 Az app ugyanazzal a tervezővel számol rajta, mint az Overpass-adaton (buildGraph/astar): a jelzett utak előnyben,
 jelöletlen ösvény csak végszükségben, lépcső kerülhető.
 """
+import os
 import gzip, hashlib, json, math, struct, sys, time
 from collections import defaultdict
 
@@ -389,9 +390,18 @@ def upstream(water):
     return {k: [(i, up[water[k][4][i][0]]) for i in c] for k, c in cuts.items()}
 
 
+def note(t):
+    """A naplóba és a futás összegzésébe is (az utóbbi telefonon is könnyen elérhető)."""
+    print(t, flush=True)
+    f = os.environ.get('GITHUB_STEP_SUMMARY')
+    if f:
+        with open(f, 'a', encoding='utf-8') as o:
+            o.write(t + '\n\n')
+
+
 def find_fords(W, cc=''):
     """Gázlópontok [(lat, lon, 2)]: ahol tényleg vízbe kell lépni.
-    Jelölt (ford=* az OSM-ben): marad, kivéve ha a víz időszakos, csak árok vagy csatorna, név nélküli forráság, vagy lakott területen lévő kis patak.
+    Jelölt (ford=* az OSM-ben): mindig marad, kivéve ha az OSM szerint a víz időszakos, vagy csak árok, csatorna (Zoltán döntése, 2026-12-29).
     Jelöletlen: burkolatlan ösvény vagy földút híd nélkül keresztez folyót, vagy akkora patakot, amelyet nem lehet egyszerűen átlépni
     (a forrásától mért hossza alapján). Lakóutcák 120 m-es környezetében a jelöletlen patak kimarad: ott jellemzően áteresz van."""
     import numpy as np
@@ -400,7 +410,6 @@ def find_fords(W, cc=''):
     cc = (cc or '').lower()
     lim = FORD_KM.get(cc, FORD_KM0) * 1000
     lim_track = lim if cc in FORD_KM else FORD_TRACK_KM * 1000
-    src = 300 if cc in FORD_KM else 1000
     water, out, why = W.water, {}, defaultdict(int)
     UP = upstream(water)
     kx = 0.68   # a hosszúsági fok zsugorítása (~47°): a távolság így minden irányban nagyjából azonos léptékű
@@ -448,14 +457,8 @@ def find_fords(W, cc=''):
             return None
         if ks and all(water[k][1] for k in ks):
             return 'időszakos víz'
-        st = [k for k in ks if water[k][0] == 'stream' and not water[k][1]]
-        if ks and not st:
+        if ks and not any(water[k][0] == 'stream' and not water[k][1] for k in ks):
             return 'árok, csatorna'
-        big = max((size(k, la, lo) for k in st), default=0)
-        if big < 10000 and in_town(la, lo):
-            return 'lakott terület'
-        if st and big < src and val != 'stepping_stones' and not any(water[k][2] for k in st):
-            return 'forráság'
         return None
     seen, drop = set(), []
     for wid, hw, pts, at in W.ways:
@@ -498,15 +501,15 @@ def find_fords(W, cc=''):
                     put(la, lo)
     except Exception as e:
         print(f'::warning::számított gázlók kimaradtak: {e}', flush=True)
-    print(f'{cc}: gázlók – ' + ', '.join(f'{k}: {v}' for k, v in sorted(why.items())), flush=True)
+    note(f'{cc}: gázlók – ' + ', '.join(f'{k}: {v}' for k, v in sorted(why.items())))
     # próbahelyek (Zoltán két példája): a Gaja-patak maradjon, a Klapka György utca tűnjön el
     if cc == 'hu':
         G = [w[4] for w in water if w[2] == 'Gaja-patak']
         gl = shapely.union_all(lines(G)) if G else None
         near = [q for q in out if gl is not None and gl.distance(shapely.Point(q[1] * kx, q[0])) < 15 / 111320]
-        print(f'Próba, Gaja-patak: {len(near)} gázló marad (ebből jelöletlen: {gaja}); szakaszok: {sorted({w[0] for w in water if w[2] == "Gaja-patak"})}', flush=True)
+        note(f'Próba, Gaja-patak: {len(near)} gázló marad (ebből jelöletlen: {gaja}); szakaszok: {sorted({w[0] for w in water if w[2] == "Gaja-patak"})}')
         K = lambda la, lo: any(hav((la, lo), p) < 80 for p in W.probe)
-        print(f'Próba, Klapka György utca (Dunakeszi): {sum(K(*q) for q in out)} gázló marad; kikerült: {[x for la, lo, x in drop if K(la, lo)]}', flush=True)
+        note(f'Próba, Klapka György utca (Dunakeszi): {sum(K(*q) for q in out)} gázló marad; kikerült: {[x for la, lo, x in drop if K(la, lo)]}')
     return [(la, lo, t) for (la, lo), t in out.items()]
 
 
