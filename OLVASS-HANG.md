@@ -1,4 +1,4 @@
-# Hívások hangja – hangfájlok a nyomozós sétákhoz
+# Hívások hangja – hangfájlok a Rejtélyekhez
 
 A hívások szövegét egy jó minőségű szövegfelolvasó (TTS) mondja fel. A hangfájlokat egy GitHub-munkafolyamat gyártja le,
 és a repó `audio/` mappájába teszi. Ha átírsz egy hívást a `nyomozas.html`-ben és feltöltöd, a munkafolyamat magától

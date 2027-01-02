@@ -207,6 +207,13 @@ window.Dev=(()=>{const K={salt:'e51855f2c3327a01ef79f9460a4af68e',hash:'89cc7ad9
 })();
 
   /* ---------- iránytű: 1. koppintás észak felül, 2. koppintás menetirány felül (a térkép forog, előtted az út), 3. vissza ---------- */
+  /* mozgás simítása. Az érzékelő zajos és egész fokokra kerekít, a GPS másodpercenként egyszer ad helyet: a célértékhez folyamatosan csúszunk, nem ugrunk.
+     glideA: irány (fok): kis eltérésnél lassabb, nagy fordulásnál gyors; a slack foknyi kézremegést nem követi. glideP: helyzet: a két mérés között egyenletesen halad */
+  S.glideA=(slack=0)=>{let v=null;return{get:()=>v,reset(){v=null},step(t,dt){if(t==null)return v;if(v==null)return v=(t+360)%360;let d=((t-v+540)%360)-180,a=Math.abs(d);if(a<=slack)return v;
+    const tau=a>30?110:a>4?110+(30-a)*6:266+(4-a)*40;d-=Math.sign(d)*slack;return v=(v+d*(1-Math.exp(-Math.min(dt,250)/tau))+360)%360}}};
+  S.glideP=()=>{let a=null,b=null,t0=0,T=0,last=0;const at=n=>{if(!b)return null;const k=T?Math.min(1,(n-t0)/T):1;return[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k]};
+    return{at,moving:n=>!!b&&n-t0<T,to(p,n){if(b&&b[0]===p[0]&&b[1]===p[1])return;const c=at(n),m=c?Math.hypot((p[0]-c[0])*111320,(p[1]-c[1])*111320*Math.cos(p[0]*Math.PI/180)):1e9,gap=n-last;last=n;
+      a=c&&m<80&&gap<6000?c:p;b=p;t0=n;T=a===p?0:Math.max(300,Math.min(1200,gap))}}};
   let mode='free',me=null,hd=null,hdAt=0,wId=null,lastEase=0,gpsHd=null,gpsAt=0,pauseUntil=0,fz=null;
   // csak friss iránynak hiszünk: ha 3 mp-e nem jött iránytű-adat, nincs irány (nem mutatunk megfagyott pászmát, nem zöld a gomb)
   const hdLive=()=>hd!=null&&Date.now()-hdAt<3000,gpsLive=()=>gpsHd!=null&&Date.now()-gpsAt<6000;
@@ -216,15 +223,20 @@ window.Dev=(()=>{const K={salt:'e51855f2c3327a01ef79f9460a4af68e',hash:'89cc7ad9
     $('#northIc')&&($('#northIc').innerHTML=m==='head'?'<path d="M12 3 19 20 12 16 5 20z" fill="currentColor"/>':'<circle cx="12" cy="12" r="10"/><path d="m12 5 3 9h-6z" fill="currentColor"/>');
     b.setAttribute('aria-label',m==='head'?'Menetirány felül (koppints: észak felül)':'Észak felül')}
   function follow(){if(mode!=='head'||!me||!S.map||S.followHold?.())return; // followHold: keresés, tervezés, rajzolás közben a térkép nem ugrik el
-    const n=Date.now();if(n<pauseUntil||n-lastEase<250)return;lastEase=n;
+    const n=Date.now();if(n<pauseUntil||n<(S.camHold||0)||n-lastEase<90)return;const dt=n-lastEase;lastEase=n;
     // navigáció közben az útvonal iránya (az app adja, simítva); különben a GPS iránya mozgás közben, állva az iránytű
-    let b=S.navHd?.()??(gpsLive()?gpsHd:hdLive()?hd:null);const cur=S.map.getBearing(),H=S.map.getContainer().clientHeight;
-    if(b!=null&&Math.abs(((b-cur+540)%360)-180)<6)b=cur; // apró rezgésre ne forogjon
+    const cur=S.map.getBearing(),H=S.map.getContainer().clientHeight;if(dt>600||fB.get()==null){fB.reset();fB.step(cur,0)}
+    const tg=S.navHd?.()??(gpsLive()?gpsHd:hdLive()?hd:null),b=tg==null?cur:fB.step(tg,dt);fP.to(me,n);const c=fP.at(n);
     // navigáció közben a helyzetpont a kokpit fölötti látható rész alsó negyedében legyen (ne tapadjon a kokpithoz), a térkép 40°-ban megdöntve, előre látsz
     const nt=S.navTop?.(),oy=nt?Math.round(nt*.74-H/2):Math.round(H*.22),pt=nt?40:0;
-    S.inFollow=true;try{S.map.easeTo({center:[me[1],me[0]],bearing:b??cur,offset:[0,oy],zoom:fz??Math.max(S.map.getZoom(),16),pitch:pt,duration:300})}finally{S.inFollow=false}}
+    const z=fz??Math.max(S.map.getZoom(),16),k=[c[0].toFixed(6),c[1].toFixed(6),b.toFixed(1),oy,pt,z].join();if(k===lastK&&n-lastC<1500)return; // nincs mit mozdítani: a térkép pihen
+    // az azonos easeId miatt az egymásba érő mozdulatok egyetlen folyamatos mozgásnak számítanak; 2 mp-enként jelzünk mozgásvéget, hogy a rétegek frissüljenek
+    const id=n-lastEnd>2000?(lastEnd=n,'seta-k'):'seta-k'+lastEnd;lastK=k;lastC=n;
+    S.inFollow=true;try{S.map.easeTo({center:[c[1],c[0]],bearing:b,offset:[0,oy],zoom:z,pitch:pt,duration:260,easing:t=>t,easeId:id,essential:true})}finally{S.inFollow=false}}
+  const fB=S.glideA(1),fP=S.glideP();let lastK='',lastC=0,lastEnd=0;
+  setInterval(()=>{if(mode==='head'&&!document.hidden)follow()},100);
   function onOri(e){let h=null;if(e.webkitCompassHeading!=null)h=e.webkitCompassHeading;else if(e.absolute&&e.alpha!=null)h=360-e.alpha;if(h==null)return;
-    hd=(h+(screen.orientation?.angle||0)+360)%360;hdAt=Date.now();if(!b0){b0=1;liveUI()}follow()}let b0=0;
+    hd=(h+(screen.orientation?.angle||0)+360)%360;hdAt=Date.now();if(!b0){b0=1;liveUI()}}let b0=0;
   // auto: magától indul (az app megnyitásakor, túra betöltésekor)
   async function startHead(auto){if(auto&&S.locOk&&!await S.locOk())return;fz=null;
     // iOS: az iránytű engedélyét csak koppintásra lehet kérni. Induláskor nem kérjük (zavaró): addig csak a helyzetet követjük, a gomb körvonalas; a gombra koppintva jön az engedélykérés
@@ -237,7 +249,7 @@ window.Dev=(()=>{const K={salt:'e51855f2c3327a01ef79f9460a4af68e',hash:'89cc7ad9
   function stopHead(){removeEventListener('deviceorientationabsolute',onOri);removeEventListener('deviceorientation',onOri);hd=null;gpsHd=null;b0=0;
     if(wId!=null){navigator.geolocation.clearWatch(wId);wId=null}setMode('free')}
   S.heading=()=>mode==='head';
-  S.hd=()=>gpsLive()?gpsHd:hdLive()?hd:null;
+  S.hd=()=>gpsLive()?gpsHd:hdLive()?hd:null;S.cmp=()=>hdLive()?hd:null;
   // követés (menetirány felül) kikapcsolása kívülről, pl. a „túra egészben” gombnál
   S.stopFollow=()=>{if(mode==='head')stopHead()};
   // követés bekapcsolása kívülről (aktív túra „Követés” gombja); ha már követ, visszaugrik a helyzetedre
@@ -313,9 +325,11 @@ window.Dev=(()=>{const K={salt:'e51855f2c3327a01ef79f9460a4af68e',hash:'89cc7ad9
   let cm=null,cmW=null,cmRot=0,cmLast=null,cmPos=null;
   function cmOri(e){let h=null;if(e.webkitCompassHeading!=null)h=e.webkitCompassHeading;else if(e.absolute&&e.alpha!=null)h=360-e.alpha;if(h==null||!cm)return;
     h=(h+(screen.orientation?.angle||0)+360)%360;
-    // a legrövidebb úton forduljon (359° → 1° ne pörögjön körbe)
-    if(cmLast!=null){let d=h-cmLast;if(d>180)d-=360;if(d<-180)d+=360;cmRot-=d}else cmRot=-h;cmLast=h;
-    $('#cmpRot').style.transform=`rotate(${cmRot}deg)`;$('#cmpDeg').textContent=`${Math.round(h)}° ${card(h)}`}
+    if(cmLast==null){cmF.reset();cmT=0}cmLast=h;if(!cmRaf)cmRaf=requestAnimationFrame(cmStep)}
+  // képkockánként, simítva forgatjuk a számlapot
+  const cmF=S.glideA(0);let cmRaf=0,cmT=0;
+  function cmStep(t){cmRaf=0;if(!cm||cm.hidden||cmLast==null)return;const v=cmF.step(cmLast,cmT?t-cmT:0);cmT=t;cmRot=-v;$('#cmpRot').style.transform=`rotate(${cmRot.toFixed(2)}deg)`;
+    const x=`${Math.round(v)%360}° ${card(v)}`,d=$('#cmpDeg');if(d.textContent!==x)d.textContent=x;if(Math.abs(((cmLast-v+540)%360)-180)>.05)cmRaf=requestAnimationFrame(cmStep);else cmT=0}
   function cmInfo(){if(!cmPos)return;const c=cmPos.coords;$('#cmpLL').textContent=`${c.latitude.toFixed(6)}, ${c.longitude.toFixed(6)}`;
     $('#cmpAcc').textContent=Math.round(c.accuracy)+' m';$('#cmpAlt').textContent=c.altitude!=null&&!isNaN(c.altitude)?Math.round(c.altitude)+' m':'–';
     const now=new Date(),t=sunTimes(now,c.latitude,c.longitude);

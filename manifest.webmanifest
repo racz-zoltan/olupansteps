@@ -1,7 +1,7 @@
 {
   "name": "Olupan Séta",
   "short_name": "Séta",
-  "description": "Túratervezés és nyomozós séták egy appban, saját AI-val, közös térképpel és lépésszámlálóval.",
+  "description": "Túratervezés és rejtélyek egy appban, saját AI-val, közös térképpel és lépésszámlálóval.",
   "lang": "hu",
   "start_url": "./index.html",
   "scope": "./",
@@ -38,19 +38,19 @@
       "url": "./turaterv.html"
     },
     {
-      "name": "Nyomozás: Czigler elveszett terve",
+      "name": "Rejtély: Czigler elveszett terve",
       "url": "./nyomozas.html#czigler"
     },
     {
-      "name": "Nyomozás: Steindl utolsó levele",
+      "name": "Rejtély: Steindl utolsó levele",
       "url": "./nyomozas.html#steindl"
     },
     {
-      "name": "Nyomozás: Az aranykocsi rozettája",
+      "name": "Rejtély: Az aranykocsi rozettája",
       "url": "./nyomozas.html#dunakeszi"
     },
     {
-      "name": "Nyomozás: A koronázó templom köve",
+      "name": "Rejtély: A koronázó templom köve",
       "url": "./nyomozas.html#fehervar"
     }
   ]

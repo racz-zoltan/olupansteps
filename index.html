@@ -3,19 +3,19 @@
 <script>/* aki már használta (vagy a telepített alkalmazásból nyitja), azt rögtön az utoljára használt módba visszük; az első látogató és a keresők ezt a bemutató oldalt látják */
 (function(){var m=null;try{m=localStorage.getItem('app_mode')}catch(e){}var sa=false;try{sa=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){}
 if(m||sa){if(m!=='nyomozas')m='turaterv';location.replace(m+'.html'+location.hash)}})();</script>
-<title>Olupan Séta – offline turistatérkép, túratervező és nyomozós városi séták</title>
-<meta name="description" content="Ingyenes, offline is működő turistatérkép és túratervező a jelzett turistautakkal, valamint nyomozós városi séták. Regisztráció nélkül, adatgyűjtés nélkül, a telefonodon.">
+<title>Olupan Séta – offline turistatérkép, túratervező és rejtélyek</title>
+<meta name="description" content="Ingyenes, offline is működő turistatérkép és túratervező a jelzett turistautakkal, valamint megfejthető rejtélyek valós helyszíneken. Regisztráció nélkül, adatgyűjtés nélkül, a telefonodon.">
 <meta name="google-site-verification" content="Re288jc6stZsam8EJVN-Ufx_lNHClPDe0EuPK0cbYYQ" />
 <link rel="canonical" href="https://seta.olupan.com/">
 <meta name="robots" content="index,follow">
 <meta property="og:type" content="website"><meta property="og:locale" content="hu_HU"><meta property="og:site_name" content="Olupan Séta">
 <meta property="og:title" content="Olupan Séta – offline turistatérkép és túratervező">
-<meta property="og:description" content="Jelzett turistautak, útvonaltervezés gyalog, kerékpárral és lóval, navigáció térerő nélkül is. Nyomozós városi séták. Regisztráció és adatgyűjtés nélkül.">
+<meta property="og:description" content="Jelzett turistautak, útvonaltervezés gyalog, kerékpárral és lóval, navigáció térerő nélkül is. Megfejthető rejtélyek valós helyszíneken. Regisztráció és adatgyűjtés nélkül.">
 <meta property="og:url" content="https://seta.olupan.com/"><meta property="og:image" content="https://seta.olupan.com/bemutato/megosztas.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#111923" media="(prefers-color-scheme: dark)"><meta name="theme-color" content="#F5F2EA" media="(prefers-color-scheme: light)">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Olupan Séta","url":"https://seta.olupan.com/","inLanguage":"hu","applicationCategory":"TravelApplication","operatingSystem":"Böngésző (Android, iOS, asztali gép)","offers":{"@type":"Offer","price":"0","priceCurrency":"HUF"},"description":"Offline is működő turistatérkép és túratervező a jelzett turistautakkal, valamint nyomozós városi séták. Regisztráció és adatgyűjtés nélkül."}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Olupan Séta","url":"https://seta.olupan.com/","inLanguage":"hu","applicationCategory":"TravelApplication","operatingSystem":"Böngésző (Android, iOS, asztali gép)","offers":{"@type":"Offer","price":"0","priceCurrency":"HUF"},"description":"Offline is működő turistatérkép és túratervező a jelzett turistautakkal, valamint megfejthető rejtélyek valós helyszíneken. Regisztráció és adatgyűjtés nélkül."}</script>
 <style>
 :root{--bg:#F5F2EA;--tx:#1F2A26;--mu:#5B6863;--ac:#2F7D6B;--ln:#DCD6C8;--pn:#FFFDF8}
 @media (prefers-color-scheme:dark){:root{--bg:#111923;--tx:#EEF1F4;--mu:#A3AEB8;--ac:#6CC3B0;--ln:#2A3644;--pn:#18222E}}
@@ -40,7 +40,7 @@ footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--ln);font-size
 <p class="lead">A Séta a telefonod böngészőjében fut. Letöltöd a térképet, és az erdőben, hegyen, határon túl is tudod, merre jársz. Nem kell regisztrálni, és nem gyűjtünk rólad adatot.</p>
 <div id="bem" style="margin:0 -8px 26px"></div>
 <noscript><p><img src="bemutato/rajzolas.jpg" alt="Rajzolt útvonal a térképen, szintprofillal" width="240"></p></noscript>
-<div class="go"><a class="p" href="turaterv.html">Túratervező megnyitása</a><a class="s" href="nyomozas.html">Nyomozós séták</a></div>
+<div class="go"><a class="p" href="turaterv.html">Túratervező megnyitása</a><a class="s" href="nyomozas.html">Rejtélyek</a></div>
 
 <h2>Túratervező</h2>
 <ul>
@@ -53,8 +53,8 @@ footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--ln);font-size
 <li>Források, kutak, menedékházak, kilátók, büfék és boltok a túra mentén.</li>
 </ul>
 
-<h2>Nyomozós városi séták</h2>
-<p>Történelmi rejtélyek magyar városokban: a helyszíneken nyomokat keresel, és sétálva fejted meg a történetet. A történetek ellenőrzött helytörténeti tényekre épülnek.</p>
+<h2>Rejtélyek</h2>
+<p>Kitalált történetek valós helyszíneken: nyomokat keresel, és sétálva derítesz fényt arra, mi történt. A történetek ellenőrzött helytörténeti tényekre épülnek.</p>
 
 <h2>Adatvédelem</h2>
 <p>Nincs fiók és nincs követés. A túráid és jegyzeteid csak a te eszközödön vannak. Az alkalmazás kódja nyílt forrású (AGPL-3.0).</p>

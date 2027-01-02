@@ -7,7 +7,7 @@
     ['koppintas','Vagy csak koppints','Jelöld ki a pontokat a térképen, például az állomást és a menedékházat. Az útvonal magától összeáll.','Koppintásra pontok kerülnek a térképre Nagymarostól a Nagy-Hideg-hegyig, és köztük megjelenik az útvonal.'],
     ['lezaras','Szól, ha lezárták az utat','Jelzi a lezárt turistautat, és ha kéred, kikerüli. Télen a lavinajelentést is megmutatja az útvonaladon.','A Baranec felé vezető lezárt út helyett az app másik útvonalat tervez, majd egy hópihe jelölőre koppintva megnyílik a lavinajelentés.'],
     ['repules','Repüld végig indulás előtt','Nézd meg az útvonalat 3D-ben. Az erdőben pedig a letöltött térképpel, térerő nélkül is vezet.','A kamera végigrepül egy hegyi útvonal fölött a Schneebergen.'],
-    ['nyomozas','Nyomozz a városban','Járd végig a helyszíneket, gyűjtsd a nyomokat, és fejts meg egy régi rejtélyt.','Bejövő hívás egy levéltárostól, majd egy ujj titkos jeleket hoz elő egy színdarab szövegében.']];
+    ['nyomozas','Fejts meg egy rejtélyt','Járd végig a helyszíneket, gyűjtsd a nyomokat, és derítsd ki, mi történt.','Bejövő hívás egy levéltárostól, majd egy ujj titkos jeleket hoz elő egy színdarab szövegében.']];
   const calm=(()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}})();
   function css(){if(document.getElementById('bemCss'))return;const s=document.createElement('style');s.id='bemCss';s.textContent=`
 .bem{--b-tx:#1F2A26;--b-mu:#5B6863;--b-ac:#2F7D6B;--b-on:#fff;--b-ln:#CFC8B8;color:var(--b-tx);font:17px/1.5 Inter,system-ui,-apple-system,sans-serif;display:flex;flex-direction:column;min-height:0}

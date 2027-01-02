@@ -1,11 +1,11 @@
 # Olupan Séta
 
-Offline térképes túratervező navigációval, és valós helyszíneken játszható nyomozós séták.
+Offline térképes túratervező navigációval, és valós helyszíneken megfejthető rejtélyek.
 Telepíthető webapp (PWA): **https://seta.olupan.com**
 
 - **Túraterv** (`turaterv.html`): offline térkép (OpenStreetMap-adatokból), útvonaltervezés, környékbeli körtúrák,
   navigáció, felvétel, poszt a megtett útról.
-- **Nyomozós séták** (`nyomozas.html`): kitalált történetek valós helyszíneken, állomásokkal, feladatokkal, AR-képekkel.
+- **Rejtélyek** (`nyomozas.html`): kitalált történetek valós helyszíneken, állomásokkal, feladatokkal, AR-képekkel.
 
 ## Felépítés
 
@@ -46,7 +46,7 @@ A kulcsok csak a GitHub Secretsben vannak, a tárolóban nem.
 
 ## Licenc
 
-A forráskód AGPL-3.0-or-later. A nyomozós séták történetei, szövegei, feladatai és hangfájljai,
+A forráskód AGPL-3.0-or-later. A Rejtélyek történetei, szövegei, feladatai és hangfájljai,
 valamint az Olupan Séta név és logó **nem** tartoznak ide: minden jog fenntartva. Részletek: `LICENC.md`.
 
 Térképadat: © OpenStreetMap közreműködők, ODbL 1.0.

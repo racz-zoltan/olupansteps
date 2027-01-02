@@ -1,6 +1,6 @@
 # Licenc
 
-Olupan Séta – túratervező és nyomozós séta
+Olupan Séta – túratervező és rejtélyek
 Copyright (C) 2026 Rácz Zoltán (Olupan)
 
 ## Forráskód: AGPL-3.0-or-later
@@ -17,7 +17,7 @@ forráskódot is közzé kell tennie ugyanezen licenc alatt.
 
 ## Nem tartozik az AGPL alá – minden jog fenntartva
 
-- a nyomozós séták történetei, szereplői, szövegei, feladatai, feladványai és rajzai
+- a Rejtélyek történetei, szereplői, szövegei, feladatai, feladványai és rajzai
   (a `nyomozas.html` `SCENS` része, a megjelölt kezdettől a végéig);
 - a hívások hangfájljai (`audio/`), mert a történetek szövegéből készülnek;
 - az Olupan Séta és az Olupan név, valamint a logók és az alkalmazásikonok (`icons/`).
